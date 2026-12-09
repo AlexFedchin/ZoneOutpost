@@ -54,6 +54,7 @@ func graphics_to(vp: Viewport, we: WorldEnvironment) -> void:
 		e.sdfgi_enabled = g >= 1
 		e.volumetric_fog_enabled = g >= 1
 		e.ssao_enabled = g >= 1
+		e.ssil_enabled = g >= 2
 	Kit.detail = [0.55, 0.8, 1.0, 1.5][g]
 	for n in get_tree().get_nodes_in_group("kit"):
 		Kit.fit_range(n)

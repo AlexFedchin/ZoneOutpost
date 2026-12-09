@@ -869,7 +869,7 @@ func _big_junk(p: Vector3) -> void:
 	if ground.kind(p.x, p.z) == "building" or _near_door(p):
 		return
 	put_any([["tv", _o(0.5, "y", {"dirt": 0.9})], ["mattress", _o(1.9, "x", {"dirt": 1.0})], ["brokenchair", _o(0.85, "y")], ["suitcase", _o(0.7, "x", {"dirt": 0.9})],
-		["bucket", _o(0.34, "y", {"rust": 0.5})], ["pedalcar", _o(1.0, "z", {"rust": 0.5, "dirt": 0.9, "sat": 0.7})], ["bicycle", _o(1.6, "x", {"rust": 0.6})], ["cardboard", _o(1.6, "x", {"dirt": 0.9})],
+		["bucket", _o(0.34, "y", {"rust": 0.5})], ["pedalcar", _o(1.0, "z", {"rust": 0.5, "dirt": 0.9, "sat": 0.7})], ["bicycle", _o(1.0, "x", {"rust": 0.6})], ["cardboard", _o(1.6, "x", {"dirt": 0.9})],
 		["trash", _o(2.0, "x", {"dirt": 0.6})], ["rubble1", _o(2.6, "x", {"dirt": 0.5})], ["garbage", _o(2.2, "x")]], p, rng.randf() * 360.0, false)
 
 func _near_door(p: Vector3) -> bool:
@@ -1055,11 +1055,15 @@ func _grass(leaf: Dictionary) -> void:
 	patch.seed = 3
 	patch.frequency = 0.045
 	var area := ground.district.grow(34.0)
+	var deep := ground.district.grow(34.0)
+	area = Rect2(-HALF, -HALF, HALF * 2, HALF * 2)
 	var count := 0
 	var z := area.position.y
 	while z < area.end.y:
 		var x := area.position.x
 		while x < area.end.x:
+			if not deep.has_point(Vector2(x, z)):
+				x += 0.9          # deep in the forest: ferns, further apart
 			var px := x + rng.randf_range(-0.5, 0.5)
 			var pz := z + rng.randf_range(-0.5, 0.5)
 			x += 0.45

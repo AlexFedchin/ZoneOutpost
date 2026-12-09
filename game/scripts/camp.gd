@@ -279,7 +279,7 @@ func _forest() -> void:
 
 func _view() -> void:
 	cam = Camera3D.new()
-	cam.fov = 48.0
+	cam.fov = 53.0
 	cam.near = 0.03
 	cam.far = 400.0
 	var at := CameraAttributesPractical.new()
@@ -292,7 +292,7 @@ func _view() -> void:
 	cam.current = true
 	board = PropUi.clipboard()
 	cam.add_child(board)
-	board.transform = Transform3D(Basis.from_euler(Vector3(-0.16, 0.24, 0.035)), Vector3(-0.275, -0.018, -0.555))
+	board.transform = Transform3D(Basis.from_euler(Vector3(-0.16, 0.24, 0.035)), Vector3(-0.318, -0.016, -0.56))
 	_lamp = OmniLight3D.new()           # the reading lamp at your side
 	_lamp.light_color = Color(1.0, 0.74, 0.42)
 	_lamp.omni_range = 1.1

@@ -15,7 +15,7 @@ var player: CharacterBody3D
 var hud: CanvasLayer
 var hands: Hands
 var env: Environment
-var sky_mat: ProceduralSkyMaterial
+var sky_mat: ShaderMaterial
 var sun: DirectionalLight3D
 var moon: DirectionalLight3D
 var wind: AudioStreamPlayer
@@ -101,6 +101,7 @@ func _open_camp() -> void:
 
 func _start() -> void:
 	_environment()
+	_lens()
 	world = WorldScript.new()
 	world.name = "World"
 	add_child(world)
@@ -121,6 +122,7 @@ func _start() -> void:
 	Game.player = player
 
 	_spawn_npcs()
+	_drift()
 
 	hands = Hands.new()
 	add_child(hands)
@@ -379,19 +381,25 @@ func _environment() -> void:
 	env = Environment.new()
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
-	sky_mat = ProceduralSkyMaterial.new()
-	sky_mat.sun_angle_max = 25.0
-	sky_mat.sun_curve = 0.08
+	sky_mat = ShaderMaterial.new()
+	sky_mat.shader = load("res://shaders/day_sky.gdshader")
+	sky_mat.set_shader_parameter("noise_tex", Kit.noise())
 	sky.sky_material = sky_mat
+	sky.radiance_size = Sky.RADIANCE_SIZE_128
+	sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
-	env.tonemap_exposure = 1.0
+	env.tonemap_exposure = 1.12
 	env.tonemap_white = 6.0
 	env.ssao_enabled = true
 	env.ssao_radius = 1.2
-	env.ssao_intensity = 2.2
+	env.ssao_intensity = 2.4
+	env.ssao_power = 1.6
+	env.ssil_enabled = true
+	env.ssil_radius = 3.0
+	env.ssil_intensity = 0.9
 	env.sdfgi_enabled = true
 	env.sdfgi_cascades = 4
 	env.sdfgi_min_cell_size = 0.4
@@ -411,8 +419,8 @@ func _environment() -> void:
 	env.volumetric_fog_detail_spread = 1.5
 	env.volumetric_fog_anisotropy = 0.5
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 0.9
-	env.adjustment_contrast = 1.05
+	env.adjustment_saturation = 0.95
+	env.adjustment_contrast = 1.07
 	var we := WorldEnvironment.new()
 	we.environment = env
 	we.add_to_group("world_env")
@@ -422,7 +430,8 @@ func _environment() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 160.0
 	sun.light_angular_distance = 0.6
-	sun.light_volumetric_fog_energy = 1.4
+	sun.light_volumetric_fog_energy = 0.8
+	sun.shadow_blur = 1.3
 	add_child(sun)
 	moon = DirectionalLight3D.new()
 	moon.light_color = Color(0.55, 0.65, 0.95)
@@ -431,6 +440,64 @@ func _environment() -> void:
 	moon.rotation_degrees = Vector3(-48, 150, 0)
 	moon.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	add_child(moon)
+
+## Grade, grain and vignette over the game picture, under the PDA and the text;
+## and leaves and dust in the air around you.
+func _lens() -> void:
+	var cl := CanvasLayer.new()
+	cl.layer = 1
+	add_child(cl)
+	var r := ColorRect.new()
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/lens.gdshader")
+	r.material = m
+	cl.add_child(r)
+
+func _drift() -> void:
+	for e in [[70, Vector2(0.075, 0.05), Color(0.34, 0.25, 0.10), 9.0, 0.9], [160, Vector2(0.013, 0.013), Color(0.8, 0.78, 0.7, 0.5), 7.0, 0.15]]:
+		var p := GPUParticles3D.new()
+		p.amount = e[0]
+		p.lifetime = e[3]
+		p.preprocess = e[3]
+		p.local_coords = false
+		p.visibility_aabb = AABB(Vector3(-20, -8, -20), Vector3(40, 20, 40))
+		var m := ParticleProcessMaterial.new()
+		m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+		m.emission_box_extents = Vector3(14, 4, 14)
+		m.direction = Vector3(1, -0.2, 0.5)
+		m.spread = 30.0
+		m.initial_velocity_min = 0.3
+		m.initial_velocity_max = 1.1 * float(e[4]) + 0.2
+		m.gravity = Vector3(0.05, -0.32, 0.05) * float(e[4])
+		m.angle_min = -180.0
+		m.angle_max = 180.0
+		m.angular_velocity_min = -120.0 * float(e[4])
+		m.angular_velocity_max = 160.0 * float(e[4])
+		m.particle_flag_rotate_y = e[4] > 0.5
+		m.turbulence_enabled = true
+		m.turbulence_noise_strength = 0.7
+		m.turbulence_noise_scale = 4.0
+		m.scale_min = 0.5
+		m.scale_max = 1.3
+		p.process_material = m
+		var q := QuadMesh.new()
+		q.size = e[1]
+		var mt := StandardMaterial3D.new()
+		mt.albedo_color = e[2]
+		mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mt.roughness = 1.0
+		if float(e[4]) < 0.5:
+			mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			mt.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		mt.backlight_enabled = true
+		mt.backlight = e[2]
+		q.material = mt
+		p.draw_pass_1 = q
+		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		p.position = Vector3(0, 3.5, 0)
+		player.add_child(p)
 
 func _spawn_npcs() -> void:
 	var bunker: Vector3 = WorldScript.BUNKER
@@ -584,18 +651,25 @@ func _update_sky(delta: float) -> void:
 	elif Game.emission == 2:
 		e = 1.0
 
-	var top := Color(0.012, 0.016, 0.03).lerp(Color(0.33, 0.44, 0.58), dayness).lerp(Color(0.3, 0.3, 0.45), golden * 0.6)
-	var hor := Color(0.035, 0.045, 0.07).lerp(Color(0.66, 0.68, 0.7), dayness).lerp(Color(0.95, 0.6, 0.38), golden * 0.75)
+	var top := Color(0.012, 0.016, 0.03).lerp(Color(0.27, 0.39, 0.55), dayness).lerp(Color(0.3, 0.3, 0.45), golden * 0.6)
+	var hor := Color(0.035, 0.045, 0.07).lerp(Color(0.64, 0.67, 0.70), dayness).lerp(Color(0.95, 0.6, 0.38), golden * 0.75)
 	top = top.lerp(Color(0.07, 0.025, 0.05), e)
 	hor = hor.lerp(Color(0.42, 0.17, 0.12), e)
-	sky_mat.sky_top_color = top
-	sky_mat.sky_horizon_color = hor
-	sky_mat.ground_horizon_color = hor.darkened(0.2)
-	sky_mat.ground_bottom_color = top.darkened(0.6)
-	sky_mat.sky_energy_multiplier = lerpf(0.35, 1.15, dayness) * (1.0 - e * 0.25)
+	sky_mat.set_shader_parameter("top", top)
+	sky_mat.set_shader_parameter("horizon", hor)
+	sky_mat.set_shader_parameter("night", 1.0 - dayness)
+	sky_mat.set_shader_parameter("storm", e)
+	sky_mat.set_shader_parameter("cover", lerpf(0.52, 0.95, e) + sin(Game.day * 1.7 + m * 0.004) * 0.16)
+	var sky_energy := lerpf(0.4, 1.1, dayness) * (1.0 - e * 0.25)
+	if _lightning > 0.0:
+		sky_energy += 2.5 * _lightning / 0.18
+	sky_mat.set_shader_parameter("energy", sky_energy)
 	env.fog_light_color = hor.darkened(0.1)
-	env.fog_density = lerpf(0.007, 0.0018, dayness) + e * 0.0025
-	env.volumetric_fog_density = lerpf(0.014, 0.0035, dayness) + e * 0.006
+	env.fog_density = lerpf(0.007, 0.0016, dayness) + e * 0.0025
+	# mist lies low in the morning and the evening
+	env.fog_height = 1.5
+	env.fog_height_density = 0.05 * clampf(golden * 1.4 + (1.0 - dayness) * 0.6, 0.0, 1.0)
+	env.volumetric_fog_density = lerpf(0.013, 0.0030, dayness) + golden * 0.006 + e * 0.006
 	env.volumetric_fog_albedo = Color(1, 1, 1).lerp(Color(0.9, 0.55, 0.5), e)
 	env.volumetric_fog_emission = Color(0.0, 0.0, 0.0)
 	env.ambient_light_energy = lerpf(1.6, 1.0, dayness)
@@ -618,7 +692,6 @@ func _update_sky(delta: float) -> void:
 		sun.visible = true
 		sun.light_energy += 5.0 * _lightning / 0.18
 		sun.light_color = Color(1.0, 0.5, 0.45)
-		sky_mat.sky_energy_multiplier += 2.5 * _lightning / 0.18
 
 	var lights_on := dayness < 0.35
 	for f in world.floodlights:
@@ -1013,6 +1086,7 @@ func _deserter() -> void:
 	_deserting = 2
 	player.dead = true                 # no more walking, shooting or saving
 	player.velocity = Vector3.ZERO
+	player.health = 6.0
 	var back := (Game.camp - player.global_position)
 	back.y = 0.0
 	back = back.normalized()
@@ -1437,6 +1511,7 @@ func _run_views() -> void:
 	Game.test_mode = true
 	started = true
 	hud.visible = false
+	hands.visible = false
 	Game.emission_at = -1.0
 	while not nav_ready:
 		await get_tree().process_frame

@@ -89,7 +89,7 @@ func _make_gun() -> void:
 	var sk: Skeleton3D = m.find_children("*", "Skeleton3D", true, false)[0]
 	var rel := m.global_transform.affine_inverse() * sk.global_transform
 	# the model looks along -Y with Z up
-	m.transform = Transform3D(Basis(Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 1, 0)), Vector3(0.025, -0.255, -0.07)) * rel.affine_inverse()
+	m.transform = Transform3D(Basis(Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 1, 0)), Vector3(0.02, -0.25, -0.015)) * rel.affine_inverse()
 	for mi in m.find_children("*", "MeshInstance3D", true, false):
 		var g := mi as MeshInstance3D
 		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -186,10 +186,10 @@ func _reload() -> void:
 	reloading = RELOAD
 
 func _physics_process(delta: float) -> void:
+	hurt_flash = maxf(0.0, hurt_flash - delta)
 	if dead:
 		return
 	fire_cd = maxf(0.0, fire_cd - delta)
-	hurt_flash = maxf(0.0, hurt_flash - delta)
 	muzzle.light_energy = maxf(0.0, muzzle.light_energy - delta * 60.0)
 	if reloading > 0.0:
 		reloading -= delta

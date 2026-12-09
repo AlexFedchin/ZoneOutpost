@@ -20,7 +20,7 @@ var _tip2: Label
 var _desk: Control
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var wood := TextureRect.new()
 	wood.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -62,13 +62,17 @@ void fragment() {
 	lines.size = Vector2(440, 430)
 	pg.add_child(lines)
 	_tip = PropUi.label("", "hand", 50, PropUi.RED, 370)
-	_tip.position = Vector2(48, 38)
-	pg.add_child(_tip)
+	var words := VBoxContainer.new()
+	words.position = Vector2(48, 36)
+	words.add_theme_constant_override("separation", 4)
+	pg.add_child(words)
+	_tip.add_theme_constant_override("line_spacing", -12)
+	words.add_child(_tip)
 	_tip2 = PropUi.label("", "hand", 42, PropUi.INK, 360)
-	_tip2.position = Vector2(48, 118)
-	pg.add_child(_tip2)
+	_tip2.add_theme_constant_override("line_spacing", -10)
+	words.add_child(_tip2)
 	_tape(pg, Vector2(150, -16), -0.08)
-	# progress: pencil marks on the wood
+	# progress: chalk marks on the wood
 	_marks = Marks.new()
 	_marks.position = Vector2(170, 735)
 	_marks.size = Vector2(1100, 90)
@@ -91,6 +95,7 @@ void fragment() {
 }"""
 	sh.material = m
 	add_child(sh)
+	move_child(sh, 1)        # over the wood, under the paper
 
 func _sheet(r: Rect2, c: Color, rot: float) -> Panel:
 	var p := Panel.new()

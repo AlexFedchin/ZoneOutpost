@@ -247,7 +247,7 @@ func _head(t: String, right := "") -> void:
 	h.position = Vector2(60, 112)
 	hands.board.root.add_child(h)
 	_money = PropUi.label(right, "hand", 46, PropUi.RED)
-	_money.position = Vector2(60, 166)
+	_money.position = Vector2(60, 204)
 	hands.board.root.add_child(_money)
 
 func open_dialog(who: String) -> void:
@@ -268,8 +268,8 @@ func _dialog_page() -> void:
 		_log.add_theme_font_size_override("normal_font_size", 27)
 		_log.add_theme_color_override("default_color", PropUi.INK)
 		_log.add_theme_constant_override("line_separation", 3)
-		_log.position = Vector2(62, 196)
-		_log.size = Vector2(586, 350)
+		_log.position = Vector2(62, 214)
+		_log.size = Vector2(586, 332)
 	hands.board.root.add_child(_log)
 	_opts = VBoxContainer.new()
 	_opts.position = Vector2(54, 562)
@@ -324,7 +324,7 @@ func show_trade(on: bool) -> void:
 		hands.board.clear()
 		_head("Kuzmich's prices")
 		_list = VBoxContainer.new()
-		_list.position = Vector2(54, 236)
+		_list.position = Vector2(54, 272)
 		_list.size = Vector2(600, 640)
 		_list.add_theme_constant_override("separation", 2)
 		hands.board.root.add_child(_list)
@@ -333,6 +333,8 @@ func show_trade(on: bool) -> void:
 	trade_toggled.emit(on)
 
 func fill_trade(rows: Array) -> void:
+	if not _trading:
+		return
 	_money.text = "I have %d RUB" % Game.money
 	for c in _list.get_children():
 		_list.remove_child(c)

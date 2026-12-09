@@ -104,7 +104,7 @@ func _input(e: InputEvent) -> void:
 func _paper(root: Control, p: String) -> void:
 	var big := p in ["main", "confirm"]
 	var head: String = {"main": "ZONE\nOUTPOST", "confirm": "START\nOVER?", "settings": "SETTINGS", "controls": "CONTROLS"}[p]
-	var t := PropUi.label(head, "stencil", 112 if big else 84, Color(0.13, 0.12, 0.12, 0.92))
+	var t := PropUi.label(head, "stencil", 102 if big else 84, Color(0.13, 0.12, 0.12, 0.92))
 	t.add_theme_constant_override("line_spacing", -34)
 	t.position = Vector2(62, 92 if big else 100)
 	root.add_child(t)

@@ -215,7 +215,7 @@ func _outskirts(m: Material) -> void:
 	var tg := PackedFloat32Array()
 	var uv := PackedVector2Array()
 	var idx := PackedInt32Array()
-	var per := 172
+	var per := HALF * 8          # one step per metre, like the land it joins
 	for ri in rings.size():
 		var r: float = rings[ri]
 		for k in per + 1:
@@ -223,7 +223,7 @@ func _outskirts(m: Material) -> void:
 			var s := int(t)
 			var f := (t - s) * 2.0 - 1.0
 			var p: Vector2 = [Vector2(f, -1), Vector2(1, f), Vector2(-f, 1), Vector2(-1, -f)][s] * r
-			var y := at(p.x, p.y) - (0.02 if ri == 0 else 0.0)
+			var y := at(p.x, p.y)
 			if ri > 0:
 				y = _low.get_noise_2d(p.x, p.y) * 1.2 - 0.25
 			if ri > 2:
