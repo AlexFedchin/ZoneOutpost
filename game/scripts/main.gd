@@ -8,6 +8,7 @@ const NpcScript := preload("res://scripts/npc.gd")
 const MonsterScript := preload("res://scripts/monster.gd")
 const HudScript := preload("res://scripts/hud.gd")
 const Talk := preload("res://scripts/talk.gd")
+const MenuScript := preload("res://scripts/menu.gd")
 
 var world: NavigationRegion3D
 var player: CharacterBody3D
@@ -39,13 +40,34 @@ var _outside_bark_cd := 0.0
 var _dialog_npc = null
 var _trade_log: Array[String] = []
 
+var menu: CanvasLayer
+var menu_cam: Camera3D
+var _menu_t := 0.0
 var _shots_dir := ""
+var _menu_shots := ""
 var _views_file := ""
 var _prewarmed := false
 const EMISSION_OVER := "It's over. The emission has passed. Everyone, back to work."
 const EMISSION_ALARM := "Emission! Everyone inside, now! Newbie, find cover. Any building, the bunker, anything with a roof!"
 
 func _ready() -> void:
+	# paint the loading screen before the long work of building the world
+	set_process(false)
+	set_process_unhandled_input(false)
+	menu = MenuScript.new()
+	add_child(menu)
+	menu.play.connect(_on_play)
+	menu.resumed.connect(_resume)
+	menu.to_main_menu.connect(_to_main_menu)
+	menu.quit_game.connect(_quit)
+	get_tree().auto_accept_quit = false
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_start()
+	set_process(true)
+	set_process_unhandled_input(true)
+
+func _start() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shots="):
 			_shots_dir = a.substr(8)
@@ -57,6 +79,8 @@ func _ready() -> void:
 			_shots_dir = "dialogtest"
 		if a.begins_with("--mapshots="):
 			_shots_dir = "map:" + a.substr(11)
+		if a.begins_with("--menushots="):
+			_menu_shots = a.substr(12)
 		if a.begins_with("--views="):
 			_views_file = a.substr(8)
 	_environment()
@@ -98,6 +122,15 @@ func _ready() -> void:
 	_was_night = Game.is_night()
 	Game.log_event("Newbie arrived at the outpost this morning, a fresh face in the Zone.")
 	_update_sky(0.0)
+	Settings.graphics_to(get_viewport(), get_tree().get_first_node_in_group("world_env"))
+	if _testing():
+		menu.show_page("")
+	elif Game.launch != "":
+		_begin(Game.launch == "continue")
+	else:
+		_open_main_menu()
+	if _menu_shots != "":
+		_run_menushots()
 	if _shots_dir == "selftest":
 		_run_selftest()
 	elif _shots_dir == "voicetest":
@@ -110,6 +143,143 @@ func _ready() -> void:
 		_run_views()
 	elif _shots_dir != "":
 		_run_shots()
+
+# ------------------------------------------------------------------ menus and saving
+func _testing() -> bool:
+	return _shots_dir != ""
+
+## The main menu floats over the outpost at dusk.
+func _open_main_menu() -> void:
+	Game.minutes = 19.2 * 60.0
+	_was_night = false
+	hud.visible = false
+	player.frozen = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	menu_cam = Camera3D.new()
+	menu_cam.fov = 62.0
+	menu_cam.far = 3500.0
+	add_child(menu_cam)
+	menu_cam.current = true
+	_tick_menu(0.0)
+	menu.show_page("main")
+
+func _tick_menu(delta: float) -> void:
+	_menu_t += delta
+	if menu_cam:
+		var a := 0.12 + sin(_menu_t * 0.07) * 0.1
+		var c: Vector3 = WorldScript.CAMP
+		menu_cam.global_position = world.ground.on(c + Vector3(sin(a) * 9.0, 0, cos(a) * 9.0), 1.75 + sin(_menu_t * 0.13) * 0.12)
+		menu_cam.look_at(c + Vector3(-2.6, 2.3, -2))
+	if world.fire_light:
+		world.fire_light.light_energy = 2.6 + sin(Time.get_ticks_msec() * 0.023) * 0.35 + randf() * 0.4
+
+func _on_play(continued: bool) -> void:
+	if not continued:
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(menu.SAVE))
+		Game.reset_keep_scene()
+	_begin(continued)
+
+func _begin(continued: bool) -> void:
+	Game.launch = ""
+	if menu_cam:
+		menu_cam.queue_free()
+		menu_cam = null
+	player.cam.current = true
+	player.frozen = false
+	hud.visible = true
+	started = true
+	Game.minutes = 8.0 * 60.0
+	Game.emission_at = 12.5 * 60.0
+	if continued:
+		_load_game()
+	_was_night = Game.is_night()
+	menu.show_page("")
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _pause() -> void:
+	save_game()
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	menu.show_page("pause")
+
+func _resume() -> void:
+	menu.show_page("")
+	get_tree().paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _to_main_menu() -> void:
+	save_game()
+	get_tree().paused = false
+	Game.reset()
+	get_tree().reload_current_scene()
+
+func _quit() -> void:
+	if started:
+		save_game()
+	get_tree().quit()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_quit()
+
+func save_game() -> void:
+	if _testing() and _menu_shots == "" or not started or player.dead or Game.emission != 0:
+		return      # no saving halfway through an emission or a death
+	var d: Dictionary = Game.save_state()
+	var p: Vector3 = player.global_position
+	d["player"] = {"x": p.x, "y": p.y, "z": p.z, "yaw": player.rotation.y, "hp": player.health, "mag": player.mag}
+	d["crates"] = world.crates.map(func(c): return {"s": c.searched, "c": c.contents})
+	d["npcs"] = Game.npcs.map(func(n): return {"alive": n.alive, "hp": n.hp})
+	var f := FileAccess.open(menu.SAVE, FileAccess.WRITE)
+	if f:
+		f.store_string(JSON.stringify(d))
+
+func _load_game() -> void:
+	var d = JSON.parse_string(FileAccess.get_file_as_string(menu.SAVE))
+	if typeof(d) != TYPE_DICTIONARY:
+		return
+	Game.load_state(d)
+	var p: Dictionary = d.get("player", {})
+	if not p.is_empty():
+		player.global_position = Vector3(p["x"], float(p["y"]) + 0.3, p["z"])
+		player.rotation.y = p["yaw"]
+		player.health = p["hp"]
+		player.mag = int(p["mag"])
+	var cs: Array = d.get("crates", [])
+	for i in mini(cs.size(), world.crates.size()):
+		world.crates[i].searched = cs[i]["s"]
+		world.crates[i].contents = cs[i]["c"]
+	var ns: Array = d.get("npcs", [])
+	for i in mini(ns.size(), Game.npcs.size()):
+		Game.npcs[i].hp = ns[i]["hp"]
+		if not ns[i]["alive"]:
+			Game.npcs[i].alive = false
+			Game.npcs[i].visible = false
+			Game.npcs[i].collision_layer = 0
+	_update_sky(0.0)
+
+## Pictures of every menu page, and a save/load check (testing).
+func _run_menushots() -> void:
+	DirAccess.make_dir_recursive_absolute(_menu_shots)
+	while not nav_ready:
+		await get_tree().process_frame
+	await _snap(_menu_shots, "menu_main", 120)
+	menu._sub("settings", "main")
+	await _snap(_menu_shots, "menu_settings", 30)
+	_on_play(false)
+	Game.money = 777
+	player.global_position += Vector3(2, 0, 0)
+	var at: Vector3 = player.global_position
+	await _snap(_menu_shots, "game", 90)
+	_pause()
+	await _snap(_menu_shots, "menu_pause", 30)
+	_resume()
+	Game.money = 1
+	player.global_position = Vector3.ZERO
+	_load_game()
+	print("[menu] save/load ok: ", Game.money == 777 and player.global_position.distance_to(at) < 1.0)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(menu.SAVE))
+	get_tree().quit()
 
 func _loop(name: String, db: float) -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
@@ -161,6 +331,8 @@ func _environment() -> void:
 	env.sdfgi_cascades = 4
 	env.sdfgi_min_cell_size = 0.4
 	env.sdfgi_use_occlusion = true
+	env.sdfgi_energy = 1.7
+	env.sdfgi_bounce_feedback = 0.45
 	env.glow_enabled = true
 	env.glow_intensity = 0.6
 	env.glow_bloom = 0.05
@@ -174,10 +346,11 @@ func _environment() -> void:
 	env.volumetric_fog_detail_spread = 1.5
 	env.volumetric_fog_anisotropy = 0.5
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 0.82
-	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 0.9
+	env.adjustment_contrast = 1.05
 	var we := WorldEnvironment.new()
 	we.environment = env
+	we.add_to_group("world_env")
 	add_child(we)
 
 	sun = DirectionalLight3D.new()
@@ -245,12 +418,11 @@ func _stalker_template() -> Node3D:
 
 # ------------------------------------------------------------------ main loop
 func _process(delta: float) -> void:
-	if not started and _shots_dir == "":
-		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-			started = true
-			hud.help.visible = false
-		else:
-			_status()
+	if not started and not _testing():
+		_status()
+		_tick_menu(delta)
+		_update_sky(delta)
+		return
 	_tick_time(delta)
 	_update_sky(delta)
 	_tick_emission(delta)
@@ -285,8 +457,9 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("ui_cancel"):
 		if hud.dialog_open():
 			hud.close_dialog()
-		else:
-			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		elif started and not _testing():
+			_pause()
+			get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("help"):
 		hud.help.visible = not hud.help.visible
 	elif e.is_action_pressed("tts"):
@@ -294,6 +467,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		Game.notify.emit("Voices " + ("on" if Voice.enabled else "off (subtitles only)"))
 	elif game_over and e is InputEventKey and e.pressed and e.keycode == KEY_ENTER:
 		Game.reset()
+		Game.launch = "new"
 		get_tree().reload_current_scene()
 
 func _tick_time(delta: float) -> void:
@@ -330,6 +504,7 @@ func _on_dawn() -> void:
 	for c in world.crates:
 		c.refill()
 	Game.emission_at = randf_range(9.0, 17.0) * 60.0 if randf() < 0.55 else -1.0
+	save_game()
 	var bel = _npc("Major Belov")
 	if bel and bel.alive:
 		Talk.bark(bel, "dawn came, the night's attack is over; sum up how Newbie did tonight (%d kills)" % Game.kills_tonight,
@@ -365,7 +540,7 @@ func _update_sky(delta: float) -> void:
 	sky_mat.sky_horizon_color = hor
 	sky_mat.ground_horizon_color = hor.darkened(0.2)
 	sky_mat.ground_bottom_color = top.darkened(0.6)
-	sky_mat.sky_energy_multiplier = lerpf(0.35, 1.0, dayness) * (1.0 - e * 0.25)
+	sky_mat.sky_energy_multiplier = lerpf(0.35, 1.15, dayness) * (1.0 - e * 0.25)
 	env.fog_light_color = hor.darkened(0.1)
 	env.fog_density = lerpf(0.007, 0.0018, dayness) + e * 0.0025
 	env.volumetric_fog_density = lerpf(0.014, 0.0035, dayness) + e * 0.006
@@ -373,7 +548,7 @@ func _update_sky(delta: float) -> void:
 	env.volumetric_fog_emission = Color(0.0, 0.0, 0.0)
 	env.ambient_light_energy = lerpf(1.6, 1.0, dayness)
 
-	sun.light_energy = clampf(elev / 10.0, 0.0, 1.0) * 1.7 * (1.0 - e * 0.55)
+	sun.light_energy = clampf(elev / 10.0, 0.0, 1.0) * 1.9 * (1.0 - e * 0.55)
 	sun.light_color = Color(1.0, 0.95, 0.88).lerp(Color(1.0, 0.62, 0.38), golden).lerp(Color(1.0, 0.6, 0.5), e)
 	sun.visible = sun.light_energy > 0.01
 	moon.light_energy = (1.0 - dayness) * 0.3
@@ -1149,6 +1324,17 @@ func _run_views() -> void:
 			var look: Array = v["look"]
 			cam.look_at(Vector3(look[0], look[1], look[2]))
 		await _snap(_shots_dir, str(v["name"]), 90)
+		var vp := get_viewport().get_viewport_rid()
+		RenderingServer.viewport_set_measure_render_time(vp, true)
+		var gpu := 0.0
+		var cpu := 0.0
+		for f in 20:
+			await get_tree().process_frame
+			gpu += RenderingServer.viewport_get_measured_render_time_gpu(vp) / 20.0
+			cpu += RenderingServer.viewport_get_measured_render_time_cpu(vp) / 20.0
+		print("[perf] %-12s gpu %.1f ms  cpu %.1f ms  draws %d  tris %.2f M  vram %d MB" % [v["name"], gpu, cpu,
+			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1e6,
+			Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
 	print("[views] done")
 	get_tree().quit()
 

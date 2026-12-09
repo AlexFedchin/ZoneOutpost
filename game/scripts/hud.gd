@@ -309,6 +309,7 @@ func _build_help(root: Control) -> void:
 	help.add_theme_stylebox_override("panel", _panel_style(0.85))
 	_place(help, 0.5, 0.5, -330, -260, 660, 520)
 	root.add_child(help)
+	help.visible = false
 	var l := RichTextLabel.new()
 	l.bbcode_enabled = true
 	l.fit_content = true
@@ -324,11 +325,9 @@ You've joined a stalker outpost in the old city square.
 [color=#9fd0ff]WASD[/color] move   [color=#9fd0ff]Shift[/color] sprint   [color=#9fd0ff]Space[/color] jump
 [color=#9fd0ff]LMB[/color] shoot   [color=#9fd0ff]R[/color] reload   [color=#9fd0ff]F[/color] flashlight   [color=#9fd0ff]H[/color] medkit
 [color=#9fd0ff]E[/color] talk / search / trade   [color=#9fd0ff]V[/color] voices on/off
-[color=#9fd0ff]T[/color] (hold) fast-forward time   [color=#9fd0ff]F1[/color] this help   [color=#9fd0ff]Esc[/color] free mouse
+[color=#9fd0ff]T[/color] (hold) fast-forward time   [color=#9fd0ff]F1[/color] this help   [color=#9fd0ff]Esc[/color] pause
 
-[color=#888]%s[/color]
-
-[center][b]Click to start[/b][/center]"""
+[color=#888]%s[/color]"""
 	help.add_child(l)
 	help.set_meta("label", l)
 	help.set_meta("tpl", l.text)

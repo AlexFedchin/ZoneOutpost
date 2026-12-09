@@ -17,6 +17,7 @@ general/text_to_speech=true
 Game="*res://scripts/game.gd"
 Brain="*res://scripts/brain.gd"
 Voice="*res://scripts/voice.gd"
+Settings="*res://scripts/settings.gd"
 
 [display]
 
@@ -42,6 +43,8 @@ anti_aliasing/quality/use_taa=true
 lights_and_shadows/directional_shadow/size=4096
 lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
 global_illumination/sdfgi/probe_ray_count=1
+occlusion_culling/use_occlusion_culling=true
+anti_aliasing/quality/screen_space_aa=0
 
 [importer_defaults]
 

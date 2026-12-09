@@ -358,5 +358,365 @@
   "licence": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/free-lowpoly-barrels-set-18860cfaa1054b33a5c99bca9250e8da",
   "faces": 3848
+ },
+ "dumpster": {
+  "uid": "8028d24584684a288b0c2dc35d820765",
+  "title": "Dumpster Low poly",
+  "author": "Be-Ru",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/dumpster-low-poly-8028d24584684a288b0c2dc35d820765",
+  "faces": 462
+ },
+ "zombiedog": {
+  "uid": "cc21abf81871413682327552b9b3c366",
+  "title": "Zombie dog",
+  "author": "onmioji",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/zombie-dog-cc21abf81871413682327552b9b3c366",
+  "faces": 5344
+ },
+ "zombie": {
+  "uid": "d2f9be4f379a410f8c88745921bde6a0",
+  "title": "zombie monster slasher necromorph",
+  "author": "wojciechmiedziocha",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/zombie-monster-slasher-necromorph-d2f9be4f379a410f8c88745921bde6a0",
+  "faces": 6278
+ },
+ "brute": {
+  "uid": "a769a92a263d47488b8fb2136c2759fb",
+  "title": "Three-Head Baby Mutant",
+  "author": "LxNazarov",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/three-head-baby-mutant-a769a92a263d47488b8fb2136c2759fb",
+  "faces": 16346
+ },
+ "streetlights": {
+  "uid": "c853eca300e8435d8fe9206bcb524eda",
+  "title": "Abandoned street lights pack",
+  "author": "sergeilihandristov",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/abandoned-street-lights-pack-c853eca300e8435d8fe9206bcb524eda",
+  "faces": 22315
+ },
+ "busstop": {
+  "uid": "807007d34e1244c4a9abbe5f002840e1",
+  "title": "Stop Bus USSR",
+  "author": "gloomDelusion",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/stop-bus-ussr-807007d34e1244c4a9abbe5f002840e1",
+  "faces": 5468
+ },
+ "ural": {
+  "uid": "79a1b82fcc594ed1ab4a1f01129d504d",
+  "title": "Ural 4320",
+  "author": "javanilga",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/ural-4320-79a1b82fcc594ed1ab4a1f01129d504d",
+  "faces": 8508
+ },
+ "wreck2": {
+  "uid": "6a2169dafc254f399387a679305bb1bf",
+  "title": "Abandoned Generic Sedan 1 - Game Ready",
+  "author": "Rashad Ibrahimli",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/abandoned-generic-sedan-1-game-ready-6a2169dafc254f399387a679305bb1bf",
+  "faces": 9597
+ },
+ "pripyatsign": {
+  "uid": "eef10a9395084d1683c00b02acefd878",
+  "title": "Pripyat sign",
+  "author": "MLGprogect",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/pripyat-sign-eef10a9395084d1683c00b02acefd878",
+  "faces": 4620
+ },
+ "lenin": {
+  "uid": "6f3183e077cd4a059493287f7b481741",
+  "title": "Lenin Statue",
+  "author": "spacelynxcanfly",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/lenin-statue-6f3183e077cd4a059493287f7b481741",
+  "faces": 9929
+ },
+ "radsign": {
+  "uid": "e483a3a18aa344a8808ee8656dec9e1b",
+  "title": "Radiation Sign Dirty Destroyed",
+  "author": "seba0456",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/radiation-sign-dirty-destroyed-e483a3a18aa344a8808ee8656dec9e1b",
+  "faces": 736
+ },
+ "billboard": {
+  "uid": "c8c3a42b415f4444b326372563042046",
+  "title": "Lowpoly Abandoned Soviet Billboard",
+  "author": "AspectStudios",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/lowpoly-abandoned-soviet-billboard-c8c3a42b415f4444b326372563042046",
+  "faces": 536
+ },
+ "ivy": {
+  "uid": "695e4b177a884b318e21c084f66c3a6c",
+  "title": "low poly Ivy",
+  "author": "spicybamer",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/low-poly-ivy-695e4b177a884b318e21c084f66c3a6c",
+  "faces": 873
+ },
+ "ivy2": {
+  "uid": "d8991bd2a8c84e96b15a721a833bd4c3",
+  "title": "Ivy",
+  "author": "Daniel Gryningstjerna",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/ivy-d8991bd2a8c84e96b15a721a833bd4c3",
+  "faces": 1044
+ },
+ "foliage": {
+  "uid": "5e806681504a4642a16a59c057d34e8d",
+  "title": "Some Foliage",
+  "author": "soidev",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/some-foliage-5e806681504a4642a16a59c057d34e8d",
+  "faces": 6629
+ },
+ "bricks": {
+  "uid": "a61ea99ff8da40c8998741afb8a57a84",
+  "title": "Red Brick Pile Rubble Debris",
+  "author": "3DWALKABOUT",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/red-brick-pile-rubble-debris-a61ea99ff8da40c8998741afb8a57a84",
+  "faces": 4822
+ },
+ "garbage": {
+  "uid": "0ebf97e900fc4a43874c9aa867545a6f",
+  "title": "Pile_garbage",
+  "author": "Exact",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/pile-garbage-0ebf97e900fc4a43874c9aa867545a6f",
+  "faces": 1421
+ },
+ "carousel": {
+  "uid": "f472e10e4ed54bd5a0871da3ec753fcc",
+  "title": "Abandoned Carousel",
+  "author": "sergeilihandristov",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/abandoned-carousel-f472e10e4ed54bd5a0871da3ec753fcc",
+  "faces": 1534
+ },
+ "slide": {
+  "uid": "11de2b21ec264c0a814ac024c45ab425",
+  "title": "Abandoned children's slide",
+  "author": "sergeilihandristov",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/abandoned-childrens-slide-11de2b21ec264c0a814ac024c45ab425",
+  "faces": 1390
+ },
+ "pylon": {
+  "uid": "2b0d1feb52474d808ae6999c81d42e89",
+  "title": "Low Poly - Power Pole",
+  "author": "tadeus",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/low-poly-power-pole-2b0d1feb52474d808ae6999c81d42e89",
+  "faces": 2944
+ },
+ "utility": {
+  "uid": "2b6d0e1a63dd4f23b48a5c2fa62b71fe",
+  "title": "Industrial Utility Building (Game-Ready)",
+  "author": "𝖝𝖎𝖈𝖔𝖗 𝖉𝖊𝖛𝖘𝖙𝖆𝖗 ♕",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/industrial-utility-building-game-ready-2b6d0e1a63dd4f23b48a5c2fa62b71fe",
+  "faces": 13588
+ },
+ "panel8k": {
+  "uid": "05229ac1d1f94e6c8cacaad91110c602",
+  "title": "LOW POLY - SOVIET  APARTMENT BUILDING 8K",
+  "author": "Colin.Greenall",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/low-poly-soviet-apartment-building-8k-05229ac1d1f94e6c8cacaad91110c602",
+  "faces": 10392
+ },
+ "brick5": {
+  "uid": "3468ccfd9e35495fb377f7c6d67518ae",
+  "title": "5 storey residential building",
+  "author": "bean(alwayshasbean)",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/5-storey-residential-building-3468ccfd9e35495fb377f7c6d67518ae",
+  "faces": 518
+ },
+ "wreck4": {
+  "uid": "efc4dfe2c7284a64bc9281eb4f61d402",
+  "title": "Destroyed Car 03 / Backrooms Car (Gameready ver)",
+  "author": "Renafox",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/destroyed-car-03-backrooms-car-gameready-ver-efc4dfe2c7284a64bc9281eb4f61d402",
+  "faces": 9997
+ },
+ "pirozhok": {
+  "uid": "07bc48134b364d4f8a43d288b3a0282d",
+  "title": "Pirozhok Scan Retopo (Free Scan)",
+  "author": "Renafox",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/pirozhok-scan-retopo-free-scan-07bc48134b364d4f8a43d288b3a0282d",
+  "faces": 4851
+ },
+ "uaz452": {
+  "uid": "4f45aa2e9180437b9687b3d567069ca9",
+  "title": "Uaz 452",
+  "author": "Sergey Egelsky",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/uaz-452-4f45aa2e9180437b9687b3d567069ca9",
+  "faces": 7970
+ },
+ "moskvich": {
+  "uid": "34d6c2c308d24d6c849b1ce604dba409",
+  "title": "Moskvitch (low poly)",
+  "author": "pinokio21",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/moskvitch-low-poly-34d6c2c308d24d6c849b1ce604dba409",
+  "faces": 3718
+ },
+ "manhole": {
+  "uid": "a657396d68fa43f0ac7da12a6403d59f",
+  "title": "Manhole",
+  "author": "Sirenko",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/manhole-a657396d68fa43f0ac7da12a6403d59f",
+  "faces": 1458
+ },
+ "jersey": {
+  "uid": "0c5443577a07489694fa295d01478388",
+  "title": "Jersey Barrier",
+  "author": "bilgehan.korkmaz",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/jersey-barrier-0c5443577a07489694fa295d01478388",
+  "faces": 484
+ },
+ "mosaic": {
+  "uid": "bb5cc183830140d58cf3fa4e5d594eea",
+  "title": "Pioneers (lowpoly)",
+  "author": "bolarti",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/pioneers-lowpoly-bb5cc183830140d58cf3fa4e5d594eea",
+  "faces": 28
+ },
+ "panelpair": {
+  "uid": "9db5ad5379534086834ad0bef89db33a",
+  "title": "Soviet Panel House [Lowpoly]",
+  "author": "irmich5546",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/soviet-panel-house-lowpoly-9db5ad5379534086834ad0bef89db33a",
+  "faces": 12389
+ },
+ "khrush2": {
+  "uid": "e57038e4d70b449599e5948d31c97a63",
+  "title": "Soviet Panel House (Ussr)",
+  "author": "onedev46",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/soviet-panel-house-ussr-e57038e4d70b449599e5948d31c97a63",
+  "faces": 15758
+ },
+ "brutal": {
+  "uid": "deb2133873534b8ebec4c97e5c7f6c3b",
+  "title": "Soviet Panel Brutal building (Baked)",
+  "author": "Blenderust",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/soviet-panel-brutal-building-baked-deb2133873534b8ebec4c97e5c7f6c3b",
+  "faces": 37024
+ },
+ "garages": {
+  "uid": "fcf453872c2d4cfbad12197d072fbfc4",
+  "title": "Abandoned Soviet Garages Pack Game-Ready",
+  "author": "olegolegperepelica",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/abandoned-soviet-garages-pack-game-ready-fcf453872c2d4cfbad12197d072fbfc4",
+  "faces": 9780
+ },
+ "windows": {
+  "uid": "c60a6fe181e1482d96f9412a20c4a390",
+  "title": "OLD PAINTED WOODEN WINDOWS",
+  "author": "Colin.Greenall",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-painted-wooden-windows-c60a6fe181e1482d96f9412a20c4a390",
+  "faces": 738
+ },
+ "wreck3": {
+  "uid": "db2df46c49f9441286c84c66208ef7ac",
+  "title": "Abandoned Generic Sedan 2 - Game Ready",
+  "author": "Rashad Ibrahimli",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/abandoned-generic-sedan-2-game-ready-db2df46c49f9441286c84c66208ef7ac",
+  "faces": 16487
+ },
+ "wreck5": {
+  "uid": "1e9afcb999814bcfa2ea27b22df14059",
+  "title": "Crashed Abandoned Truck - Game Ready",
+  "author": "Rashad Ibrahimli",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/crashed-abandoned-truck-game-ready-1e9afcb999814bcfa2ea27b22df14059",
+  "faces": 9362
+ },
+ "crushedvan": {
+  "uid": "97175219685b4fa39990e1708c03a98a",
+  "title": "Crushed Van",
+  "author": "Giallovero",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/crushed-van-97175219685b4fa39990e1708c03a98a",
+  "faces": 3428
+ },
+ "uaz469": {
+  "uid": "09016f12adde42e996c29209635e2b92",
+  "title": "UAZ 001 УАЗ",
+  "author": "hawol",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/uaz-001-09016f12adde42e996c29209635e2b92",
+  "faces": 10618
+ },
+ "lazbus": {
+  "uid": "5ce9ec9d67fd4160b0dcf1edf5c15452",
+  "title": "LAZ-699 Soviet Bus",
+  "author": "spacelynxcanfly",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/laz-699-soviet-bus-5ce9ec9d67fd4160b0dcf1edf5c15452",
+  "faces": 766
+ },
+ "zil130": {
+  "uid": "f0eb399e57a249a7b7dd4058c64cf7b5",
+  "title": "Zil 130",
+  "author": "javanilga",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/zil-130-f0eb399e57a249a7b7dd4058c64cf7b5",
+  "faces": 7293
+ },
+ "fence_po2": {
+  "uid": "44a71074b609419685d29f7c19100fee",
+  "title": "PO-2 concrete fence wall.",
+  "author": "Cyril Demetrius",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/po-2-concrete-fence-wall-44a71074b609419685d29f7c19100fee",
+  "faces": 5648
+ },
+ "barrier": {
+  "uid": "58b198cf6f054a68882852924c6a2a2c",
+  "title": "Weathered Concrete Barriers",
+  "author": "Guy in a Poncho",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/weathered-concrete-barriers-58b198cf6f054a68882852924c6a2a2c",
+  "faces": 2836
+ },
+ "bench2": {
+  "uid": "1400c9340d5049589deb43601462ac55",
+  "title": "Bench Wooden 01",
+  "author": "randombug",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/bench-wooden-01-1400c9340d5049589deb43601462ac55",
+  "faces": 590
+ },
+ "swingbench": {
+  "uid": "2b5952628ebf4ea1aed610448481c4a2",
+  "title": "Abandoned bench",
+  "author": "sergeilihandristov",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/abandoned-bench-2b5952628ebf4ea1aed610448481c4a2",
+  "faces": 1728
  }
 }

@@ -51,4 +51,8 @@ def main() -> int:
     return code.value
 
 if __name__ == "__main__":
-    sys.exit(main())
+    for attempt in range(4):
+        code = main()
+        if code != 0xC0000374:   # Godot's occasional crash on a cold shader cache
+            break
+    sys.exit(code if code < 256 else 1)

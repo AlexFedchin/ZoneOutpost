@@ -402,7 +402,7 @@ func _facade(b: Node3D, w: float, d: float, h: float, look: String, doors: Array
 	var pre := Basis(Vector3.UP, deg_to_rad(f["yaw"]))
 	var bb := AABB()
 	for i in parts.size():
-		var pb: AABB = Transform3D(pre, Vector3.ZERO) * (parts[i][1] as Transform3D) * (parts[i][0] as Mesh).get_aabb()
+		var pb := Kit.bounds(parts[i][0], Transform3D(pre, Vector3.ZERO) * (parts[i][1] as Transform3D))
 		bb = pb if i == 0 else bb.merge(pb)
 	var k: float = h / float(f["roof"])                  # taller copies of the same model
 	var s: float = float(f["full"]) * k / bb.size.y
@@ -543,8 +543,8 @@ func _curbs() -> void:
 					continue
 				var y := ground.at(p.x + n.x * side * 0.9, p.y + n.y * side * 0.9)
 				var bs := Basis(Vector3.UP, atan2(dir.x, dir.y) + rng.randf_range(-0.03, 0.03)) * Basis.from_euler(Vector3(rng.randf_range(-0.03, 0.03), 0, rng.randf_range(-0.09, 0.09)))
-				xf.append(Transform3D(bs, Vector3(p.x, y - 0.1 + rng.randf_range(-0.05, 0.03), p.y)))
-	_mm(xf, mesh, Game.mat("Concrete044D", 1.3, Color(0.62, 0.61, 0.56)), 60.0)
+				xf.append(Transform3D(bs, Vector3(p.x, y - 0.13 + rng.randf_range(-0.05, 0.02), p.y)))
+	_mm(xf, mesh, Game.mat("Concrete035", 1.3, Color(0.95, 0.93, 0.86)), 60.0)
 
 func _in_street(p: Vector2, except: Array) -> bool:
 	for s in streets:
@@ -559,7 +559,7 @@ func _in_street(p: Vector2, except: Array) -> bool:
 
 
 # ------------------------------------------------------------ what stands around
-const RUSTY := {"rust": 0.8, "dirt": 0.9, "sat": 0.55, "moss": 0.7}
+const RUSTY := {"rust": 0.45, "dirt": 0.9, "sat": 0.55, "moss": 0.7}
 
 func _o(size: float, axis: String, extra := {}) -> Dictionary:
 	var o := {"size": size, "axis": axis}
@@ -568,15 +568,15 @@ func _o(size: float, axis: String, extra := {}) -> Dictionary:
 
 ## Any of the abandoned cars.
 func car(pos: Vector3, yaw: float, wrecks_only := false) -> void:
-	var c := {"rust": 0.75, "dirt": 1.0, "sat": 0.5, "moss": 0.9, "bright": 0.8}
+	var c := {"rust": 0.4, "dirt": 1.0, "sat": 0.5, "moss": 0.9, "bright": 0.85}
 	var intact := [["zhiguli", _o(4.15, "z", {"pick": "zhiguli_gray"}.merged(c))], ["zhiguli", _o(4.2, "z", {"pick": "zhiguli_blue"}.merged(c))],
 		["zhiguli", _o(4.15, "z", {"pick": "zhiguli_green"}.merged(c))], ["zhiguli", _o(4.15, "z", {"pick": "zhiguli_red"}.merged(c))],
 		["vaz2104", _o(4.1, "z", c)], ["pirozhok", _o(4.2, "z", c)], ["moskvich", _o(4.2, "z", c)]]
-	var wrecks := [["wreck1", _o(4.3, "z", {"dirt": 0.6})], ["wreck2", _o(4.6, "z", {"dirt": 0.6, "sat": 0.7})], ["wreck4", _o(4.8, "z", {"dirt": 0.4})]]
+	var wrecks := [["wreck1", _o(4.3, "z", {"dirt": 0.6, "bright": 1.4, "sink": 0.12})], ["wreck2", _o(4.6, "z", {"dirt": 0.6, "sat": 0.7})], ["wreck4", _o(4.8, "z", {"dirt": 0.4})]]
 	put_any(wrecks if wrecks_only else intact + wrecks, pos, yaw)
 
 func truck(pos: Vector3, yaw: float, which: int) -> void:
-	var c := {"rust": 0.7, "dirt": 0.9, "sat": 0.6, "moss": 0.9}
+	var c := {"rust": 0.35, "dirt": 0.9, "sat": 0.6, "moss": 0.9}
 	var l := [["zil131", _o(7.0, "x", c), 90.0], ["ural", _o(7.4, "z", c)], ["zil131", _o(7.0, "x", c), 90.0],
 		["btr70", _o(7.5, "z", c)], ["lazbus", _o(10.5, "z", c)], ["uaz452", _o(4.4, "z", c)]]
 	for i in l.size():
@@ -636,7 +636,7 @@ func _outpost() -> void:
 			[Vector3(35.5, 0, -5), Vector3(65, 0, -8)], [Vector3(35.5, 0, 5), Vector3(65, 0, 8)]]:
 		var p: Vector3 = ground.on(spec[0])
 		lamp_post(spec[0], 0.0)
-		box(b, p + Vector3(0, 7.9, 0), Vector3(0.7, 0.35, 0.45), m_metal, false)
+		box(b, p + Vector3(0, 8.25, 0), Vector3(0.7, 0.35, 0.45), m_metal, false)
 		var sl := SpotLight3D.new()
 		sl.light_color = Color(0.85, 0.9, 1.0)
 		sl.light_energy = 12.0
@@ -654,7 +654,7 @@ func _outpost() -> void:
 	_barricade(Vector2(-31.5, 28), Vector2(-31.5, 46), [])                       # south-west corner
 	_barricade(Vector2(-31.5, 46), Vector2(-15, 46), [])
 	for p in [[Vector3(-4.4, 0, -15.8), 0.0], [Vector3(4.4, 0, -15.8), 0.0], [Vector3(36.5, 0, -4.4), 90.0], [Vector3(36.5, 0, 4.4), 90.0]]:
-		if put("sandbags", _o(2.6, "x"), p[0], p[1]) == Vector3.ZERO:
+		if put("sandbags", _o(5.0, "x"), p[0], p[1]) == Vector3.ZERO:
 			_solid(ground.on(p[0], 0.5), Vector3(1.8, 1.0, 0.8), Basis(Vector3.UP, deg_to_rad(p[1])))
 	_blocked.append(Rect2(CAMP.x - 11, CAMP.z - 10, 24, 20))
 
@@ -701,7 +701,7 @@ func _barricade(a: Vector2, b: Vector2, gaps: Array) -> void:
 
 ## The Pripyat lamp posts. Returns the point the wires hang from.
 func lamp_post(pos: Vector3, yaw: float) -> Vector3:
-	var o := {"pick": ["LightPole_01", "LightPole_02", "LightPole_03"][rng.randi() % 3], "dirt": 0.8, "range": 350.0, "raw": true}
+	var o := {"pick": ["LightPole_01", "LightPole_02", "LightPole_03"][rng.randi() % 3], "dirt": 0.25, "moss": 0.2, "bright": 1.5, "range": 350.0, "raw": true}
 	var p := ground.on(pos)
 	var it := Kit.item("lightpoles", o)
 	if it["ok"]:
@@ -755,14 +755,14 @@ func _town() -> void:
 			[Vector3(-22, 0, 68.5), 93.0], [Vector3(66.8, 0, -12), 178.0], [Vector3(-66, 0, 8), 140.0], [Vector3(60, 0, -44), 35.0]]:
 		car(spot[0], spot[1])
 	truck(Vector3(-100, 0, 22), 8.0, 0)
-	put("trolley", _o(11.0, "z", {"rust": 0.7, "dirt": 1.0, "sat": 0.55, "moss": 0.8}), Vector3(52, 0, -37.2), 87.0)
+	put("trolley", _o(11.0, "x", {"rust": 0.3, "dirt": 1.0, "sat": 0.45, "moss": 0.8}), Vector3(52, 0, -37.0), -3.0)
 	put("busstop", _o(3.0, "y"), Vector3(34, 0, -40.4), 0.0)
 	put("busstop2", _o(2.4, "y"), Vector3(-72, 0, -40.6), -90.0)
 	put("lenin", _o(5.2, "y", {"moss": 0.6}), Vector3(-28, 0, -44.5), 0.0)
 	put("billboard", _o(3.4, "y", {"dirt": 0.8}), Vector3(92, 0, -42), 200.0)
 	put("claw", _o(2.6, "y", {"rust": 0.4, "dirt": 0.7}), Vector3(60, 0, 46), 30.0)
-	for i in 8:
-		put("rustyfence", _o(2.0, "x"), Vector3(-63.0 + i * 2.0, 0, -5.5), 0.0, i % 4 != 2)
+	for i in 11:
+		put("rustyfence", _o(2.0, "x"), Vector3(-80.0 + i * 2.0, 0, -5.5), 0.0, i % 4 != 2)
 	for i in 5:
 		put("chainlink", _o(5.6, "z"), Vector3(-62.5, 0, 24.0 + i * 5.7), 0.0, i != 2)
 	for i in 4:
@@ -818,7 +818,7 @@ func _grow(it: Dictionary, p: Vector2, s: float) -> void:
 		Kit.place(it, Vector3(p.x, y - 0.08, p.y), rng.randf() * 360.0, s, Vector3(rng.randf_range(-0.04, 0.04), 0, rng.randf_range(-0.04, 0.04)))
 
 func _atlas_tree(id: String, h: float, dist := 1000.0) -> Dictionary:
-	return Kit.item("treepack", {"pick": "Background_Tree_Atlas%s/" % id, "size": h, "range": dist, "moss": 0.0, "dirt": 0.3, "sat": 0.7, "bright": 0.85, "shadow": h > 5.0})
+	return Kit.item("treepack", {"pick": "Background_Tree_Atlas%s/" % id, "size": h, "range": dist, "moss": 0.0, "dirt": 0.2, "sat": 0.8, "bright": 1.35, "sway": true, "shadow": h > 5.0})
 
 func _vegetation() -> void:
 	var leaf := {"sway": true, "moss": 0.0, "dirt": 0.25, "sat": 0.75}
@@ -826,7 +826,7 @@ func _vegetation() -> void:
 	var broad := [_atlas_tree("_001", 17.0), _atlas_tree("_004", 15.0)]
 	var birch := []
 	for k in [["birch-1", 11.0], ["birch-2", 15.0], ["birch-4", 13.0]]:
-		birch.append(Kit.item("birches", {"pick": k[0], "size": k[1], "range": 170.0}.merged(leaf)))
+		birch.append(Kit.item("birches", {"pick": k[0], "size": k[1], "range": 170.0, "tint": Color(1.15, 1.0, 0.68)}.merged(leaf)))
 	var pine := Kit.item("pine", {"size": 15.0, "range": 170.0}.merged(leaf))
 	var shrubs := [_atlas_tree("_009", 3.2, 90.0), _atlas_tree("_010", 1.6, 90.0), _atlas_tree("_011", 1.4, 90.0), _atlas_tree("_012", 1.7, 90.0)]
 	var bush := Kit.item("bush", {"size": 1.5, "range": 90.0}.merged(leaf))
@@ -901,9 +901,9 @@ func _grass(leaf: Dictionary) -> void:
 	var low := []
 	var high := []
 	var weeds := []
-	var g := {"shadow": false, "gi": false}.merged(leaf)
+	var g := {"shadow": false, "gi": false, "grass": true, "bright": 1.15}.merged(leaf)
 	for k in ["Grass main aged/", "Grass main aged_001/", "Grass main dry/", "Grass main dry_001/", "Grass main dry_002/", "Grass main fresh_001/"]:
-		low.append(Kit.item("grasspack", {"pick": k, "size": 0.34, "range": 42.0}.merged(g)))
+		low.append(Kit.item("grasspack", {"pick": k, "size": 0.42, "range": 44.0}.merged(g)))
 	for k in ["Grass tall high/", "Grass tall high_001/", "Grass tall high_002/", "Grass tall low/", "Grass tall low_001/"]:
 		high.append(Kit.item("grasspack", {"pick": k, "size": 0.95 if "high" in k else 0.6, "range": 60.0}.merged(g)))
 	for k in ["tall_bush_2", "tall_bush_4", "Medium_bush_1", "Medium_bush_3"]:
@@ -922,7 +922,7 @@ func _grass(leaf: Dictionary) -> void:
 		while x < area.end.x:
 			var px := x + rng.randf_range(-0.5, 0.5)
 			var pz := z + rng.randf_range(-0.5, 0.5)
-			x += 0.95
+			x += 0.62
 			var kind := ground.kind(px, pz)
 			if kind == "building":
 				continue
@@ -930,7 +930,7 @@ func _grass(leaf: Dictionary) -> void:
 			var r := rng.randf()
 			var it: Dictionary
 			if kind == "road" or kind == "pave":
-				if r > 0.02 + maxf(0.0, v) * 0.16:
+				if r > 0.012 + maxf(0.0, v) * 0.1:
 					continue
 				it = low[rng.randi() % low.size()]
 			elif kind == "dirt":
@@ -938,7 +938,7 @@ func _grass(leaf: Dictionary) -> void:
 					continue
 				it = low[rng.randi() % low.size()]
 			elif not ground.district.has_point(Vector2(px, pz)):
-				if r > 0.4:
+				if r > 0.28:
 					continue
 				it = fern if r < 0.12 and fern["ok"] else (high[rng.randi() % high.size()] if v > 0.1 else low[rng.randi() % low.size()])
 			else:
@@ -950,8 +950,8 @@ func _grass(leaf: Dictionary) -> void:
 				it = high[rng.randi() % high.size()] if rng.randf() < tall else (weeds[rng.randi() % weeds.size()] if r < 0.07 else low[rng.randi() % low.size()])
 			if it["ok"]:
 				count += 1
-				Kit.add(it, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.75, 1.45)), Vector3(px, ground.at(px, pz) - 0.03, pz)))
-		z += 0.95
+				Kit.add(it, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.6)), Vector3(px, ground.at(px, pz) - 0.03, pz)))
+		z += 0.62
 	print("[world] grass: ", count)
 
 func _trunk_shape(p: Vector2, r: float, h: float) -> void:

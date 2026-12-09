@@ -107,9 +107,9 @@ func _unhandled_input(e: InputEvent) -> void:
 	if dead or frozen:
 		return
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		rotate_y(-e.relative.x * SENS)
-		cam.rotation.x = clampf(cam.rotation.x - e.relative.y * SENS, -1.45, 1.45)
-	elif e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		rotate_y(-e.relative.x * SENS * Settings.mouse)
+		cam.rotation.x = clampf(cam.rotation.x - e.relative.y * SENS * Settings.mouse, -1.45, 1.45)
+	elif e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and get_parent().started:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif e.is_action_pressed("flashlight"):
 		flashlight.visible = not flashlight.visible

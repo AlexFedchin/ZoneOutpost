@@ -38,7 +38,7 @@ static func item(name: String, opts := {}) -> Dictionary:
 	pre = Basis(Vector3.UP, deg_to_rad(opts.get("yaw", 0.0))) * pre
 	var bb := AABB()
 	for i in found.size():
-		var b: AABB = Transform3D(pre, Vector3.ZERO) * (found[i][1] as Transform3D) * (found[i][0] as Mesh).get_aabb()
+		var b := bounds(found[i][0], Transform3D(pre, Vector3.ZERO) * (found[i][1] as Transform3D))
 		bb = b if i == 0 else bb.merge(b)
 	var s := 1.0
 	if opts.has("size"):
@@ -74,6 +74,18 @@ static func _foot(mesh: Mesh, xf: Transform3D, low: float) -> Vector3:
 			sum += w
 			n += 1
 	return Vector3(sum.x / maxi(1, n), low, sum.z / maxi(1, n))
+
+## Exact bounds of a transformed mesh (turning its box would inflate it).
+static func bounds(mesh: Mesh, xf: Transform3D) -> AABB:
+	var out := AABB()
+	for s in mesh.get_surface_count():
+		var a := []
+		a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = xf * (mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_POINTS, a)
+		out = am.get_aabb() if s == 0 else out.merge(am.get_aabb())
+	return out
 
 static func _collect(n: Node, xf: Transform3D, path: String, opts: Dictionary, out: Array) -> void:
 	var t := xf
@@ -132,12 +144,15 @@ static func weather(src: Material, opts := {}, facade := false) -> Material:
 		defs.append("FACADE")
 	if opts.get("sway", false):
 		defs.append("SWAY")
+	if opts.get("grass", false):
+		defs.append("GRASS")
 	var m := ShaderMaterial.new()
 	m.shader = _shader(defs, "cull_disabled" if b.cull_mode == BaseMaterial3D.CULL_DISABLED or "SCISSOR" in defs else "cull_back")
 	m.set_shader_parameter("albedo_tex", b.albedo_texture)
 	var col := b.albedo_color
 	if b.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 		col.a = 1.0
+	col *= opts.get("tint", Color.WHITE) as Color
 	m.set_shader_parameter("albedo", col)
 	if b.normal_enabled and b.normal_texture:
 		m.set_shader_parameter("normal_tex", b.normal_texture)

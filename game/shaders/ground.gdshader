@@ -40,7 +40,7 @@ void fragment() {
 	w[1] = soft * (1.0 - forest) * (1.0 - dirt) * mossy;
 	w[0] = soft * (1.0 - forest) * (1.0 - dirt) * (1.0 - mossy);
 	const float tile[6] = float[](0.42, 0.28, 0.30, 0.33, 0.21, 0.36);
-	const vec3 tint[6] = vec3[](vec3(0.78, 0.80, 0.55), vec3(0.72, 0.70, 0.60), vec3(0.62, 0.56, 0.46), vec3(0.62, 0.58, 0.54), vec3(0.92, 0.90, 0.86), vec3(0.62, 0.61, 0.57));
+	const vec3 tint[6] = vec3[](vec3(0.80, 0.80, 0.56), vec3(0.56, 0.57, 0.50), vec3(0.50, 0.54, 0.47), vec3(0.52, 0.53, 0.52), vec3(0.92, 0.90, 0.86), vec3(0.58, 0.57, 0.53));
 	vec2 dx = dFdx(p), dy = dFdy(p);
 	vec4 a = vec4(0.0); vec3 nm = vec3(0.0);
 	for (int i = 0; i < 6; i++) {
@@ -54,6 +54,10 @@ void fragment() {
 	}
 	float tot = w[0] + w[1] + w[2] + w[3] + w[4] + w[5];
 	a /= tot; nm /= tot;
+	float soil = clamp(1.0 - asph - pave, 0.0, 1.0);
+	a.rgb = mix(a.rgb, mix(vec3(dot(a.rgb, vec3(0.3, 0.59, 0.11))), a.rgb, 0.62) * vec3(0.95, 1.0, 0.86), soil);
+	// moss creeping over the forest floor
+	a.rgb = mix(a.rgb, vec3(0.085, 0.105, 0.045), forest * soil * smoothstep(0.45, 0.65, n1 * 0.5 + n2 * 0.5) * 0.75);
 	// large-scale variation so the tiling does not show
 	a.rgb *= 0.72 + 0.5 * n0 * (0.6 + 0.8 * n1);
 	// mud and dust on the hard surfaces, damp patches that catch the sky

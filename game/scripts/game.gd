@@ -42,6 +42,7 @@ var shelters: Array = []
 var tts_on := false
 var test_mode := false
 var camp := Vector3.ZERO
+var launch := ""              # what to do once the scene has loaded: "", "new", "continue"
 
 const LOOT := {
 	"scrap copper": 35, "canned food": 25, "vodka": 40, "old radio": 90,
@@ -50,6 +51,15 @@ const LOOT := {
 
 func _ready() -> void:
 	_setup_input()
+
+## Start over without losing the people already in the scene.
+func reset_keep_scene() -> void:
+	var keep := [npcs.duplicate(), monsters.duplicate(), shelters.duplicate()]
+	reset()
+	npcs.assign(keep[0])
+	monsters.assign(keep[1])
+	shelters.assign(keep[2])
+	log_event("Newbie arrived at the outpost this morning, a fresh face in the Zone.")
 
 func reset() -> void:
 	minutes = 8.0 * 60.0
@@ -70,6 +80,26 @@ func reset() -> void:
 	npcs.clear()
 	monsters.clear()
 	shelters.clear()
+
+## Everything worth keeping between sessions.
+func save_state() -> Dictionary:
+	var d := {}
+	for k in ["minutes", "day", "money", "ammo", "medkits", "loot", "upg", "base_hp", "kills_tonight", "npc_kills_tonight", "total_kills", "events", "emission_at"]:
+		d[k] = get(k)
+	return d
+
+func load_state(d: Dictionary) -> void:
+	for k in ["minutes", "money", "ammo", "medkits", "base_hp", "emission_at", "day", "kills_tonight", "npc_kills_tonight", "total_kills"]:
+		if d.has(k):
+			set(k, int(d[k]) if typeof(get(k)) == TYPE_INT else float(d[k]))
+	for k in ["loot", "upg"]:
+		var out := {}
+		for n in d.get(k, {}):
+			out[n] = int(d[k][n])
+		set(k, out)
+	events.clear()
+	for e in d.get("events", []):
+		events.append(str(e))
 
 func base_hp_max() -> float:
 	return 1000.0 * (1.0 + 0.5 * upg["fence"])

@@ -35,7 +35,10 @@ void vertex() {
 	vec3 off = vec3(w, 0.0, w * 0.6) * 0.035 * clamp((wpos.y - MODEL_MATRIX[3].y) * 0.5, 0.0, 2.0);
 	VERTEX += (inverse(MODEL_MATRIX) * vec4(off, 0.0)).xyz;
 #endif
-	wn = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+#ifdef GRASS
+	NORMAL = normalize(inverse(mat3(MODEL_MATRIX)) * vec3(0.0, 1.0, 0.0));
+#endif
+	wn = normalize(mat3(MODEL_MATRIX) * NORMAL);
 #ifdef FACADE
 	lp = (to_local * vec4(wpos, 1.0)).xyz;
 #endif
@@ -80,6 +83,9 @@ void fragment() {
 	}
 	float up = smoothstep(0.45, 0.9, wn.y) * smoothstep(0.42, 0.66, n1 * 0.6 + n2 * 0.4);
 	c = mix(c, mix(vec3(0.09, 0.115, 0.045), vec3(0.16, 0.13, 0.08), n2), up * moss);
+#ifdef SWAY
+	BACKLIGHT = c * 0.7;
+#endif
 	ALBEDO = c;
 	ROUGHNESS = mix(max(r, 0.35), 1.0, up * moss);
 	METALLIC = metal * (1.0 - dirt * 0.6);

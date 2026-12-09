@@ -1,0 +1,61 @@
+extends Node
+## Player settings (autoload "Settings"), kept in user://settings.cfg.
+
+const FILE := "user://settings.cfg"
+const PRESETS := ["Low", "Medium", "High", "Ultra"]
+
+var graphics := 2
+var fullscreen := false
+var volume := 1.0
+var mouse := 1.0
+var voices := true
+
+func _ready() -> void:
+	var c := ConfigFile.new()
+	if c.load(FILE) == OK:
+		graphics = clampi(c.get_value("s", "graphics", graphics), 0, 3)
+		fullscreen = c.get_value("s", "fullscreen", fullscreen)
+		volume = c.get_value("s", "volume", volume)
+		mouse = c.get_value("s", "mouse", mouse)
+		voices = c.get_value("s", "voices", voices)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--graphics="):
+			graphics = int(a.substr(11))
+	if not OS.get_cmdline_user_args().has("--no-voice"):
+		Voice.enabled = voices
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume, 0.0001)))
+
+func apply_and_save() -> void:
+	apply()
+	var c := ConfigFile.new()
+	for k in ["graphics", "fullscreen", "volume", "mouse", "voices"]:
+		c.set_value("s", k, get(k))
+	c.save(FILE)
+
+func apply() -> void:
+	Voice.enabled = voices
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume, 0.0001)))
+	var want := DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
+	if DisplayServer.window_get_mode() != want and (fullscreen or DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN):
+		DisplayServer.window_set_mode(want)
+	graphics_to(get_viewport(), get_tree().get_first_node_in_group("world_env"))
+
+func graphics_to(vp: Viewport, we: WorldEnvironment) -> void:
+	var g := graphics
+	# low and medium draw fewer pixels and let FSR 2 rebuild the picture
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2 if g < 2 else Viewport.SCALING_3D_MODE_BILINEAR
+	vp.scaling_3d_scale = [0.6, 0.77, 1.0, 1.0][g]
+	vp.use_taa = g >= 2
+	vp.mesh_lod_threshold = [3.0, 1.5, 1.0, 0.6][g]
+	RenderingServer.directional_shadow_atlas_set_size([2048, 4096, 4096, 8192][g], true)
+	vp.positional_shadow_atlas_size = [1024, 2048, 4096, 4096][g]
+	if we:
+		var e := we.environment
+		e.sdfgi_enabled = g >= 1
+		e.volumetric_fog_enabled = g >= 1
+		e.ssao_enabled = g >= 1
+	Kit.detail = [0.55, 0.8, 1.0, 1.5][g]
+	for n in get_tree().get_nodes_in_group("kit"):
+		var r: float = n.get_meta("range")
+		if r < 600.0:
+			n.visibility_range_end = r * Kit.detail + Kit.CELL * 0.5
