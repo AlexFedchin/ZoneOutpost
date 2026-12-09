@@ -611,7 +611,7 @@ func barrel(pos: Vector3) -> void:
 func _outpost() -> void:
 	var b := _node(Vector3.ZERO, 0, "Outpost")
 	var c := ground.on(CAMP)
-	if put("campfire", _o(1.9, "x", {"pick": "rock_015", "moss": 0.1, "dirt": 0.4}), CAMP, 0, false) == Vector3.ZERO:
+	if put("campfire", _o(1.9, "x", {"pick": "rock_015", "sink": 0.14, "moss": 0.1, "dirt": 0.4}), CAMP, 0, false) == Vector3.ZERO:
 		for a in 10:
 			var ang := a * TAU / 10.0
 			box(b, c + Vector3(cos(ang) * 0.9, 0.12, sin(ang) * 0.9), Vector3(0.35, 0.25, 0.3), m_concrete, false, Vector3(0, a * 40, 0))

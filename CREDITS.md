@@ -43,6 +43,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Fallen Tree N.3 (Not scanned) | Danylo Tyupa | CC Attribution | https://sketchfab.com/3d-models/fallen-tree-n3-not-scanned-3d8930670b894259af120816c851f448 |
 | Ferns lowpoly model | adam127 | CC Attribution | https://sketchfab.com/3d-models/ferns-lowpoly-model-34fffcb1f90d4bb2a3bd362f38abbe80 |
 | First Aid Kit Box first aid | meipal | CC Attribution | https://sketchfab.com/3d-models/first-aid-kit-box-first-aid-9be7228c7dfa4ec08e8dbfea5cbd5b39 |
+| FPS AK-74m animations | Cransh | CC Attribution | https://sketchfab.com/3d-models/fps-ak-74m-animations-94be8385c402474cacd39bc096c6ca14 |
 | FREE Lowpoly Barrels Set | Gamefruit | CC Attribution | https://sketchfab.com/3d-models/free-lowpoly-barrels-set-18860cfaa1054b33a5c99bca9250e8da |
 | Fuel canister | Vitaliy Kovalchuk | CC Attribution | https://sketchfab.com/3d-models/fuel-canister-129af32ca91e4d07bdae08dd5db037dd |
 | Grass pack (lowpoly, game-ready) | LOLIPOP | CC Attribution | https://sketchfab.com/3d-models/grass-pack-lowpoly-game-ready-422f42f618d342c6958b02613dc57403 |
