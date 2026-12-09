@@ -18,17 +18,22 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Abandoned Garage Block Rusty Ruined Game-Ready | olegolegperepelica | CC Attribution | https://sketchfab.com/3d-models/abandoned-garage-block-rusty-ruined-game-ready-a1959927a98e4752bdb01b6e1f7f7d26 |
 | Abandoned Generic Sedan 1 - Game Ready | Rashad Ibrahimli | CC Attribution | https://sketchfab.com/3d-models/abandoned-generic-sedan-1-game-ready-6a2169dafc254f399387a679305bb1bf |
 | Abandoned Playground | sergeilihandristov | CC Attribution | https://sketchfab.com/3d-models/abandoned-playground-fee40d7bf3e24de5b694d7aa3486066a |
+| Barrels | katykate | CC Attribution | https://sketchfab.com/3d-models/barrels-dd939d6e5f5d478ead53622ddaa120c7 |
 | Big Soviet Panel House [Lowpoly] | irmich5546 | CC Attribution | https://sketchfab.com/3d-models/big-soviet-panel-house-lowpoly-a3508b75378948669c3155678b87f25b |
 | Birch trees | Igor_K. | CC Attribution | https://sketchfab.com/3d-models/birch-trees-de6263e5400b4a52a795decf84f06575 |
+| Bonfire | ToxaGrom | CC Attribution | https://sketchfab.com/3d-models/bonfire-6f61e3ee52594ba0a416b2eb30d40efe |
 | Broken Zil 131 3D model | Dzikus | CC Attribution | https://sketchfab.com/3d-models/broken-zil-131-3d-model-4af3e43c916a4011b3b7e8a8ad897800 |
 | BTR-70 - USSR | unhappy_nation | CC Attribution | https://sketchfab.com/3d-models/btr-70-ussr-140a18e5f1b24569aecf0e6e7bef2b7c |
 | bush | lev26 | CC Attribution | https://sketchfab.com/3d-models/bush-844e6a315757431da97efb5f17383bb5 |
 | Chernobyl Nuclear Power Plant | rosser12345678910 | CC Attribution | https://sketchfab.com/3d-models/chernobyl-nuclear-power-plant-3e08b24bd2d64f1098c3f2c0ecd7a001 |
 | Crashed Abandoned Car - Game Ready | Rashad Ibrahimli | CC Attribution | https://sketchfab.com/3d-models/crashed-abandoned-car-game-ready-66ef51a84c9843dda53bf0b4b9020011 |
+| Crates And Barrels | SpatialNeglect | CC Attribution | https://sketchfab.com/3d-models/crates-and-barrels-5ae3c72285474862a89d69c2f2ad2246 |
 | Crushed Van | Giallovero | CC Attribution | https://sketchfab.com/3d-models/crushed-van-97175219685b4fa39990e1708c03a98a |
+| Dead Tree | MaX3Dd | CC Attribution | https://sketchfab.com/3d-models/dead-tree-33ccce6111604656a4b5709483670ec3 |
 | Debris Pack Concrete and Props Low poly 3D model | pranavy94 | CC Attribution | https://sketchfab.com/3d-models/debris-pack-concrete-and-props-low-poly-3d-model-2279242bd91743f8833dfd651e681d59 |
 | Destroyed Car 03 / Backrooms Car (Gameready ver) | Renafox | CC Attribution | https://sketchfab.com/3d-models/destroyed-car-03-backrooms-car-gameready-ver-efc4dfe2c7284a64bc9281eb4f61d402 |
 | Dumpster Low poly | Be-Ru | CC Attribution | https://sketchfab.com/3d-models/dumpster-low-poly-8028d24584684a288b0c2dc35d820765 |
+| Fallen Tree N.3 (Not scanned) | Danylo Tyupa | CC Attribution | https://sketchfab.com/3d-models/fallen-tree-n3-not-scanned-3d8930670b894259af120816c851f448 |
 | Ferns lowpoly model | adam127 | CC Attribution | https://sketchfab.com/3d-models/ferns-lowpoly-model-34fffcb1f90d4bb2a3bd362f38abbe80 |
 | First Aid Kit Box first aid | meipal | CC Attribution | https://sketchfab.com/3d-models/first-aid-kit-box-first-aid-9be7228c7dfa4ec08e8dbfea5cbd5b39 |
 | FREE Lowpoly Barrels Set | Gamefruit | CC Attribution | https://sketchfab.com/3d-models/free-lowpoly-barrels-set-18860cfaa1054b33a5c99bca9250e8da |
@@ -49,6 +54,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | OLD PAINTED WOODEN WINDOWS | Colin.Greenall | CC Attribution | https://sketchfab.com/3d-models/old-painted-wooden-windows-c60a6fe181e1482d96f9412a20c4a390 |
 | Old Soviet Bench Rework | MrUnity | CC Attribution | https://sketchfab.com/3d-models/old-soviet-bench-rework-ec973b24addb4e738486f4d3fb6d2eb8 |
 | Old Tires - Dirt (Low Poly) | Berk Gedik | CC Attribution | https://sketchfab.com/3d-models/old-tires-dirt-low-poly-1929673829054c2b8085d743e652acab |
+| Old, dirty, stacked tires, PBR textures [free] | ZiemniaQ | CC Attribution | https://sketchfab.com/3d-models/old-dirty-stacked-tires-pbr-textures-free-f9d64bd1fdde49fe8571f83f59114663 |
 | Pile_garbage | Exact | CC Attribution | https://sketchfab.com/3d-models/pile-garbage-0ebf97e900fc4a43874c9aa867545a6f |
 | Pine Tree | evolveduk | CC Attribution | https://sketchfab.com/3d-models/pine-tree-d45218a3fab349e5b1de040f29e7b6f9 |
 | Pioneers (lowpoly) | bolarti | CC Attribution | https://sketchfab.com/3d-models/pioneers-lowpoly-bb5cc183830140d58cf3fa4e5d594eea |
@@ -65,6 +71,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Red Brick Pile Rubble Debris | 3DWALKABOUT | CC Attribution | https://sketchfab.com/3d-models/red-brick-pile-rubble-debris-a61ea99ff8da40c8998741afb8a57a84 |
 | Rusty fence near Pripyat | grs | CC Attribution | https://sketchfab.com/3d-models/rusty-fence-near-pripyat-14d60380bb5d40fdaa0e3e75a626c46f |
 | Sandbags | Evan | CC Attribution | https://sketchfab.com/3d-models/sandbags-8cda4370170746d393aa311a7c080c50 |
+| Soviet Army Wooden Box for Weapons low poly | excellenthe | CC Attribution | https://sketchfab.com/3d-models/soviet-army-wooden-box-for-weapons-low-poly-532244d87cdb4920b022831093470eb2 |
 | Soviet Bus Stop 2 | Beograd Studio | CC Attribution | https://sketchfab.com/3d-models/soviet-bus-stop-2-62a33c1527f3440796c3e1194bebd01d |
 | Soviet Kiosk – 3D Model | dimmeyster | CC Attribution | https://sketchfab.com/3d-models/soviet-kiosk-3d-model-3b85ae768ecd43f394991a1f0027c72c |
 | Soviet Panel House | mrsanya333 | CC Attribution | https://sketchfab.com/3d-models/soviet-panel-house-75dc0bb868f64b9f920d3b85f307886c |
@@ -72,6 +79,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Soviet panel house built in the 1970s | Unka II | CC Attribution | https://sketchfab.com/3d-models/soviet-panel-house-built-in-the-1970s-94996e8cf4a8452d91ec1e206b5b4137 |
 | Soviet style ammo box | Artemis03 | CC Attribution | https://sketchfab.com/3d-models/soviet-style-ammo-box-bfaf07922bfe460bbca2a2c97149e88d |
 | Stop Bus USSR | gloomDelusion | CC Attribution | https://sketchfab.com/3d-models/stop-bus-ussr-807007d34e1244c4a9abbe5f002840e1 |
+| Stump in the meadow 3 | 3dhdscan | CC Attribution | https://sketchfab.com/3d-models/stump-in-the-meadow-3-e5317637f57d48b6ba0668cc7c074498 |
 | Tent | VENIKAMEN | CC Attribution | https://sketchfab.com/3d-models/tent-979c0784868b4fdeb2b4563f65e0b5b4 |
 | Three-Head Baby Mutant | LxNazarov | CC Attribution | https://sketchfab.com/3d-models/three-head-baby-mutant-a769a92a263d47488b8fb2136c2759fb |
 | Transformer Substation | Ivan-Kanaev | CC Attribution | https://sketchfab.com/3d-models/transformer-substation-e490057f56e14d00adca63abdaf459ec |
@@ -81,6 +89,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Undergrowth pack (lowpoly, game-ready) | LOLIPOP | CC Attribution | https://sketchfab.com/3d-models/undergrowth-pack-lowpoly-game-ready-c98b4c1a15aa447a97cb76df127c1c78 |
 | Ural 4320 | javanilga | CC Attribution | https://sketchfab.com/3d-models/ural-4320-79a1b82fcc594ed1ab4a1f01129d504d |
 | VAZ-2104 FREE | sMoKi | CC Attribution | https://sketchfab.com/3d-models/vaz-2104-free-ba563a31b4754a66a5f0e7f893145922 |
+| Water Tower Water Tanker_14_MB | Mehdi Shahsavan | CC Attribution | https://sketchfab.com/3d-models/water-tower-water-tanker-14-mb-69811beb5b2d4c31901b3c99e1fcf219 |
 | Zhiguli Soviet Cars | spacelynxcanfly | CC Attribution | https://sketchfab.com/3d-models/zhiguli-soviet-cars-7c3f4bee5d37401d853d2206dc7859fc |
 | Zil 130 | javanilga | CC Attribution | https://sketchfab.com/3d-models/zil-130-f0eb399e57a249a7b7dd4058c64cf7b5 |
 | Zombie dog | onmioji | CC Attribution | https://sketchfab.com/3d-models/zombie-dog-cc21abf81871413682327552b9b3c366 |

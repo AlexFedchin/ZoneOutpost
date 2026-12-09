@@ -162,11 +162,14 @@ func _open_main_menu() -> void:
 	menu_cam.far = 3500.0
 	add_child(menu_cam)
 	menu_cam.current = true
+	player.gun.visible = false
 	_tick_menu(0.0)
 	menu.show_page("main")
 
 func _tick_menu(delta: float) -> void:
 	_menu_t += delta
+	for n in Game.npcs:
+		n.tag.visible = false
 	if menu_cam:
 		var a := 0.12 + sin(_menu_t * 0.07) * 0.1
 		var c: Vector3 = WorldScript.CAMP
@@ -187,6 +190,7 @@ func _begin(continued: bool) -> void:
 		menu_cam.queue_free()
 		menu_cam = null
 	player.cam.current = true
+	player.gun.visible = true
 	player.frozen = false
 	hud.visible = true
 	started = true

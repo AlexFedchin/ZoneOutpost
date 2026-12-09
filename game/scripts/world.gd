@@ -352,7 +352,7 @@ func _windows(b: Node3D, w: float, d: float, h: float, ih: float, _balconies := 
 			var n := int((side[1] - 0.6) / 7.8)
 			for i in n:
 				var bs := Basis(Vector3.UP, side[0])
-				var p: Vector3 = bs * Vector3((i + 0.5) * side[1] / n - side[1] / 2.0, y, side[2] / 2.0 + 0.03)
+				var p: Vector3 = bs * Vector3((i + 0.5) * side[1] / n - side[1] / 2.0, y, side[2] / 2.0 + 0.1)
 				Kit.add(it, b.global_transform * Transform3D(bs, p))
 		y += 3.1 if y > ih else ih - 0.2
 
@@ -770,6 +770,7 @@ func _town() -> void:
 	put("busstop2", _o(2.4, "y"), Vector3(-72, 0, -40.6), -90.0)
 	put("lenin", _o(5.2, "y", {"moss": 0.6}), Vector3(-28, 0, -44.5), 0.0)
 	put("billboard", _o(5.5, "y", {"dirt": 0.8}), Vector3(96, 0, -42), 200.0)
+	put("watertower", _o(21.0, "y", {"rust": 0.5, "range": 1000.0}), Vector3(-72, 0, -90), 20.0)
 	put("mosaic", _o(11.0, "x", {"dirt": 0.9, "moss": 0.8}), Vector3(-14, 0, -44.0), 0.0)
 	put("swingbench", _o(2.2, "y", RUSTY), Vector3(-64, 0, -6), 30.0)
 	for p in [Vector3(-30, 0, -35.8), Vector3(26, 0, -34), Vector3(-51, 0, 16), Vector3(-53, 0, 70), Vector3(70, 0, 34), Vector3(12, 0, 65.5), Vector3(-26, 0, 22)]:
@@ -792,7 +793,7 @@ func _town() -> void:
 				barrel(p)
 
 func _junk(p: Vector3) -> void:
-	put_any([["bricks", _o(2.4, "x")], ["debris", _o(3.2, "x")], ["garbage", _o(2.2, "x")], ["gravel", _o(2.8, "x")], ["tires", _o(1.5, "x")], ["pallets", _o(2.6, "x")]], p, rng.randf() * 360.0, false)
+	put_any([["bricks", _o(2.4, "x")], ["debris", _o(3.2, "x")], ["garbage", _o(2.2, "x")], ["tires", _o(1.5, "x")], ["pallets", _o(2.6, "x")]], p, rng.randf() * 360.0, false)
 
 func _near_door(p: Vector3) -> bool:
 	for s in Game.shelters:
@@ -908,9 +909,16 @@ func _vegetation() -> void:
 			_grow(it, p, rng.randf_range(0.7, 1.25))
 			if out < HALF:
 				_trunk_shape(p, 0.28, 6.0)
+				if edge < 45.0 and rng.randf() < 0.07 and ground.kind(p.x, p.y + 2.5) == "soil":
+					put_any([["fallentree", _o(5.0, "x", {"moss": 1.0})], ["stump", _o(1.6, "x", {"moss": 1.0})], ["deadtree", _o(7.0, "y")]], Vector3(p.x, 0, p.y + 2.5), rng.randf() * 360.0, false)
 				if edge < 45.0 and rng.randf() < 0.6:
 					_grow(shrubs[rng.randi() % shrubs.size()], p + Vector2(rng.randf_range(-3, 3), rng.randf_range(-3, 3)), rng.randf_range(0.6, 1.2))
 		x += step
+	# dead trees that the radiation left standing
+	for k in 14:
+		var q := Vector2(rng.randf_range(dist.position.x, dist.end.x), rng.randf_range(dist.position.y, dist.end.y))
+		if _free(q):
+			put("deadtree", _o(rng.randi_range(5, 8) * 1.0, "y"), Vector3(q.x, 0, q.y), rng.randf() * 360.0, false)
 	print("[world] trees: ", n + planted)
 	_grass(leaf)
 
