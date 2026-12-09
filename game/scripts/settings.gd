@@ -8,7 +8,7 @@ var graphics := 2
 var fullscreen := false
 var volume := 1.0
 var mouse := 1.0
-var voices := true
+var voices := false           # live voices: off, they do not fit next to the game on an 8 GB card
 
 func _ready() -> void:
 	var c := ConfigFile.new()
@@ -22,7 +22,7 @@ func _ready() -> void:
 		if a.begins_with("--graphics="):
 			graphics = int(a.substr(11))
 	if not OS.get_cmdline_user_args().has("--no-voice"):
-		Voice.enabled = voices
+		Voice.set_live(voices)
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume, 0.0001)))
 
 func apply_and_save() -> void:
@@ -33,7 +33,7 @@ func apply_and_save() -> void:
 	c.save(FILE)
 
 func apply() -> void:
-	Voice.enabled = voices
+	Voice.set_live(voices)
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume, 0.0001)))
 	var want := DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
 	if DisplayServer.window_get_mode() != want and (fullscreen or DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN):

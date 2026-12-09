@@ -81,6 +81,7 @@ func _start() -> void:
 			_shots_dir = "map:" + a.substr(11)
 		if a.begins_with("--menushots="):
 			_menu_shots = a.substr(12)
+			menu.SAVE = "user://save_test.json"      # never touch the player's own save
 		if a.begins_with("--views="):
 			_views_file = a.substr(8)
 	_environment()

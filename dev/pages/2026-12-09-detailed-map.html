@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Zone Outpost: Detailed map</title>
+<meta name="claude:search" content="Before and after of the game Zone Outpost: the block-out map rebuilt with detailed models, uneven ground and plants, plus new menus. Drag sliders over the views or open them full screen. Dark page styled like the game's interface.">
+<link rel="stylesheet" href="kit.css"></head><body><main>
+<h1>Zone Outpost: the block-out is now an abandoned city</h1>
+<p>The layout is the same, rebuilt with about 80 Sketchfab models, uneven ground and some 150,000 plants. Drag each slider to compare.</p>
+<figure class="compare"><img src="b_north_yard.jpg" alt="Yard by Block 4, before" width="1600" height="900"><img src="a_north_yard.jpg" alt="Yard by Block 4, after"><figcaption>The yard by Block 4.</figcaption></figure>
+<figure class="compare"><img src="b_south_yard.jpg" alt="South yard, before" width="1600" height="900"><img src="a_south_yard.jpg" alt="South yard, after"><figcaption>South yard. The road sits below the kerbs, and the kerb stones are crooked or missing.</figcaption></figure>
+<figure class="compare"><img src="b_main_street.jpg" alt="Main street, before" width="1600" height="900"><img src="a_main_street.jpg" alt="Main street, after"><figcaption>Main street, with the trolleybus that never left.</figcaption></figure>
+<figure class="compare"><img src="b_gate.jpg" alt="North gate, before" width="1600" height="900"><img src="a_gate.jpg" alt="North gate, after"><figcaption>The outpost's north gate.</figcaption></figure>
+<figure class="compare"><img src="b_highway.jpg" alt="Highway, before" width="1600" height="900"><img src="a_highway.jpg" alt="Highway, after"><figcaption>The highway.</figcaption></figure>
+<figure class="compare"><img src="b_playground.jpg" alt="Playground, before" width="1600" height="900"><img src="a_playground.jpg" alt="Playground, after"><figcaption>The playground.</figcaption></figure>
+<figure class="compare"><img src="b_forest.jpg" alt="Forest, before" width="1600" height="900"><img src="a_forest.jpg" alt="Forest, after"><figcaption>The forest to the west.</figcaption></figure>
+<figure class="compare"><img src="b_top.jpg" alt="From above, before" width="1600" height="900"><img src="a_top.jpg" alt="From above, after"><figcaption>From above: same layout.</figcaption></figure>
+
+<h2>New things to see</h2>
+<figure class="shot"><img src="s_block8.jpg" alt="Five-storey block with wrecked cars" width="1600" height="900"><figcaption>Block 8. There are now six apartment block designs plus the towers, so the blocks don't look cloned.</figcaption></figure>
+<figure class="shot"><img src="s_palace.jpg" alt="Palace of Culture Energetik across the highway" width="1600" height="900"><figcaption>Your Palace of Culture model, at the end of the main street.</figcaption></figure>
+<figure class="shot"><img src="s_kiosk.jpg" alt="Trader's kiosk and substation" width="1600" height="900"><figcaption>Kuzmich's kiosk.</figcaption></figure>
+<figure class="shot"><img src="s_mutants.jpg" alt="Mutants standing in the grass" width="1600" height="900"><figcaption>The mutants were boxes; now they are models. They don't have animations yet.</figcaption></figure>
+
+<h2>Menus</h2>
+<figure class="shot"><img src="m_main.jpg" alt="Main menu over the campfire" width="1600" height="900"><figcaption>Main menu. "Play" becomes "Continue" and "New game" once there is a save.</figcaption></figure>
+<figure class="shot"><img src="m_pause.jpg" alt="Pause menu" width="1600" height="900"><figcaption>Pause menu (Esc). Pausing also saves the game.</figcaption></figure>
+<figure class="shot"><img src="m_settings.jpg" alt="Settings page" width="1600" height="900"><figcaption>Settings.</figcaption></figure>
+
+<h2>How heavy it is</h2>
+<div class="scroll"><table><thead><tr><th>On your RTX 3070 Ti at 1600 × 900, High</th><th></th></tr></thead><tbody>
+<tr><td>GPU time per frame</td><td>3 to 6 ms (60 fps allows 16.7)</td></tr>
+<tr><td>Video memory, game only</td><td>1.5 GB</td></tr>
+<tr><td>Loading time</td><td>about 6 seconds</td></tr>
+</tbody></table></div>
+<p>With Windows, the language model and live voices as well, it came to about 8.8 GB on an 8 GB card. So <b>live voices are now off by default</b>: improvised lines appear as text, and recorded lines are still spoken. You can turn them back on in Settings.</p>
+
+<h2>Which models, and why</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Group</th><th>Picked</th><th>Passed over</th></tr></thead><tbody>
+<tr><td>Your list</td><td data-l="Picked">14 of 15. The ferris wheel was cut from 181,000 to 106,000 triangles and the claw from 1 million to 39,000.</td><td data-l="Passed over">The voltmeter: it belongs indoors.</td></tr>
+<tr><td>Buildings</td><td data-l="Picked">Real Soviet panel series with photo textures</td><td data-l="Passed over">Voxel and PS1-style blocks; a snow-covered one; a red tower whose shape didn't fit the rooms inside.</td></tr>
+<tr><td>Vehicles</td><td data-l="Picked">Soviet makes, or already wrecked</td><td data-l="Passed over">A BMW, a Daewoo and a sci-fi bus.</td></tr>
+<tr><td>Street and props</td><td data-l="Picked">Worn, rusty and Soviet</td><td data-l="Passed over">American dumpsters with English signs, and anything stylised.</td></tr>
+<tr><td>Plants</td><td data-l="Picked">Light enough to plant by the thousand</td><td data-l="Passed over">Cartoon trees, palms, and fir scans with too many triangles.</td></tr>
+<tr><td>Mutants</td><td data-l="Picked">Realistic ones with a natural pose</td><td data-l="Passed over">Minecraft and fantasy creatures.</td></tr>
+</tbody></table></div>
+
+<h2>Still rough</h2>
+<ul>
+<li><b>Six plain buildings.</b> The school, gym, kindergarten, grocery, boiler house and bus depot are still my own boxes with Sketchfab windows. I found no good match for most; a school model was still waiting on Sketchfab's download limit.</li>
+<li><b>Other parts I made myself:</b> kerb stones, sheet metal in the barricades, the boiler chimney and the distant cooling towers.</li>
+<li><b>First start may crash.</b> Godot sometimes crashes while preparing graphics for the first time. It happened with the old map too, and I couldn't fix it, so the launcher starts the game again by itself.</li>
+</ul>
+<p class="dim">Also fixed: four buildings you couldn't enter, because an inner wall blocked the front door.</p>
+</main><script src="kit.js"></script></body></html>

@@ -12,6 +12,7 @@ const MAX_PENDING := 3        # barks beyond this are shown as subtitles only
 
 var online := false
 var enabled := true
+var live := true              # speak improvised lines (needs Chatterbox and 3 GB of video memory)
 var _pid := -1
 var _port := 8090
 var _http: HTTPRequest
@@ -48,19 +49,33 @@ func _exit_tree() -> void:
 	if _pid > 0:
 		OS.kill(_pid)
 
+## Turn Chatterbox on or off, freeing its video memory. Recorded lines still play.
+func set_live(on: bool) -> void:
+	if on == live:
+		return
+	live = on
+	_tried_start = false
+	if not live:
+		online = false
+		if _pid > 0:
+			OS.kill(_pid)
+			_pid = -1
+
 func _poll() -> void:
+	if not live:
+		return
 	if _health.get_http_client_status() == HTTPClient.STATUS_DISCONNECTED:
 		_health.request("http://127.0.0.1:%d/health" % _port)
 
 var _tried_start := false
 func _on_health(result: int, code: int, _h, _b) -> void:
 	var was := online
-	online = result == HTTPRequest.RESULT_SUCCESS and code == 200
+	online = live and result == HTTPRequest.RESULT_SUCCESS and code == 200
 	if online and not was:
 		print("[voice] Chatterbox voices online")
 		_pump()
 	# no answer at all (not even "loading"): start the server once
-	if result != HTTPRequest.RESULT_SUCCESS and not _tried_start and not ("--no-autostart" in OS.get_cmdline_user_args()):
+	if live and result != HTTPRequest.RESULT_SUCCESS and not _tried_start and not ("--no-autostart" in OS.get_cmdline_user_args()):
 		_tried_start = true
 		_start_server()
 

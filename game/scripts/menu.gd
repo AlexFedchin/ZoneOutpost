@@ -6,7 +6,7 @@ signal resumed
 signal to_main_menu
 signal quit_game
 
-const SAVE := "user://save.json"
+var SAVE := "user://save.json"      # tests use another file
 const LAMP := Color(1, 0.82, 0.48)
 const INK := Color(0.93, 0.94, 0.93)
 
@@ -148,7 +148,7 @@ func show_page(p: String) -> void:
 			_choice("Screen", ["Window", "Full screen"], 1 if Settings.fullscreen else 0, func(i: int) -> void: Settings.fullscreen = i == 1)
 			_slider("Volume", Settings.volume, 0.0, 1.0, func(v: float) -> void: Settings.volume = v)
 			_slider("Mouse speed", Settings.mouse, 0.3, 2.5, func(v: float) -> void: Settings.mouse = v)
-			_choice("Live voices", ["Off", "On"], 1 if Settings.voices else 0, func(i: int) -> void: Settings.voices = i == 1)
+			_choice("Improvised speech", ["Text only", "Voiced"], 1 if Settings.voices else 0, func(i: int) -> void: Settings.voices = i == 1)
 			_button("Back", func() -> void: show_page(_back_to))
 		"controls":
 			_heading("Controls")

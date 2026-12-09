@@ -82,15 +82,17 @@ Every line is spoken, by one of two systems:
 - **Cache:** generated lines are kept in `voice/cache/`, so repeated and pre-generated lines (such as the emission alarm) play instantly.
 - **Fallback:** if the voice server is missing, too slow (over 9 s) or out of memory, the line is shown as a subtitle only.
 
-VRAM budget on an 8 GB card:
+Video memory on an 8 GB card, measured at 1600 x 900:
 
 | What | VRAM |
 |---|---|
-| Desktop | 0.7 GB |
-| Game (High) | 1.2 GB |
+| Desktop | 1.3 GB |
+| Game (High) | 1.5 GB |
 | LLM | 3.1 GB |
-| Voices | 2.9 GB |
-| **Total** | **about 7.9 GB** |
+| **Total** | **5.9 GB** |
+| Live voices, if turned on | 2.9 GB |
+
+Live voices don't fit next to everything else, so they are **off by default**: improvised lines appear as text, and recorded lines are still spoken. Turn them on under Settings, Improvised speech.
 
 The five stalkers:
 - Major Belov, the commander
