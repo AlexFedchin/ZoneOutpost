@@ -1,5 +1,5 @@
 extends NavigationRegion3D
-## Block-out of the map: a small Soviet panel microdistrict (~220 x 230 m) with
+## Block-out of the map: a small Soviet panel microdistrict (~200 x 220 m) with
 ## the outpost in a central yard, a highway with abandoned trucks along the east
 ## side and forest all around. The world ends inside the forest. Ways out: the
 ## highway north and south, and a dirt track west.
@@ -9,7 +9,7 @@ signal baked
 
 const CrateScript := preload("res://scripts/crate.gd")
 const HALF := 172.0         # playable area (walls at ±HALF, deep in the forest)
-const ROAD_X := 124.0       # the highway runs north-south here
+const ROAD_X := 110.0       # the highway runs north-south here
 const BASE := 14.0          # rough radius of the camp around the fire
 const CAMP := Vector3(6, 0, 12)                  # the campfire
 const YARD := Rect2(-31.5, -18, 70, 64)          # the barricaded yard (x, z)
@@ -513,7 +513,7 @@ func _ground() -> void:
 	# trampled earth in the yards
 	var dm := Game.mat("Ground037", 6.0, Color(0.8, 0.8, 0.74))
 	for i in 26:
-		var p := Vector3(rng.randf_range(-100, 100), 0.012 + i * 0.0003, rng.randf_range(-100, 112))
+		var p := Vector3(rng.randf_range(-90, 88), 0.012 + i * 0.0003, rng.randf_range(-84, 100))
 		box(self, p, Vector3(rng.randf_range(18, 40), 0.02, rng.randf_range(14, 30)), dm, false, Vector3(0, rng.randf_range(0, 90), 0))
 	var ym := Game.mat("Grass001", 4.0, Color(0.6, 0.62, 0.48))
 	for p in [Vector3(-30, 0, 32), Vector3(30, 0, 32), Vector3(-75, 0, -10), Vector3(-10, 0, -62), Vector3(25, 0, 85),
@@ -523,68 +523,68 @@ func _ground() -> void:
 	var am := Game.mat("Asphalt025C", 5.0, Color(0.8, 0.8, 0.8))
 	var am2 := Game.mat("Asphalt025C", 4.0, Color(0.62, 0.62, 0.6))
 	_street(Vector2(ROAD_X, -460), Vector2(ROAD_X, 460), 13.0, am, 0.035)      # the highway
-	_street(Vector2(-112, -40), Vector2(ROAD_X - 6, -40), 8.0, am2)            # main street from the highway
-	_street(Vector2(-55, -40), Vector2(-55, 112), 7.0, am2)                    # west street
-	_street(Vector2(-55, 112), Vector2(ROAD_X - 6, 112), 7.0, am2)             # south street to the highway
-	_street(Vector2(75, -40), Vector2(75, 112), 6.0, am2)                      # east lane
+	_street(Vector2(-104, -35), Vector2(ROAD_X - 6, -35), 7.0, am2)            # main street from the highway
+	_street(Vector2(-52, -35), Vector2(-52, 101), 7.0, am2)                    # west street
+	_street(Vector2(-52, 101), Vector2(ROAD_X - 6, 101), 7.0, am2)             # south street to the highway
+	_street(Vector2(69, -35), Vector2(69, 101), 6.0, am2)                      # east lane
 	# the yard's driveway: in at the north gate, along the entrances, out at the east gate
-	_street(Vector2(0, -40), Vector2(0, -13), 5.0, am2, 0.031)
+	_street(Vector2(0, -35), Vector2(0, -13), 5.0, am2, 0.031)
 	_street(Vector2(2.5, -13), Vector2(-26, -13), 5.0, am2, 0.032)
 	_street(Vector2(-26, -15.5), Vector2(-26, 40), 5.0, am2, 0.033)
 	_street(Vector2(-28.5, 40), Vector2(33, 40), 5.0, am2, 0.032)
 	_street(Vector2(33, 42.5), Vector2(33, 0), 5.0, am2, 0.033)
-	_street(Vector2(30.5, 0), Vector2(75, 0), 5.0, am2, 0.031)
-	_street(Vector2(-55, 70), Vector2(75, 70), 5.0, am2, 0.031)
+	_street(Vector2(30.5, 0), Vector2(69, 0), 5.0, am2, 0.031)
+	_street(Vector2(-52, 66), Vector2(69, 66), 5.0, am2, 0.031)
 	# dirt track west into the forest
 	var dirt := Game.mat("Ground023", 4.0, Color(0.7, 0.62, 0.5))
-	_street(Vector2(-112, -40), Vector2(-150, -52), 5.0, dirt, 0.025)
+	_street(Vector2(-104, -35), Vector2(-150, -52), 5.0, dirt, 0.025)
 	_street(Vector2(-150, -52), Vector2(-200, -48), 5.0, dirt, 0.025)
 
 # ------------------------------------------------------------ the microdistrict
 func _district() -> void:
 	#        centre                  w   d    h     rot   wall     label                     crates  balconies doors
-	building(Vector3(-62, 0, -76), 58, 13, 28.5, 0, m_wall, "Block 2 (9 floors)", 3, true, [-18.0, 0.0, 18.0])
-	building(Vector3(8, 0, -82), 46, 13, 37.5, 4, m_wall3, "Block 4 (12 floors)", 3, true, [-14.0, 0.0, 14.0])
-	building(Vector3(62, 0, -78), 18, 18, 49.5, -18, m_wall2, "Tower (16 floors)", 3)
-	building(Vector3(-96, 0, -2), 40, 12, 16.0, 90, m_wall2, "Khrushchyovka (5 floors)", 3, true, [-10.0, 10.0])
+	building(Vector3(-55, 0, -61), 58, 13, 28.5, 0, m_wall, "Block 2 (9 floors)", 3, true, [-18.0, 0.0, 18.0])
+	building(Vector3(4, 0, -66), 46, 13, 37.5, 4, m_wall3, "Block 4 (12 floors)", 3, true, [-14.0, 0.0, 14.0])
+	building(Vector3(59, 0, -66), 18, 18, 49.5, -18, m_wall2, "Tower (16 floors)", 3)
+	building(Vector3(-90, 0, -2), 40, 12, 16.0, 90, m_wall2, "Khrushchyovka (5 floors)", 3, true, [-10.0, 10.0])
 	building(Vector3(-38, 0, 6), 44, 13, 28.5, 90, m_wall, "Block 6 (9 floors)", 3, true, [-12.0, 12.0])
 	building(Vector3(44, 0, -22), 36, 12, 16.0, 0, m_wall3, "Block 8 (5 floors)", 2, true, [-9.0, 9.0])
 	building(Vector3(45, 0, 33), 38, 13, 37.5, -90, m_wall2, "Block 10 (12 floors)", 3, true, [-10.0, 10.0])
 	building(Vector3(8, 0, 52), 46, 13, 28.5, 180, m_wall, "Block 12 (9 floors)", 3, true, [-14.0, 0.0, 14.0])
-	building(Vector3(-80, 0, 84), 40, 12, 16.0, 165, m_wall3, "Block 14 (5 floors)", 2, true, [-10.0, 10.0])
-	building(Vector3(-10, 0, 94), 50, 13, 28.5, 178, m_wall2, "Block 16 (9 floors)", 3, true, [-15.0, 0.0, 15.0])
-	building(Vector3(52, 0, 90), 18, 18, 49.5, 12, m_wall, "Tower 2 (16 floors)", 2)
+	building(Vector3(-79, 0, 73), 40, 12, 16.0, 165, m_wall3, "Block 14 (5 floors)", 2, true, [-10.0, 10.0])
+	building(Vector3(-10, 0, 84), 50, 13, 28.5, 178, m_wall2, "Block 16 (9 floors)", 3, true, [-15.0, 0.0, 15.0])
+	building(Vector3(49, 0, 82), 18, 18, 49.5, 12, m_wall, "Tower 2 (16 floors)", 2)
 	# public buildings
-	building(Vector3(-88, 0, 42), 34, 16, 10.0, 90, m_wall3, "School No. 2", 4, false, [-8.0, 8.0])
-	building(Vector3(-78, 0, 34), 12, 12, 7.0, 180, m_wall3, "School gym", 1, false)
-	building(Vector3(-70, 0, -24), 20, 12, 7.0, 30, m_wall2, "Kindergarten", 3)
-	building(Vector3(96, 0, -52), 24, 14, 5.0, -90, m_wall3, "Grocery store", 3, false)
-	building(Vector3(94, 0, 34), 18, 12, 9.0, -90, Game.mat("Planks037A", 2.5, Color(0.5, 0.36, 0.3)), "Boiler house", 2, false)
-	cyl(self, Vector3(102, 23, 44), 1.6, 46.0, Game.mat("Planks037A", 1.5, Color(0.55, 0.38, 0.32)), true, 1.0)   # chimney
-	building(Vector3(-12, 0, -104), 36, 6, 3.0, 0, m_concrete, "Garages (north)", 3, false, [-12.0, 0.0, 12.0])
+	building(Vector3(-81, 0, 40), 34, 16, 10.0, 90, m_wall3, "School No. 2", 4, false, [-8.0, 8.0])
+	building(Vector3(-71, 0, 32), 12, 12, 7.0, 180, m_wall3, "School gym", 1, false)
+	building(Vector3(-70, 0, -17), 20, 12, 7.0, 30, m_wall2, "Kindergarten", 3)
+	building(Vector3(82, 0, -53), 24, 14, 5.0, -90, m_wall3, "Grocery store", 3, false)
+	building(Vector3(83, 0, 32), 18, 12, 9.0, -90, Game.mat("Planks037A", 2.5, Color(0.5, 0.36, 0.3)), "Boiler house", 2, false)
+	cyl(self, Vector3(92, 23, 41), 1.6, 46.0, Game.mat("Planks037A", 1.5, Color(0.55, 0.38, 0.32)), true, 1.0)   # chimney
+	building(Vector3(-10, 0, -86), 36, 6, 3.0, 0, m_concrete, "Garages (north)", 3, false, [-12.0, 0.0, 12.0])
 	building(Vector3(23, 0, -6), 6, 5, 4.2, 0, Game.mat("Planks037A", 2.0, Color(0.55, 0.4, 0.35)), "Transformer substation", 1, false)
-	building(Vector3(86, 0, -30), 8, 6, 3.4, -90, m_wall3, "Kiosk", 1, false)
-	building(Vector3(104, 0, 104), 14, 10, 4.0, -90, m_concrete, "Bus depot office", 2, false)
+	building(Vector3(80, 0, -26), 8, 6, 3.4, -90, m_wall3, "Kiosk", 1, false)
+	building(Vector3(90, 0, 88), 14, 10, 4.0, -90, m_concrete, "Bus depot office", 2, false)
 	# infill: more blocks so the district is dense
-	building(Vector3(-100, 0, -72), 30, 12, 16.0, 90, m_wall3, "Block 1 (5 floors)", 2, true, [-8.0, 8.0])
-	building(Vector3(36, 0, -58), 20, 12, 16.0, 90, m_wall2, "Block 3 (5 floors)", 2, true, [0.0])
-	building(Vector3(99, 0, 2), 30, 12, 28.5, -90, m_wall, "Block 11 (9 floors)", 3, true, [-8.0, 8.0])
-	building(Vector3(97, 0, 72), 30, 12, 16.0, -90, m_wall3, "Block 13 (5 floors)", 2, true, [-8.0, 8.0])
-	building(Vector3(-34, 0, 120), 34, 12, 16.0, 0, m_wall, "Block 18 (5 floors)", 2, true, [-9.0, 9.0])
-	building(Vector3(-42, 0, -104), 22, 6, 3.0, 0, m_concrete, "Garages (west)", 2, false, [-7.0, 7.0])
+	building(Vector3(-95, 0, -63), 30, 12, 16.0, 90, m_wall3, "Block 1 (5 floors)", 2, true, [-8.0, 8.0])
+	building(Vector3(37, 0, -53), 20, 12, 16.0, 90, m_wall2, "Block 3 (5 floors)", 2, true, [0.0])
+	building(Vector3(84, 0, 0), 30, 12, 28.5, -90, m_wall, "Block 11 (9 floors)", 3, true, [-8.0, 8.0])
+	building(Vector3(84, 0, 62), 30, 12, 16.0, -90, m_wall3, "Block 13 (5 floors)", 2, true, [-8.0, 8.0])
+	building(Vector3(-34, 0, 112), 34, 12, 16.0, 0, m_wall, "Block 18 (5 floors)", 2, true, [-9.0, 9.0])
+	building(Vector3(-41, 0, -86), 22, 6, 3.0, 0, m_concrete, "Garages (west)", 2, false, [-7.0, 7.0])
 
 	# playgrounds
 	_playground(Vector3(-13, 0, 26), 5)
-	_playground(Vector3(25, 0, 80), -10)
+	_playground(Vector3(26, 0, 79), -10)
 	# laundry poles, bins and benches
 	for z in [30.0, 34.0]:
 		for x in [12.0, 24.0]:
 			cyl(self, Vector3(x, 1.2, z), 0.05, 2.4, m_metal, true)
 		box(self, Vector3(18, 2.3, z), Vector3(12, 0.02, 0.02), m_metal, false)
-	for p in [Vector3(18, 0.6, -66), Vector3(19.6, 0.6, -66), Vector3(-36, 0.6, 46), Vector3(60, 0.6, 10), Vector3(-60, 0.6, 60), Vector3(80, 0.6, -60)]:
+	for p in [Vector3(18, 0.6, -53), Vector3(19.6, 0.6, -53), Vector3(-36, 0.6, 46), Vector3(60, 0.6, 10), Vector3(-57.5, 0.6, 54), Vector3(73, 0.6, -58)]:
 		box(self, p, Vector3(1.4, 1.2, 1.0), Game.flat(Color(0.25, 0.32, 0.26), 0.8))
 	for i in 14:
-		var p := Vector3(rng.randf_range(-90, 90), 0.25, rng.randf_range(-90, 100))
+		var p := Vector3(rng.randf_range(-85, 85), 0.25, rng.randf_range(-80, 98))
 		if absf(p.x) < BASE + 10 and absf(p.z) < BASE + 10:
 			continue
 		if _free(Vector2(p.x, p.z), 1.0):
@@ -593,13 +593,13 @@ func _district() -> void:
 	# parked and burnt-out cars
 	var paint := [Color(0.35, 0.4, 0.3), Color(0.45, 0.25, 0.2), Color(0.5, 0.48, 0.4), Color(0.25, 0.3, 0.38), Color(0.15, 0.13, 0.12)]
 	for spot in [[Vector3(-19, 0, -24.5), 90.0], [Vector3(-12, 0, -24.5), 92.0], [Vector3(14, 0, 24.5), 88.0],
-			[Vector3(24.5, 0, -12), 3.0], [Vector3(-30, 0, -43), 88.0], [Vector3(40, 0, -37), 95.0], [Vector3(-52, 0, 30), 4.0],
-			[Vector3(-58, 0, 75), 176.0], [Vector3(60, 0, 114), 92.0], [Vector3(78, 0, 50), -3.0], [Vector3(-90, 0, -37), 80.0]]:
+			[Vector3(24.5, 0, -12), 3.0], [Vector3(-30, 0, -37.5), 88.0], [Vector3(40, 0, -32.5), 95.0], [Vector3(-49.5, 0, 30), 4.0],
+			[Vector3(-54.5, 0, 88), 176.0], [Vector3(60, 0, 103), 92.0], [Vector3(71, 0, 50), -3.0], [Vector3(-88, 0, -32.5), 80.0]]:
 		_car(spot[0], spot[1], paint[rng.randi() % paint.size()])
 
 	# rubble and debris
 	for i in 30:
-		var p := Vector3(rng.randf_range(-105, 100), 0.25, rng.randf_range(-105, 115))
+		var p := Vector3(rng.randf_range(-98, 94), 0.25, rng.randf_range(-88, 104))
 		if absf(p.x) < BASE + 3 and absf(p.z) < BASE + 3:
 			continue
 		var s := rng.randf_range(0.4, 1.2)
@@ -655,10 +655,10 @@ func _road() -> void:
 	for i in trucks.size():
 		var tr: Array = trucks[i]
 		_truck(tr[0], tr[1], cols[i % cols.size()], tr[2])
-	for p in [Vector3(ROAD_X + 3, 0, -40), Vector3(ROAD_X - 3, 0, 100), Vector3(ROAD_X + 2, 0, 128)]:
+	for p in [Vector3(ROAD_X + 3, 0, -35), Vector3(ROAD_X - 3, 0, 100), Vector3(ROAD_X + 2, 0, 128)]:
 		_car(p, rng.randf_range(-30, 30) + 180.0 * float(rng.randi() % 2), Color(0.3, 0.28, 0.25))
 	# a bus stop shelter where the main street meets the highway
-	var bs := _node(Vector3(ROAD_X - 9, 0, -48), 90, "Bus stop")
+	var bs := _node(Vector3(ROAD_X - 9, 0, -43), 90, "Bus stop")
 	box(bs, Vector3(0, 1.2, -0.9), Vector3(4.0, 2.4, 0.1), m_concrete)
 	box(bs, Vector3(0, 2.45, 0), Vector3(4.2, 0.12, 2.0), m_concrete, false)
 	box(bs, Vector3(0, 0.45, -0.5), Vector3(3.6, 0.1, 0.5), m_wood)
@@ -688,7 +688,7 @@ func _seg(a: Vector3, b: Vector3, t: float) -> Transform3D:
 func _distant() -> void:
 	# keep the forest off the power-line corridor, the heating main and the far plain
 	_blocked.append(Rect2(-700, 136, 1400, 30))        # power-line corridor (south)
-	_blocked.append(Rect2(128, 24, 600, 12))           # heating main heading east
+	_blocked.append(Rect2(ROAD_X + 4, 24, 600, 12))           # heating main heading east
 	# boggy clearings that open sight-lines to the NPP (south-east) and Pripyat (north)
 	for i in 7:
 		var t := i / 6.0
@@ -858,9 +858,9 @@ func _heating_pipes() -> void:
 	var lo := 1.0
 	var hi := 6.0
 	# east: from the boiler house, over the highway, into the forest
-	_pipe_run([Vector3(100.5, lo, 30), Vector3(116, lo, 30), Vector3(116, hi, 30), Vector3(132, hi, 30), Vector3(132, lo, 30), Vector3(185, lo, 30), Vector3(720, lo, 30)], Vector3(0, 0, 1))
+	_pipe_run([Vector3(89.5, lo, 30), Vector3(ROAD_X - 8, lo, 30), Vector3(ROAD_X - 8, hi, 30), Vector3(ROAD_X + 8, hi, 30), Vector3(ROAD_X + 8, lo, 30), Vector3(185, lo, 30), Vector3(720, lo, 30)], Vector3(0, 0, 1))
 	# west: to Block 10, over the east lane
-	_pipe_run([Vector3(87.5, lo, 37), Vector3(80, lo, 37), Vector3(80, hi, 37), Vector3(70, hi, 37), Vector3(70, lo, 37), Vector3(52, lo, 37)], Vector3(0, 0, 1))
+	_pipe_run([Vector3(76.5, lo, 37), Vector3(74, lo, 37), Vector3(74, hi, 37), Vector3(64, hi, 37), Vector3(64, lo, 37), Vector3(52, lo, 37)], Vector3(0, 0, 1))
 
 func _pipe_run(pts: Array, side: Vector3) -> void:
 	for off in [-0.6, 0.6]:
@@ -893,10 +893,10 @@ func _pipe_run(pts: Array, side: Vector3) -> void:
 ## Concrete street poles with a sagging wire along the main street.
 func _street_poles() -> void:
 	var prev := Vector3.ZERO
-	var x := -108.0
+	var x := -100.0
 	var first := true
-	while x <= 112.0:
-		var p := Vector3(x, 0, -45.5)
+	while x <= ROAD_X - 8.0:
+		var p := Vector3(x, 0, -40.5)
 		_steel.append(_seg(p, p + Vector3(0, 9, 0), 0.3))
 		_steel.append(_seg(p + Vector3(-0.8, 8.6, 0), p + Vector3(0.8, 8.6, 0), 0.12))
 		var top := p + Vector3(0, 8.6, 0)
@@ -936,7 +936,7 @@ func _forest() -> void:
 	var b_crown: Array[Transform3D] = []
 	var p_trunk: Array[Transform3D] = []
 	var p_crown: Array[Transform3D] = []
-	var district := Rect2(-112, -112, 222, 244)
+	var district := Rect2(-104, -97, 200, 219)
 	# yard trees
 	var tries := 0
 	while b_trunk.size() < 170 and tries < 6000:

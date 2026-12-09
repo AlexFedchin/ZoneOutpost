@@ -1,0 +1,9 @@
+[
+ {"name":"top","hour":12,"from":[0,400,0],"ortho":270},
+ {"name":"aerial","hour":10,"from":[-20,85,155],"look":[0,0,0]},
+ {"name":"main_street","hour":11,"from":[56,1.7,-36],"look":[-60,7,-38]},
+ {"name":"west_street","hour":14,"from":[-53,1.7,-25],"look":[-53,7,100]},
+ {"name":"east_lane","hour":15,"from":[71.5,1.7,-25],"look":[72,7,90]},
+ {"name":"south_yard","hour":10,"from":[45,1.7,68],"look":[-50,9,74]},
+ {"name":"north_yard","hour":13,"from":[-13,1.7,-42],"look":[40,12,-62]}
+]

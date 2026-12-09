@@ -40,6 +40,7 @@ var _dialog_npc = null
 var _trade_log: Array[String] = []
 
 var _shots_dir := ""
+var _views_file := ""
 var _prewarmed := false
 const EMISSION_OVER := "It's over. The emission has passed. Everyone, back to work."
 const EMISSION_ALARM := "Emission! Everyone inside, now! Newbie, find cover. Any building, the bunker, anything with a roof!"
@@ -56,6 +57,8 @@ func _ready() -> void:
 			_shots_dir = "dialogtest"
 		if a.begins_with("--mapshots="):
 			_shots_dir = "map:" + a.substr(11)
+		if a.begins_with("--views="):
+			_views_file = a.substr(8)
 	_environment()
 	world = WorldScript.new()
 	world.name = "World"
@@ -103,6 +106,8 @@ func _ready() -> void:
 		_run_dialogtest()
 	elif _shots_dir.begins_with("map:"):
 		_run_mapshots(_shots_dir.substr(4))
+	elif _views_file != "":
+		_run_views()
 	elif _shots_dir != "":
 		_run_shots()
 
@@ -1113,6 +1118,40 @@ func _run_selftest() -> void:
 	get_tree().quit()
 
 # ------------------------------------------------------------------ screenshots (testing)
+## Fixed cameras listed in a JSON file (see dev/views), so that shots taken
+## before and after a change line up.
+func _run_views() -> void:
+	DirAccess.make_dir_recursive_absolute(_shots_dir)
+	Game.test_mode = true
+	started = true
+	hud.visible = false
+	Game.emission_at = -1.0
+	while not nav_ready:
+		await get_tree().process_frame
+	var cam := Camera3D.new()
+	cam.far = 4000.0
+	add_child(cam)
+	cam.current = true
+	for v in JSON.parse_string(FileAccess.get_file_as_string(_views_file)):
+		Game.minutes = float(v["hour"]) * 60.0
+		_was_night = Game.is_night()
+		var top: bool = v.has("ortho")
+		env.fog_enabled = not top
+		env.volumetric_fog_enabled = not top
+		cam.projection = Camera3D.PROJECTION_ORTHOGONAL if top else Camera3D.PROJECTION_PERSPECTIVE
+		cam.fov = 70.0
+		var from: Array = v["from"]
+		cam.global_position = Vector3(from[0], from[1], from[2])
+		if top:
+			cam.size = v["ortho"]
+			cam.rotation_degrees = Vector3(-90, 0, 0)
+		else:
+			var look: Array = v["look"]
+			cam.look_at(Vector3(look[0], look[1], look[2]))
+		await _snap(_shots_dir, str(v["name"]), 90)
+	print("[views] done")
+	get_tree().quit()
+
 func _run_shots() -> void:
 	DirAccess.make_dir_recursive_absolute(_shots_dir)
 	Game.test_mode = true

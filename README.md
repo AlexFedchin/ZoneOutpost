@@ -1,6 +1,6 @@
 # Zone Outpost (proof of concept)
 
-**Map:** a block-out of a small Soviet panel microdistrict, about 220 × 240 m.
+**Map:** a block-out of a small Soviet panel microdistrict, about 200 × 220 m.
 
 **The outpost** is an ordinary yard the stalkers took over, between Blocks 6, 8, 10 and 12:
 - **Barricades:** wrecked cars, toppled slabs, rubbish containers, tyres and sheet metal close the gaps between the buildings. There are two gates where the yard driveway comes in, north and east.
