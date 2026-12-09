@@ -15,7 +15,7 @@ SIMPLIFY = {"claw": (0.012, 0.02), "ferris_src": (0.12, 0.01), "energetik": (0.2
 TEX = {"panel12": 2048, "brezhnev": 2048, "school": 2048, "fpsak": 2048}
 # several objects in one file: keep them as separate nodes
 PACKS = set("""lightpoles treepack tallgrass birches zhiguli grasspack undergrowth fence_old vegpack garages debris
-pallets barrels barrels2 streetlights sandbags cratesbarrels tires drygrass foliage ivy trash barrier sticks panelpair stacks playground
+panel12 pallets barrels barrels2 streetlights sandbags cratesbarrels tires drygrass foliage ivy trash barrier sticks panelpair stacks playground
 viktor gray lukyanych ozk insurgent fpsak conifers forestpack journal clipboard lantern campfire utensils cans bottles newspapers paper trashbags""".split())
 only = sys.argv[1:]
 OUT.mkdir(parents=True, exist_ok=True)

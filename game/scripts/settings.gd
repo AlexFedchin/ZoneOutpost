@@ -56,6 +56,4 @@ func graphics_to(vp: Viewport, we: WorldEnvironment) -> void:
 		e.ssao_enabled = g >= 1
 	Kit.detail = [0.55, 0.8, 1.0, 1.5][g]
 	for n in get_tree().get_nodes_in_group("kit"):
-		var r: float = n.get_meta("range")
-		if r < 600.0:
-			n.visibility_range_end = r * Kit.detail + Kit.CELL * 0.5
+		Kit.fit_range(n)

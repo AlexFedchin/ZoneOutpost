@@ -23,9 +23,11 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Big Soviet Panel House [Lowpoly] | irmich5546 | CC Attribution | https://sketchfab.com/3d-models/big-soviet-panel-house-lowpoly-a3508b75378948669c3155678b87f25b |
 | Birch trees | Igor_K. | CC Attribution | https://sketchfab.com/3d-models/birch-trees-de6263e5400b4a52a795decf84f06575 |
 | Bonfire | ToxaGrom | CC Attribution | https://sketchfab.com/3d-models/bonfire-6f61e3ee52594ba0a416b2eb30d40efe |
+| Brezhnev House (Brezhnevka) Russian Panel House | apolllo6 | CC Attribution | https://sketchfab.com/3d-models/brezhnev-house-brezhnevka-russian-panel-house-6449c71152c1451387094058571bc9f5 |
 | Broken Zil 131 3D model | Dzikus | CC Attribution | https://sketchfab.com/3d-models/broken-zil-131-3d-model-4af3e43c916a4011b3b7e8a8ad897800 |
 | BTR-70 - USSR | unhappy_nation | CC Attribution | https://sketchfab.com/3d-models/btr-70-ussr-140a18e5f1b24569aecf0e6e7bef2b7c |
 | bush | lev26 | CC Attribution | https://sketchfab.com/3d-models/bush-844e6a315757431da97efb5f17383bb5 |
+| Cans - Dirty and Crumpled 3 Piece Set | Sunbox Games | CC Attribution | https://sketchfab.com/3d-models/cans-dirty-and-crumpled-3-piece-set-5f4c354cf4474c58bad147b346399a5f |
 | Chernobyl Nuclear Power Plant | rosser12345678910 | CC Attribution | https://sketchfab.com/3d-models/chernobyl-nuclear-power-plant-3e08b24bd2d64f1098c3f2c0ecd7a001 |
 | Crashed Abandoned Car - Game Ready | Rashad Ibrahimli | CC Attribution | https://sketchfab.com/3d-models/crashed-abandoned-car-game-ready-66ef51a84c9843dda53bf0b4b9020011 |
 | Crates And Barrels | SpatialNeglect | CC Attribution | https://sketchfab.com/3d-models/crates-and-barrels-5ae3c72285474862a89d69c2f2ad2246 |
@@ -34,6 +36,8 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Debris Pack Concrete and Props Low poly 3D model | pranavy94 | CC Attribution | https://sketchfab.com/3d-models/debris-pack-concrete-and-props-low-poly-3d-model-2279242bd91743f8833dfd651e681d59 |
 | Delicious Polish vodka bottle | Marcin.Kwiatkowski | CC Attribution | https://sketchfab.com/3d-models/delicious-polish-vodka-bottle-2527cdd4e465404a9e049171f506fc14 |
 | Destroyed Car 03 / Backrooms Car (Gameready ver) | Renafox | CC Attribution | https://sketchfab.com/3d-models/destroyed-car-03-backrooms-car-gameready-ver-efc4dfe2c7284a64bc9281eb4f61d402 |
+| Detailed 12 storey panel apartment building | bean(alwayshasbean) | CC Attribution | https://sketchfab.com/3d-models/detailed-12-storey-panel-apartment-building-cb7064bec48845fea62a830b2c692fb1 |
+| Dirty Crumpled Pieces of Paper - 6 Piece Set | Sunbox Games | CC Attribution | https://sketchfab.com/3d-models/dirty-crumpled-pieces-of-paper-6-piece-set-7f8b8e5eeb74428f9f326a398baccb5d |
 | Dumpster Low poly | Be-Ru | CC Attribution | https://sketchfab.com/3d-models/dumpster-low-poly-8028d24584684a288b0c2dc35d820765 |
 | Fallen Tree N.3 (Not scanned) | Danylo Tyupa | CC Attribution | https://sketchfab.com/3d-models/fallen-tree-n3-not-scanned-3d8930670b894259af120816c851f448 |
 | Ferns lowpoly model | adam127 | CC Attribution | https://sketchfab.com/3d-models/ferns-lowpoly-model-34fffcb1f90d4bb2a3bd362f38abbe80 |
@@ -48,17 +52,28 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Lenin Statue | spacelynxcanfly | CC Attribution | https://sketchfab.com/3d-models/lenin-statue-6f3183e077cd4a059493287f7b481741 |
 | Low Poly - Power Pole | tadeus | CC Attribution | https://sketchfab.com/3d-models/low-poly-power-pole-2b0d1feb52474d808ae6999c81d42e89 |
 | LOW POLY - SOVIET  APARTMENT BUILDING 8K | Colin.Greenall | CC Attribution | https://sketchfab.com/3d-models/low-poly-soviet-apartment-building-8k-05229ac1d1f94e6c8cacaad91110c602 |
+| Low Poly Dirty Plastic Bottle - Game Ready | -Arthur- | CC Attribution | https://sketchfab.com/3d-models/low-poly-dirty-plastic-bottle-game-ready-8c86a495c46c4b30b0ea42a61b417d05 |
 | Low Poly Forest Tree Pack | 99.Miles | CC Attribution | https://sketchfab.com/3d-models/low-poly-forest-tree-pack-5ff5a51e74324845a4e4905f182dfb2b |
+| Low Poly Pedal Moskvich | Apollo_3d | CC Attribution | https://sketchfab.com/3d-models/low-poly-pedal-moskvich-5d112e752a174a849c6383821b63f2a4 |
 | Low Poly / Pallets | Anna Denisova | CC Attribution | https://sketchfab.com/3d-models/low-poly-pallets-18fbfb830f294b44aa8dff530cc2ea12 |
 | Lowpoly Abandoned Soviet Billboard | AspectStudios | CC Attribution | https://sketchfab.com/3d-models/lowpoly-abandoned-soviet-billboard-c8c3a42b415f4444b326372563042046 |
 | Lukyanych | AleXey..Evdokimov | CC Attribution | https://sketchfab.com/3d-models/lukyanych-62f1629137dd4cc9871e13a737c23fd7 |
 | Manhole | Sirenko | CC Attribution | https://sketchfab.com/3d-models/manhole-a657396d68fa43f0ac7da12a6403d59f |
 | Moskvitch (low poly) | pinokio21 | CC Attribution | https://sketchfab.com/3d-models/moskvitch-low-poly-34d6c2c308d24d6c849b1ce604dba409 |
 | Old Acoustic Guitar | Raphael Escamilla | CC Attribution | https://sketchfab.com/3d-models/old-acoustic-guitar-a1ad2734fdf14d0b90e90aea8a6c1dad |
+| old bicycle | atemporall | CC Attribution | https://sketchfab.com/3d-models/old-bicycle-5d9170998e244ea3b621d3aae23dc7e7 |
+| Old Broken Chair | LuckyMan2337 | CC Attribution | https://sketchfab.com/3d-models/old-broken-chair-8a7677fcc52e4f12ab4cb3dfb46d71e7 |
+| Old dirty mattress | KIFIR | CC Attribution | https://sketchfab.com/3d-models/old-dirty-mattress-e914df64a021484a91613b38c28ee538 |
 | OLD PAINTED WOODEN WINDOWS | Colin.Greenall | CC Attribution | https://sketchfab.com/3d-models/old-painted-wooden-windows-c60a6fe181e1482d96f9412a20c4a390 |
+| Old Paper & Cardboard Boxes | TooManyDemons | CC Attribution | https://sketchfab.com/3d-models/old-paper-cardboard-boxes-72a4804f8a4d4de18e59abb60b81c54f |
+| Old Rusted Bucket v3 | Coozy | CC Attribution | https://sketchfab.com/3d-models/old-rusted-bucket-v3-ca0755cc9e2d4dfd920e51b6ca9e1243 |
 | Old Soviet Bench Rework | MrUnity | CC Attribution | https://sketchfab.com/3d-models/old-soviet-bench-rework-ec973b24addb4e738486f4d3fb6d2eb8 |
+| Old Suitcase | Amarveer | CC Attribution | https://sketchfab.com/3d-models/old-suitcase-e5a6bbb4b916430e9440c571d3ab1f93 |
 | Old Tires - Dirt (Low Poly) | Berk Gedik | CC Attribution | https://sketchfab.com/3d-models/old-tires-dirt-low-poly-1929673829054c2b8085d743e652acab |
+| Old TV Gorizont 204 | valentin321 | CC Attribution | https://sketchfab.com/3d-models/old-tv-gorizont-204-dad0337f7acb41dda779cc953219b635 |
 | Old, dirty, stacked tires, PBR textures [free] | ZiemniaQ | CC Attribution | https://sketchfab.com/3d-models/old-dirty-stacked-tires-pbr-textures-free-f9d64bd1fdde49fe8571f83f59114663 |
+| Pile of construction waste [3D SCAN; 8K; PBR] | MrUnity | CC Attribution | https://sketchfab.com/3d-models/pile-of-construction-waste-3d-scan-8k-pbr-dd40f5b267f84146ad7ec912cf12fbe8 |
+| Pile of Trash and Garbage - 3 Piece Set | Sunbox Games | CC Attribution | https://sketchfab.com/3d-models/pile-of-trash-and-garbage-3-piece-set-a441c0d002bc49a59237f8003b5a7eb8 |
 | Pile_garbage | Exact | CC Attribution | https://sketchfab.com/3d-models/pile-garbage-0ebf97e900fc4a43874c9aa867545a6f |
 | Pine Tree | evolveduk | CC Attribution | https://sketchfab.com/3d-models/pine-tree-d45218a3fab349e5b1de040f29e7b6f9 |
 | Pioneers (lowpoly) | bolarti | CC Attribution | https://sketchfab.com/3d-models/pioneers-lowpoly-bb5cc183830140d58cf3fa4e5d594eea |
@@ -91,17 +106,21 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Tent | VENIKAMEN | CC Attribution | https://sketchfab.com/3d-models/tent-979c0784868b4fdeb2b4563f65e0b5b4 |
 | Three-Head Baby Mutant | LxNazarov | CC Attribution | https://sketchfab.com/3d-models/three-head-baby-mutant-a769a92a263d47488b8fb2136c2759fb |
 | Transformer Substation | Ivan-Kanaev | CC Attribution | https://sketchfab.com/3d-models/transformer-substation-e490057f56e14d00adca63abdaf459ec |
+| Trash bags | Bohdan Lvov | CC Attribution | https://sketchfab.com/3d-models/trash-bags-cd134204748b4e28a9e3494638cc595f |
 | trolley ZIU-682G / троллейбус ЗИУ-682Г | gildermanvladimir089 | CC Attribution | https://sketchfab.com/3d-models/trolley-ziu-682g-682-ad0b00db23164b13998150433c73fb4f |
 | UAZ 001 УАЗ | hawol | CC Attribution | https://sketchfab.com/3d-models/uaz-001-09016f12adde42e996c29209635e2b92 |
 | Uaz 452 | Sergey Egelsky | CC Attribution | https://sketchfab.com/3d-models/uaz-452-4f45aa2e9180437b9687b3d567069ca9 |
 | Undergrowth pack (lowpoly, game-ready) | LOLIPOP | CC Attribution | https://sketchfab.com/3d-models/undergrowth-pack-lowpoly-game-ready-c98b4c1a15aa447a97cb76df127c1c78 |
 | Ural 4320 | javanilga | CC Attribution | https://sketchfab.com/3d-models/ural-4320-79a1b82fcc594ed1ab4a1f01129d504d |
+| Various Forest Assets Pack | Dari | CC Attribution | https://sketchfab.com/3d-models/various-forest-assets-pack-cf138b8eb2d340cda643ed59f824989c |
 | VAZ-2104 FREE | sMoKi | CC Attribution | https://sketchfab.com/3d-models/vaz-2104-free-ba563a31b4754a66a5f0e7f893145922 |
 | Water Tower Water Tanker_14_MB | Mehdi Shahsavan | CC Attribution | https://sketchfab.com/3d-models/water-tower-water-tanker-14-mb-69811beb5b2d4c31901b3c99e1fcf219 |
+| Whiskey and Wine Low-Poly Bottles | Helyeouka | CC Attribution | https://sketchfab.com/3d-models/whiskey-and-wine-low-poly-bottles-99999f032f624e8cb05651f041dbf8eb |
 | Zhiguli Soviet Cars | spacelynxcanfly | CC Attribution | https://sketchfab.com/3d-models/zhiguli-soviet-cars-7c3f4bee5d37401d853d2206dc7859fc |
 | Zil 130 | javanilga | CC Attribution | https://sketchfab.com/3d-models/zil-130-f0eb399e57a249a7b7dd4058c64cf7b5 |
 | Zombie dog | onmioji | CC Attribution | https://sketchfab.com/3d-models/zombie-dog-cc21abf81871413682327552b9b3c366 |
 | zombie monster slasher necromorph | wojciechmiedziocha | CC Attribution | https://sketchfab.com/3d-models/zombie-monster-slasher-necromorph-d2f9be4f379a410f8c88745921bde6a0 |
+| Газеты / The Object soviet newspaper props | Vladislav Horiainov | CC Attribution | https://sketchfab.com/3d-models/the-object-soviet-newspaper-props-01334b80dd514487bc00d1b00eba449c |
 | ковш смерти-the claw of death | Флиппи  П | CC Attribution | https://sketchfab.com/3d-models/the-claw-of-death-059bf1f0b3a2488b90ddc856ec08696f |
 
 Most models were simplified or had their textures reduced, and are weathered by a shader.

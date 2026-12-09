@@ -11,6 +11,9 @@ const PAVE_W := 1.9
 var h := PackedFloat32Array()
 var mask := PackedByteArray()         # rgb: asphalt, pavement, dirt
 var blocked := PackedByteArray()      # 1 where a building stands (mask grid)
+const T := HALF * 8                 # 0.25 m
+var tufts := PackedByteArray()       # where plants broke through the asphalt
+var _mat: ShaderMaterial
 var _flat := PackedFloat32Array()     # 0 = level (buildings), 1 = free
 var _low := FastNoiseLite.new()
 var _fine := FastNoiseLite.new()
@@ -28,6 +31,7 @@ func prepare(buildings: Array, streets: Array, dirt_spots: Array) -> void:
 	h.resize(N * N); _flat.resize(N * N); _flat.fill(1.0)
 	mask.resize(M * M * 3); mask.fill(0)
 	blocked.resize(M * M); blocked.fill(0)
+	tufts.resize(T * T); tufts.fill(0)
 	for b in buildings:
 		_raster_building(b[0], b[1], b[2])
 	for iz in N:
@@ -137,8 +141,21 @@ func kind(x: float, z: float) -> String:
 		return "dirt"
 	return "soil"
 
+## Soil and moss around a plant that grows out of the asphalt.
+func paint_tuft(x: float, z: float, r: float) -> void:
+	for iz in range(clampi(int((z - r + HALF) * 4), 0, T), clampi(int((z + r + HALF) * 4) + 2, 0, T)):
+		for ix in range(clampi(int((x - r + HALF) * 4), 0, T), clampi(int((x + r + HALF) * 4) + 2, 0, T)):
+			var d := Vector2((ix + 0.5) * 0.25 - HALF - x, (iz + 0.5) * 0.25 - HALF - z).length()
+			var i := iz * T + ix
+			tufts[i] = maxi(tufts[i], int(clampf(1.0 - d / r, 0.0, 1.0) * 255.0))
+
+func finish() -> void:
+	if _mat and DisplayServer.get_name() != "headless":
+		_mat.set_shader_parameter("tufts", ImageTexture.create_from_image(Image.create_from_data(T, T, false, Image.FORMAT_R8, tufts)))
+
 func build(body: StaticBody3D) -> void:
 	var m := _material()
+	_mat = m
 	var cells := 43
 	for cz in range(0, N - 1, cells):
 		for cx in range(0, N - 1, cells):

@@ -57,8 +57,10 @@ func build() -> void:
 	add_child(_body)
 	Kit.reset()
 
+	await _stage(0.05, "Asking the way to Pripyat")
 	_streets()
 	_buildings()
+	await _stage(0.25, "Reading the old map")
 	ground = Ground.new()
 	var spots := [[Vector2(CAMP.x, CAMP.z), 13.0], [Vector2(0, -14), 7.0], [Vector2(34, 0), 7.0], [Vector2(-7, 2), 6.0], [Vector2(10, -6), 6.0]]
 	for f in footprints:
@@ -68,13 +70,25 @@ func build() -> void:
 	add_child(ground)
 	ground.build(_body)
 	_curbs()
+	await _stage(0.4, "Sneaking past the checkpoint")
 	_outpost()
 	_town()
+	_litter()
+	await _stage(0.55, "Cutting through the wire")
 	_road()
 	_distant()
-	_vegetation()
+	await _vegetation()
+	ground.finish()
 	_bounds()
 	Kit.flush(self)
+	await _stage(0.9, "Almost there")
+
+signal progress(part: float, text: String)
+
+## Let the loading screen draw.
+func _stage(part: float, text: String) -> void:
+	progress.emit(part, text)
+	await get_tree().process_frame
 
 ## Stand a Sketchfab model on the ground. Returns its size, or zero if missing.
 func put(model: String, opts: Dictionary, pos: Vector3, yaw := 0.0, solid := true, tilt := Vector3.ZERO, up := 0.0) -> Vector3:
@@ -365,13 +379,15 @@ const FACADES := {
 	"panel5": {"roof": 16.0, "full": 17.0, "half": 6.0, "len": 59.0, "yaw": -90.0, "shift": 1.0, "dirt": 1.0, "sat": 0.6, "bright": 0.72},
 	"khrush": {"roof": 16.0, "full": 17.5, "half": 6.2, "len": 17.2, "yaw": -90.0, "dirt": 0.8, "sat": 0.7, "bright": 1.5},
 	"khrush2": {"roof": 16.0, "full": 21.6, "half": 5.95, "len": 19.1, "yaw": -90.0, "shift": 0.32, "dirt": 0.9, "sat": 0.75, "bright": 0.95},
+	"panel12": {"pick": "LOD0", "scale": 1.15, "roof": 34.75, "wall": 4.62, "len": 27.0, "yaw": 0.0, "dirt": 0.85, "sat": 0.75, "bright": 0.62},
+	"brezhnev": {"roof": 16.8, "full": 19.39, "half": 6.62, "len": 19.85, "yaw": -90.0, "dirt": 0.9, "sat": 0.75, "bright": 0.7},
 	"brick5": {"roof": 16.0, "full": 17.8, "half": 6.05, "len": 15.1, "yaw": 180.0, "shift": 0.35, "dirt": 1.0, "sat": 0.65, "bright": 0.72},
 	"panel8k": {"roof": 20.0, "full": 22.7, "half": 6.1, "len": 16.3, "yaw": -90.0, "dirt": 1.0, "sat": 0.7, "bright": 0.72},
 	"tower16": {"roof": 33.0, "full": 38.0, "half": 11.0, "len": 11.6, "yaw": 0.0, "dirt": 0.9, "sat": 0.75, "bright": 0.95},
 	"garageblock": {"roof": 3.0, "full": 3.0, "half": 3.0, "len": 8.3, "yaw": -90.0, "shift": 0.9, "dirt": 0.5, "sat": 0.9, "bright": 1.0, "tile": true},
 	"kiosk": {"fit": true, "wx": 0.55, "wz": 0.275, "yaw": 0.0, "dirt": 0.9, "sat": 0.7, "bright": 0.85},
 	"substation": {"fit": true, "wx": 0.57, "wz": 0.56, "yaw": 180.0, "shift": 0.03, "dirt": 1.0, "sat": 0.6, "bright": 0.7},
-	"school": {"fit": true, "wx": 0.5, "wz": 0.5, "yaw": 0.0, "dirt": 0.9, "sat": 0.7, "bright": 0.8},
+	"school": {"fit": true, "wx": 1.005, "wz": 0.268, "yaw": 0.0, "plane": 0.0, "depth": 0.53, "bury": 0.071, "porch": 0.38, "dirt": 0.95, "sat": 0.7, "bright": 0.62},
 }
 
 func _facade(b: Node3D, w: float, d: float, h: float, look: String, doors: Array) -> bool:
@@ -380,8 +396,11 @@ func _facade(b: Node3D, w: float, d: float, h: float, look: String, doors: Array
 	var f: Dictionary = FACADES[look]
 	var root: Node3D = (load("res://assets/m/%s.glb" % look) as PackedScene).instantiate()
 	var parts := []
-	Kit._collect(root, Transform3D(), "", {}, parts)
+	Kit._collect(root, Transform3D(), "", f, parts)
 	var pre := Basis(Vector3.UP, deg_to_rad(f["yaw"]))
+	if f.has("porch"):
+		for i in parts.size():
+			parts[i][0] = _shallow(parts[i][0], f["porch"])
 	var bb := AABB()
 	for i in parts.size():
 		var pb := Kit.bounds(parts[i][0], Transform3D(pre, Vector3.ZERO) * (parts[i][1] as Transform3D))
@@ -390,15 +409,25 @@ func _facade(b: Node3D, w: float, d: float, h: float, look: String, doors: Array
 	var sc := Vector3.ONE
 	var shift := 0.0
 	var copies := [[0.0, 0.0]]          # [which half to keep, x]
+	var drop := -0.05
+	var sc_z := 0.0
 	if f.has("fit"):
-		var tall := bb.size.y
+		var tall := bb.size.y * (1.0 - float(f.get("bury", 0.0)))
 		sc = Vector3((w + 0.15) / (2.0 * float(f["wx"]) * tall), (h + 0.5) / tall, (d + 0.15) / (2.0 * float(f["wz"]) * tall))
 		shift = float(f.get("shift", 0.0)) * tall * sc.z
+		if f.has("plane"):
+			shift = (c.z - float(f["plane"]) + float(f["depth"]) * 0.5) * sc.z
+		drop = -bb.size.y * float(f.get("bury", 0.0)) * sc.y - 0.02
 	else:
 		var k: float = h / float(f["roof"])          # taller copies of the same model
-		var s: float = float(f["full"]) * k / bb.size.y
+		var s: float = float(f.get("full", 1.0)) * k / bb.size.y
+		if f.has("scale"):      # a taller block: its lower floors stay underground
+			s = f["scale"]
+			k = s
+			sc_z = (d / 2.0 + 0.12) / float(f["wall"])
+			drop = h - float(f["roof"]) * s
 		var half_len: float = float(f["len"]) * k
-		sc = Vector3(s, s, s)
+		sc = Vector3(s, s, sc_z if sc_z > 0.0 else s)
 		shift = float(f.get("shift", 0.0)) * k
 		if f.has("tile"):
 			var n := maxi(1, roundi(w / (2.0 * half_len)))
@@ -416,7 +445,7 @@ func _facade(b: Node3D, w: float, d: float, h: float, look: String, doors: Array
 		dv[i] = doors[i]
 	var opts := {"dirt": f["dirt"], "sat": f["sat"], "bright": float(f["bright"]) * rng.randf_range(0.9, 1.08), "moss": 0.8}
 	for cp in copies:
-		var xf := Transform3D(Basis.from_scale(sc) * pre, Vector3(-c.x * sc.x + cp[1], -bb.position.y * sc.y - 0.05, -c.z * sc.z + shift))
+		var xf := Transform3D(Basis.from_scale(sc) * pre, Vector3(-c.x * sc.x + cp[1], -bb.position.y * sc.y + drop, -c.z * sc.z + shift))
 		for p in parts:
 			var mi := MeshInstance3D.new()
 			mi.mesh = p[0]
@@ -433,6 +462,20 @@ func _facade(b: Node3D, w: float, d: float, h: float, look: String, doors: Array
 	if h > 12.0:
 		_ivy(b, w, d, h)
 	return true
+
+## Everything in front of a model's facade (z > 0), squeezed towards the wall.
+func _shallow(mesh: Mesh, k: float) -> Mesh:
+	var out := ArrayMesh.new()
+	for s in mesh.get_surface_count():
+		var a := mesh.surface_get_arrays(s)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		for i in v.size():
+			if v[i].z > 0.02:
+				v[i].z = 0.02 + (v[i].z - 0.02) * k
+		a[Mesh.ARRAY_VERTEX] = v
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		out.surface_set_material(s, mesh.surface_get_material(s))
+	return out
 
 ## Creepers hanging down the walls.
 func _ivy(b: Node3D, w: float, d: float, h: float) -> void:
@@ -461,20 +504,20 @@ func _occluder(b: Node3D, w: float, d: float, h: float) -> void:
 
 func _buildings() -> void:
 	#        centre                  w   d    h   rot  wall  label  crates  windows  doors  model
-	building(Vector3(-55, 0, -61), 58, 12.1, 24, 0, m_wall, "Block 2 (9 floors)", 3, true, [-18.0, 0.0, 18.0], "panel9")
-	building(Vector3(4, 0, -66), 46, 14.5, 28.8, 4, m_wall3, "Block 4 (9 floors)", 3, true, [-14.0, 0.0, 14.0], "panel9")
+	building(Vector3(-55, 0, -61), 58, 12.1, 24, 0, m_wall, "Block 2 (9 floors)", 3, true, [-18.0, 0.0, 18.0], "panel12")
+	building(Vector3(4, 0, -66), 46, 14.5, 28.8, 4, m_wall3, "Block 4 (9 floors)", 3, true, [-14.0, 0.0, 14.0], "panel12")
 	_tower(Vector3(59, 0, -66), -18, "Tower (12 floors)", 3)
 	building(Vector3(-90, 0, -2), 40, 11.7, 16, 90, m_wall2, "Khrushchyovka (5 floors)", 3, true, [-10.0, 10.0], "panel5")
-	building(Vector3(-38, 0, 6), 44, 12.1, 24, 90, m_wall, "Block 6 (9 floors)", 3, true, [-12.0, 12.0], "panel9")
+	building(Vector3(-38, 0, 6), 44, 12.1, 24, 90, m_wall, "Block 6 (9 floors)", 3, true, [-12.0, 12.0], "panel12")
 	building(Vector3(44, 0, -22), 36, 10.8, 16, 0, m_wall3, "Block 8 (5 floors)", 2, true, [-9.0, 9.0], "khrush2")
-	building(Vector3(45, 0, 33), 38, 14.5, 28.8, -90, m_wall2, "Block 10 (9 floors)", 3, true, [-10.0, 10.0], "panel9")
-	building(Vector3(8, 0, 52), 46, 12.1, 24, 180, m_wall, "Block 12 (9 floors)", 3, true, [-14.0, 0.0, 14.0], "panel9")
-	building(Vector3(-79, 0, 73), 30, 11.8, 16, 165, m_wall3, "Block 14 (5 floors)", 2, true, [-10.0, 10.0], "brick5")
-	building(Vector3(-10, 0, 84), 50, 12.1, 24, 178, m_wall2, "Block 16 (9 floors)", 3, true, [-15.0, 0.0, 15.0], "panel9")
+	building(Vector3(45, 0, 33), 38, 14.5, 28.8, -90, m_wall2, "Block 10 (9 floors)", 3, true, [-10.0, 10.0], "panel12")
+	building(Vector3(8, 0, 52), 46, 12.1, 24, 180, m_wall, "Block 12 (9 floors)", 3, true, [-14.0, 0.0, 14.0], "panel12")
+	building(Vector3(-79, 0, 73), 30, 11.8, 16, 165, m_wall3, "Block 14 (5 floors)", 2, true, [-10.0, 10.0], "brezhnev")
+	building(Vector3(-10, 0, 84), 50, 12.1, 24, 178, m_wall2, "Block 16 (9 floors)", 3, true, [-15.0, 0.0, 15.0], "panel12")
 	_tower(Vector3(49, 0, 82), 12, "Tower 2 (12 floors)", 2)
-	building(Vector3(-81, 0, 40), 34, 16, 10.0, 90, m_wall3, "School No. 2", 4, true, [-8.0, 8.0], "school")
-	building(Vector3(-71, 0, 32), 12, 12, 7.0, 180, m_wall3, "School gym", 1, true)
-	building(Vector3(-70, 0, -17), 20, 12, 7.0, 30, m_wall2, "Kindergarten", 3)
+	building(Vector3(-83, 0, 42), 34, 11, 10.5, 90, m_wall3, "School No. 2", 4, true, [0.0], "school")
+	building(Vector3(-76, 0, 14), 12, 12, 7.0, 90, m_wall3, "School gym", 1, true)
+	building(Vector3(-71, 0, -18), 24, 8.4, 8.0, 30, m_wall2, "Kindergarten", 3, true, [0.0], "school")
 	building(Vector3(82, 0, -53), 24, 14, 5.0, -90, m_wall3, "Grocery store", 3, false)
 	var brick := Game.mat("Bricks070", 2.2, Color(0.5, 0.4, 0.36))
 	building(Vector3(83, 0, 32), 18, 12, 9.0, -90, brick, "Boiler house", 2, true)
@@ -484,8 +527,8 @@ func _buildings() -> void:
 	building(Vector3(80, 0, -26), 8, 6, 3.4, -90, m_wall3, "Kiosk", 1, false, [0.0], "kiosk")
 	building(Vector3(90, 0, 88), 14, 10, 4.0, -90, m_concrete, "Bus depot office", 2, false)
 	building(Vector3(-95, 0, -63), 30, 10.8, 16, 90, m_wall3, "Block 1 (5 floors)", 2, true, [-8.0, 8.0], "khrush2")
-	building(Vector3(37, 0, -53), 20, 11.8, 16, 90, m_wall2, "Block 3 (5 floors)", 2, true, [0.0], "brick5")
-	building(Vector3(84, 0, 0), 30, 12.1, 24, -90, m_wall, "Block 11 (9 floors)", 3, true, [-8.0, 8.0], "panel9")
+	building(Vector3(37, 0, -53), 20, 11.8, 16, 90, m_wall2, "Block 3 (5 floors)", 2, true, [0.0], "brezhnev")
+	building(Vector3(84, 0, 0), 30, 12.1, 24, -90, m_wall, "Block 11 (9 floors)", 3, true, [-8.0, 8.0], "panel12")
 	building(Vector3(84, 0, 62), 32, 9.8, 20, -90, m_wall3, "Block 13 (5 floors)", 2, true, [-8.0, 8.0], "panel8k")
 	building(Vector3(-34, 0, 112), 34, 12.1, 16, 0, m_wall, "Block 18 (5 floors)", 2, true, [-9.0, 9.0], "khrush")
 	building(Vector3(-41, 0, -86), 16.8, 5.7, 3.0, 0, m_concrete, "Garages (west)", 2, false, [-5.0, 4.0], "garageblock")
@@ -795,6 +838,81 @@ func _town() -> void:
 func _junk(p: Vector3) -> void:
 	put_any([["bricks", _o(2.4, "x")], ["debris", _o(3.2, "x")], ["garbage", _o(2.2, "x")], ["tires", _o(1.5, "x")], ["pallets", _o(2.6, "x")]], p, rng.randf() * 360.0, false)
 
+## Thirty years of rubbish: paper and cans everywhere, heaps where people dumped it.
+func _litter() -> void:
+	var o := {"range": 55.0, "shadow": false, "gi": false, "moss": 0.2, "dirt": 0.9, "sat": 0.7, "cell": 24.0}
+	var small := []
+	for i in 6:
+		small.append(Kit.item("paper", {"pick": "Paper_0%d" % (i + 1), "size": 0.36, "axis": "x", "bright": 0.75}.merged(o)))
+	for i in [0, 1, 4, 5, 6, 7, 8]:
+		small.append(Kit.item("newspapers", {"pick": "/Plane_%d/" % i if i == 0 else "/Plane_00%d_%d/" % [i, i], "size": 0.62, "axis": "x", "bright": 0.85}.merged(o)))
+	for c in ["Can_01", "Can_02", "Can_03"]:
+		small.append(Kit.item("cans", {"pick": c, "size": 0.12, "axis": "x", "rust": 0.5}.merged(o)))
+	small.append(Kit.item("dirtybottle", {"size": 0.28, "axis": "z"}.merged(o)))
+	small.append(Kit.item("bottles", {"pick": "Material_002", "size": 0.28, "rot": Vector3(90, 0, 0)}.merged(o, true)))
+	small.append(Kit.item("bottles", {"pick": "Material_001", "size": 0.3}.merged(o)))
+	var bags := []
+	for b in ["Plane_002", "Plane/Plane_Bag03", "Plane_004"]:
+		bags.append([b, 0.62 if b != "Plane_004" else 0.45])
+	var heaps := func(p: Vector3) -> void:       # a dump
+		_dumps.append(Vector2(p.x, p.z))
+		for k in rng.randi_range(2, 5):
+			var q := p + Vector3(rng.randf_range(-1.6, 1.6), 0, rng.randf_range(-1.6, 1.6))
+			var b: Array = bags[rng.randi() % 3]
+			put("trashbags", {"pick": b[0], "size": b[1], "range": 90.0, "dirt": 0.9, "moss": 0.4}, q, rng.randf() * 360.0, false)
+		if rng.randf() < 0.6:
+			put("cardboard", _o(1.7, "x", {"dirt": 0.9, "moss": 0.3}), p + Vector3(rng.randf_range(-1.5, 1.5), 0, rng.randf_range(-1.5, 1.5)), rng.randf() * 360.0, false)
+		if rng.randf() < 0.45:
+			_big_junk(p + Vector3(rng.randf_range(-2, 2), 0, rng.randf_range(-2, 2)))
+		for k in rng.randi_range(8, 16):
+			_drop(small, p + Vector3(rng.randfn() * 1.8, 0, rng.randfn() * 1.8))
+	# around the entrances and the bins
+	for s in Game.shelters:
+		var d: Vector3 = s["door"]
+		for k in rng.randi_range(6, 12):
+			_drop(small, d + Vector3(rng.randfn() * 3.5, 0, rng.randfn() * 3.5))
+	for p in [Vector3(16.4, 0, -54), Vector3(22, 0, -51.5), Vector3(-37.5, 0, 44.5), Vector3(61.5, 0, 12), Vector3(-58.5, 0, 56), Vector3(74, 0, -60), Vector3(-31.5, 0, 71.5),
+			Vector3(-56, 0, -30), Vector3(64, 0, 63), Vector3(-25, 0, 26), Vector3(19, 0, 40.5), Vector3(-63, 0, -49), Vector3(30, 0, -40.5), Vector3(62, 0, 98)]:
+		heaps.call(p)
+	# and all over the streets, most of it blown against the kerbs
+	for s in streets:
+		if s[3] == "dirt":
+			continue
+		var a: Vector2 = s[0]
+		var dir: Vector2 = (s[1] - a).normalized()
+		var n := Vector2(-dir.y, dir.x)
+		var t := 0.0
+		while t < a.distance_to(s[1]):
+			t += rng.randf_range(0.3, 1.7)
+			var side: float = (1.0 if rng.randf() < 0.5 else -1.0) * (s[2] / 2.0 - absf(rng.randfn()) * 0.5 if rng.randf() < 0.7 else rng.randf_range(-3.5, 3.5))
+			var p: Vector2 = a + dir * t + n * side
+			_drop(small, Vector3(p.x, 0, p.y))
+			if rng.randf() < 0.03:
+				_big_junk(Vector3(p.x, 0, p.y) + Vector3(n.x, 0, n.y) * signf(side) * 2.6)
+
+var _dumps: Array[Vector2] = []      # trampled: little grass
+
+func _trampled(p: Vector2) -> bool:
+	for d in _dumps:
+		if absf(d.x - p.x) < 3.0 and absf(d.y - p.y) < 3.0 and d.distance_to(p) < 2.6 + sin(p.x * 3.1) * 0.4:
+			return true
+	return false
+
+func _drop(list: Array, p: Vector3) -> void:
+	if absf(p.x) > HALF - 4.0 or absf(p.z) > HALF - 4.0 or ground.kind(p.x, p.z) == "building":
+		return
+	var it: Dictionary = list[rng.randi() % list.size()]
+	if it["ok"]:
+		Kit.add(it, Transform3D(ground.slope_basis(p.x, p.z) * Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.35)), ground.on(p, 0.012)))
+
+## What people carried out of their flats and left.
+func _big_junk(p: Vector3) -> void:
+	if ground.kind(p.x, p.z) == "building" or _near_door(p):
+		return
+	put_any([["tv", _o(0.5, "y", {"dirt": 0.9})], ["mattress", _o(1.9, "x", {"dirt": 1.0})], ["brokenchair", _o(0.85, "y")], ["suitcase", _o(0.7, "x", {"dirt": 0.9})],
+		["bucket", _o(0.34, "y", {"rust": 0.5})], ["pedalcar", _o(1.0, "z", {"rust": 0.5, "dirt": 0.9, "sat": 0.7})], ["bicycle", _o(1.6, "x", {"rust": 0.6})], ["cardboard", _o(1.6, "x", {"dirt": 0.9})],
+		["trash", _o(2.0, "x", {"dirt": 0.6})], ["rubble1", _o(2.6, "x", {"dirt": 0.5})], ["garbage", _o(2.2, "x")]], p, rng.randf() * 360.0, false)
+
 func _near_door(p: Vector3) -> bool:
 	for s in Game.shelters:
 		var door: Vector3 = s["door"]
@@ -835,13 +953,26 @@ func _grow(it: Dictionary, p: Vector2, s: float) -> void:
 		var y := ground.at(p.x, p.y) if absf(p.x) < HALF and absf(p.y) < HALF else -0.5
 		Kit.place(it, Vector3(p.x, y - 0.08, p.y), rng.randf() * 360.0, s, Vector3(rng.randf_range(-0.04, 0.04), 0, rng.randf_range(-0.04, 0.04)))
 
+const NEAR := 46.0        # metres: real trees up to here, flat ones beyond
+
+## The far half of a near/far pair: hidden where its real twin is drawn. Twins
+## share cells, so both swap at the same distance.
+func _tagged(it: Dictionary, twin: String) -> Dictionary:
+	var k: String = it["key"] + twin
+	if not _twins.has(k):
+		var c := it.duplicate()
+		c["key"] = k
+		c["opts"] = (it["opts"] as Dictionary).merged({"from": NEAR, "cell": 16.0}, true)
+		_twins[k] = c
+	return _twins[k]
+
+var _twins := {}
+
 func _atlas_tree(id: String, h: float, dist := 1000.0) -> Dictionary:
-	return Kit.item("treepack", {"pick": "Background_Tree_Atlas%s/" % id, "size": h, "range": dist, "moss": 0.0, "dirt": 0.2, "sat": 0.8, "bright": 1.35, "sway": true, "shadow": h > 5.0})
+	return Kit.item("treepack", {"pick": "Background_Tree_Atlas%s/" % id, "size": h, "range": dist, "moss": 0.0, "dirt": 0.2, "sat": 0.8, "bright": 1.35, "sway": true, "gi": false, "shadow": h > 5.0})
 
 func _vegetation() -> void:
-	var leaf := {"sway": true, "moss": 0.0, "dirt": 0.25, "sat": 0.75}
-	var conifers := [_atlas_tree("", 18.0), _atlas_tree("_002", 12.0), _atlas_tree("_003", 18.0), _atlas_tree("_005", 22.0), _atlas_tree("_006", 19.0), _atlas_tree("_007", 18.0)]
-	var broad := [_atlas_tree("_001", 17.0), _atlas_tree("_004", 15.0)]
+	var leaf := {"sway": true, "gi": false, "moss": 0.0, "dirt": 0.25, "sat": 0.75}
 	var birch := []
 	for k in [["birch-1", 11.0], ["birch-2", 15.0], ["birch-4", 13.0]]:
 		birch.append(Kit.item("birches", {"pick": k[0], "size": k[1], "range": 170.0, "tint": Color(1.15, 1.0, 0.68)}.merged(leaf)))
@@ -881,6 +1012,21 @@ func _vegetation() -> void:
 			if ground.kind(q.x, q.z) == "soil" and not _near_door(q):
 				_grow(shrubs[rng.randi() % shrubs.size()], Vector2(q.x, q.z), rng.randf_range(0.5, 1.0))
 
+	# the same trees in three dimensions, for the ones you walk past
+	var near_opts := {"range": NEAR, "cell": 16.0, "tint": Color(0.95, 1.0, 0.85), "bright": 0.85}.merged(leaf, false)
+	var near := {}
+	for e in [["FirTree", 17.0], ["PineTree", 18.0], ["NobleFir", 12.0], ["Birch1", 16.0], ["Birch3", 17.0], ["Maple", 15.0], ["Oak", 14.5]]:
+		near[e[0]] = Kit.item("forestpack", {"pick": "/" + e[0] + "_", "size": e[1], "shadow": true}.merged(near_opts))
+	var far := func(id: String, h: float) -> Dictionary: return _atlas_tree(id, h)
+	var pairs := [["FirTree", far.call("", 17.0)], ["FirTree", far.call("_003", 17.0)], ["PineTree", far.call("_006", 18.0)], ["NobleFir", far.call("_002", 12.0)], ["PineTree", far.call("_007", 18.0)]]
+	var leafy := [["Birch1", far.call("_001", 16.0)], ["Birch3", far.call("_001", 17.0)], ["Maple", far.call("_004", 15.0)], ["Oak", far.call("_004", 14.5)]]
+	var scrub := []
+	for e in [["ConiferousShrub", 2.6], ["DeciduousShrub_", 2.4], ["Coniferous Sapling", 2.6], ["RaspberryShrub", 1.7], ["HollyShrub", 1.6]]:
+		scrub.append(Kit.item("forestpack", {"pick": e[0], "size": e[1], "range": 60.0, "shadow": true}.merged(near_opts)))
+	var rocks := []
+	for e in [["BoulderMossyLarge", 1.5], ["BoulderOutcropMossyMedium", 1.6]]:
+		rocks.append(Kit.item("forestpack", {"pick": e[0], "size": e[1], "range": 90.0, "moss": 1.0, "bright": 0.7}))
+
 	# the forest
 	var n := 0
 	var step := 5.0
@@ -899,18 +1045,27 @@ func _vegetation() -> void:
 				continue
 			n += 1
 			var r := rng.randf()
-			var it: Dictionary = conifers[rng.randi() % conifers.size()]
-			if r > 0.66:
-				it = broad[rng.randi() % 2]
-			elif r > 0.6 and edge < 40.0:
-				it = birch[rng.randi() % 3]
-			elif r > 0.56 and edge < 40.0:
-				it = pine
-			_grow(it, p, rng.randf_range(0.7, 1.25))
+			if r > 0.6 and r < 0.64 and edge < 40.0:
+				_grow(pine if r < 0.62 else birch[rng.randi() % 3], p, rng.randf_range(0.7, 1.25))
+			else:
+				var pr: Array = leafy[rng.randi() % 4] if r > 0.64 else pairs[rng.randi() % 5]
+				var y := ground.at(p.x, p.y) if out < HALF else -0.5
+				var sc := rng.randf_range(0.7, 1.25)
+				var tf := Transform3D((Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_euler(Vector3(rng.randf_range(-0.04, 0.04), 0, rng.randf_range(-0.04, 0.04)))).scaled_local(Vector3.ONE * sc), Vector3(p.x, y - 0.1, p.y))
+				var wood: Dictionary = near[pr[0]]
+				if out < HALF + 40.0 and wood["ok"]:
+					Kit.add(wood, tf)
+					Kit.add(_tagged(pr[1], pr[0]), tf)
+				else:
+					Kit.add(pr[1], tf)
 			if out < HALF:
 				_trunk_shape(p, 0.28, 6.0)
 				if edge < 45.0 and rng.randf() < 0.07 and ground.kind(p.x, p.y + 2.5) == "soil":
 					put_any([["fallentree", _o(5.0, "x", {"moss": 1.0})], ["stump", _o(1.6, "x", {"moss": 1.0})], ["deadtree", _o(7.0, "y")]], Vector3(p.x, 0, p.y + 2.5), rng.randf() * 360.0, false)
+				if edge < 70.0 and rng.randf() < 0.22:
+					_grow(scrub[rng.randi() % scrub.size()], p + Vector2(rng.randf_range(-2.5, 2.5), rng.randf_range(-2.5, 2.5)), rng.randf_range(0.6, 1.2))
+				if edge < 70.0 and rng.randf() < 0.035:
+					_grow(rocks[rng.randi() % 2], p + Vector2(2.2, -1.5), rng.randf_range(0.5, 1.2))
 				if edge < 45.0 and rng.randf() < 0.6:
 					_grow(shrubs[rng.randi() % shrubs.size()], p + Vector2(rng.randf_range(-3, 3), rng.randf_range(-3, 3)), rng.randf_range(0.6, 1.2))
 		x += step
@@ -920,6 +1075,7 @@ func _vegetation() -> void:
 		if _free(q):
 			put("deadtree", _o(rng.randi_range(5, 8) * 1.0, "y"), Vector3(q.x, 0, q.y), rng.randf() * 360.0, false)
 	print("[world] trees: ", n + planted)
+	await _stage(0.75, "Walking through the forest")
 	_grass(leaf)
 
 func _grass(leaf: Dictionary) -> void:
@@ -955,9 +1111,7 @@ func _grass(leaf: Dictionary) -> void:
 			var r := rng.randf()
 			var it: Dictionary
 			if kind == "road" or kind == "pave":
-				if r > 0.012 + maxf(0.0, v) * 0.1:
-					continue
-				it = low[rng.randi() % low.size()]
+				continue          # done below, in patches
 			elif kind == "dirt":
 				if r > 0.18:
 					continue
@@ -967,7 +1121,7 @@ func _grass(leaf: Dictionary) -> void:
 					continue
 				it = fern if r < 0.12 and fern["ok"] else (high[rng.randi() % high.size()] if v > 0.1 else low[rng.randi() % low.size()])
 			else:
-				if r > 0.86:
+				if r > 0.86 or (r > 0.12 and _trampled(Vector2(px, pz))):
 					continue
 				var tall := 0.2 + v * 1.1
 				if YARD.has_point(Vector2(px, pz)):
@@ -977,6 +1131,23 @@ func _grass(leaf: Dictionary) -> void:
 				count += 1
 				Kit.add(it, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.6)), Vector3(px, ground.at(px, pz) - 0.03, pz)))
 		z += 0.45
+	# on asphalt and pavements plants come up in clumps, each in its own patch of soil
+	for k in 5200:
+		var c := Vector2(rng.randf_range(area.position.x, area.end.x + 10.0), rng.randf_range(area.position.y, area.end.y))
+		var kd := ground.kind(c.x, c.y)
+		if kd != "road" and kd != "pave":
+			continue
+		var mid := kd == "road" and ground.kind(c.x + 1.6, c.y) == "road" and ground.kind(c.x - 1.6, c.y) == "road" and ground.kind(c.x, c.y + 1.6) == "road" and ground.kind(c.x, c.y - 1.6) == "road"
+		if rng.randf() > (0.16 if mid else 0.75) + maxf(0.0, patch.get_noise_2d(c.x, c.y)) * 0.5:
+			continue        # mostly along the kerbs
+		var rad := rng.randf_range(0.35, 0.95)
+		ground.paint_tuft(c.x, c.y, rad * 1.35)
+		for j in rng.randi_range(2, 3 + int(rad * 6.0)):
+			var q := c + Vector2.from_angle(rng.randf() * TAU) * rad * sqrt(rng.randf()) * 0.75
+			var it: Dictionary = weeds[rng.randi() % weeds.size()] if rng.randf() < 0.12 else (high[rng.randi() % high.size()] if rng.randf() < 0.15 else low[rng.randi() % low.size()])
+			if it["ok"]:
+				count += 1
+				Kit.add(it, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.6, 1.25)), Vector3(q.x, ground.at(q.x, q.y) - 0.03, q.y)))
 	print("[world] grass: ", count)
 
 func _trunk_shape(p: Vector2, r: float, h: float) -> void:

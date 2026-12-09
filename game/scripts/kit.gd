@@ -173,7 +173,8 @@ static func weather(src: Material, opts := {}, facade := false) -> Material:
 static func add(it: Dictionary, xf: Transform3D) -> void:
 	if not it["ok"]:
 		return
-	var c := Vector2i(floori(xf.origin.x / CELL), floori(xf.origin.z / CELL))
+	var cell: float = it["opts"].get("cell", CELL)
+	var c := Vector2i(floori(xf.origin.x / cell), floori(xf.origin.z / cell))
 	var k := "%s@%s" % [it["key"], c]
 	if not _batches.has(k):
 		_batches[k] = {"it": it, "xf": [] as Array[Transform3D]}
@@ -210,13 +211,22 @@ static func flush(parent: Node3D) -> void:
 			mi.position = origin
 			mi.set_meta("range", dist)
 			mi.add_to_group("kit")
-			if dist < 600.0:
-				mi.visibility_range_end = dist * detail + CELL * 0.5
+			mi.set_meta("from", float(o.get("from", 0.0)))
+			mi.set_meta("pad", float(o.get("cell", CELL)) * 0.5)
+			fit_range(mi)
 			mi.gi_mode = GeometryInstance3D.GI_MODE_STATIC if o.get("gi", sz > 3.0) else GeometryInstance3D.GI_MODE_DISABLED
-			if not o.get("shadow", sz > 0.6):
+			if not o.get("shadow", sz > 0.6):  # small things cast none
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			parent.add_child(mi)
 	_batches.clear()
+
+## Draw distances follow the graphics settings.
+static func fit_range(mi: GeometryInstance3D) -> void:
+	var r: float = mi.get_meta("range")
+	var from: float = mi.get_meta("from")
+	mi.visibility_range_end = r * detail + float(mi.get_meta("pad")) if r < 600.0 else 0.0
+	# the far version takes over exactly where the near one stops
+	mi.visibility_range_begin = from * detail + float(mi.get_meta("pad")) if from > 0.0 else 0.0
 
 static func reset() -> void:
 	_batches.clear()

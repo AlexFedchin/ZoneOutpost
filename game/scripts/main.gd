@@ -63,7 +63,7 @@ func _ready() -> void:
 	get_tree().auto_accept_quit = false
 	await get_tree().process_frame
 	await get_tree().process_frame
-	_start()
+	await _start()
 	set_process(true)
 	set_process_unhandled_input(true)
 
@@ -89,7 +89,7 @@ func _start() -> void:
 	world.name = "World"
 	add_child(world)
 	var t0 := Time.get_ticks_msec()
-	world.build()
+	await world.build()
 	print("[world] built in %d ms" % (Time.get_ticks_msec() - t0))
 	world.baked.connect(_on_baked)
 	world.bake_async()

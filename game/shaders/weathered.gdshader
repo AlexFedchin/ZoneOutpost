@@ -48,7 +48,7 @@ void fragment() {
 #ifdef FACADE
 	if (side * lp.x < 0.0) discard;
 	if (abs(lp.x) < inner.x && lp.y < inner.y && abs(lp.z) < inner.z) discard;
-	if (lp.z > inner.z - 1.0 && lp.y < 2.5) {
+	if (lp.z > inner.z - 1.0 && lp.z < inner.z + 1.6 && lp.y < 2.5) {
 		vec4 dd = abs(doors - vec4(lp.x));
 		if (min(min(dd.x, dd.y), min(dd.z, dd.w)) < 1.3) discard;
 	}

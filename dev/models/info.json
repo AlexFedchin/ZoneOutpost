@@ -1086,5 +1086,69 @@
   "licence": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/low-poly-dirty-plastic-bottle-game-ready-8c86a495c46c4b30b0ea42a61b417d05",
   "faces": 942
+ },
+ "brokenchair": {
+  "uid": "8a7677fcc52e4f12ab4cb3dfb46d71e7",
+  "title": "Old Broken Chair",
+  "author": "LuckyMan2337",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-broken-chair-8a7677fcc52e4f12ab4cb3dfb46d71e7",
+  "faces": 280
+ },
+ "tv": {
+  "uid": "dad0337f7acb41dda779cc953219b635",
+  "title": "Old TV Gorizont 204",
+  "author": "valentin321",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-tv-gorizont-204-dad0337f7acb41dda779cc953219b635",
+  "faces": 1440
+ },
+ "mattress": {
+  "uid": "e914df64a021484a91613b38c28ee538",
+  "title": "Old dirty mattress",
+  "author": "KIFIR",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-dirty-mattress-e914df64a021484a91613b38c28ee538",
+  "faces": 656
+ },
+ "bucket": {
+  "uid": "ca0755cc9e2d4dfd920e51b6ca9e1243",
+  "title": "Old Rusted Bucket v3",
+  "author": "Coozy",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-rusted-bucket-v3-ca0755cc9e2d4dfd920e51b6ca9e1243",
+  "faces": 2936
+ },
+ "pedalcar": {
+  "uid": "5d112e752a174a849c6383821b63f2a4",
+  "title": "Low Poly Pedal Moskvich",
+  "author": "Apollo_3d",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/low-poly-pedal-moskvich-5d112e752a174a849c6383821b63f2a4",
+  "faces": 14149
+ },
+ "bicycle": {
+  "uid": "5d9170998e244ea3b621d3aae23dc7e7",
+  "title": "old bicycle",
+  "author": "atemporall",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-bicycle-5d9170998e244ea3b621d3aae23dc7e7",
+  "faces": 14229
+ },
+ "suitcase": {
+  "uid": "e5a6bbb4b916430e9440c571d3ab1f93",
+  "title": "Old Suitcase",
+  "author": "Amarveer",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-suitcase-e5a6bbb4b916430e9440c571d3ab1f93",
+  "faces": 4186
+ },
+ "rubble1": {
+  "uid": "dd40f5b267f84146ad7ec912cf12fbe8",
+  "title": "Pile of construction waste [3D SCAN; 8K; PBR]",
+  "author": "MrUnity",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/pile-of-construction-waste-3d-scan-8k-pbr-dd40f5b267f84146ad7ec912cf12fbe8",
+  "faces": 8742
  }
 }

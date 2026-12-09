@@ -6,6 +6,7 @@ uniform sampler2DArray rough_arr : filter_linear_mipmap, repeat_enable;
 uniform sampler2DArray normal_arr : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D mask : filter_linear, repeat_disable;       // r asphalt, g pavement, b dirt
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+uniform sampler2D tufts : filter_linear, repeat_disable, hint_default_black;
 uniform float mask_size = 344.0;
 uniform vec4 district = vec4(-104.0, -97.0, 96.0, 122.0);     // x0 z0 x1 z1
 varying vec3 wpos;
@@ -26,14 +27,21 @@ void fragment() {
 	float worn = smoothstep(0.62, 0.70, n1 * 0.62 + n2 * 0.38);
 	asph *= 1.0 - worn * 0.95;
 	pave *= 1.0 - smoothstep(0.54, 0.62, n1 * 0.5 + n2 * 0.5) * 0.95;
+	// plants break through: a collar of soil and moss around every tuft
+	float tf = texture(tufts, p / mask_size + 0.5).r;
+	float patch_ = smoothstep(0.16, 0.42, tf + (n2 - 0.5) * 0.5 + (n3 - 0.5) * 0.35) * step(0.004, tf);
+	float rim = smoothstep(0.02, 0.2, tf + (n2 - 0.5) * 0.4) * step(0.004, tf) * (1.0 - patch_);
+	asph *= 1.0 - patch_;
+	pave *= 1.0 - patch_;
 	vec2 out2 = max(district.xy - p, p - district.zw);
 	float forest = smoothstep(-14.0, 6.0, max(out2.x, out2.y) + (n1 - 0.5) * 26.0);
 	float dirt = smoothstep(0.42, 0.6, m.b + rag) + smoothstep(0.57, 0.66, n0 * 0.5 + n2 * 0.5) * 0.8 * (1.0 - forest);
 	float edge = smoothstep(0.10, 0.45, max(m.r, m.g)) * (1.0 - asph) * (1.0 - pave);
 	dirt = clamp(dirt + edge * 0.7 * smoothstep(0.35, 0.6, n2), 0.0, 1.0);
+	dirt = mix(dirt, 0.25 + 0.45 * smoothstep(0.4, 0.6, n3), patch_);
 	float w[6];
 	float soft = 1.0 - clamp(asph + pave, 0.0, 1.0);
-	float mossy = smoothstep(0.42, 0.58, n0 * 0.45 + n1 * 0.55);
+	float mossy = mix(smoothstep(0.42, 0.58, n0 * 0.45 + n1 * 0.55), 0.75, patch_);
 	w[4] = asph; w[5] = pave;
 	w[2] = soft * forest * (1.0 - dirt);
 	w[3] = soft * dirt;
@@ -58,6 +66,9 @@ void fragment() {
 	a.rgb = mix(a.rgb, mix(vec3(dot(a.rgb, vec3(0.3, 0.59, 0.11))), a.rgb, 0.62) * vec3(0.95, 1.0, 0.86), soil);
 	// moss creeping over the forest floor
 	a.rgb = mix(a.rgb, vec3(0.085, 0.105, 0.045), forest * soil * smoothstep(0.45, 0.65, n1 * 0.5 + n2 * 0.5) * 0.75);
+	// the moss itself, brightest in the middle, thinning out over the cracks
+	a.rgb = mix(a.rgb, vec3(0.10, 0.135, 0.045) * (0.6 + 0.8 * n3), patch_ * smoothstep(0.35, 0.6, n2 * 0.5 + n3 * 0.5) * 0.7);
+	a.rgb *= 1.0 - rim * 0.42;
 	// large-scale variation so the tiling does not show
 	a.rgb *= 0.72 + 0.5 * n0 * (0.6 + 0.8 * n1);
 	// mud and dust on the hard surfaces, damp patches that catch the sky
