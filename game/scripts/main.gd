@@ -1,0 +1,1168 @@
+extends Node3D
+## Builds the scene and runs the game loop: clock, sky, nights, emissions,
+## NPC remarks, dialogue and trading.
+
+const WorldScript := preload("res://scripts/world.gd")
+const PlayerScript := preload("res://scripts/player.gd")
+const NpcScript := preload("res://scripts/npc.gd")
+const MonsterScript := preload("res://scripts/monster.gd")
+const HudScript := preload("res://scripts/hud.gd")
+const Talk := preload("res://scripts/talk.gd")
+
+var world: NavigationRegion3D
+var player: CharacterBody3D
+var hud: CanvasLayer
+var env: Environment
+var sky_mat: ProceduralSkyMaterial
+var sun: DirectionalLight3D
+var moon: DirectionalLight3D
+var wind: AudioStreamPlayer
+var drone: AudioStreamPlayer
+var siren: AudioStreamPlayer
+
+var nav_ready := false
+var started := false
+var game_over := false
+var _was_night := false
+var _spawn_cd := 5.0
+var _bark_cd := 0.0
+var _ambient_cd := 8.0
+var _lightning := 0.0
+var _lightning_cd := 1.0
+var _base_warn_cd := 0.0
+var _was_inside := true
+var _loot_on_leave := 0
+var _money_on_leave := 0
+var _hurt_bark_cd := 0.0
+var _outside_bark_cd := 0.0
+
+var _dialog_npc = null
+var _trade_log: Array[String] = []
+
+var _shots_dir := ""
+var _prewarmed := false
+const EMISSION_OVER := "It's over. The emission has passed. Everyone, back to work."
+const EMISSION_ALARM := "Emission! Everyone inside, now! Newbie, find cover. Any building, the bunker, anything with a roof!"
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shots="):
+			_shots_dir = a.substr(8)
+		if a == "--selftest":
+			_shots_dir = "selftest"
+		if a == "--voicetest":
+			_shots_dir = "voicetest"
+		if a == "--dialogtest":
+			_shots_dir = "dialogtest"
+		if a.begins_with("--mapshots="):
+			_shots_dir = "map:" + a.substr(11)
+	_environment()
+	world = WorldScript.new()
+	world.name = "World"
+	add_child(world)
+	world.build()
+	world.baked.connect(_on_baked)
+	world.bake_async()
+
+	player = PlayerScript.new()
+	player.name = "Player"
+	add_child(player)
+	player.global_position = WorldScript.CAMP + Vector3(-1, 0.2, 7)
+	player.rotation.y = 0.0
+	Game.camp = WorldScript.CAMP
+	player.died.connect(_on_player_died)
+	Game.player = player
+
+	_spawn_npcs()
+
+	hud = HudScript.new()
+	add_child(hud)
+	hud.option_chosen.connect(_on_option)
+	_load_dialogue()
+	hud.dialog_closed.connect(_close_dialogue)
+	hud.trade_pressed.connect(_on_trade)
+	hud.trade_toggled.connect(_on_trade_toggled)
+	_status()
+
+	wind = _loop("amb_ext_wind", -10.0)
+	drone = _loop("low_rumble", -80.0)
+	siren = AudioStreamPlayer.new()
+	siren.stream = Game.snd("siren")
+	siren.volume_db = -4.0
+	add_child(siren)
+
+	Game.emission_at = 12.5 * 60.0     # the first emission comes on day 1 at 12:30
+	_was_night = Game.is_night()
+	Game.log_event("Newbie arrived at the outpost this morning, a fresh face in the Zone.")
+	_update_sky(0.0)
+	if _shots_dir == "selftest":
+		_run_selftest()
+	elif _shots_dir == "voicetest":
+		_run_voicetest()
+	elif _shots_dir == "dialogtest":
+		_run_dialogtest()
+	elif _shots_dir.begins_with("map:"):
+		_run_mapshots(_shots_dir.substr(4))
+	elif _shots_dir != "":
+		_run_shots()
+
+func _loop(name: String, db: float) -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.stream = Game.snd(name, true)
+	p.volume_db = db
+	p.autoplay = true
+	add_child(p)
+	return p
+
+func _status() -> void:
+	var s := "Loading map…  " if not nav_ready else ""
+	s += "LLM: improvising" if Brain.online else "LLM: starting… (written lines until ready)"
+	s += "   ·   Voices: " + ("on" if Voice.online and Voice.enabled else ("off" if not Voice.enabled else "loading…"))
+	hud.set_help_status(s.strip_edges())
+
+## Pre-generate fixed lines once the voice server is up (cached on disk).
+func _prewarm() -> void:
+	if _prewarmed or not Voice.online:
+		return
+	_prewarmed = true
+	Voice.prewarm("belov", EMISSION_ALARM)
+	Voice.prewarm("belov", "Night's here. Positions, everyone. Newbie, watch the north gate.")
+	Voice.prewarm("kuzmich", "Ah, my friend! Buying or selling?")
+	Voice.prewarm("belov", "Newbie. Report.")
+
+func _on_baked() -> void:
+	nav_ready = true
+	_status()
+
+# ------------------------------------------------------------------ setup
+func _environment() -> void:
+	env = Environment.new()
+	env.background_mode = Environment.BG_SKY
+	var sky := Sky.new()
+	sky_mat = ProceduralSkyMaterial.new()
+	sky_mat.sun_angle_max = 25.0
+	sky_mat.sun_curve = 0.08
+	sky.sky_material = sky_mat
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.0
+	env.tonemap_white = 6.0
+	env.ssao_enabled = true
+	env.ssao_radius = 1.2
+	env.ssao_intensity = 2.2
+	env.sdfgi_enabled = true
+	env.sdfgi_cascades = 4
+	env.sdfgi_min_cell_size = 0.4
+	env.sdfgi_use_occlusion = true
+	env.glow_enabled = true
+	env.glow_intensity = 0.6
+	env.glow_bloom = 0.05
+	env.fog_enabled = true
+	env.fog_density = 0.004
+	env.fog_sky_affect = 0.35
+	env.fog_aerial_perspective = 0.4
+	env.volumetric_fog_enabled = true
+	env.volumetric_fog_density = 0.008
+	env.volumetric_fog_length = 90.0
+	env.volumetric_fog_detail_spread = 1.5
+	env.volumetric_fog_anisotropy = 0.5
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 0.82
+	env.adjustment_contrast = 1.06
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+
+	sun = DirectionalLight3D.new()
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 160.0
+	sun.light_angular_distance = 0.6
+	sun.light_volumetric_fog_energy = 1.4
+	add_child(sun)
+	moon = DirectionalLight3D.new()
+	moon.light_color = Color(0.55, 0.65, 0.95)
+	moon.shadow_enabled = true
+	moon.directional_shadow_max_distance = 80.0
+	moon.rotation_degrees = Vector3(-48, 150, 0)
+	moon.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	add_child(moon)
+
+func _spawn_npcs() -> void:
+	var tpl := _stalker_template()
+	var bunker: Vector3 = WorldScript.BUNKER
+	var posts: Array = WorldScript.POSTS
+	var specs := [
+		["Major Belov", "the outpost's commander, a former army officer in his fifties. Dry, stern and practical, hates wasted ammo, secretly cares about every one of his people. Gives short orders.",
+			WorldScript.CAMP + Vector3(2.6, 0, -2.8), posts[0], "belov", false],
+		["Kuzmich", "the outpost's trader, an old, greedy but funny haggler who sits in a rusty shipping container. Calls everyone 'my friend', always thinks in rubles, buys any junk.",
+			WorldScript.TRADER, Vector3.ZERO, "kuzmich", true],
+		["Grisha 'Lantern'", "a young, talkative stalker, nervous at night, loves rumours and stories about the Zone, looks up to anyone brave.",
+			WorldScript.CAMP + Vector3(-3.2, 0, 2.3), posts[1], "grisha", false],
+		["Vera", "the outpost's medic and its best shot. Sarcastic, calm, tired of men showing off, but always patches people up.",
+			WorldScript.CAMP + Vector3(3.3, 0, 2.9), posts[2], "vera", false],
+		["Tolik 'Mute'", "a huge, quiet machine-gunner who speaks in as few words as possible. Blunt and superstitious about the Zone.",
+			WorldScript.CAMP + Vector3(-2.6, 0, -3.4), posts[3], "tolik", false],
+	]
+	var i := 0
+	for s in specs:
+		var n := NpcScript.new()
+		# spots inside the bunker, lined up with its door (door faces the fire)
+		var along: Vector3 = WorldScript.BUNKER_ALONG
+		var inward: Vector3 = WorldScript.BUNKER_INWARD
+		var bk := bunker + along * ((i % 3) - 1.0) * 1.2 + inward * (0.3 + (i / 3) * 1.3)
+		n.setup(s[0], s[1], s[2], s[3], bk, tpl, s[4], s[5])
+		n.bunker_door = WorldScript.BUNKER_DOOR
+		n.name = "NPC%d" % i
+		add_child(n)
+		Game.npcs.append(n)
+		i += 1
+
+## The stalker model from the short, grounded and scaled to 1.8 m, or null.
+func _stalker_template() -> Node3D:
+	var m := Game.load_glb("res://assets/models/stalker_clean.glb")
+	if m == null:
+		return null
+	var wrap := Node3D.new()
+	add_child(wrap)
+	wrap.add_child(m)
+	var bb := Game.local_aabb(wrap)
+	if bb.size.y > 0.01:
+		var s := 1.8 / bb.size.y
+		m.scale = Vector3.ONE * s
+		m.position = -Vector3(bb.get_center().x, bb.position.y, bb.get_center().z) * s
+	m.rotation.y = PI    # glTF characters face +Z; ours face -Z
+	m.position = Basis(Vector3.UP, PI) * m.position
+	print("[stalker] mesh bounds ", bb, " scale ", m.scale)
+	remove_child(wrap)
+	return wrap
+
+# ------------------------------------------------------------------ main loop
+func _process(delta: float) -> void:
+	if not started and _shots_dir == "":
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			started = true
+			hud.help.visible = false
+		else:
+			_status()
+	_tick_time(delta)
+	_update_sky(delta)
+	_tick_emission(delta)
+	_tick_spawns(delta)
+	_tick_barks(delta)
+	_tick_ambient(delta)
+	_prewarm()
+	if world.fire_light:
+		world.fire_light.light_energy = 2.6 + sin(Time.get_ticks_msec() * 0.023) * 0.35 + randf() * 0.4
+
+	var info := {"focus": player.focus_target() if not player.frozen else null}
+	if Game.emission == 1:
+		info["warn"] = "EMISSION INCOMING: get inside a building" if player.shelter <= 0 else "You're under cover. Wait it out."
+	elif Game.emission == 2:
+		info["warn"] = "YOU'RE OUTSIDE! GET UNDER COVER!" if player.shelter <= 0 else "Under cover."
+	info["tint"] = 0.06 if Game.emission == 2 else 0.0
+	hud.update(player, info)
+
+	# camera shake during the storm
+	if Game.emission == 2:
+		player.cam.h_offset = randf_range(-1, 1) * 0.02
+		player.cam.v_offset = randf_range(-1, 1) * 0.02
+	else:
+		player.cam.h_offset = 0.0
+		player.cam.v_offset = 0.0
+
+func _unhandled_input(e: InputEvent) -> void:
+	if hud.dialog_open() and e is InputEventKey and e.pressed and not e.echo 			and e.keycode >= KEY_1 and e.keycode <= KEY_9 and not hud.trade.visible:
+		_on_option(e.keycode - KEY_1)
+		get_viewport().set_input_as_handled()
+		return
+	if e.is_action_pressed("ui_cancel"):
+		if hud.dialog_open():
+			hud.close_dialog()
+		else:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif e.is_action_pressed("help"):
+		hud.help.visible = not hud.help.visible
+	elif e.is_action_pressed("tts"):
+		Voice.enabled = not Voice.enabled
+		Game.notify.emit("Voices " + ("on" if Voice.enabled else "off (subtitles only)"))
+	elif game_over and e is InputEventKey and e.pressed and e.keycode == KEY_ENTER:
+		Game.reset()
+		get_tree().reload_current_scene()
+
+func _tick_time(delta: float) -> void:
+	var ts := 1.0
+	if Input.is_action_pressed("fast") and not player.frozen and started:
+		ts = 30.0
+	Game.time_scale = ts
+	Game.minutes += delta * Game.MIN_PER_SEC * ts
+	if Game.minutes >= 1440.0:
+		Game.minutes -= 1440.0
+		Game.day += 1
+	var night := Game.is_night()
+	if night != _was_night:
+		_was_night = night
+		if night:
+			_on_dusk()
+		else:
+			_on_dawn()
+
+func _on_dusk() -> void:
+	Game.kills_tonight = 0
+	Game.npc_kills_tonight = 0
+	Game.log_event("Night fell. Everyone took their positions at the fence.")
+	Game.play3d(self, player.global_position + Vector3(60, 0, -80), Game.snd("dog_howl_far"), 0.0)
+	Talk.bark(_npc("Major Belov"), "night has just fallen, mutants will come soon; give Newbie an order where to stand", "Night's here. Positions, everyone. Newbie, watch the north gate.", true)
+
+func _on_dawn() -> void:
+	for m in Game.monsters:
+		if is_instance_valid(m):
+			m.fleeing = true
+	var pct := int(100.0 * Game.base_hp / Game.base_hp_max())
+	Game.log_event("Dawn. The mutants retreated. Newbie killed %d of them tonight, the others %d. Barricades at %d%%." % [Game.kills_tonight, Game.npc_kills_tonight, pct])
+	Game.base_hp = minf(Game.base_hp_max(), Game.base_hp + Game.base_hp_max() * 0.3)
+	for c in world.crates:
+		c.refill()
+	Game.emission_at = randf_range(9.0, 17.0) * 60.0 if randf() < 0.55 else -1.0
+	var bel = _npc("Major Belov")
+	if bel and bel.alive:
+		Talk.bark(bel, "dawn came, the night's attack is over; sum up how Newbie did tonight (%d kills)" % Game.kills_tonight,
+			"Dawn. We held. %d kills from you, Newbie. Not bad." % Game.kills_tonight, true)
+		if Game.kills_tonight > 0:
+			Game.add_money(50, "night watch pay")
+
+# ------------------------------------------------------------------ sky
+func _update_sky(delta: float) -> void:
+	var m := Game.minutes
+	var day_t := (m - Game.DAWN) / (Game.DUSK - Game.DAWN)
+	if m < Game.DAWN:
+		day_t = (m + 1440.0 - Game.DAWN) / (Game.DUSK - Game.DAWN)
+	var elev := sin(clampf(day_t, -0.1, 1.1) * PI) * 56.0
+	if day_t > 1.1:
+		elev = -10.0
+	var az := lerpf(-110.0, 110.0, clampf(day_t, 0.0, 1.0))
+	sun.rotation_degrees = Vector3(-maxf(elev, 1.0), az, 0)
+	var dayness := clampf((elev + 4.0) / 16.0, 0.0, 1.0)
+	var golden := clampf(1.0 - absf(elev - 5.0) / 14.0, 0.0, 1.0) * dayness
+
+	var e := 0.0
+	if Game.emission == 1:
+		e = clampf(Game.emission_t / 75.0, 0.0, 1.0) * 0.7
+	elif Game.emission == 2:
+		e = 1.0
+
+	var top := Color(0.012, 0.016, 0.03).lerp(Color(0.33, 0.44, 0.58), dayness).lerp(Color(0.3, 0.3, 0.45), golden * 0.6)
+	var hor := Color(0.035, 0.045, 0.07).lerp(Color(0.66, 0.68, 0.7), dayness).lerp(Color(0.95, 0.6, 0.38), golden * 0.75)
+	top = top.lerp(Color(0.07, 0.025, 0.05), e)
+	hor = hor.lerp(Color(0.42, 0.17, 0.12), e)
+	sky_mat.sky_top_color = top
+	sky_mat.sky_horizon_color = hor
+	sky_mat.ground_horizon_color = hor.darkened(0.2)
+	sky_mat.ground_bottom_color = top.darkened(0.6)
+	sky_mat.sky_energy_multiplier = lerpf(0.35, 1.0, dayness) * (1.0 - e * 0.25)
+	env.fog_light_color = hor.darkened(0.1)
+	env.fog_density = lerpf(0.007, 0.0018, dayness) + e * 0.0025
+	env.volumetric_fog_density = lerpf(0.014, 0.0035, dayness) + e * 0.006
+	env.volumetric_fog_albedo = Color(1, 1, 1).lerp(Color(0.9, 0.55, 0.5), e)
+	env.volumetric_fog_emission = Color(0.0, 0.0, 0.0)
+	env.ambient_light_energy = lerpf(1.6, 1.0, dayness)
+
+	sun.light_energy = clampf(elev / 10.0, 0.0, 1.0) * 1.7 * (1.0 - e * 0.55)
+	sun.light_color = Color(1.0, 0.95, 0.88).lerp(Color(1.0, 0.62, 0.38), golden).lerp(Color(1.0, 0.6, 0.5), e)
+	sun.visible = sun.light_energy > 0.01
+	moon.light_energy = (1.0 - dayness) * 0.3
+	moon.visible = moon.light_energy > 0.005
+
+	# lightning during the storm
+	if Game.emission == 2 and not Game.test_mode:
+		_lightning_cd -= delta
+		if _lightning_cd <= 0.0:
+			_lightning_cd = randf_range(0.8, 3.0)
+			_lightning = 0.18
+			Game.play3d(self, player.global_position + Vector3(randf_range(-80, 80), 30, randf_range(-80, 80)), Game.snd("impact_deep"), -2.0, randf_range(0.7, 1.1))
+	_lightning = maxf(0.0, _lightning - delta)
+	if _lightning > 0.0:
+		sun.visible = true
+		sun.light_energy += 5.0 * _lightning / 0.18
+		sun.light_color = Color(1.0, 0.5, 0.45)
+		sky_mat.sky_energy_multiplier += 2.5 * _lightning / 0.18
+
+	var lights_on := dayness < 0.35
+	for f in world.floodlights:
+		f.visible = lights_on
+
+# ------------------------------------------------------------------ emission
+func _tick_emission(delta: float) -> void:
+	var dm := delta * Game.MIN_PER_SEC * Game.time_scale
+	if Game.emission == 0:
+		if Game.emission_at >= 0.0 and Game.minutes >= Game.emission_at and Game.minutes < Game.emission_at + 20.0 and not Game.is_night():
+			Game.emission = 1
+			Game.emission_t = 0.0
+			Game.emission_at = -1.0
+			siren.play()
+			Game.log_event("The sirens went off: an emission is coming. Everyone ran for the bunker and the buildings.")
+			var bel = _npc("Major Belov")
+			if bel and bel.alive:
+				bel.speak(EMISSION_ALARM, true, true)
+			_bark_cd = 4.0
+		drone.volume_db = lerpf(drone.volume_db, -80.0, delta)
+		return
+	Game.emission_t += dm
+	if Game.emission == 1:
+		drone.volume_db = lerpf(drone.volume_db, -14.0, delta * 0.5)
+		if Game.emission_t > 25.0 and not siren.playing and Game.emission_t < 60.0:
+			siren.stream = Game.snd("siren")
+			siren.play()
+		if Game.emission_t >= 75.0:
+			Game.emission = 2
+			Game.emission_t = 0.0
+			Game.play3d(self, player.global_position + Vector3(0, 20, 0), Game.snd("monster_big"), 4.0, 0.5)
+			Game.log_event("The emission hit the city. %s" % ("Newbie made it under cover." if player.shelter > 0 else "Newbie was caught outside!"))
+	elif Game.emission == 2:
+		drone.volume_db = lerpf(drone.volume_db, -2.0, delta)
+		if Game.emission_t >= 60.0:
+			Game.emission = 0
+			Game.emission_t = 0.0
+			Game.log_event("The emission passed. The sky cleared.")
+			var bel2 = _npc("Major Belov")
+			if bel2 and bel2.alive:
+				bel2.speak(EMISSION_OVER, true, true)
+			var n = _nearest_npc(player.global_position, 1000.0)
+			if n:
+				Talk.bark(n, "the emission has just ended and everyone survived it; say something relieved", "That's it, it's over. Everyone alive? Good.", n.global_position.distance_to(player.global_position) > 25.0)
+
+# ------------------------------------------------------------------ night waves
+func _tick_spawns(delta: float) -> void:
+	if not nav_ready or not Game.is_night():
+		return
+	var h := Game.minutes / 60.0
+	if h > 4.0 and h < 21.25:
+		return
+	_spawn_cd -= delta * Game.time_scale
+	if _spawn_cd > 0.0:
+		return
+	_spawn_cd = maxf(4.0, 13.0 - Game.day * 2.0)
+	var cap := mini(6 + Game.day * 3, 22)
+	if Game.monsters.size() >= cap:
+		return
+	var origin: Vector3 = world.street_point()
+	var group := randi_range(1, 2 + mini(Game.day, 3))
+	for i in group:
+		var k := "dog" if randf() < 0.45 else "husk"
+		if Game.day >= 2 and randf() < 0.12:
+			k = "brute"
+		var pos := origin + Vector3(randf_range(-5, 5), 0.0, randf_range(-5, 5))
+		pos = NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, pos)
+		_spawn_monster(k, pos)
+
+func _spawn_monster(k: String, pos: Vector3) -> Node3D:
+	var m := MonsterScript.new()
+	m.setup(k)
+	add_child(m)
+	m.global_position = pos + Vector3(0, 0.3, 0)
+	Game.monsters.append(m)
+	return m
+
+func on_player_kill(m: Node3D) -> void:
+	Game.log_event("Newbie killed %s %d metres from the outpost." % [m.label, int(m.global_position.length())])
+	if _bark_cd > 0.0:
+		return
+	var n = _nearest_npc(player.global_position, 45.0)
+	if n and (Game.total_kills == 1 or randf() < 0.35):
+		_bark_cd = 10.0
+		Talk.bark(n, "Newbie just shot %s nearby (that's %d tonight)" % [m.label, Game.kills_tonight],
+			["Nice shot!", "Got it! Keep going!", "One less of them.", "Good kill, Newbie."][randi() % 4])
+
+func damage_base(d: float, who: String) -> void:
+	if game_over:
+		return
+	Game.base_hp -= d
+	_base_warn_cd -= 1.0
+	if _base_warn_cd <= 0.0:
+		_base_warn_cd = 12.0
+		Game.notify.emit("The outpost is under attack! (barricades %d%%)" % int(100.0 * Game.base_hp / Game.base_hp_max()))
+		var n = _nearest_npc(WorldScript.CAMP, 30.0)
+		if n and _bark_cd <= 0.0:
+			_bark_cd = 8.0
+			Talk.bark(n, "%s broke into the outpost and is tearing at the barricades; call for help" % who, "They're inside the fence! Help!")
+	if Game.base_hp <= 0.0:
+		game_over = true
+		Game.base_hp = 0.0
+		hud.big("THE OUTPOST HAS FALLEN\nPress Enter to start over")
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func spawn_impact(at: Vector3, normal: Vector3, flesh: bool) -> void:
+	var mi := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.06 if flesh else 0.04
+	sm.height = sm.radius * 2.0
+	mi.mesh = sm
+	mi.material_override = Game.flat(Color(0.5, 0.05, 0.03), 0.6, 0.0) if flesh else Game.flat(Color(1.0, 0.7, 0.35), 0.5, 4.0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	mi.global_position = at + normal * 0.03
+	var tw := mi.create_tween()
+	tw.tween_property(mi, "scale", Vector3.ONE * 0.1, 0.25)
+	tw.tween_callback(mi.queue_free)
+
+# ------------------------------------------------------------------ remarks
+func _npc(n: String):
+	for x in Game.npcs:
+		if x.npc_name == n:
+			return x
+	return null
+
+func _nearest_npc(p: Vector3, r: float, include_trader := false):
+	var best = null
+	var bd := r
+	for x in Game.npcs:
+		if not x.alive or (x.is_trader and not include_trader) or x.talking:
+			continue
+		var d: float = x.global_position.distance_to(p)
+		if d < bd:
+			best = x
+			bd = d
+	return best
+
+func _tick_barks(delta: float) -> void:
+	_bark_cd = maxf(0.0, _bark_cd - delta)
+	_hurt_bark_cd = maxf(0.0, _hurt_bark_cd - delta)
+	_outside_bark_cd = maxf(0.0, _outside_bark_cd - delta)
+	if not started or player.frozen:
+		return
+	var pp := player.global_position
+	var inside: bool = WorldScript.YARD.has_point(Vector2(pp.x, pp.z))
+
+	# coming back from a looting trip
+	if inside and not _was_inside:
+		var gained := Game.loot_value() - _loot_on_leave
+		var cash := Game.money - _money_on_leave
+		if (gained > 0 or cash > 0) and _bark_cd <= 0.0:
+			var n = _nearest_npc(pp, 30.0, true)
+			if n:
+				_bark_cd = 12.0
+				Talk.bark(n, "Newbie just walked back into the outpost from a trip into the city, carrying %s (loot worth about %d rubles)" % [Game.loot_text(), Game.loot_value()],
+					"Back in one piece? Show Kuzmich what you dragged in.")
+	elif not inside and _was_inside:
+		_loot_on_leave = Game.loot_value()
+		_money_on_leave = Game.money
+		Game.log_event("Newbie left the outpost and headed into the city.")
+	_was_inside = inside
+
+	# badly hurt
+	if player.health < 35.0 and _hurt_bark_cd <= 0.0 and not player.dead:
+		var n = _nearest_npc(pp, 25.0)
+		if n:
+			_hurt_bark_cd = 40.0
+			Talk.bark(n, "Newbie is badly hurt (health %d/100) and has %d medkits" % [int(player.health), Game.medkits],
+				"You're bleeding all over, Newbie. Use a medkit!")
+
+	# still outside while the emission is coming
+	if Game.emission == 1 and player.shelter <= 0 and _outside_bark_cd <= 0.0 and Game.emission_t > 20.0:
+		var n = _nearest_npc(pp, 60.0)
+		_outside_bark_cd = 25.0
+		if n:
+			Talk.bark(n, "the emission is about to hit and Newbie is still outside in the open", "Are you deaf? Get inside!", pp.distance_to(n.global_position) > 20.0)
+
+func _tick_ambient(delta: float) -> void:
+	_ambient_cd -= delta
+	if _ambient_cd > 0.0:
+		return
+	_ambient_cd = randf_range(12.0, 30.0)
+	var far := player.global_position + Vector3(randf_range(-70, 70), 8, randf_range(-70, 70))
+	if Game.is_night():
+		Game.play3d(self, far, Game.snd("dog_howl_far" if randf() < 0.6 else "growl_deep"), -6.0)
+	elif Game.emission == 0:
+		Game.play3d(self, far, Game.snd(["crow1", "crow2"][randi() % 2]), -8.0)
+
+# ------------------------------------------------------------------ dialogue
+# The stalker's opening remark is improvised (it reacts to what you've been up
+# to); your options and their answers are scripted and pre-recorded
+# (data/dialogue.json, recorded with VoxCPM2).
+var _dialogue: Dictionary = {}
+var _greet_token := 0
+
+func _load_dialogue() -> void:
+	var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/dialogue.json"))
+	_dialogue = d if d is Dictionary else {}
+
+func _topics(npc) -> Array:
+	return _dialogue.get("npcs", {}).get(npc.voice_id, [])
+
+func open_dialogue(npc) -> void:
+	if _dialog_npc or not npc.alive:
+		return
+	_dialog_npc = npc
+	_trade_log.clear()
+	npc.talking = true
+	player.frozen = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	hud.open_dialog(npc.npc_name)
+	_show_options()
+	_greet_token += 1
+	var msgs: Array = [{"role": "user", "content": "(Newbie walks up to talk to you. Greet them with one short line that reacts to what they've done recently.)"}]
+	var fb: String = _dialogue.get("greet", {}).get(npc.voice_id, "What?")
+	Brain.ask(Talk.system_for(npc), msgs, _npc_greet.bind(npc, _greet_token), fb, true)
+
+func _show_options() -> void:
+	var items: Array = []
+	for t in _topics(_dialog_npc):
+		items.append({"text": t["ask"], "dim": _dialog_npc.asked.has(t["id"]) and t.get("action", "") == ""})
+	hud.set_options(items)
+
+func _npc_greet(t: String, npc, token: int) -> void:
+	if token == _greet_token:     # not if the player already picked an option
+		_npc_reply(t, npc)
+
+## Voice an (improvised) line in the dialogue panel.
+func _npc_reply(t: String, npc) -> void:
+	if _dialog_npc != npc:
+		return
+	var reveal := func() -> void:
+		if _dialog_npc == npc:
+			hud.add_line(npc.npc_name, Voice.strip_tags(t))
+	Voice.say(npc, npc.voice_id, t, false, reveal, true)
+
+func _on_option(i: int) -> void:
+	var npc = _dialog_npc
+	var topics := _topics(npc) if npc else []
+	if npc == null or i < 0 or i >= topics.size():
+		return
+	var t: Dictionary = topics[i]
+	_greet_token += 1
+	Voice.stop(npc)
+	Voice.stop(player)
+	var action: String = t.get("action", "")
+	var reply = t["say"]
+	if reply is Array:
+		reply = reply[randi() % reply.size()]
+	elif reply is Dictionary:      # Vera's heal
+		var hurt: bool = player.health < 99.0
+		reply = reply["hurt"] if hurt else reply["fine"]
+		if hurt and action == "heal":
+			player.health = 100.0
+			Game.notify.emit("Vera patched you up")
+			Game.log_event("Vera patched Newbie up.")
+	if not npc.asked.has(t["id"]) and action == "":
+		Game.log_event("Newbie asked %s: \"%s\"" % [npc.npc_name, t["ask"]])
+	npc.asked[t["id"]] = true
+	var ask: String = t["ask"]
+	if action == "bye":
+		hud.close_dialog()
+		Voice.say(player, "newbie", ask, false, func() -> void: Game.say.emit("You", ask, false), true,
+			func() -> void: npc.speak(str(reply), false, true))
+		return
+	hud.add_line("You", ask, true)
+	_show_options()
+	Voice.say(player, "newbie", ask, false, func() -> void: pass, true, _answer.bind(npc, str(reply), action))
+
+func _answer(npc, reply: String, action: String) -> void:
+	if _dialog_npc != npc:
+		return
+	var reveal := func() -> void:
+		if _dialog_npc == npc:
+			hud.add_line(npc.npc_name, reply)
+			if action == "trade":
+				hud.show_trade(true)
+	Voice.say(npc, npc.voice_id, reply, false, reveal, true)
+
+func _close_dialogue() -> void:
+	var npc = _dialog_npc
+	if npc:
+		npc.talking = false
+		npc.talking_cd = 8.0
+	_greet_token += 1
+	_dialog_npc = null
+	player.frozen = false
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+# ------------------------------------------------------------------ trading
+const UPGRADES := {
+	"damage": ["Rifle: heavier rounds", 300],
+	"mag": ["Rifle: extended magazine", 250],
+	"armor": ["Body armor", 350],
+	"fence": ["Outpost barricades", 400],
+}
+
+func _trade_rows() -> Array:
+	var rows: Array = []
+	rows.append({"id": "ammo", "text": "Ammo  x30   —   60 RUB", "disabled": Game.money < 60})
+	rows.append({"id": "medkit", "text": "Medkit   —   120 RUB", "disabled": Game.money < 120})
+	var lv := Game.loot_value()
+	rows.append({"id": "sell", "text": "Sell all loot (%s)   +%d RUB" % [Game.loot_text(), lv], "disabled": lv <= 0})
+	for k in UPGRADES:
+		var lvl: int = Game.upg[k]
+		var price: int = UPGRADES[k][1] * (lvl + 1)
+		if lvl >= 3:
+			rows.append({"id": "", "text": "%s   —   max level" % UPGRADES[k][0], "disabled": true})
+		else:
+			rows.append({"id": "up_" + k, "text": "%s  (level %d → %d)   —   %d RUB" % [UPGRADES[k][0], lvl, lvl + 1, price], "disabled": Game.money < price})
+	return rows
+
+func _on_trade_toggled(open: bool) -> void:
+	if open:
+		hud.fill_trade(_trade_rows())
+	elif not _trade_log.is_empty() and _dialog_npc:
+		var npc = _dialog_npc
+		var deal := ", ".join(_trade_log)
+		_trade_log.clear()
+		Game.log_event("Newbie traded with Kuzmich: %s." % deal)
+		var msgs: Array = []
+		msgs.append({"role": "user", "content": "(Newbie just finished trading with you: %s. Comment on the deal in one line.)" % deal})
+		Brain.ask(Talk.system_for(npc), msgs, _npc_reply.bind(npc), "Pleasure doing business, my friend.", true)
+
+func _on_trade(id: String) -> void:
+	match id:
+		"ammo":
+			Game.money -= 60
+			Game.ammo += 30
+			_trade_log.append("bought 30 rounds")
+		"medkit":
+			Game.money -= 120
+			Game.medkits += 1
+			_trade_log.append("bought a medkit")
+		"sell":
+			var v := Game.loot_value()
+			_trade_log.append("sold %s for %d rubles" % [Game.loot_text(), v])
+			Game.money += v
+			Game.loot.clear()
+		_:
+			if id.begins_with("up_"):
+				var k := id.substr(3)
+				var lvl: int = Game.upg[k]
+				Game.money -= int(UPGRADES[k][1]) * (lvl + 1)
+				Game.upg[k] = lvl + 1
+				_trade_log.append("bought the upgrade '%s' level %d" % [UPGRADES[k][0], lvl + 1])
+				if k == "fence":
+					Game.base_hp += 500.0
+				if k == "mag":
+					player.mag = mini(player.mag, player.mag_size())
+	hud.fill_trade(_trade_rows())
+
+# ------------------------------------------------------------------ death
+func _on_player_died() -> void:
+	hud.big("You blacked out…")
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	await get_tree().create_timer(4.0).timeout
+	var lost := Game.money / 4
+	Game.money -= lost
+	player.respawn(WorldScript.BUNKER + Vector3(0, 0.3, 0))
+	hud.big("")
+	Game.notify.emit("The others dragged you to the bunker. Kuzmich took %d RUB for the bandages." % lost)
+	var v = _npc("Vera")
+	if v and v.alive:
+		Talk.bark(v, "Newbie just woke up in the bunker after being knocked out; you patched them up", "Welcome back. Try not to do that again.")
+
+# ------------------------------------------------------------------ map + scene screenshots (testing)
+func _label3d(text: String, at: Vector3, size: int, col := Color.WHITE) -> Label3D:
+	var l := Label3D.new()
+	l.text = text
+	l.font_size = size
+	l.pixel_size = 0.05
+	l.outline_size = size / 5
+	l.modulate = col
+	l.no_depth_test = true
+	l.rotation_degrees.x = -90
+	l.position = at
+	add_child(l)
+	return l
+
+func _snap(dir: String, name: String, frames := 60) -> void:
+	for f in frames:
+		await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_jpg(dir.path_join(name + ".jpg"), 0.9)
+	print("[map] saved ", name)
+
+func _place_player(at: Vector3, look: Vector3) -> void:
+	player.global_position = at - Vector3(0, 1.65, 0)
+	player.velocity = Vector3.ZERO
+	var d := (look - at).normalized()
+	player.rotation.y = atan2(-d.x, -d.z)
+	player.cam.rotation.x = asin(clampf(d.y, -1, 1))
+
+func _run_mapshots(dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	Game.test_mode = true
+	started = true
+	hud.help.visible = false
+	while not nav_ready:
+		await get_tree().process_frame
+	Game.emission_at = -1.0
+	Game.minutes = 12.0 * 60
+	_was_night = false
+
+	# --- top view: orthographic camera straight down, fog off, labels on
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = 370.0
+	cam.far = 4000.0
+	add_child(cam)
+	cam.global_position = Vector3(0, 400, 0)
+	cam.rotation_degrees = Vector3(-90, 0, 0)
+	cam.current = true
+	hud.visible = false
+	env.fog_enabled = false
+	env.volumetric_fog_enabled = false
+	var labels: Array = []
+	for sh in Game.shelters:
+		var n: Node3D = sh["node"]
+		labels.append(_label3d(str(sh["label"]), n.global_position + Vector3(0, 80, 0), 90, Color(1, 0.92, 0.6)))
+	labels.append(_label3d("OUTPOST", WorldScript.CAMP + Vector3(0, 80, 0), 150, Color(0.6, 1, 0.6)))
+	labels.append(_label3d("power line", Vector3(-120, 80, 160), 80, Color(0.7, 0.85, 1)))
+	labels.append(_label3d("heating main", Vector3(150, 80, 22), 70, Color(0.7, 0.85, 1)))
+	labels.append(_label3d("HIGHWAY", Vector3(WorldScript.ROAD_X + 14, 80, -150), 110, Color(0.7, 0.85, 1)))
+	labels.append(_label3d("track west", Vector3(-160, 80, -60), 90, Color(0.7, 0.85, 1)))
+	labels.append(_label3d("N", Vector3(0, 80, -178), 180, Color(0.7, 0.85, 1)))
+	labels.append(_label3d("world edge (inside the forest)", Vector3(0, 80, 166), 90, Color(1, 0.5, 0.45)))
+	var rm := StandardMaterial3D.new()
+	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rm.albedo_color = Color(1, 0.2, 0.15, 0.25)
+	var marks: Array = []
+	var hw: float = WorldScript.HALF
+	for sgn in [-1, 1]:
+		for horiz in [true, false]:
+			var mi := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(hw * 2, 0.1, 3) if horiz else Vector3(3, 0.1, hw * 2)
+			mi.mesh = bm
+			mi.material_override = rm
+			mi.position = Vector3(0, 30, sgn * hw) if horiz else Vector3(sgn * hw, 30, 0)
+			add_child(mi)
+			marks.append(mi)
+	await _snap(dir, "map_top_labelled", 90)
+	for l in labels:
+		l.visible = false
+	for mk in marks:
+		mk.visible = false
+	await _snap(dir, "map_top_clean", 20)
+
+	# --- aerial perspective views
+	cam.projection = Camera3D.PROJECTION_PERSPECTIVE
+	cam.fov = 60.0
+	env.fog_enabled = true
+	env.volumetric_fog_enabled = true
+	cam.global_position = Vector3(190, 110, 190)
+	cam.look_at(Vector3(0, 0, 0))
+	await _snap(dir, "aerial_southeast", 60)
+	cam.global_position = Vector3(-30, 80, 150)
+	cam.look_at(Vector3(0, 0, -10))
+	await _snap(dir, "aerial_south", 60)
+	cam.global_position = Vector3(20, 72, 75)
+	cam.look_at(WorldScript.CAMP)
+	await _snap(dir, "aerial_camp_southeast", 60)
+	cam.global_position = Vector3(-10, 45, -45)
+	cam.look_at(WorldScript.CAMP + Vector3(0, 0, 4))
+	await _snap(dir, "aerial_low_over_outpost", 60)
+	Game.minutes = 19.6 * 60
+	cam.global_position = Vector3(-230, 150, -250)
+	cam.look_at(Vector3(200, 0, 200))
+	await _snap(dir, "aerial_toward_npp", 90)
+	cam.global_position = Vector3(60, 140, 330)
+	cam.look_at(Vector3(-40, 0, -300))
+	await _snap(dir, "aerial_toward_pripyat", 90)
+	cam.global_position = Vector3(-190, 90, -170)
+	cam.look_at(Vector3(10, 0, 10))
+	await _snap(dir, "aerial_evening_northwest", 90)
+	cam.current = false
+	player.cam.current = true
+	hud.visible = true
+
+	# --- on the ground
+	var rx: float = WorldScript.ROAD_X
+	var views := [
+		["camp_from_playground", 10.0, Vector3(-16, 1.65, 30), WorldScript.CAMP + Vector3(0, 1, 0)],
+		["camp_fire_and_tents", 16.5, Vector3(21, 1.65, 22), WorldScript.CAMP + Vector3(-2, 0.5, -4)],
+		["camp_kiosk_trader", 11.0, Vector3(9, 1.65, -3), Vector3(10, 1.4, -11)],
+		["camp_north_gate_outside", 12.0, Vector3(2, 1.65, -34), Vector3(0, 2, -10)],
+		["camp_east_gate_outside", 13.0, Vector3(62, 1.65, 4), Vector3(38, 2, 0)],
+		["camp_barricade_inside", 14.0, Vector3(-20, 1.65, 34), Vector3(-31, 1.5, 44)],
+		["camp_heating_substation", 15.0, Vector3(2, 1.65, -2), WorldScript.BUNKER + Vector3(0, 2, 0)],
+		["main_street", 11.0, Vector3(70, 1.65, -40), Vector3(-60, 10, -40)],
+		["between_blocks", 12.0, Vector3(-30, 1.65, -56), Vector3(40, 20, -82)],
+		["tower_from_yard", 13.0, Vector3(30, 1.65, -50), Vector3(62, 36, -78)],
+		["highway_trucks", 14.0, Vector3(rx - 3, 1.65, -95), Vector3(rx, 3, -170)],
+		["highway_south", 15.0, Vector3(rx + 2, 1.65, 20), Vector3(rx - 2, 3, 150)],
+		["boiler_chimney", 16.0, Vector3(66, 1.65, 12), Vector3(102, 34, 44)],
+		["school", 9.5, Vector3(-62, 1.65, 52), Vector3(-88, 5, 42)],
+		["south_yard", 15.5, Vector3(0, 1.65, 74), Vector3(52, 25, 90)],
+		["ferris_clearing", 17.0, Vector3(-108, 1.65, -78), Vector3(-128, 12, -98)],
+		["track_west_forest", 12.5, Vector3(-110, 1.65, -41), Vector3(-170, 3, -50)],
+		["from_the_forest", 11.5, Vector3(-135, 1.65, 12), Vector3(0, 14, 0)],
+		["npp_from_clearing", 11.0, Vector3(150, 1.65, 160), Vector3(560, 55, 450)],
+		["npp_evening", 19.7, Vector3(118, 1.65, 128), Vector3(560, 55, 450)],
+		["pripyat_from_garages", 10.5, Vector3(-25, 1.65, -118), Vector3(-25, 22, -480)],
+		["power_line_corridor", 13.5, Vector3(-30, 1.65, 146), Vector3(-320, 24, 150)],
+		["pipes_over_lane", 14.5, Vector3(76, 1.65, 18), Vector3(75, 4, 37)],
+		["pipes_over_highway", 15.0, Vector3(122, 1.65, 8), Vector3(124, 4, 30)],
+		["yard_evening", 19.8, Vector3(30, 1.65, -6), Vector3(-40, 10, 40)],
+		["yard_dawn", 5.9, Vector3(-30, 1.65, -42), Vector3(80, 15, -60)],
+	]
+	for v in views:
+		Game.minutes = float(v[1]) * 60.0
+		_was_night = Game.is_night()
+		_place_player(v[2], v[3])
+		await _snap(dir, str(v[0]), 90)
+
+	var kg: Node3D = null
+	for sh in Game.shelters:
+		if sh["label"] == "Kindergarten":
+			kg = sh["node"]
+	var crate = null
+	for c in world.crates:
+		if c.get_parent() == kg:
+			crate = c
+	if crate:
+		var cb: Basis = kg.global_transform.basis
+		_place_player(crate.global_position + cb.z * 2.2 + Vector3(0, 1.25, 0), crate.global_position)
+		player.flashlight.visible = true
+		Game.minutes = 14.0 * 60
+		await _snap(dir, "inside_kindergarten", 60)
+		player.flashlight.visible = false
+
+	Game.minutes = 13.6 * 60
+	Game.emission = 2
+	var inward: Vector3 = WorldScript.BUNKER_INWARD
+	_place_player(WorldScript.BUNKER + inward * 1.8 + Vector3(0, 1.65, 0), WorldScript.CAMP + Vector3(0, 4, 0))
+	await _snap(dir, "emission_from_bunker", 60)
+	Game.emission = 0
+	_place_player(Vector3(-20, 1.65, 20), Vector3(20, 25, -40))
+	Game.emission = 2
+	await _snap(dir, "emission_in_yard", 60)
+	Game.emission = 0
+
+	# night attack coming through the south arch
+	Game.minutes = 22.5 * 60
+	_was_night = true
+	for n in Game.npcs:
+		if not n.is_trader:
+			n.global_position = n.post
+	for i in 5:
+		_spawn_monster(["husk", "dog", "husk", "dog", "brute"][i], Vector3(-6 + (i % 3) * 5, 0.2, -26 - i * 3))
+	_place_player(Vector3(1.5, 1.65, -11), Vector3(0, 2, -40))
+	player.flashlight.visible = true
+	await _snap(dir, "night_attack_north_gate", 150)
+	for m in Game.monsters:
+		if is_instance_valid(m):
+			m.queue_free()
+	Game.monsters.clear()
+	player.flashlight.visible = false
+	_place_player(WorldScript.CAMP + Vector3(7, 1.65, 6), WorldScript.CAMP + Vector3(0, 1, 0))
+	await _snap(dir, "night_campfire", 90)
+	print("[map] done")
+	get_tree().quit()
+
+# ------------------------------------------------------------------ dialogue test (testing)
+func _run_dialogtest() -> void:
+	Game.test_mode = true
+	started = true
+	hud.help.visible = false
+	var t0 := Time.get_ticks_msec()
+	var stamp := func() -> float: return (Time.get_ticks_msec() - t0) / 1000.0
+	Game.say.connect(func(who, text, radio): print("[dtest] %.2fs subtitle %s: %s" % [stamp.call(), who, text]))
+	var missing := 0
+	for v in _dialogue["npcs"]:
+		for t in _dialogue["npcs"][v]:
+			if Voice.recorded("newbie", t["ask"]) == "":
+				missing += 1
+			var says = t["say"]
+			for x in (says if says is Array else (says.values() if says is Dictionary else [says])):
+				if Voice.recorded(v, x) == "":
+					missing += 1
+	print("[dtest] scripted lines without a recording: %d" % missing)
+	await get_tree().create_timer(2.0).timeout
+	var vera = _npc("Vera")
+	player.global_position = vera.global_position + Vector3(0, 0.2, 2)
+	player.health = 40.0
+	open_dialogue(vera)
+	await get_tree().create_timer(1.0).timeout
+	print("[dtest] %.2fs choosing 1 (heal), hp before %d" % [stamp.call(), player.health])
+	_on_option(0)
+	await get_tree().create_timer(9.0).timeout
+	print("[dtest] hp after %d, asked=%s" % [player.health, vera.asked])
+	_on_option(2)   # advice
+	await get_tree().create_timer(1.5).timeout
+	_on_option(1)   # interrupt with another option
+	await get_tree().create_timer(8.0).timeout
+	get_viewport().get_texture().get_image().save_jpg("F:/VibecodeGames/ZoneOutpost/shots/10_dialogue_options.jpg", 0.9)
+	_on_option(4)   # bye
+	await get_tree().create_timer(8.0).timeout
+	print("[dtest] dialog open after bye: %s, pending voice: %d" % [hud.dialog_open(), Voice._utts.size()])
+	print("[dtest] events:
+" + Game.recent_events(5))
+	get_tree().quit()
+
+# ------------------------------------------------------------------ voice test (testing)
+func _run_voicetest() -> void:
+	Game.test_mode = true
+	started = true
+	hud.help.visible = false
+	var t0 := Time.get_ticks_msec()
+	while not Voice.online and Time.get_ticks_msec() - t0 < 90000:
+		await get_tree().process_frame
+	print("[vtest] voice online=%s after %.1fs" % [Voice.online, (Time.get_ticks_msec() - t0) / 1000.0])
+	Game.say.connect(func(who, text, radio): print("[vtest] %.2fs  subtitle %s%s: %s" % [(Time.get_ticks_msec() - t0) / 1000.0, who, " (radio)" if radio else "", text]))
+	await get_tree().create_timer(3.0).timeout   # let the prewarm finish
+	t0 = Time.get_ticks_msec()
+	_npc("Major Belov").speak(EMISSION_ALARM, true, true)
+	await get_tree().create_timer(9.0).timeout
+	t0 = Time.get_ticks_msec()
+	_npc("Vera").speak("You again? [sigh] Sit down, I'll look at that arm. Try not to bleed on my bandages this time.")
+	_npc("Grisha 'Lantern'").speak("Did you see it? It came right through the north gate!")
+	_npc("Tolik 'Mute'").speak("Good shot.")
+	await get_tree().create_timer(16.0).timeout
+	print("[vtest] done, pending utterances: %d" % Voice._utts.size())
+	get_tree().quit()
+
+# ------------------------------------------------------------------ self-test (testing)
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().physics_frame
+
+func _run_selftest() -> void:
+	Game.test_mode = true
+	started = true
+	hud.help.visible = false
+	var t0 := Time.get_ticks_msec()
+	while not nav_ready:
+		await get_tree().process_frame
+	print("[test] navmesh baked in %d ms, polygons: %d" % [Time.get_ticks_msec() - t0, world.navigation_mesh.get_polygon_count()])
+	print("[test] crates: %d, shelters: %d, npcs: %d" % [world.crates.size(), Game.shelters.size(), Game.npcs.size()])
+	# looting
+	for c in world.crates.slice(0, 4):
+		c.interact(player)
+	print("[test] after looting: loot=%s money=%d ammo=%d medkits=%d" % [Game.loot_text(), Game.money, Game.ammo, Game.medkits])
+	# trading
+	Game.money += 1000
+	_on_trade("sell")
+	_on_trade("up_damage")
+	_on_trade("up_fence")
+	_on_trade("ammo")
+	print("[test] after trade: money=%d upg=%s base_hp=%d/%d log=%s" % [Game.money, Game.upg, Game.base_hp, Game.base_hp_max(), _trade_log])
+	_trade_log.clear()
+	# frame rate at the outpost in daylight and from the town
+	player.global_position = Vector3(2, 0.2, 8)
+	await get_tree().create_timer(4.0).timeout
+	print("[test] fps at outpost (day): %d" % Engine.get_frames_per_second())
+	player.global_position = Vector3(4, 0.2, -40)
+	await get_tree().create_timer(4.0).timeout
+	print("[test] fps on the avenue (day): %d" % Engine.get_frames_per_second())
+	# night attack
+	Engine.time_scale = 3.0
+	Game.minutes = 20.9 * 60
+	await _frames(30)
+	print("[test] night=%s, npc goals: %s" % [Game.is_night(), Game.npcs.map(func(n): return n._goal)])
+	var spawned: Array = []
+	for i in 8:
+		var a := i * TAU / 8.0
+		var p := NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, world.street_point())
+		spawned.append(_spawn_monster(["dog", "husk"][i % 2], p))
+	player.global_position = Vector3(0, 0.2, 40)  # out of the way
+	var d0: Array = spawned.map(func(m): return m.global_position.length())
+	for k in 6:
+		await _frames(60 * 2)
+		var m0 = spawned[1]
+		if is_instance_valid(m0) and not m0.dead:
+			print("[test]   probe %s pos=%s vel=%.1f next=%s finished=%s path_pts=%d" % [m0.kind, m0.global_position.snapped(Vector3.ONE * 0.1),
+				Vector2(m0.velocity.x, m0.velocity.z).length(), m0.agent.get_next_path_position().snapped(Vector3.ONE * 0.1),
+				m0.agent.is_navigation_finished(), m0.agent.get_current_navigation_path().size()])
+	var alive := spawned.filter(func(m): return is_instance_valid(m) and not m.dead)
+	var d1: Array = alive.map(func(m): return int(m.global_position.length()))
+	for mm in alive:
+		print("[test]   mutant %s at %s target=%s" % [mm.kind, mm.global_position.snapped(Vector3.ONE * 0.1), mm.target.name if mm.target else "camp"])
+	print("[test] monsters start dist %s -> alive %d, dist now %s, base_hp=%d" % [d0.map(func(x): return int(x)), alive.size(), d1, Game.base_hp])
+	print("[test] recent events:
+" + Game.recent_events(8))
+	# player shooting at a monster in front of them
+	var m := _spawn_monster("husk", Vector3(0, 0.2, 30))
+	m.set_physics_process(false)
+	player.global_position = Vector3(0, 0.2, 40)
+	player.rotation.y = 0.0
+	player.cam.rotation.x = -0.03
+	await _frames(5)
+	var money_before := Game.money
+	for i in 40:
+		player._fire()
+		player.fire_cd = 0.0
+		await _frames(1)
+		if m.dead:
+			break
+	print("[test] player shot husk: dead=%s money +%d kills=%d" % [m.dead, Game.money - money_before, Game.total_kills])
+	# emission
+	for x in Game.monsters:
+		if is_instance_valid(x):
+			x.queue_free()
+	Game.monsters.clear()
+	Engine.time_scale = 6.0
+	Game.minutes = 12.9 * 60
+	Game.emission_at = 13.0 * 60
+	player.global_position = WorldScript.BUNKER + Vector3(0, 0.2, 0)  # inside the bunker
+	_was_night = false
+	while Game.emission != 2:
+		await get_tree().process_frame
+	await _frames(30)
+	for n in Game.npcs:
+		print("[test]   %s at %s goal %s nav_finished=%s" % [n.npc_name, n.global_position.snapped(Vector3.ONE * 0.1), n._goal, n.agent.is_navigation_finished()])
+	print("[test] emission hit: player shelter=%d hp=%d; npc shelter: %s" % [player.shelter, player.health, Game.npcs.map(func(n): return "%s=%d" % [n.npc_name, n.shelter])])
+	while Game.emission != 0:
+		await get_tree().process_frame
+	print("[test] emission over at %s, player hp=%d" % [Game.clock_text(), player.health])
+	print("[test] done")
+	Engine.time_scale = 1.0
+	get_tree().quit()
+
+# ------------------------------------------------------------------ screenshots (testing)
+func _run_shots() -> void:
+	DirAccess.make_dir_recursive_absolute(_shots_dir)
+	Game.test_mode = true
+	started = true
+	hud.help.visible = false
+	while not nav_ready:
+		await get_tree().process_frame
+	var plan := [
+		["01_base_morning", 9.5 * 60, Vector3(7, 1.7, 11), Vector3(-1, 1.2, -2)],
+		["02_town_noon", 11.0 * 60, Vector3(4, 1.7, -40), Vector3(-55, 6, -105)],
+		["03_tower", 15.0 * 60, Vector3(30, 1.7, -60), Vector3(72, 12, -112)],
+		["04_sunset", 20.3 * 60, Vector3(-30, 1.7, 10), Vector3(-135, 12, -20)],
+		["05_night_gate", 23.0 * 60, Vector3(0, 1.7, -18), Vector3(0, 1.0, -40)],
+		["06_emission", 13.5 * 60, Vector3(-10, 1.7, 30), Vector3(-30, 8, 100)],
+		["07_interior", 14.0 * 60, Vector3(-62, 1.7, -103.5), Vector3(-70, 1.2, -112)],
+		["09_npc_close", 10.0 * 60, Vector3(3.3, 1.7, 7.0), Vector3(3.3, 1.0, 2.9)],
+	]
+	for s in plan:
+		Game.minutes = s[1]
+		Game.emission = 2 if s[0] == "06_emission" else 0
+		player.global_position = s[2] - Vector3(0, 1.65, 0)
+		player.velocity = Vector3.ZERO
+		var dir: Vector3 = (s[3] - s[2]).normalized()
+		player.rotation.y = atan2(-dir.x, -dir.z)
+		player.cam.rotation.x = asin(clampf(dir.y, -1, 1))
+		player.flashlight.visible = s[0] == "07_interior" or s[0] == "05_night_gate"
+		if s[0] == "05_night_gate":
+			for i in 3:
+				var m := _spawn_monster(["husk", "dog", "brute"][i], Vector3(-4 + i * 4, 0.2, -36 - i * 3))
+				m.set_physics_process(false)
+		if s[0] == "09_npc_close":
+			var v = _npc("Vera")
+			v.global_position = v.home
+		_was_night = Game.is_night()
+		for f in 90:
+			await get_tree().process_frame
+		var img := get_viewport().get_texture().get_image()
+		img.save_jpg(_shots_dir.path_join(s[0] + ".jpg"), 0.88)
+		print("[shots] saved ", s[0])
+	# dialogue panel
+	Game.minutes = 10 * 60.0
+	Game.emission = 0
+	player.global_position = Vector3(1.5, 0.1, 0.5)
+	var bel = _npc("Major Belov")
+	var d: Vector3 = bel.global_position - player.global_position
+	player.rotation.y = atan2(-d.x, -d.z)
+	player.cam.rotation.x = -0.05
+	open_dialogue(bel)
+	for f in 240:
+		await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_jpg(_shots_dir.path_join("08_dialogue.jpg"), 0.88)
+	print("[shots] done")
+	get_tree().quit()

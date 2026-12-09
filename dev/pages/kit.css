@@ -1,0 +1,40 @@
+/* Zone Outpost page style, taken from the in-game HUD: dark panels, white
+   Open Sans, lamplight yellow for names, the emission warning's orange. */
+@import url("https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;800&display=swap");
+:root{color-scheme:dark;--bg:#0f1112;--panel:#191c1d;--line:#34393a;--ink:#f1f3f2;--dim:#b3bab8;--lamp:#ffd17a;--warn:#ff8c66}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Open Sans","Segoe UI",sans-serif;overflow-x:clip}
+main{max-width:1120px;margin:auto;padding:28px max(4vw,16px) 72px}
+h1,h2,h3{line-height:1.15;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,5vw,46px);font-weight:800}
+h2{font-size:26px;margin:52px 0 14px}
+h3{font-size:18px;color:var(--lamp)}
+p{max-width:68ch;margin:10px 0}
+a{color:var(--lamp)}
+code{background:var(--panel);padding:1px 5px;overflow-wrap:anywhere}
+.dim{color:var(--dim)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:start;vertical-align:top;padding:12px 16px 12px 0;border-bottom:1px solid var(--line)}
+th{color:var(--dim);font-weight:600}
+td:first-child{font-weight:600}
+li{margin:6px 0;max-width:68ch}
+figure{margin:20px 0}
+figcaption{color:var(--dim);font-size:14px;margin-top:8px}
+figure img{display:block;width:100%;height:auto}
+.view{position:relative;overflow:hidden;background:#000}
+.shot .view{cursor:zoom-in}
+.compare .after{position:absolute;inset:0;width:100%;height:100%;clip-path:inset(0 0 0 var(--cut,50%))}
+.compare input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.compare .bar{position:absolute;inset-block:0;left:var(--cut,50%);width:2px;margin-left:-1px;background:var(--lamp);pointer-events:none}
+.compare .bar::after{content:"";position:absolute;top:50%;left:50%;width:38px;height:38px;border-radius:50%;background:var(--lamp);transform:translate(-50%,-50%)}
+.compare input:focus-visible~.bar{outline:3px solid #fff}
+.tag{position:absolute;bottom:10px;background:#0f1112d9;padding:2px 10px;font-size:14px;pointer-events:none}
+.tag.b{left:10px}.tag.a{right:10px}
+.fs{position:absolute;top:10px;right:10px;min-height:44px;padding:0 16px;border:1px solid #fff6;background:#0f1112d9;color:#fff;font:600 14px "Open Sans",sans-serif;cursor:pointer}
+.fs:hover,.fs:focus-visible{border-color:var(--lamp);color:var(--lamp)}
+.view.full{position:fixed;inset:0;z-index:99;width:100vw;height:100vh;display:grid;place-items:center}
+.view.full .stage{width:min(100vw,calc(100vh*var(--ar,1.778)))}
+.stage{position:relative}
+.view.full img{width:100%}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding:12px 0;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0}.stack td[data-l]::before{content:attr(data-l) ": ";color:var(--dim)}}

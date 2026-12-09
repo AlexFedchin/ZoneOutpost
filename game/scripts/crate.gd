@@ -1,0 +1,58 @@
+extends StaticBody3D
+## A loot crate inside a building. Press E to search it; refills some mornings.
+
+var where := ""
+var contents: Array = []     # [{"kind": "item"/"money"/"ammo"/"medkit", ...}]
+var searched := false
+
+func refill(first := false) -> void:
+	if not first and not searched:
+		return
+	if not first and randf() < 0.4:
+		return
+	searched = false
+	contents.clear()
+	var n := randi_range(1, 3)
+	for i in n:
+		var r := randf()
+		if r < 0.25:
+			contents.append({"kind": "ammo", "n": randi_range(10, 30)})
+		elif r < 0.37:
+			contents.append({"kind": "medkit", "n": 1})
+		elif r < 0.55:
+			contents.append({"kind": "money", "n": randi_range(3, 12) * 10})
+		else:
+			var items := Game.LOOT.keys()
+			var pick: String = items[randi() % (items.size() - 1)]  # crystal is rare
+			if randf() < 0.06:
+				pick = "anomalous crystal"
+			contents.append({"kind": "item", "name": pick})
+
+func prompt() -> String:
+	return "Searched" if searched else "Search crate"
+
+func interact(_player) -> void:
+	if searched:
+		Game.notify.emit("Empty.")
+		return
+	searched = true
+	var got: Array[String] = []
+	for c in contents:
+		match c["kind"]:
+			"ammo":
+				Game.ammo += int(c["n"])
+				got.append("%d rounds" % c["n"])
+			"medkit":
+				Game.medkits += 1
+				got.append("a medkit")
+			"money":
+				Game.money += int(c["n"])
+				got.append("%d rubles" % c["n"])
+			"item":
+				var nm: String = c["name"]
+				Game.loot[nm] = int(Game.loot.get(nm, 0)) + 1
+				got.append(nm)
+	contents.clear()
+	var txt := ", ".join(got)
+	Game.notify.emit("Found: " + txt)
+	Game.log_event("Newbie searched a crate in the %s and found %s." % [where, txt])

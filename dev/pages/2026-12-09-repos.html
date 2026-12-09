@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Zone Outpost: Repos and tools</title>
+<meta name="claude:search" content="A report on the repos and tools added to the game Zone Outpost: what was installed, what each will be used for and how. Dark page styled like the game's interface, with a screenshot that opens full screen.">
+<link rel="stylesheet" href="kit.css"></head><body><main>
+<h1>Zone Outpost: three of the seven repos are installed</h1>
+<p>Terrain3D and Effekseer are in the game, and ACE-Step is ready to try for music. None of them is used in the game yet, so it looks the same as before.</p>
+<figure class="shot"><img src="now.jpg" alt="The outpost yard in the morning, with apartment blocks, a bench, a stalker and the player's rifle" width="1600" height="900"><figcaption>The game today, captured with no window or sound. The flat lawn and balloon-like trees stand out most.</figcaption></figure>
+
+<h2>What each one is for</h2>
+<div class="scroll"><table class="stack"><thead><tr><th>Repo</th><th>What for</th><th>How</th></tr></thead><tbody>
+<tr><td>Terrain3D</td><td data-l="For">Hills, ditches and uneven ground in place of the flat plane</td><td data-l="How">Godot plugin. I'd start beyond the playable area: buildings, mutants and their pathfinding all assume flat ground.</td></tr>
+<tr><td>Effekseer</td><td data-l="For">Emission storm, muzzle flash, blood, fire and anomalies</td><td data-l="How">Godot plugin, from its Godot 4 version. Making new effects also needs its separate editor, which isn't installed.</td></tr>
+<tr><td>ACE-Step 1.5</td><td data-l="For">Music: calm days, night attacks, emissions, campfire guitar</td><td data-l="How">Generates tracks while the game is closed; the game just plays the files. It can't share the 8 GB graphics card with the game.</td></tr>
+<tr><td>Claude Code Game Studios</td><td data-l="For">Avoiding outdated Godot code</td><td data-l="How">I kept only its Godot notes. Its 49 agents add a lot of process and would replace project settings.</td></tr>
+<tr><td>Jolt Physics</td><td data-l="For">Physics</td><td data-l="How">Already built into Godot and switched on.</td></tr>
+<tr><td>Recast Navigation</td><td data-l="For">Mutants and stalkers finding their way</td><td data-l="How">Already built into Godot and in use.</td></tr>
+<tr><td>ozz-animation</td><td data-l="For">Nothing, skipped</td><td data-l="How">It's for C++ engines. Godot's own animation system does this job.</td></tr>
+</tbody></table></div>
+
+<h2>What I'd do next</h2>
+<ol>
+<li><b>Replace the trees, cars and props with Sketchfab models.</b> This would improve the look most.</li>
+<li><b>Build the emission and muzzle flash in Effekseer.</b></li>
+<li><b>Generate three music tracks:</b> day, night attack and emission.</li>
+<li><b>Add terrain outside the playable area,</b> then decide whether to bring it inside.</li>
+</ol>
+
+<h2>What was tested</h2>
+<ul>
+<li>With both plugins on, the game's self-test ran through looting, trading, a night attack and an emission without script errors.</li>
+<li>Both plugins load, but I haven't built any terrain or effects with them.</li>
+<li>ACE-Step and its models are downloaded, but I haven't generated any music.</li>
+</ul>
+
+<h2>Worth knowing</h2>
+<ul>
+<li><b>Drive F: is nearly full.</b> ACE-Step takes about 16 GB, leaving 29 GB free.</li>
+<li><b>The GitHub repo is public.</b> It leaves out the Godot engine, the language model and ACE-Step, which are too large.</li>
+<li><b>The Sketchfab key</b> is stored as <code>SKETCHFAB_TOKEN</code>; there is no <code>SKETCHFAB_KEY</code>. I'll use the one that exists.</li>
+<li><b>Some automatic screenshots are badly aimed.</b> The sunset and emission ones point into walls, so I need to fix them before using them for before/after images.</li>
+</ul>
+</main><script src="kit.js"></script></body></html>

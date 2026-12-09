@@ -1,0 +1,23 @@
+# Large downloads (see README.md and REPOS.md)
+/engine/
+/llm/
+/tools/
+
+# Godot
+.godot/
+
+# Generated
+/shots/
+/voice/cache/
+/voice/takes/
+__pycache__/
+*.pyc
+*.log
+/err.txt
+/out.txt
+
+# Local tooling and secrets
+/.github/modernize/
+/.claude/settings.local.json
+.venv/
+.env*

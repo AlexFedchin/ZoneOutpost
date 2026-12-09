@@ -1,0 +1,133 @@
+# Zone Outpost (proof of concept)
+
+**Map:** a block-out of a small Soviet panel microdistrict, about 220 × 240 m.
+
+**The outpost** is an ordinary yard the stalkers took over, between Blocks 6, 8, 10 and 12:
+- **Barricades:** wrecked cars, toppled slabs, rubbish containers, tyres and sheet metal close the gaps between the buildings. There are two gates where the yard driveway comes in, north and east.
+- **Trader:** Kuzmich trades from the yard kiosk.
+- **Shelter:** the brick heating substation.
+- **Floodlights:** bolted onto the yard lamp posts.
+- **Campfire:** by the playground, with yard benches, tents and a tarp over the radio table.
+- **District:** 16 residential blocks of 5, 9, 12 and 16 storeys at varied angles, forming separate yards.
+- **Other buildings:** a school and gym, a kindergarten, a grocery, a boiler house with a tall chimney, two garage rows, a substation, a kiosk and a bus depot office.
+- **Streets:** a main street off the highway, plus side streets, lanes and driveways.
+- **Highway:** runs along the east side, littered with abandoned trucks.
+- **Forest:** mixed pine and birch all around. The edge of the world is inside it, about 50–60 m deep.
+- **Ways out:** the highway to the north and south, and a dirt track west into the forest.
+- **Beyond the forest:** the world keeps going.
+  - The Chernobyl NPP sits about 700 m to the south-east: reactor units, the New Safe Confinement arch, the red-and-white stack with aviation lights and two unfinished cooling towers. Boggy clearings open a view of it.
+  - Pripyat's high-rises and the ferris wheel stand about 450 m to the north.
+  - The Duga radar is a faint silhouette about a kilometre to the west.
+  - A high-voltage line runs through a cleared corridor south of the district.
+  - Heating pipes leave the boiler house, arch over the lane and the highway, and run on into the forest.
+  - Concrete poles carry wires along the main street.
+- **Shelter and loot:** every building's ground floor can be entered and used as cover. There are 63 loot crates.
+- **At night:** mutants come out of the forest and along the highway.
+
+
+A rough, playable sketch. A small block-out of an abandoned Soviet city with a stalker outpost in the square.
+
+- **Day:** talk to the stalkers, loot crates in the buildings, sell the loot and buy upgrades.
+- **Night (21:00–05:30):** mutants come from the edges of the map and attack the outpost. Kills pay a bounty.
+- **Emissions:** some days the siren goes off. You have about 50 seconds to get inside any building before the storm hits. The first one comes on day 1 at 12:30.
+
+The only time display is the clock: 24 in-game hours take 16 real minutes.
+
+**Run it:** double-click `Play.cmd`. To work on it in the editor, use `Open in Godot editor.cmd`.
+
+## Controls
+WASD move · Shift sprint · Space jump · LMB shoot · R reload · F flashlight · H medkit ·
+E talk / search / trade · V voices on/off · T (hold) fast-forward time · F1 help · Esc free the mouse
+
+## Improvised speech
+The stalkers' lines are written on the fly by a local LLM:
+
+- **Model:** Qwen3-4B-Instruct, run by llama.cpp from `llm/`.
+- **Startup:** the game starts the server itself and stops it on exit. It needs about 3 GB of VRAM and takes a few seconds to load.
+- **Fallback:** until the model is ready, or if it's missing, the stalkers use written lines.
+
+How it works:
+
+1. Everything you do goes into an event log: crates you search and what was in them, kills, trades, deaths, emissions, the nightly summary, and what you asked people.
+2. Each request sends the stalker's persona, the current situation and the last 12 events, so they comment on what actually happened.
+3. They speak up by themselves when:
+   - you kill a mutant near them;
+   - you come back from a looting trip;
+   - you're badly hurt;
+   - you're outside while an emission is coming;
+   - night falls, at dawn, and after an emission.
+4. Press **E** on a stalker to talk. Their opening line is improvised: it reacts to what you've been doing. Then you pick from 4–6 options with the mouse or keys **1–9**. Your lines and their answers are scripted and pre-recorded in `game/data/dialogue.json`. Some options do things: Kuzmich's **Let's trade** opens the shop, and Vera's **Can you patch me up?** heals you. Options you've already asked are dimmed.
+
+## Voices
+Every line is spoken, by one of two systems:
+
+- **Scripted lines are pre-recorded with VoxCPM2.** This covers your options, the stalkers' answers, the fallback greetings and the emission announcements. You have a voice too.
+  - To record: run `voice/bake_vo.py record` in the VoxCPM venv, then `voice/bake_vo.py pick` in the Qwen venv.
+  - The recorder makes two takes of each line by cloning the speaker's reference clip. Whisper then keeps the take that matches the script best.
+  - The chosen takes are saved to `game/assets/vo/` and play straight from disk.
+  - To change a line, edit `dialogue.json` and run both steps again. Only new lines are recorded.
+- **Improvised lines are spoken live by Chatterbox Turbo** (`voice/voice_server.py`). It clones the same reference clips, so each stalker keeps the same voice:
+
+- **Environment:** it uses LastBastion's existing Chatterbox install (`voice/voice.json`).
+- **Startup:** the game starts it and stops it on exit. It takes about 20 s to load and about 2.9 GB of VRAM.
+- **Voices:** each stalker has their own voice, cloned from a reference clip in `voice/refs/`. The clips were made with Qwen3-TTS VoiceDesign (`voice/design_voices.py`). To change a voice, replace the clip.
+- **Speed:** a line is split into sentences. The first sentence plays about 1.5–2 s after the line is written, and the rest are generated while it plays.
+- **Subtitles:** a subtitle appears when its audio starts.
+- **Sound tags:** the LLM may add tags such as [sigh] or [chuckle], which Chatterbox performs.
+- **Radio:** radio calls go through a band-pass "radio" filter with a squelch.
+- **Cache:** generated lines are kept in `voice/cache/`, so repeated and pre-generated lines (such as the emission alarm) play instantly.
+- **Fallback:** if the voice server is missing, too slow (over 9 s) or out of memory, the line is shown as a subtitle only.
+
+VRAM budget on an 8 GB card:
+
+| What | VRAM |
+|---|---|
+| Desktop | 0.7 GB |
+| Game | 1.1 GB |
+| LLM | 3.1 GB |
+| Voices | 2.9 GB |
+| **Total** | **about 7.8 GB** |
+
+The five stalkers:
+- Major Belov, the commander
+- Kuzmich, the trader
+- Grisha "Lantern"
+- Vera, the medic
+- Tolik "Mute"
+
+## Why Godot 4
+It's the engine with the best graphics that can still be built **entirely from code and text files**. Scenes, scripts and materials are plain text, and the whole map is generated by a script.
+
+This project uses its Forward+ renderer:
+- SDFGI real-time global illumination
+- volumetric fog
+- soft shadows
+- SSAO
+- TAA
+
+Unreal 5 has better graphics, but its maps and Blueprints are binary files made in the editor, which I can't author directly.
+
+## Layout
+```
+engine/   Godot 4.7.2 (portable)
+llm/      llama.cpp server + models/qwen3-4b-instruct-q4km.gguf
+voice/    Chatterbox Turbo voice server, reference voices, line cache
+game/     the Godot project
+  scripts/main.gd     clock, sky, nights, emissions, remarks, dialogue, trading
+  scripts/world.gd    the procedural block-out map + navmesh bake
+  scripts/player.gd   first-person controller and rifle
+  scripts/npc.gd      stalkers (day / guard post / bunker behaviour)
+  scripts/monster.gd  mutants (dog, husk, brute)
+  scripts/brain.gd    local LLM client;  scripts/talk.gd  prompts
+  scripts/voice.gd    voice client: sentence streaming, 3D / radio playback
+  scripts/hud.gd      clock, subtitles, dialogue and trade panels
+```
+
+## Testing switches
+These go after `--` on the Godot command line:
+- `--no-llm`: use written lines only.
+- `--no-voice`: subtitles only.
+- `--voicetest`: speak a few test lines and print the timings.
+- `--no-autostart`: don't launch llama-server.
+- `--selftest`: run the automated gameplay check.
+- `--shots=<folder>`: save screenshots of key scenes.

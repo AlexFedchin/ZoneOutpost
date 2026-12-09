@@ -1,0 +1,122 @@
+"""Pre-record every scripted line in game/data/dialogue.json with VoxCPM2.
+
+Step 1 (VoxCPM venv):  python bake_vo.py record [takes]
+    Clones each speaker from voice/refs/<voice>.wav + its transcript (continuation mode) and writes
+    takes to voice/takes/<voice>_<key>_t<n>.wav. Lines that already have a final file are skipped.
+Step 2 (Qwen venv, has Whisper):  python bake_vo.py pick
+    Transcribes every take, keeps the one closest to the script, normalises it and writes
+    game/assets/vo/<voice>_<key>.ogg. Prints lines whose best take still reads poorly.
+
+<key> = first 12 hex chars of sha1("<voice>|<text>"); the game computes the same key.
+"""
+import difflib
+import glob
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+DIALOGUE = os.path.join(ROOT, "game", "data", "dialogue.json")
+OUT = os.path.join(ROOT, "game", "assets", "vo")
+TAKES = os.path.join(HERE, "takes")
+FFMPEG = r"C:\ffmpeg\bin\ffmpeg.exe" if os.path.exists(r"C:\ffmpeg\bin\ffmpeg.exe") else "ffmpeg"
+
+
+def key(voice, text):
+    return hashlib.sha1(f"{voice}|{text}".encode("utf-8")).hexdigest()[:12]
+
+
+def lines():
+    d = json.load(open(DIALOGUE, encoding="utf-8"))
+    out = []
+    for voice, topics in d["npcs"].items():
+        for t in topics:
+            out.append(("newbie", t["ask"]))
+            say = t["say"]
+            for s in (say if isinstance(say, list) else list(say.values()) if isinstance(say, dict) else [say]):
+                out.append((voice, s))
+    for v, s in d.get("greet", {}).items():
+        out.append((v, s))
+    for f in d.get("fixed", []):
+        out.append((f["voice"], f["say"]))
+    seen, uniq = set(), []
+    for v, s in out:
+        if (v, s) not in seen:
+            seen.add((v, s))
+            uniq.append((v, s))
+    return uniq
+
+
+def spoken(text):
+    return re.sub(r"\s*\[[^\]]*\]\s*", " ", text).strip()   # Chatterbox-style tags are not for VoxCPM
+
+
+def record(n_takes):
+    import numpy as np
+    import soundfile as sf
+    import torch
+    from voxcpm import VoxCPM
+    os.makedirs(TAKES, exist_ok=True)
+    tx = json.load(open(os.path.join(HERE, "refs", "transcripts.json"), encoding="utf-8"))
+    todo = [(v, s) for v, s in lines() if not os.path.exists(os.path.join(OUT, f"{v}_{key(v, s)}.ogg"))]
+    print(f"[record] {len(todo)} lines to record, {n_takes} takes each", flush=True)
+    m = VoxCPM.from_pretrained("openbmb/VoxCPM2", load_denoiser=False, local_files_only=True)
+    sr = m.tts_model.sample_rate
+    for i, (v, s) in enumerate(todo):
+        k = key(v, s)
+        for t in range(n_takes):
+            f = os.path.join(TAKES, f"{v}_{k}_t{t}.wav")
+            if os.path.exists(f):
+                continue
+            torch.manual_seed(1000 + t)
+            wav = m.generate(text=spoken(s), prompt_wav_path=os.path.join(HERE, "refs", v + ".wav"),
+                             prompt_text=tx[v], cfg_value=2.0, inference_timesteps=10)
+            sf.write(f, np.asarray(wav, dtype=np.float32), sr)
+        print(f"[record] {i + 1}/{len(todo)} {v}: {s[:60]}", flush=True)
+
+
+def norm_words(t):
+    return re.sub(r"[^a-z0-9' ]", " ", t.lower()).split()
+
+
+def pick():
+    import whisper
+    os.makedirs(OUT, exist_ok=True)
+    wm = whisper.load_model(r"F:\LastBastion\last-bastion\scripts\audio\.cache\models\whisper\large-v3-turbo.pt", device="cuda")
+    weak = []
+    for v, s in lines():
+        k = key(v, s)
+        dst = os.path.join(OUT, f"{v}_{k}.ogg")
+        if os.path.exists(dst):
+            continue
+        takes = sorted(glob.glob(os.path.join(TAKES, f"{v}_{k}_t*.wav")))
+        if not takes:
+            print(f"[pick] missing takes: {v}: {s}")
+            continue
+        best, best_score, best_heard = None, -1.0, ""
+        for f in takes:
+            heard = wm.transcribe(f, language="en")["text"].strip()
+            score = difflib.SequenceMatcher(None, norm_words(spoken(s)), norm_words(heard)).ratio()
+            if score > best_score:
+                best, best_score, best_heard = f, score, heard
+        # loudness-normalise and encode
+        subprocess.run([FFMPEG, "-loglevel", "error", "-y", "-i", best, "-af",
+                        "silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse,loudnorm=I=-16:TP=-1.5",
+                        "-ar", "44100", "-ac", "1", "-c:a", "libvorbis", "-q:a", "6", dst], check=True)
+        print(f"[pick] {best_score:.2f} {v}: {s[:70]}", flush=True)
+        if best_score < 0.9:
+            weak.append((best_score, v, s, best_heard))
+    for sc, v, s, h in weak:
+        print(f"[weak] {sc:.2f} {v}\n   script: {s}\n   heard:  {h}")
+    print("[pick] done")
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "record":
+        record(int(sys.argv[2]) if len(sys.argv) > 2 else 2)
+    else:
+        pick()

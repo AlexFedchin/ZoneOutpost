@@ -1,0 +1,181 @@
+{
+  "_about": "Scripted dialogue. Every line here is pre-recorded with VoxCPM2 (voice/bake_vo.py) into game/assets/vo. Edit a line, then re-run the bake. 'ask' is spoken by the player (voice 'newbie'), 'say' by the stalker. 'say' may be a list (one is picked at random) or, for action 'heal', an object {hurt, fine}. 'greet' are the written greetings used when the LLM is offline (the live greeting is improvised).",
+  "npcs": {
+    "belov": [
+      {
+        "id": "who",
+        "ask": "Who are you, exactly?",
+        "say": "Major Belov. Twenty years in the army, five in the Zone. Here, I give the orders, and you follow them."
+      },
+      {
+        "id": "plan",
+        "ask": "What's the plan for tonight?",
+        "say": "Same as every night. We hold both gates until dawn. Short bursts, aim for the head, and stay behind the fence."
+      },
+      {
+        "id": "money",
+        "ask": "How do I make some money?",
+        "say": "Every mutant you put down pays a bounty. Loot the flats around the square in daylight, and sell the junk to Kuzmich."
+      },
+      {
+        "id": "emission",
+        "ask": "What do I do when the siren goes off?",
+        "say": "You run for a roof. The bunker, a flat, a shop, anything. Get caught outside, and the emission fries your brain."
+      },
+      {
+        "id": "why",
+        "ask": "Why hold this square at all?",
+        "say": "Because it's the only safe ground between here and the river. Lose it, and every stalker in this city loses a place to sleep."
+      },
+      {
+        "id": "bye",
+        "action": "bye",
+        "ask": "I'll get back to it.",
+        "say": "Go. And don't waste ammo."
+      }
+    ],
+    "kuzmich": [
+      {
+        "id": "trade",
+        "action": "trade",
+        "ask": "Let's trade.",
+        "say": "Ah, now we talk business! Look, look, everything is for sale."
+      },
+      {
+        "id": "who",
+        "ask": "So you run the shop here?",
+        "say": "Kuzmich, my friend, at your service! Ammo, medicine, upgrades. Everything has a price, and my prices are, eh, fair."
+      },
+      {
+        "id": "buy",
+        "ask": "What kind of junk do you buy?",
+        "say": "Copper, radios, filters, old medals. And if you find a glowing crystal, bring it straight to me. Six hundred rubles, no questions asked."
+      },
+      {
+        "id": "upgrades",
+        "ask": "What upgrades can you do?",
+        "say": "Heavier rounds, a bigger magazine, body armour. And for the outpost, stronger barricades. Good business for everyone."
+      },
+      {
+        "id": "loot",
+        "ask": "Where's the best loot?",
+        "say": "The tall tower and the school, they say. Nobody went deep in there. Too many dark rooms, too many teeth."
+      },
+      {
+        "id": "bye",
+        "action": "bye",
+        "ask": "See you later.",
+        "say": "Come back with full pockets, my friend!"
+      }
+    ],
+    "grisha": [
+      {
+        "id": "who",
+        "ask": "How did you end up here?",
+        "say": "Came for the artifacts, stayed because I can't afford the ticket home. Don't tell Belov I said that."
+      },
+      {
+        "id": "rumour",
+        "ask": "Heard any rumours?",
+        "say": [
+          "They say the ferris wheel turns by itself on emission nights. Nobody's brave enough to go and check.",
+          "Somebody saw lights in the school windows last week. Nobody lives there. Nobody living, anyway.",
+          "Old Kuzmich supposedly has a stash of crystals buried somewhere. That's why he never leaves his container."
+        ]
+      },
+      {
+        "id": "night",
+        "ask": "Do the nights scare you?",
+        "say": "Every single one. The dogs are the worst. You hear them howling long before you see them."
+      },
+      {
+        "id": "tip",
+        "ask": "Any tips for a newbie?",
+        "say": "Keep your flashlight on inside the buildings. And always know where the nearest door is, in case the siren starts."
+      },
+      {
+        "id": "bye",
+        "action": "bye",
+        "ask": "Catch you later.",
+        "say": "Yeah! Stay lucky out there!"
+      }
+    ],
+    "vera": [
+      {
+        "id": "heal",
+        "action": "heal",
+        "ask": "Can you patch me up?",
+        "say": {
+          "hurt": "Sit down. Hold still. There, good as new. Try to keep it that way.",
+          "fine": "You're not even scratched. Come back when you're actually bleeding."
+        }
+      },
+      {
+        "id": "who",
+        "ask": "You're the medic?",
+        "say": "Medic, sniper, babysitter. Whatever this place needs that night."
+      },
+      {
+        "id": "advice",
+        "ask": "Any advice?",
+        "say": "Carry two medkits, not one. And use them before you're dying, not after."
+      },
+      {
+        "id": "why",
+        "ask": "Why are you in the Zone?",
+        "say": "Better pay than a hospital in Kyiv. And the patients here complain a lot less."
+      },
+      {
+        "id": "bye",
+        "action": "bye",
+        "ask": "Thanks, Vera.",
+        "say": "Don't thank me. Just don't make me work tonight."
+      }
+    ],
+    "tolik": [
+      {
+        "id": "who",
+        "ask": "Hey, big guy. What's your story?",
+        "say": "No story. Gun, fence, night. That is all."
+      },
+      {
+        "id": "zone",
+        "ask": "What do you think of the Zone?",
+        "say": "Zone is alive. It watches you. Respect it, and it lets you live."
+      },
+      {
+        "id": "brutes",
+        "ask": "What's the biggest thing out there?",
+        "say": "Brutes. Big like a car. Shoot the legs, then the head. Do not let it reach the fence."
+      },
+      {
+        "id": "smoke",
+        "ask": "Want a smoke?",
+        "say": "Yes. Good. You are okay, Newbie."
+      },
+      {
+        "id": "bye",
+        "action": "bye",
+        "ask": "Later, Tolik.",
+        "say": "Mm. Go."
+      }
+    ]
+  },
+  "fixed": [
+    {
+      "voice": "belov",
+      "say": "Emission! Everyone inside, now! Newbie, find cover. Any building, the bunker, anything with a roof!"
+    },
+    {
+      "voice": "belov",
+      "say": "It's over. The emission has passed. Everyone, back to work."
+    }
+  ],
+  "greet": {
+    "belov": "Newbie. Report.",
+    "kuzmich": "Ah, my friend! Buying or selling?",
+    "grisha": "Hey! Heard anything new out there?",
+    "vera": "Still in one piece? Let's keep it that way.",
+    "tolik": "Mm. Newbie."
+  }
+}
