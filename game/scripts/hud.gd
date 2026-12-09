@@ -1,96 +1,135 @@
 extends CanvasLayer
-## Minimal HUD: a clock, small vitals line, prompts, subtitles, dialogue and trade.
+## What is drawn straight onto the screen: the aiming dot, label tapes for
+## names and prompts, subtitles and short messages. Everything else (vitals,
+## conversations, trade) is on the PDA and the clipboard, see hands.gd.
 
 signal option_chosen(index: int)
 signal dialog_closed
 signal trade_pressed(id: String)
 signal trade_toggled(open: bool)
 
-var clock: Label
-var day_lbl: Label
-var vitals: Label
-var prompt: Label
-var cross: ColorRect
+var hands: Hands
+var cross: Panel
+var prompt: Tape
+var name_tape: Tape
+var role_tape: Tape
 var notes: VBoxContainer
 var subs: VBoxContainer
 var vignette: ColorRect
 var tint: ColorRect
 var warn: Label
 var center: Label
-var help: PanelContainer
+var _who: Node3D
+var _seen := 0.0
+var _talk := ""              # who you are talking to
+var _trading := false
+var _log: RichTextLabel
+var _opts: VBoxContainer
+var _list: VBoxContainer
+var _money: Label
 
-var dialog: PanelContainer
-var d_name: Label
-var d_log: RichTextLabel
-var d_opts: VBoxContainer
-var trade: PanelContainer
-var trade_list: VBoxContainer
-var trade_money: Label
+## Embossed plastic tape, the kind they labelled everything with.
+class Tape extends PanelContainer:
+	var lab := Label.new()
+	func _init(size := 22, c := Color(0.075, 0.075, 0.085, 0.96), rot := 0.0) -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var s := StyleBoxFlat.new()
+		s.bg_color = c
+		s.border_color = Color(1, 1, 1, 0.13)
+		s.border_width_top = 1
+		s.shadow_color = Color(0, 0, 0, 0.5)
+		s.shadow_size = 5
+		s.shadow_offset = Vector2(2, 3)
+		s.content_margin_left = 12
+		s.content_margin_right = 12
+		s.content_margin_top = 4
+		s.content_margin_bottom = 3
+		s.set_corner_radius_all(2)
+		add_theme_stylebox_override("panel", s)
+		var f := FontVariation.new()
+		f.base_font = load("res://assets/fonts/RobotoCondensed.ttf")
+		f.variation_opentype = {"wght": 650}
+		f.spacing_glyph = 3
+		lab.add_theme_font_override("font", f)
+		lab.add_theme_font_size_override("font_size", size)
+		lab.add_theme_color_override("font_color", Color(0.94, 0.93, 0.88))
+		lab.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
+		lab.add_theme_constant_override("shadow_offset_x", 1)
+		lab.add_theme_constant_override("shadow_offset_y", 2)
+		add_child(lab)
+		rotation = rot
+	func say(t: String) -> void:
+		if lab.text != t:
+			lab.text = t
+			reset_size()
 
 func _ready() -> void:
 	layer = 5
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(root)
 	var th := Theme.new()
-	th.default_font_size = 18
+	th.default_font = PropUi.font("type")
+	th.default_font_size = 20
 	root.theme = th
+	add_child(root)
 
-	vignette = _rect(root, Color(0.6, 0, 0, 0))
-	tint = _rect(root, Color(0.5, 0.05, 0.02, 0))
+	vignette = ColorRect.new()
+	vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
+	vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var vm := ShaderMaterial.new()
+	vm.shader = Shader.new()
+	vm.shader.code = """shader_type canvas_item;
+uniform float hurt = 0.0;
+void fragment() {
+	float d = distance(UV, vec2(0.5)) * 1.35;
+	COLOR = vec4(0.42, 0.0, 0.0, hurt * smoothstep(0.30, 0.95, d));
+}"""
+	vignette.material = vm
+	root.add_child(vignette)
+	tint = ColorRect.new()
+	tint.color = Color(0.5, 0.05, 0.02, 0)
+	tint.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(tint)
 
-	clock = _label(root, "08:00", 44, HORIZONTAL_ALIGNMENT_CENTER)
-	_place(clock, 0.5, 0.0, -100, 14, 200, 54)
-	clock.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.6))
-	clock.add_theme_constant_override("outline_size", 6)
-	day_lbl = _label(root, "DAY 1", 14, HORIZONTAL_ALIGNMENT_CENTER)
-	_place(day_lbl, 0.5, 0.0, -100, 66, 200, 20)
-	day_lbl.modulate = Color(1, 1, 1, 0.7)
-
-	vitals = _label(root, "", 17)
-	_place(vitals, 0.0, 1.0, 24, -46, 1100, 30)
-	vitals.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.7))
-	vitals.add_theme_constant_override("outline_size", 5)
-
-	cross = ColorRect.new()
-	cross.color = Color(1, 1, 1, 0.75)
-	cross.size = Vector2(4, 4)
-	_place(cross, 0.5, 0.5, -2, -2, 4, 4)
+	cross = Panel.new()
+	var dot := StyleBoxFlat.new()
+	dot.bg_color = Color(1, 1, 1, 0.6)
+	dot.set_corner_radius_all(3)
+	cross.add_theme_stylebox_override("panel", dot)
 	cross.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place(cross, 0.5, 0.5, -2, -2, 4, 4)
 	root.add_child(cross)
 
-	prompt = _label(root, "", 18, HORIZONTAL_ALIGNMENT_CENTER)
-	_place(prompt, 0.5, 0.5, -300, 30, 600, 30)
-	prompt.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-	prompt.add_theme_constant_override("outline_size", 6)
+	prompt = Tape.new(19)
+	root.add_child(prompt)
+	name_tape = Tape.new(25, Color(0.36, 0.06, 0.05, 0.96), -0.035)
+	root.add_child(name_tape)
+	role_tape = Tape.new(16, Color(0.075, 0.075, 0.085, 0.96), 0.02)
+	root.add_child(role_tape)
 
-	warn = _label(root, "", 22, HORIZONTAL_ALIGNMENT_CENTER)
-	_place(warn, 0.5, 0.0, -400, 100, 800, 34)
-	warn.add_theme_color_override("font_color", Color(1, 0.55, 0.4))
-	warn.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-	warn.add_theme_constant_override("outline_size", 7)
+	warn = _label(root, "", 25, HORIZONTAL_ALIGNMENT_CENTER)
+	_place(warn, 0.5, 0.0, -500, 44, 1000, 40)
+	warn.add_theme_color_override("font_color", Color(1, 0.6, 0.42))
+	_outline(warn, 8)
 
-	center = _label(root, "", 34, HORIZONTAL_ALIGNMENT_CENTER)
+	center = _label(root, "", 44, HORIZONTAL_ALIGNMENT_CENTER)
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	center.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	center.add_theme_color_override("font_outline_color", Color(0, 0, 0, 1))
-	center.add_theme_constant_override("outline_size", 8)
+	_outline(center, 10)
 
 	notes = VBoxContainer.new()
-	notes.position = Vector2(24, 24)
+	notes.position = Vector2(28, 26)
 	notes.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	notes.add_theme_constant_override("separation", 7)
 	root.add_child(notes)
 
 	subs = VBoxContainer.new()
-	_place(subs, 0.5, 1.0, -520, -330, 1040, 250)
+	_place(subs, 0.5, 1.0, -460, -280, 920, 240)
 	subs.alignment = BoxContainer.ALIGNMENT_END
 	subs.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(subs)
-
-	_build_dialog(root)
-	_build_trade(root)
-	_build_help(root)
 
 	Game.notify.connect(note)
 	Game.say.connect(subtitle)
@@ -106,14 +145,6 @@ func _place(c: Control, ax: float, ay: float, x: float, y: float, w: float, hgt:
 	c.offset_right = x + w
 	c.offset_bottom = y + hgt
 
-func _rect(root: Control, c: Color) -> ColorRect:
-	var r := ColorRect.new()
-	r.color = c
-	r.set_anchors_preset(Control.PRESET_FULL_RECT)
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(r)
-	return r
-
 func _label(parent: Control, t: String, size: int, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
 	var l := Label.new()
 	l.text = t
@@ -123,42 +154,58 @@ func _label(parent: Control, t: String, size: int, align := HORIZONTAL_ALIGNMENT
 	parent.add_child(l)
 	return l
 
-func _panel_style(alpha := 0.82) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = Color(0.06, 0.065, 0.07, alpha)
-	s.border_color = Color(1, 1, 1, 0.08)
-	s.set_border_width_all(1)
-	s.set_corner_radius_all(10)
-	s.content_margin_left = 18
-	s.content_margin_right = 18
-	s.content_margin_top = 14
-	s.content_margin_bottom = 14
-	return s
+func _outline(l: Control, w: int) -> void:
+	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	l.add_theme_constant_override("outline_size", w)
 
 # ------------------------------------------------------------------ live HUD
-func update(p, world_info: Dictionary) -> void:
-	clock.text = Game.clock_text()
-	day_lbl.text = "DAY %d" % Game.day
-	var hp_txt := "HP %d" % int(p.health)
-	var mag_txt := "%d / %d" % [p.mag, Game.ammo]
-	if p.reloading > 0.0:
-		mag_txt = "reloading…"
-	vitals.text = "%s     AK  %s     MEDKITS %d     RUB %d" % [hp_txt, mag_txt, Game.medkits, Game.money]
-	vitals.modulate = Color(1, 0.55, 0.5) if p.health < 35 else Color(1, 1, 1, 0.92)
+func update(p, info: Dictionary) -> void:
+	var delta := get_process_delta_time()
 	var low := clampf((40.0 - p.health) / 40.0, 0.0, 1.0)
-	vignette.color.a = maxf(p.hurt_flash * 0.9, low * 0.25)
-	tint.color.a = world_info.get("tint", 0.0)
-	warn.text = world_info.get("warn", "")
-	var f = world_info.get("focus")
-	prompt.text = ("[E]  " + f.prompt()) if f and f.prompt() != "" else ""
+	(vignette.material as ShaderMaterial).set_shader_parameter("hurt", maxf(p.hurt_flash * 2.2, low * 0.75))
+	tint.color.a = info.get("tint", 0.0)
+	warn.text = info.get("warn", "")
+	if hands:
+		hands.warning = info.get("pda", "")
+	cross.visible = not p.frozen
+	# a name appears only for the person you look at, close up
+	var n = info.get("who")
+	if n and not p.frozen:
+		_who = n
+		_seen = minf(1.0, _seen + delta * 5.0)
+	else:
+		_seen = maxf(0.0, _seen - delta * 4.0)
+	name_tape.visible = _seen > 0.01 and is_instance_valid(_who)
+	role_tape.visible = name_tape.visible
+	var f = info.get("focus")
+	if name_tape.visible:
+		var cam: Camera3D = p.cam
+		var at: Vector3 = _who.global_position + Vector3(0, 1.62, 0) + cam.global_transform.basis.x * 0.34
+		if cam.is_position_behind(at):
+			name_tape.visible = false
+			role_tape.visible = false
+		else:
+			var q := cam.unproject_position(at)
+			name_tape.say(str(_who.npc_name).to_upper())
+			role_tape.say(str(_who.role).to_upper() + ("    [E]  TALK" if f == _who else ""))
+			var k := smoothstep(0.0, 1.0, _seen)
+			name_tape.position = q + Vector2(14.0 - (1.0 - k) * 22.0, -20)
+			role_tape.position = name_tape.position + Vector2(16, name_tape.size.y + 1)
+			name_tape.modulate.a = k
+			role_tape.modulate.a = k
+	var what: String = f.prompt() if f and not (f is CharacterBody3D) else ""
+	prompt.visible = what != ""
+	if what != "":
+		prompt.say("[E]  " + what.to_upper())
+		prompt.position = get_viewport().get_visible_rect().size * 0.5 + Vector2(-prompt.size.x * 0.5, 44)
 	for c in notes.get_children():
-		var age: float = c.get_meta("age") + get_process_delta_time()
+		var age: float = c.get_meta("age") + delta
 		c.set_meta("age", age)
 		c.modulate.a = clampf(5.0 - age, 0.0, 1.0)
 		if age > 5.0:
 			c.queue_free()
 	for c in subs.get_children():
-		var age: float = c.get_meta("age") + get_process_delta_time()
+		var age: float = c.get_meta("age") + delta
 		c.set_meta("age", age)
 		var life: float = c.get_meta("life")
 		c.modulate.a = clampf(life - age, 0.0, 1.0)
@@ -166,11 +213,12 @@ func update(p, world_info: Dictionary) -> void:
 			c.queue_free()
 
 func note(t: String) -> void:
-	var l := _label(notes, t, 16)
+	var l := Tape.new(17)
+	l.say(t)
+	l.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	l.set_meta("age", 0.0)
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
-	l.add_theme_constant_override("outline_size", 5)
-	if notes.get_child_count() > 6:
+	notes.add_child(l)
+	if notes.get_child_count() > 5:
 		notes.get_child(0).queue_free()
 
 func subtitle(who: String, t: String, radio: bool) -> void:
@@ -179,12 +227,11 @@ func subtitle(who: String, t: String, radio: bool) -> void:
 	l.fit_content = true
 	l.scroll_active = false
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.custom_minimum_size = Vector2(1040, 0)
+	l.custom_minimum_size = Vector2(920, 0)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var col := "#9fd0ff" if radio else "#ffd27a"
-	var tag := " [color=#888](radio)[/color]" if radio else ""
-	l.text = "[center][outline_size=6][outline_color=#000000cc][color=%s]%s%s:[/color] %s[/outline_color][/outline_size][/center]" % [col, who, tag, t]
-	l.add_theme_font_size_override("normal_font_size", 20)
+	var col := "#9fc7dd" if radio else "#f0c67e"
+	l.text = "[center][outline_size=8][outline_color=#000000dd][color=%s]%s%s:[/color] %s[/outline_color][/outline_size][/center]" % [col, who, " (radio)" if radio else "", t]
+	l.add_theme_font_size_override("normal_font_size", 24)
 	l.set_meta("age", 0.0)
 	l.set_meta("life", clampf(3.0 + t.length() * 0.06, 4.0, 10.0))
 	subs.add_child(l)
@@ -194,145 +241,112 @@ func subtitle(who: String, t: String, radio: bool) -> void:
 func big(t: String) -> void:
 	center.text = t
 
-# ------------------------------------------------------------------ dialogue
-func _build_dialog(root: Control) -> void:
-	dialog = PanelContainer.new()
-	dialog.add_theme_stylebox_override("panel", _panel_style())
-	_place(dialog, 0.5, 1.0, -420, -520, 840, 490)
-	dialog.visible = false
-	root.add_child(dialog)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 10)
-	dialog.add_child(v)
-	var top := HBoxContainer.new()
-	v.add_child(top)
-	d_name = _label(top, "", 22)
-	d_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	d_name.add_theme_color_override("font_color", Color(1, 0.82, 0.48))
-	var hint := _label(top, "click or press 1–9  ·  Esc to leave", 13)
-	hint.modulate = Color(1, 1, 1, 0.45)
-	d_log = RichTextLabel.new()
-	d_log.bbcode_enabled = true
-	d_log.scroll_following = true
-	d_log.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	d_log.custom_minimum_size = Vector2(780, 150)
-	d_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	d_log.add_theme_font_size_override("normal_font_size", 18)
-	v.add_child(d_log)
-	var sep := HSeparator.new()
-	sep.modulate = Color(1, 1, 1, 0.15)
-	v.add_child(sep)
-	d_opts = VBoxContainer.new()
-	d_opts.add_theme_constant_override("separation", 2)
-	v.add_child(d_opts)
+# ------------------------------------------------------------------ the clipboard: talking
+func _head(t: String, right := "") -> void:
+	var h := PropUi.label(t.to_upper(), "stencil", 50 if t.length() < 14 else 40, Color(PropUi.INK, 0.92))
+	h.position = Vector2(60, 112)
+	hands.board.root.add_child(h)
+	_money = PropUi.label(right, "hand", 46, PropUi.RED)
+	_money.position = Vector2(60, 166)
+	hands.board.root.add_child(_money)
 
 func open_dialog(who: String) -> void:
-	d_name.text = who
-	d_log.clear()
-	dialog.visible = true
+	_talk = who
+	hands.raise("board")
+	_dialog_page()
+	_log.clear()
+
+func _dialog_page() -> void:
+	hands.board.clear()
+	_head(_talk)
+	if _log == null or not is_instance_valid(_log) or _log.is_queued_for_deletion():
+		_log = RichTextLabel.new()
+		_log.bbcode_enabled = true
+		_log.scroll_following = true
+		_log.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_log.add_theme_font_override("normal_font", PropUi.font("type"))
+		_log.add_theme_font_size_override("normal_font_size", 27)
+		_log.add_theme_color_override("default_color", PropUi.INK)
+		_log.add_theme_constant_override("line_separation", 3)
+		_log.position = Vector2(62, 196)
+		_log.size = Vector2(586, 350)
+	hands.board.root.add_child(_log)
+	_opts = VBoxContainer.new()
+	_opts.position = Vector2(54, 562)
+	_opts.size = Vector2(600, 340)
+	_opts.add_theme_constant_override("separation", -7)
+	hands.board.root.add_child(_opts)
+	var hint := PropUi.label("click or press 1-9. Esc to leave.", "type", 19, Color(PropUi.INK, 0.5))
+	hint.position = Vector2(62, 918)
+	hands.board.root.add_child(hint)
 
 func add_line(who: String, t: String, mine := false) -> void:
-	var col := "#a9c7a0" if mine else "#ffd27a"
-	d_log.append_text("[color=%s]%s:[/color] %s
-" % [col, who, t])
+	if _log == null or not is_instance_valid(_log):
+		return
+	_log.append_text("[color=%s]%s[/color] %s\n" % ["#3a4f35" if mine else "#8c1f15", "-" if mine else who.split(" ")[-1].replace("'", "") + ":", t])
 
 ## Show the player's reply options. `items`: [{"text", "dim"}]
 func set_options(items: Array) -> void:
-	for c in d_opts.get_children():
+	if _opts == null or not is_instance_valid(_opts):
+		return
+	for c in _opts.get_children():
+		_opts.remove_child(c)
 		c.queue_free()
 	for i in items.size():
-		var b := Button.new()
-		b.text = "%d.  %s" % [i + 1, items[i]["text"]]
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.flat = true
+		var b := PropUi.InkButton.new("%d.  %s" % [i + 1, items[i]["text"]], 41)
 		b.focus_mode = Control.FOCUS_NONE
-		b.add_theme_font_size_override("font_size", 18)
-		b.add_theme_color_override("font_color", Color(1, 1, 1, 0.5) if items[i].get("dim", false) else Color(0.92, 0.95, 1.0))
-		b.add_theme_color_override("font_hover_color", Color(1, 0.82, 0.48))
-		b.pressed.connect(option_chosen.emit.bind(i))
-		d_opts.add_child(b)
+		if items[i].get("dim", false):
+			b.add_theme_color_override("font_color", Color(PropUi.INK, 0.45))
+		b.pressed.connect(func() -> void: option_chosen.emit(i), CONNECT_DEFERRED)
+		_opts.add_child(b)
 
 func close_dialog() -> void:
 	if not dialog_open():
 		return
-	dialog.visible = false
-	trade.visible = false
+	if _trading:
+		_trading = false
+	_talk = ""
+	hands.raise("")
 	dialog_closed.emit()
 
 func dialog_open() -> bool:
-	return dialog.visible or trade.visible
+	return _talk != ""
 
-# ------------------------------------------------------------------ trade
-func _build_trade(root: Control) -> void:
-	trade = PanelContainer.new()
-	trade.add_theme_stylebox_override("panel", _panel_style(0.92))
-	_place(trade, 0.5, 0.5, -300, -330, 600, 300)
-	trade.visible = false
-	root.add_child(trade)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
-	trade.add_child(v)
-	var top := HBoxContainer.new()
-	v.add_child(top)
-	var t := _label(top, "Kuzmich's goods", 22)
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	trade_money = _label(top, "", 18)
-	trade_list = VBoxContainer.new()
-	trade_list.add_theme_constant_override("separation", 6)
-	v.add_child(trade_list)
-	var back := Button.new()
-	back.text = "Done"
-	back.pressed.connect(func() -> void: show_trade(false))
-	v.add_child(back)
+func trading() -> bool:
+	return _trading
 
+# ------------------------------------------------------------------ the clipboard: Kuzmich's price list
 func show_trade(on: bool) -> void:
-	trade.visible = on
-	dialog.visible = not on
+	_trading = on
+	if on:
+		if _log and is_instance_valid(_log) and _log.get_parent():
+			_log.get_parent().remove_child(_log)      # keep what was said
+		hands.board.clear()
+		_head("Kuzmich's prices")
+		_list = VBoxContainer.new()
+		_list.position = Vector2(54, 236)
+		_list.size = Vector2(600, 640)
+		_list.add_theme_constant_override("separation", 2)
+		hands.board.root.add_child(_list)
+	else:
+		_dialog_page()
 	trade_toggled.emit(on)
 
 func fill_trade(rows: Array) -> void:
-	trade_money.text = "%d RUB" % Game.money
-	for c in trade_list.get_children():
+	_money.text = "I have %d RUB" % Game.money
+	for c in _list.get_children():
+		_list.remove_child(c)
 		c.queue_free()
 	for r in rows:
-		var b := Button.new()
-		b.text = r["text"]
+		var b := PropUi.InkButton.new(r["text"], 42)
+		b.focus_mode = Control.FOCUS_NONE
 		b.disabled = r.get("disabled", false)
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.custom_minimum_size.x = 596
 		var id: String = r["id"]
-		b.pressed.connect(func() -> void: trade_pressed.emit(id))
-		trade_list.add_child(b)
-
-# ------------------------------------------------------------------ help
-func _build_help(root: Control) -> void:
-	help = PanelContainer.new()
-	help.add_theme_stylebox_override("panel", _panel_style(0.85))
-	_place(help, 0.5, 0.5, -330, -260, 660, 520)
-	root.add_child(help)
-	help.visible = false
-	var l := RichTextLabel.new()
-	l.bbcode_enabled = true
-	l.fit_content = true
-	l.custom_minimum_size = Vector2(620, 0)
-	l.add_theme_font_size_override("normal_font_size", 17)
-	l.text = """[font_size=28][b]ZONE OUTPOST[/b][/font_size]  [color=#888]proof of concept[/color]
-
-You've joined a stalker outpost in the old city square.
-[color=#ffd27a]Day:[/color] talk to the stalkers, loot the buildings around, trade with Kuzmich.
-[color=#ffd27a]Night (21:00–05:30):[/color] mutants attack. Defend the outpost. Kills pay rubles.
-[color=#ffd27a]Emission:[/color] when the siren howls, get inside any building.
-
-[color=#9fd0ff]WASD[/color] move   [color=#9fd0ff]Shift[/color] sprint   [color=#9fd0ff]Space[/color] jump
-[color=#9fd0ff]LMB[/color] shoot   [color=#9fd0ff]R[/color] reload   [color=#9fd0ff]F[/color] flashlight   [color=#9fd0ff]H[/color] medkit
-[color=#9fd0ff]E[/color] talk / search / trade   [color=#9fd0ff]V[/color] voices on/off
-[color=#9fd0ff]T[/color] (hold) fast-forward time   [color=#9fd0ff]F1[/color] this help   [color=#9fd0ff]Esc[/color] pause
-
-[color=#888]%s[/color]"""
-	help.add_child(l)
-	help.set_meta("label", l)
-	help.set_meta("tpl", l.text)
-	set_help_status("")
-
-func set_help_status(s: String) -> void:
-	var l: RichTextLabel = help.get_meta("label")
-	l.text = str(help.get_meta("tpl")).replace("%s", s)
+		b.pressed.connect(func() -> void: trade_pressed.emit(id), CONNECT_DEFERRED)
+		_list.add_child(b)
+	var back := PropUi.InkButton.new("That's all.", 50)
+	back.focus_mode = Control.FOCUS_NONE
+	back.pressed.connect(func() -> void: show_trade(false), CONNECT_DEFERRED)
+	_list.add_child(back)

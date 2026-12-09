@@ -114,6 +114,8 @@ func _dress(mi: MeshInstance3D, si: int) -> void:
 	m.roughness = maxf(m.roughness, 0.8)
 	m.metallic = minf(m.metallic, 0.2)
 	m.metallic_specular = 0.3
+	m.emission_enabled = false
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
 	if m.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA:
 		var n := (mi.name + m.resource_name).to_lower()
 		if "cornea" in n or "tear" in n or "occl" in n:

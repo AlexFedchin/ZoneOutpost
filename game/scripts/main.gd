@@ -13,6 +13,7 @@ const MenuScript := preload("res://scripts/menu.gd")
 var world: NavigationRegion3D
 var player: CharacterBody3D
 var hud: CanvasLayer
+var hands: Hands
 var env: Environment
 var sky_mat: ProceduralSkyMaterial
 var sun: DirectionalLight3D
@@ -41,8 +42,8 @@ var _dialog_npc = null
 var _trade_log: Array[String] = []
 
 var menu: CanvasLayer
-var menu_cam: Camera3D
-var _menu_t := 0.0
+var _starting := false
+var _deserting := 0         # 0 no, 1 warned, 2 shot
 var _shots_dir := ""
 var _menu_shots := ""
 var _views_file := ""
@@ -61,22 +62,24 @@ func _ready() -> void:
 	menu.to_main_menu.connect(_to_main_menu)
 	menu.quit_game.connect(_quit)
 	get_tree().auto_accept_quit = false
-	await get_tree().process_frame
-	await get_tree().process_frame
-	await _start()
-	set_process(true)
-	set_process_unhandled_input(true)
+	_read_args()
+	if _testing() or Game.launch != "":
+		menu.show_page("loading")
+		await get_tree().process_frame
+		await get_tree().process_frame
+		await _start()
+		if not _testing():
+			await _warm_up()
+			_begin(Game.launch == "continue")
+	else:
+		_open_camp()
 
-func _start() -> void:
+func _read_args() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shots="):
 			_shots_dir = a.substr(8)
-		if a == "--selftest":
-			_shots_dir = "selftest"
-		if a == "--voicetest":
-			_shots_dir = "voicetest"
-		if a == "--dialogtest":
-			_shots_dir = "dialogtest"
+		if a in ["--selftest", "--voicetest", "--dialogtest", "--edgetest"]:
+			_shots_dir = a.substr(2)
 		if a.begins_with("--mapshots="):
 			_shots_dir = "map:" + a.substr(11)
 		if a.begins_with("--menushots="):
@@ -84,11 +87,25 @@ func _start() -> void:
 			menu.SAVE = "user://save_test.json"      # never touch the player's own save
 		if a.begins_with("--views="):
 			_views_file = a.substr(8)
+
+## The night camp with the main menu. Nothing of the city is loaded yet.
+func _open_camp() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var c: Node3D = load("res://camp.tscn").instantiate()
+	add_child(c)
+	menu.camp = c
+	menu.show_page("main")
+	menu.fade(func() -> void: pass, 0.0, 2.0)
+	if _menu_shots != "":
+		_run_menushots()
+
+func _start() -> void:
 	_environment()
 	world = WorldScript.new()
 	world.name = "World"
 	add_child(world)
 	var t0 := Time.get_ticks_msec()
+	world.progress.connect(menu.progress)
 	await world.build()
 	print("[world] built in %d ms" % (Time.get_ticks_msec() - t0))
 	world.baked.connect(_on_baked)
@@ -105,14 +122,18 @@ func _start() -> void:
 
 	_spawn_npcs()
 
+	hands = Hands.new()
+	add_child(hands)
+	hands.make_map(world.ground)
+	menu.hands = hands
 	hud = HudScript.new()
+	hud.hands = hands
 	add_child(hud)
 	hud.option_chosen.connect(_on_option)
 	_load_dialogue()
 	hud.dialog_closed.connect(_close_dialogue)
 	hud.trade_pressed.connect(_on_trade)
 	hud.trade_toggled.connect(_on_trade_toggled)
-	_status()
 
 	wind = _loop("amb_ext_wind", -10.0)
 	drone = _loop("low_rumble", -80.0)
@@ -126,14 +147,12 @@ func _start() -> void:
 	Game.log_event("Newbie arrived at the outpost this morning, a fresh face in the Zone.")
 	_update_sky(0.0)
 	Settings.graphics_to(get_viewport(), get_tree().get_first_node_in_group("world_env"))
+	set_process(true)
+	set_process_unhandled_input(true)
 	if _testing():
 		menu.show_page("")
-	elif Game.launch != "":
-		_begin(Game.launch == "continue")
-	else:
-		_open_main_menu()
-	if _menu_shots != "":
-		_run_menushots()
+	if _shots_dir == "edgetest":
+		_run_edgetest()
 	if _shots_dir == "selftest":
 		_run_selftest()
 	elif _shots_dir == "voicetest":
@@ -144,52 +163,44 @@ func _start() -> void:
 		_run_mapshots(_shots_dir.substr(4))
 	elif _views_file != "":
 		_run_views()
-	elif _shots_dir != "":
+	elif _shots_dir != "" and _shots_dir != "edgetest":
 		_run_shots()
 
 # ------------------------------------------------------------------ menus and saving
 func _testing() -> bool:
 	return _shots_dir != ""
 
-## The main menu floats over the outpost at dusk.
-func _open_main_menu() -> void:
-	Game.minutes = 19.2 * 60.0
-	_was_night = false
-	hud.visible = false
-	player.frozen = true
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	menu_cam = Camera3D.new()
-	menu_cam.fov = 62.0
-	menu_cam.far = 3500.0
-	add_child(menu_cam)
-	menu_cam.current = true
-	player.gun.visible = false
-	_tick_menu(0.0)
-	menu.show_page("main")
-
-func _tick_menu(delta: float) -> void:
-	_menu_t += delta
-	if menu_cam:
-		var a := 0.12 + sin(_menu_t * 0.07) * 0.1
-		var c: Vector3 = WorldScript.CAMP
-		menu_cam.global_position = world.ground.on(c + Vector3(sin(a) * 9.0, 0, cos(a) * 9.0), 1.75 + sin(_menu_t * 0.13) * 0.12)
-		menu_cam.look_at(c + Vector3(-2.6, 2.3, -2))
-	if world.fire_light:
-		world.fire_light.light_energy = 2.6 + sin(Time.get_ticks_msec() * 0.023) * 0.35 + randf() * 0.4
+## Let the navigation finish and the shaders compile behind the loading screen.
+func _warm_up() -> void:
+	menu.progress(0.94, "Checking your magazine")
+	var t0 := Time.get_ticks_msec()
+	while not nav_ready and Time.get_ticks_msec() - t0 < 15000:
+		await get_tree().process_frame
+	for i in 25:
+		await get_tree().process_frame
+	menu.progress(1.0, "Opening your eyes")
+	for i in 5:
+		await get_tree().process_frame
 
 func _on_play(continued: bool) -> void:
+	if _starting:
+		return
+	_starting = true
 	if not continued:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(menu.SAVE))
-		Game.reset_keep_scene()
-	_begin(continued)
+	await menu.fade(func() -> void:
+		menu.camp.queue_free()
+		menu.camp = null
+		menu.show_page("loading"), 0.6, 0.5)
+	await get_tree().create_timer(0.55).timeout
+	Game.reset()
+	await _start()
+	await _warm_up()
+	await menu.fade(func() -> void: _begin(continued), 0.5, 1.2)
 
 func _begin(continued: bool) -> void:
 	Game.launch = ""
-	if menu_cam:
-		menu_cam.queue_free()
-		menu_cam = null
 	player.cam.current = true
-	player.gun.visible = true
 	player.frozen = false
 	hud.visible = true
 	started = true
@@ -201,11 +212,11 @@ func _begin(continued: bool) -> void:
 	menu.show_page("")
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
-func _pause() -> void:
+func _pause(page := "system") -> void:
 	save_game()
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	menu.show_page("pause")
+	menu.show_page(page)
 
 func _resume() -> void:
 	menu.show_page("")
@@ -266,25 +277,81 @@ func _load_game() -> void:
 ## Pictures of every menu page, and a save/load check (testing).
 func _run_menushots() -> void:
 	DirAccess.make_dir_recursive_absolute(_menu_shots)
-	while not nav_ready:
-		await get_tree().process_frame
-	await _snap(_menu_shots, "menu_main", 120)
+	await _snap(_menu_shots, "menu_main", 260)
 	menu._sub("settings", "main")
-	await _snap(_menu_shots, "menu_settings", 30)
-	_on_play(false)
+	await _snap(_menu_shots, "menu_settings", 40)
+	menu._sub("controls", "main")
+	await _snap(_menu_shots, "menu_controls", 40)
+	menu.show_page("main")
+	await _frames_drawn(5)
+	var ok: bool = await _click(menu.camp.cam, menu.camp.board, "Play")
+	print("[menu] clicking Play works: ", ok)
+	if not ok:
+		_on_play(false)
+	await get_tree().create_timer(1.2).timeout
+	await _snap(_menu_shots, "loading", 1)
+	while not started:
+		await get_tree().process_frame
 	Game.money = 777
 	player.global_position += Vector3(2, 0, 0)
 	var at: Vector3 = player.global_position
-	await _snap(_menu_shots, "game", 90)
+	await _snap(_menu_shots, "game", 120)
+	for pg in ["system", "me", "map", "log"]:
+		_pause(pg)
+		await _snap(_menu_shots, "pda_" + pg, 60)
+		_resume()
 	_pause()
-	await _snap(_menu_shots, "menu_pause", 30)
+	await _frames_drawn(60)
+	print("[menu] clicking the PDA works: ", await _click(hands.cam, hands.pda, "> Back to the game") and not get_tree().paused)
 	_resume()
 	Game.money = 1
 	player.global_position = Vector3.ZERO
 	_load_game()
 	print("[menu] save/load ok: ", Game.money == 777 and player.global_position.distance_to(at) < 1.0)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(menu.SAVE))
+	var n = _npc("Vera")
+	player.global_position = n.global_position + Vector3(0.6, 0.1, 2.0)
+	player.look_at(Vector3(n.global_position.x, player.global_position.y, n.global_position.z))
+	await _snap(_menu_shots, "name", 60)
+	open_dialogue(n)
+	await _snap(_menu_shots, "talk", 150)
+	hud.close_dialog()
+	var kz = _npc("Kuzmich")
+	open_dialogue(kz)
+	await _frames_drawn(30)
+	hud.show_trade(true)
+	await _snap(_menu_shots, "trade", 90)
 	get_tree().quit()
+
+func _frames_drawn(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+## Click a button on a held page through the real mouse path (testing).
+func _click(cam: Camera3D, prop: PropUi, text: String) -> bool:
+	for b in prop.root.find_children("*", "Button", true, false):
+		if b.text != text:
+			continue
+		var c: Vector2 = b.global_position + Vector2(40, b.size.y * 0.5)
+		var local := Vector3((c.x / prop.px.x - 0.5) * prop.size_m.x, (0.5 - c.y / prop.px.y) * prop.size_m.y, 0)
+		var sp := cam.unproject_position(prop.global_transform * local)
+		if menu.camp == null:
+			sp *= get_viewport().get_visible_rect().size / Vector2(hands._vp.size)
+		for k in 3:
+			var e: InputEvent
+			if k == 0:
+				e = InputEventMouseMotion.new()
+			else:
+				e = InputEventMouseButton.new()
+				e.button_index = MOUSE_BUTTON_LEFT
+				e.pressed = k == 1
+			e.position = sp
+			e.global_position = sp
+			Input.parse_input_event(e)
+			await _frames_drawn(4)
+		await _frames_drawn(4)
+		return _starting if text == "Play" else true
+	return false
 
 func _loop(name: String, db: float) -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
@@ -293,12 +360,6 @@ func _loop(name: String, db: float) -> AudioStreamPlayer:
 	p.autoplay = true
 	add_child(p)
 	return p
-
-func _status() -> void:
-	var s := "Loading map…  " if not nav_ready else ""
-	s += "LLM: improvising" if Brain.online else "LLM: starting… (written lines until ready)"
-	s += "   ·   Voices: " + ("on" if Voice.online and Voice.enabled else ("off" if not Voice.enabled else "loading…"))
-	hud.set_help_status(s.strip_edges())
 
 ## Pre-generate fixed lines once the voice server is up (cached on disk).
 func _prewarm() -> void:
@@ -312,7 +373,6 @@ func _prewarm() -> void:
 
 func _on_baked() -> void:
 	nav_ready = true
-	_status()
 
 # ------------------------------------------------------------------ setup
 func _environment() -> void:
@@ -406,8 +466,6 @@ func _spawn_npcs() -> void:
 # ------------------------------------------------------------------ main loop
 func _process(delta: float) -> void:
 	if not started and not _testing():
-		_status()
-		_tick_menu(delta)
 		_update_sky(delta)
 		return
 	_tick_time(delta)
@@ -417,15 +475,14 @@ func _process(delta: float) -> void:
 	_tick_barks(delta)
 	_tick_ambient(delta)
 	_prewarm()
-	if world.fire_light:
-		world.fire_light.light_energy = 2.6 + sin(Time.get_ticks_msec() * 0.023) * 0.35 + randf() * 0.4
 
-	var info := {"focus": player.focus_target() if not player.frozen else null}
+	var info := {"focus": player.focus_target() if not player.frozen else null, "who": player.person_ahead() if not player.frozen else null}
 	if Game.emission == 1:
-		info["warn"] = "EMISSION INCOMING: get inside a building" if player.shelter <= 0 else "You're under cover. Wait it out."
+		info["pda"] = "EMISSION!\nGET INSIDE" if player.shelter <= 0 else "UNDER COVER\nWAIT"
 	elif Game.emission == 2:
-		info["warn"] = "YOU'RE OUTSIDE! GET UNDER COVER!" if player.shelter <= 0 else "Under cover."
+		info["pda"] = "EMISSION!\nFIND COVER" if player.shelter <= 0 else "UNDER COVER"
 	info["tint"] = 0.06 if Game.emission == 2 else 0.0
+	_tick_edge(delta, info)
 	hud.update(player, info)
 
 	# camera shake during the storm
@@ -436,8 +493,13 @@ func _process(delta: float) -> void:
 		player.cam.h_offset = 0.0
 		player.cam.v_offset = 0.0
 
+func _input(e: InputEvent) -> void:
+	# clicks on the clipboard during a conversation
+	if hud and hud.dialog_open() and hands.feed(e):
+		get_viewport().set_input_as_handled()
+
 func _unhandled_input(e: InputEvent) -> void:
-	if hud.dialog_open() and e is InputEventKey and e.pressed and not e.echo 			and e.keycode >= KEY_1 and e.keycode <= KEY_9 and not hud.trade.visible:
+	if hud.dialog_open() and e is InputEventKey and e.pressed and not e.echo 			and e.keycode >= KEY_1 and e.keycode <= KEY_9 and not hud.trading():
 		_on_option(e.keycode - KEY_1)
 		get_viewport().set_input_as_handled()
 		return
@@ -447,8 +509,11 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif started and not _testing():
 			_pause()
 			get_viewport().set_input_as_handled()
-	elif e.is_action_pressed("help"):
-		hud.help.visible = not hud.help.visible
+	elif e.is_action_pressed("pda") and started and not _testing() and not hud.dialog_open():
+		_pause("me")
+		get_viewport().set_input_as_handled()
+	elif e.is_action_pressed("help") and started and not _testing() and not hud.dialog_open():
+		_pause("controls")
 	elif e.is_action_pressed("tts"):
 		Voice.enabled = not Voice.enabled
 		Game.notify.emit("Voices " + ("on" if Voice.enabled else "off (subtitles only)"))
@@ -854,17 +919,17 @@ const UPGRADES := {
 
 func _trade_rows() -> Array:
 	var rows: Array = []
-	rows.append({"id": "ammo", "text": "Ammo  x30   —   60 RUB", "disabled": Game.money < 60})
-	rows.append({"id": "medkit", "text": "Medkit   —   120 RUB", "disabled": Game.money < 120})
+	rows.append({"id": "ammo", "text": "30 rounds, 60 RUB", "disabled": Game.money < 60})
+	rows.append({"id": "medkit", "text": "Medkit, 120 RUB", "disabled": Game.money < 120})
 	var lv := Game.loot_value()
-	rows.append({"id": "sell", "text": "Sell all loot (%s)   +%d RUB" % [Game.loot_text(), lv], "disabled": lv <= 0})
+	rows.append({"id": "sell", "text": ("Sell my junk: %d RUB" % lv) if lv > 0 else "Sell my junk (I have none)", "disabled": lv <= 0})
 	for k in UPGRADES:
 		var lvl: int = Game.upg[k]
 		var price: int = UPGRADES[k][1] * (lvl + 1)
 		if lvl >= 3:
-			rows.append({"id": "", "text": "%s   —   max level" % UPGRADES[k][0], "disabled": true})
+			rows.append({"id": "", "text": "%s: the best he has" % UPGRADES[k][0], "disabled": true})
 		else:
-			rows.append({"id": "up_" + k, "text": "%s  (level %d → %d)   —   %d RUB" % [UPGRADES[k][0], lvl, lvl + 1, price], "disabled": Game.money < price})
+			rows.append({"id": "up_" + k, "text": "%s %s, %d RUB" % [UPGRADES[k][0], ["I", "II", "III"][lvl], price], "disabled": Game.money < price})
 	return rows
 
 func _on_trade_toggled(open: bool) -> void:
@@ -921,6 +986,83 @@ func _on_player_died() -> void:
 	if v and v.alive:
 		Talk.bark(v, "Newbie just woke up in the bunker after being knocked out; you patched them up", "Welcome back. Try not to do that again.")
 
+# ------------------------------------------------------------------ the edge of the world
+## Walk too far into the forest and a shot rings out: deserters are not welcome.
+const EDGE_WARN := 146.0
+const EDGE := 159.0
+
+func _tick_edge(_delta: float, info: Dictionary) -> void:
+	if not started or player.dead or _testing() and _shots_dir != "edgetest":
+		return
+	var p := player.global_position
+	var out := maxf(absf(p.x), absf(p.z))
+	if _deserting == 2:
+		return
+	if out < EDGE_WARN:
+		_deserting = 0
+		return
+	if not info.has("pda"):
+		info["pda"] = "TURN BACK"
+	if _deserting == 0:
+		_deserting = 1
+		Game.notify.emit("This is as far as the outpost's people go. Deserters get shot.")
+	if out >= EDGE:
+		_deserter()
+
+func _deserter() -> void:
+	_deserting = 2
+	player.dead = true                 # no more walking, shooting or saving
+	player.velocity = Vector3.ZERO
+	var back := (Game.camp - player.global_position)
+	back.y = 0.0
+	back = back.normalized()
+	# the crack from somewhere behind, between you and the outpost
+	Game.play3d(self, player.global_position + back * 55.0 + Vector3(0, 3, 0), Game.gunshot(), 6.0, 0.62)
+	Game.play3d(self, player.global_position + back * 120.0 + Vector3(0, 12, 0), Game.gunshot(), -2.0, 0.42)
+	await get_tree().create_timer(0.14).timeout
+	await player.fall(back)
+	# then the voice
+	var s := Voice.recorded("belov", "Traitor!")
+	if s != "":
+		Game.play3d(self, player.global_position + back * 16.0 + Vector3(0, 1.6, 0), AudioStreamOggVorbis.load_from_file(s), 5.0)
+	Game.say.emit("Someone behind you", "Traitor!", false)
+	await get_tree().create_timer(2.6).timeout
+	await menu.fade(func() -> void: await get_tree().create_timer(1.4).timeout, 1.6, 0.0)
+	Game.log_event("Newbie tried to desert through the forest and was shot by their own people, who carried them back.")
+	await menu.fade(func() -> void: player.respawn(WorldScript.BUNKER + Vector3(0, 0.3, 0)), 0.0, 2.5)
+	player.health = 35.0
+	_deserting = 0
+	Game.notify.emit("You wake up in the bunker. Nobody will say who pulled the trigger.")
+
+## Walk off the map and watch what happens (testing).
+func _run_edgetest() -> void:
+	Game.test_mode = true
+	started = true
+	while not nav_ready:
+		await get_tree().process_frame
+	var dir := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--out="):
+			dir = a.substr(6)
+	DirAccess.make_dir_recursive_absolute(dir)
+	Game.emission_at = -1.0
+	Game.minutes = 16.0 * 60
+	var g: Ground = world.ground
+	player.global_position = g.on(Vector3(-143, 0, 40), 0.3)
+	player.rotation.y = PI / 2
+	for i in 20:
+		await get_tree().physics_frame
+	player.global_position = g.on(Vector3(-150, 0, 40), 0.3)
+	await _snap(dir, "edge_0", 30)
+	print("[edge] warned: ", _deserting == 1)
+	player.global_position = g.on(Vector3(-160, 0, 40), 0.3)
+	for i in 14:
+		await get_tree().create_timer(0.45).timeout
+		await _snap(dir, "edge_%d" % (i + 1), 1)
+	await get_tree().create_timer(5.0).timeout
+	print("[edge] back in the bunker alive: ", not player.dead and player.global_position.distance_to(WorldScript.BUNKER) < 4.0 and _deserting == 0)
+	get_tree().quit()
+
 # ------------------------------------------------------------------ map + scene screenshots (testing)
 func _label3d(text: String, at: Vector3, size: int, col := Color.WHITE) -> Label3D:
 	var l := Label3D.new()
@@ -952,7 +1094,6 @@ func _run_mapshots(dir: String) -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	Game.test_mode = true
 	started = true
-	hud.help.visible = false
 	while not nav_ready:
 		await get_tree().process_frame
 	Game.emission_at = -1.0
@@ -1124,7 +1265,6 @@ func _run_mapshots(dir: String) -> void:
 func _run_dialogtest() -> void:
 	Game.test_mode = true
 	started = true
-	hud.help.visible = false
 	var t0 := Time.get_ticks_msec()
 	var stamp := func() -> float: return (Time.get_ticks_msec() - t0) / 1000.0
 	Game.say.connect(func(who, text, radio): print("[dtest] %.2fs subtitle %s: %s" % [stamp.call(), who, text]))
@@ -1164,7 +1304,6 @@ func _run_dialogtest() -> void:
 func _run_voicetest() -> void:
 	Game.test_mode = true
 	started = true
-	hud.help.visible = false
 	var t0 := Time.get_ticks_msec()
 	while not Voice.online and Time.get_ticks_msec() - t0 < 90000:
 		await get_tree().process_frame
@@ -1190,7 +1329,6 @@ func _frames(n: int) -> void:
 func _run_selftest() -> void:
 	Game.test_mode = true
 	started = true
-	hud.help.visible = false
 	var t0 := Time.get_ticks_msec()
 	while not nav_ready:
 		await get_tree().process_frame
@@ -1346,7 +1484,6 @@ func _run_shots() -> void:
 	DirAccess.make_dir_recursive_absolute(_shots_dir)
 	Game.test_mode = true
 	started = true
-	hud.help.visible = false
 	while not nav_ready:
 		await get_tree().process_frame
 	var plan := [

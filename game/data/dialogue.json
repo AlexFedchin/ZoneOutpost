@@ -169,6 +169,10 @@
     {
       "voice": "belov",
       "say": "It's over. The emission has passed. Everyone, back to work."
+    },
+    {
+      "voice": "belov",
+      "say": "Traitor!"
     }
   ],
   "greet": {

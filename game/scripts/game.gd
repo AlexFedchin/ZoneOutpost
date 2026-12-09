@@ -52,15 +52,6 @@ const LOOT := {
 func _ready() -> void:
 	_setup_input()
 
-## Start over without losing the people already in the scene.
-func reset_keep_scene() -> void:
-	var keep := [npcs.duplicate(), monsters.duplicate(), shelters.duplicate()]
-	reset()
-	npcs.assign(keep[0])
-	monsters.assign(keep[1])
-	shelters.assign(keep[2])
-	log_event("Newbie arrived at the outpost this morning, a fresh face in the Zone.")
-
 func reset() -> void:
 	minutes = 8.0 * 60.0
 	day = 1
@@ -286,7 +277,7 @@ func _setup_input() -> void:
 		"fwd": KEY_W, "back": KEY_S, "left": KEY_A, "right": KEY_D,
 		"jump": KEY_SPACE, "sprint": KEY_SHIFT, "interact": KEY_E,
 		"reload": KEY_R, "flashlight": KEY_F, "medkit": KEY_H,
-		"fast": KEY_T, "tts": KEY_V, "help": KEY_F1,
+		"fast": KEY_T, "tts": KEY_V, "help": KEY_F1, "pda": KEY_TAB,
 	}
 	for a in keys:
 		if not InputMap.has_action(a):

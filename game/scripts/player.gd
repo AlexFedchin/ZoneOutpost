@@ -152,6 +152,28 @@ func focus_target() -> Object:
 		return hit.collider
 	return null
 
+## The stalker you are looking at, if they are close.
+func person_ahead() -> Node3D:
+	var hit := _ray(4.2, Game.LAYER_WORLD | Game.LAYER_NPC)
+	if hit and hit.collider.is_in_group("npc") and hit.collider.alive:
+		return hit.collider
+	return null
+
+## Shot: the knees go, you pitch forward and end up on your side on the ground.
+func fall(from: Vector3) -> void:
+	hurt_flash = 0.35
+	gun.visible = false
+	var tw := create_tween().set_parallel()
+	tw.tween_property(cam, "position:y", 1.15, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(cam, "rotation:x", -0.45, 0.28)
+	tw.tween_property(cam, "rotation:z", 0.16, 0.28)
+	tw.chain().tween_property(cam, "position:y", 0.22, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(cam, "rotation:x", 0.06, 0.5)
+	tw.tween_property(cam, "rotation:z", 1.32, 0.46).set_trans(Tween.TRANS_QUAD)
+	tw.chain().tween_property(cam, "position:y", 0.27, 0.1)
+	tw.chain().tween_property(cam, "position:y", 0.22, 0.16)
+	await tw.finished
+
 func _ray(dist: float, mask: int) -> Dictionary:
 	var from := cam.global_position
 	var to := from - cam.global_transform.basis.z * dist
@@ -255,4 +277,7 @@ func respawn(at: Vector3) -> void:
 	velocity = Vector3.ZERO
 	health = 60.0
 	dead = false
+	cam.position = Vector3(0, 1.65, 0)
+	cam.rotation = Vector3.ZERO
+	gun.visible = true
 	mag = mag_size()

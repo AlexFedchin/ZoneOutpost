@@ -1,5 +1,7 @@
 extends CanvasLayer
-## Main menu, pause menu, settings and the loading screen. Saves live in user://.
+## Menus as things you hold: the main menu is written on the clipboard by the
+## campfire (camp.gd), the pause menu and your notes are on the PDA (hands.gd).
+## Also the loading screen. Saves live in user://.
 
 signal play(continued: bool)
 signal resumed
@@ -7,67 +9,37 @@ signal to_main_menu
 signal quit_game
 
 var SAVE := "user://save.json"      # tests use another file
-const LAMP := Color(1, 0.82, 0.48)
-const INK := Color(0.93, 0.94, 0.93)
 
-var page := ""            # "", "loading", "main", "pause", "settings", "controls", "confirm"
+var page := ""            # "", "loading", "main", "confirm", "settings", "controls", "me", "map", "log", "system"
+var camp: Node3D          # the campfire scene, while the main menu is up
+var hands: Hands          # the player's PDA and clipboard, while the game runs
 var _back_to := "main"
-var _root: Control
-var _shade: ColorRect
-var _box: VBoxContainer
-var _title: VBoxContainer
-var _note: Label
+var _load: LoadingScreen
+var _fade: ColorRect
 
 func _ready() -> void:
 	layer = 20
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_root = Control.new()
-	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var th := Theme.new()
-	th.default_font_size = 22
-	_root.theme = th
-	add_child(_root)
-	# dark on the left, where the words are; the world shows on the right
-	_shade = ColorRect.new()
-	_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	var sh := Shader.new()
-	sh.code = """shader_type canvas_item;
-uniform float dark = 0.0;
-void fragment() {
-	float left = smoothstep(0.75, 0.0, UV.x);
-	float edge = smoothstep(0.35, 0.85, distance(UV, vec2(0.5)));
-	COLOR = vec4(0.015, 0.02, 0.02, clamp(left * 0.86 + edge * 0.35 + dark, 0.0, 1.0));
-}"""
-	var m := ShaderMaterial.new()
-	m.shader = sh
-	_shade.material = m
-	_root.add_child(_shade)
+	_load = LoadingScreen.new()
+	_load.visible = false
+	add_child(_load)
+	_fade = ColorRect.new()
+	_fade.color = Color(0, 0, 0, 0)
+	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_fade)
 
-	_title = VBoxContainer.new()
-	_title.add_theme_constant_override("separation", -4)
-	_title.position = Vector2(90, 110)
-	_root.add_child(_title)
-	var t := _text("ZONE OUTPOST", 76, INK)
-	t.add_theme_constant_override("outline_size", 4)
-	t.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.5))
-	_title.add_child(t)
-	_title.add_child(_text("Pripyat outskirts, thirty years after", 20, Color(INK, 0.6)))
-
-	_box = VBoxContainer.new()
-	_box.add_theme_constant_override("separation", 6)
-	_box.anchor_top = 0.5
-	_box.anchor_bottom = 0.5
-	_box.position = Vector2(90, 0)
-	_box.offset_top = -110
-	_root.add_child(_box)
-
-	_note = _text("", 16, Color(INK, 0.5))
-	_note.anchor_top = 1.0
-	_note.anchor_bottom = 1.0
-	_note.offset_left = 92
-	_note.offset_top = -60
-	_root.add_child(_note)
-	show_page("loading")
+## Cut to black, do something, come back.
+func fade(what: Callable, out := 0.5, back := 0.9) -> void:
+	if out > 0.0:
+		var tw := create_tween()
+		tw.tween_property(_fade, "color:a", 1.0, out)
+		await tw.finished
+	_fade.color.a = 1.0
+	await what.call()
+	for i in 4:
+		await get_tree().process_frame
+	create_tween().tween_property(_fade, "color:a", 0.0, back)
 
 func is_open() -> bool:
 	return page != ""
@@ -75,150 +47,278 @@ func is_open() -> bool:
 func has_save() -> bool:
 	return FileAccess.file_exists(SAVE)
 
-func set_note(s: String) -> void:
-	_note.text = s
-
-func _text(s: String, size: int, c: Color) -> Label:
-	var l := Label.new()
-	l.text = s
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", c)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return l
-
-func _button(s: String, what: Callable) -> Button:
-	var b := Button.new()
-	b.text = s
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.custom_minimum_size = Vector2(380, 52)
-	b.add_theme_font_size_override("font_size", 26)
-	b.add_theme_color_override("font_color", Color(INK, 0.85))
-	for k in ["font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
-		b.add_theme_color_override(k, LAMP)
-	var none := StyleBoxEmpty.new()
-	none.content_margin_left = 2
-	var on := StyleBoxFlat.new()
-	on.bg_color = Color(1, 0.82, 0.48, 0.07)
-	on.border_color = LAMP
-	on.border_width_left = 3
-	on.content_margin_left = 16
-	b.add_theme_stylebox_override("normal", none)
-	b.add_theme_stylebox_override("hover", on)
-	b.add_theme_stylebox_override("focus", on)
-	b.add_theme_stylebox_override("pressed", on)
-	b.pressed.connect(what)
-	_box.add_child(b)
-	return b
+func progress(part: float, text: String) -> void:
+	_load.progress(part, text)
 
 func show_page(p: String) -> void:
 	page = p
-	_root.visible = p != ""
-	for c in _box.get_children():
-		_box.remove_child(c)
-		c.queue_free()
-	_title.visible = p in ["main", "loading"]
-	(_shade.material as ShaderMaterial).set_shader_parameter("dark", {"loading": 1.0, "main": 0.0}.get(p, 0.45))
-	match p:
-		"loading":
-			_box.add_child(_text("Entering the Zone…", 26, Color(INK, 0.8)))
-		"main":
-			if has_save():
-				_button("Continue", func() -> void: play.emit(true))
-				_button("New game", func() -> void: show_page("confirm"))
-			else:
-				_button("Play", func() -> void: play.emit(false))
-			_button("Settings", _sub.bind("settings", "main"))
-			_button("Controls", _sub.bind("controls", "main"))
-			_button("Quit", func() -> void: quit_game.emit())
-		"confirm":
-			_heading("Start over?")
-			_box.add_child(_text("Your saved game will be replaced.", 20, Color(INK, 0.7)))
-			_button("Start a new game", func() -> void: play.emit(false))
-			_button("Back", func() -> void: show_page("main"))
-		"pause":
-			_heading("Paused")
-			_button("Resume", func() -> void: resumed.emit())
-			_button("Settings", _sub.bind("settings", "pause"))
-			_button("Controls", _sub.bind("controls", "pause"))
-			_button("Save and exit to menu", func() -> void: to_main_menu.emit())
-			_button("Save and quit", func() -> void: quit_game.emit())
-		"settings":
-			_heading("Settings")
-			_choice("Graphics", Settings.PRESETS, Settings.graphics, func(i: int) -> void: Settings.graphics = i)
-			_choice("Screen", ["Window", "Full screen"], 1 if Settings.fullscreen else 0, func(i: int) -> void: Settings.fullscreen = i == 1)
-			_slider("Volume", Settings.volume, 0.0, 1.0, func(v: float) -> void: Settings.volume = v)
-			_slider("Mouse speed", Settings.mouse, 0.3, 2.5, func(v: float) -> void: Settings.mouse = v)
-			_choice("Improvised speech", ["Text only", "Voiced"], 1 if Settings.voices else 0, func(i: int) -> void: Settings.voices = i == 1)
-			_button("Back", func() -> void: show_page(_back_to))
-		"controls":
-			_heading("Controls")
-			for r in [["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump"], ["Left mouse", "Shoot"], ["R", "Reload"],
-					["E", "Talk, search, trade"], ["F", "Flashlight"], ["H", "Use a medkit"], ["T (hold)", "Pass the time"], ["V", "Voices on or off"], ["Esc", "Pause"]]:
-				var h := HBoxContainer.new()
-				var k := _text(r[0], 20, LAMP)
-				k.custom_minimum_size.x = 150
-				h.add_child(k)
-				h.add_child(_text(r[1], 20, INK))
-				_box.add_child(h)
-			_button("Back", func() -> void: show_page(_back_to))
-	_box.reset_size()
-	_box.offset_top = -minf(_box.get_combined_minimum_size().y * 0.5 - (70.0 if p == "main" else 0.0), 330.0)
-	for c in _box.get_children():
-		if c is Button:
-			c.grab_focus.call_deferred()
-			break
+	_load.visible = p == "loading"
+	if p == "loading":
+		_load.begin()
+		return
+	if camp:
+		camp.board.clear()
+		if p != "":
+			_paper(camp.board.root, p)
+	elif hands:
+		hands.raise("pda" if p != "" else "")
+		if p == "":
+			hands.status_page()
+		else:
+			hands.pda.clear()
+			_screen(hands.pda.root, p)
 
 func _sub(p: String, from: String) -> void:
 	_back_to = from
 	show_page(p)
 
-func _heading(s: String) -> void:
-	_box.add_child(_text(s, 44, INK))
-
-func _row(name: String) -> HBoxContainer:
-	var h := HBoxContainer.new()
-	var l := _text(name, 22, INK)
-	l.custom_minimum_size = Vector2(190, 44)
-	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	h.add_child(l)
-	_box.add_child(h)
-	return h
-
-func _choice(name: String, options: Array, now: int, set_it: Callable) -> void:
-	var h := _row(name)
-	var group := ButtonGroup.new()
-	for i in options.size():
-		var b := Button.new()
-		b.text = options[i]
-		b.toggle_mode = true
-		b.button_group = group
-		b.button_pressed = i == now
-		b.custom_minimum_size = Vector2(110, 44)
-		b.add_theme_font_size_override("font_size", 19)
-		b.add_theme_color_override("font_pressed_color", LAMP)
-		b.pressed.connect(func() -> void:
-			set_it.call(i)
-			Settings.apply_and_save())
-		h.add_child(b)
-
-func _slider(name: String, now: float, lo: float, hi: float, set_it: Callable) -> void:
-	var h := _row(name)
-	var s := HSlider.new()
-	s.min_value = lo
-	s.max_value = hi
-	s.step = 0.05
-	s.value = now
-	s.custom_minimum_size = Vector2(330, 44)
-	s.value_changed.connect(func(v: float) -> void:
-		set_it.call(v)
-		Settings.apply_and_save())
-	h.add_child(s)
-
 func _unhandled_input(e: InputEvent) -> void:
-	if not is_open() or not e.is_action_pressed("ui_cancel"):
+	if not is_open() or page == "loading":
+		return
+	var tab := e.is_action_pressed("pda") and hands != null and camp == null
+	if not (e.is_action_pressed("ui_cancel") or tab):
 		return
 	get_viewport().set_input_as_handled()
 	match page:
-		"pause": resumed.emit()
-		"settings", "controls": show_page(_back_to)
+		"settings", "controls":
+			if tab:
+				resumed.emit()
+			else:
+				show_page(_back_to)
 		"confirm": show_page("main")
+		"main": pass
+		_: resumed.emit()
+
+func _input(e: InputEvent) -> void:
+	if not is_open() or page == "loading":
+		return
+	var used := false
+	if camp:
+		used = camp.board.feed(camp.cam, e)
+	elif hands:
+		used = hands.feed(e)
+	if used:
+		get_viewport().set_input_as_handled()
+
+# ------------------------------------------------------------ the clipboard by the fire
+func _paper(root: Control, p: String) -> void:
+	var big := p in ["main", "confirm"]
+	var head: String = {"main": "ZONE\nOUTPOST", "confirm": "START\nOVER?", "settings": "SETTINGS", "controls": "CONTROLS"}[p]
+	var t := PropUi.label(head, "stencil", 112 if big else 84, Color(0.13, 0.12, 0.12, 0.92))
+	t.add_theme_constant_override("line_spacing", -34)
+	t.position = Vector2(62, 92 if big else 100)
+	root.add_child(t)
+	var box := VBoxContainer.new()
+	box.position = Vector2(62, 352 if big else 216)
+	box.size = Vector2(590, 560)
+	box.add_theme_constant_override("separation", 0)
+	root.add_child(box)
+	match p:
+		"main":
+			var st := Stamp.new()
+			st.position = Vector2(525, 800)
+			root.add_child(st)
+			box.add_child(PropUi.label("Pripyat outskirts, 30 years after", "type", 27, Color(PropUi.INK, 0.75)))
+			_gap(box, 16)
+			if has_save():
+				_ink(box, "Continue", func() -> void: play.emit(true))
+				_ink(box, "New game", func() -> void: show_page("confirm"))
+			else:
+				_ink(box, "Play", func() -> void: play.emit(false))
+			_ink(box, "Settings", _sub.bind("settings", "main"))
+			_ink(box, "Controls", _sub.bind("controls", "main"))
+			_ink(box, "Quit", func() -> void: quit_game.emit())
+		"confirm":
+			box.add_child(PropUi.label("Your saved game will be lost. Nobody will remember you.", "type", 29, PropUi.INK, 560))
+			_gap(box, 24)
+			_ink(box, "Yes, start again", func() -> void: play.emit(false))
+			_ink(box, "No, go back", func() -> void: show_page("main"))
+		"settings":
+			_settings(box, true)
+			_gap(box, 8)
+			_ink(box, "Back to the fire", func() -> void: show_page(_back_to), 52)
+		_:
+			_controls(box, true)
+			_gap(box, 4)
+			_ink(box, "Back to the fire", func() -> void: show_page(_back_to), 52)
+
+func _gap(box: Control, h: float) -> void:
+	var c := Control.new()
+	c.custom_minimum_size.y = h
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(c)
+
+func _ink(box: Control, t: String, what: Callable, size := 70) -> Button:
+	var b := PropUi.InkButton.new(t, size)
+	b.pressed.connect(what, CONNECT_DEFERRED)
+	box.add_child(b)
+	return b
+
+# ------------------------------------------------------------ the PDA
+const TABS := [["me", "ME"], ["map", "MAP"], ["log", "LOG"], ["system", "SYSTEM"]]
+
+func _screen(root: Control, p: String) -> void:
+	hands.backdrop(root)
+	var tabs := HBoxContainer.new()
+	tabs.position = Vector2(24, 84)
+	tabs.add_theme_constant_override("separation", 4)
+	root.add_child(tabs)
+	for t in TABS:
+		var b := Button.new()
+		b.text = t[1]
+		b.custom_minimum_size = Vector2(164, 52)
+		b.focus_mode = Control.FOCUS_NONE
+		if t[0] == p or (t[0] == "system" and p in ["settings", "controls"]):
+			b.add_theme_color_override("font_color", PropUi.AMBER)
+		b.pressed.connect(show_page.bind(t[0]), CONNECT_DEFERRED)
+		tabs.add_child(b)
+	var line := ColorRect.new()
+	line.color = Color(PropUi.GREEN, 0.5)
+	line.position = Vector2(24, 138)
+	line.size = Vector2(672, 2)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(line)
+	var box := VBoxContainer.new()
+	box.position = Vector2(40, 160)
+	box.size = Vector2(640, 740)
+	box.add_theme_constant_override("separation", 6)
+	root.add_child(box)
+	match p:
+		"me": hands.fill_me(box)
+		"map": hands.fill_map(box)
+		"log": hands.fill_log(box)
+		"system":
+			_key(box, "Back to the game", func() -> void: resumed.emit())
+			_key(box, "Settings", _sub.bind("settings", "system"))
+			_key(box, "Controls", _sub.bind("controls", "system"))
+			_key(box, "Save, return to the campfire", func() -> void: to_main_menu.emit())
+			_key(box, "Save and quit", func() -> void: quit_game.emit())
+		"settings":
+			_settings(box, false)
+			_gap(box, 12)
+			_key(box, "Back", func() -> void: show_page(_back_to))
+		"controls":
+			_controls(box, false)
+			_gap(box, 8)
+			_key(box, "Back", func() -> void: show_page(_back_to))
+
+func _key(box: Control, t: String, what: Callable) -> Button:
+	var b := Button.new()
+	b.text = "> " + t
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.custom_minimum_size = Vector2(640, 64)
+	b.add_theme_font_size_override("font_size", 36)
+	b.pressed.connect(what, CONNECT_DEFERRED)
+	box.add_child(b)
+	return b
+
+# ------------------------------------------------------------ shared pages
+func _settings(box: Control, paper: bool) -> void:
+	_choice(box, paper, "Graphics", Settings.PRESETS, Settings.graphics, func(i: int) -> void: Settings.graphics = i)
+	_choice(box, paper, "Screen", ["Window", "Full screen"], 1 if Settings.fullscreen else 0, func(i: int) -> void: Settings.fullscreen = i == 1)
+	_choice(box, paper, "Improvised lines", ["Text only", "Voiced"], 1 if Settings.voices else 0, func(i: int) -> void: Settings.voices = i == 1)
+	_slider(box, paper, "Volume", Settings.volume, 0.0, 1.0, func(v: float) -> void: Settings.volume = v)
+	_slider(box, paper, "Mouse speed", Settings.mouse, 0.3, 2.5, func(v: float) -> void: Settings.mouse = v)
+
+func _name(box: Control, paper: bool, t: String) -> void:
+	box.add_child(PropUi.label(t, "type" if paper else "mono", 27 if paper else 26, Color(PropUi.INK, 0.7) if paper else Color(PropUi.GREEN, 0.7)))
+
+func _choice(box: Control, paper: bool, name: String, options: Array, now: int, set_it: Callable) -> void:
+	_name(box, paper, name)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 14)
+	box.add_child(h)
+	for i in options.size():
+		var t := str(options[i])
+		var b: Button = PropUi.InkButton.new(t, 46) if paper else Button.new()
+		b.text = t if paper else ("[%s]" % t if i == now else " %s " % t)
+		if i == now:
+			b.add_theme_color_override("font_color", PropUi.RED if paper else PropUi.AMBER)
+			if paper:
+				var ring := Ring.new()
+				ring.set_anchors_preset(Control.PRESET_FULL_RECT)
+				b.add_child(ring)
+		b.pressed.connect(func() -> void:
+			set_it.call(i)
+			Settings.apply_and_save()
+			show_page.call_deferred(page))
+		h.add_child(b)
+
+func _slider(box: Control, paper: bool, name: String, now: float, lo: float, hi: float, set_it: Callable) -> void:
+	_name(box, paper, name)
+	var s := Ruler.new()
+	s.paper = paper
+	s.value = inverse_lerp(lo, hi, now)
+	s.custom_minimum_size = Vector2(560, 52)
+	s.changed.connect(func(v: float) -> void:
+		set_it.call(lerpf(lo, hi, v))
+		Settings.apply_and_save())
+	box.add_child(s)
+
+func _controls(box: Control, paper: bool) -> void:
+	for r in [["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump"], ["Left mouse", "Shoot"], ["R", "Reload"],
+			["E", "Talk, search, trade"], ["F", "Flashlight"], ["H", "Use a medkit"], ["Tab", "PDA: things, map, log"], ["T (hold)", "Pass the time"], ["V", "Voices on or off"], ["Esc", "Pause"]]:
+		var h := HBoxContainer.new()
+		var k := PropUi.label(r[0], "type" if paper else "mono", 25, PropUi.RED if paper else PropUi.AMBER)
+		k.custom_minimum_size = Vector2(190, 44)
+		k.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		h.add_child(k)
+		h.add_child(PropUi.label(r[1], "hand" if paper else "mono", 38 if paper else 26, PropUi.INK if paper else PropUi.GREEN))
+		box.add_child(h)
+
+## A pencil ring round the chosen word.
+class Ring extends Control:
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		var pts := PackedVector2Array()
+		for i in 34:
+			var a := -0.6 + i / 33.0 * (TAU + 0.5)
+			var r := 1.0 + i * 0.002
+			pts.append(size * 0.5 + Vector2(cos(a) * size.x * 0.52 * r, sin(a) * size.y * 0.42 * r + sin(a * 3.0) * 1.5))
+		draw_polyline(pts, Color(PropUi.RED, 0.8), 3.0, true)
+
+## A slider: a drawn scale with a mark on it.
+class Ruler extends Control:
+	signal changed(v: float)
+	var value := 0.5
+	var paper := true
+	func _gui_input(e: InputEvent) -> void:
+		if (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT) or (e is InputEventMouseMotion and e.button_mask & MOUSE_BUTTON_MASK_LEFT):
+			value = clampf((e.position.x - 12.0) / (size.x - 24.0), 0.0, 1.0)
+			changed.emit(value)
+			queue_redraw()
+			accept_event()
+	func _draw() -> void:
+		var c := PropUi.INK if paper else PropUi.GREEN
+		var y := size.y * 0.55
+		draw_line(Vector2(12, y), Vector2(size.x - 12, y), Color(c, 0.7), 2.0, true)
+		for i in 11:
+			var x := 12.0 + (size.x - 24.0) * i / 10.0
+			draw_line(Vector2(x, y - (10 if i % 5 == 0 else 6)), Vector2(x, y), Color(c, 0.6), 2.0, true)
+		var m := Vector2(12.0 + (size.x - 24.0) * value, y)
+		if paper:
+			draw_line(m + Vector2(-9, -19), m + Vector2(8, 13), PropUi.RED, 4.0, true)
+			draw_line(m + Vector2(9, -18), m + Vector2(-9, 14), PropUi.RED, 4.0, true)
+		else:
+			draw_rect(Rect2(m - Vector2(6, 18), Vector2(12, 30)), PropUi.AMBER)
+
+## A faded rubber stamp.
+class Stamp extends Control:
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rotation = -0.22
+	func _draw() -> void:
+		var c := Color(0.55, 0.08, 0.06, 0.6)
+		draw_arc(Vector2.ZERO, 92, 0, TAU, 60, c, 5.0, true)
+		draw_arc(Vector2.ZERO, 80, 0, TAU, 60, c, 2.0, true)
+		for i in 3:
+			var a := -PI / 2 + i * TAU / 3.0
+			var pts := PackedVector2Array()
+			for k in 13:
+				pts.append(Vector2.from_angle(a - 0.52 + k * 1.04 / 12.0) * 58.0)
+			for k in 13:
+				pts.append(Vector2.from_angle(a + 0.52 - k * 1.04 / 12.0) * 19.0)
+			draw_colored_polygon(pts, c)
+		draw_circle(Vector2.ZERO, 10, c)
+		draw_string(PropUi.font("stencil"), Vector2(-104, 124), "EXCLUSION ZONE", HORIZONTAL_ALIGNMENT_LEFT, -1, 25, c)

@@ -22,7 +22,7 @@ const POSTS := [Vector3(-3, 0, -14.5), Vector3(3, 0, -14.5), Vector3(35, 0, -3),
 
 var rng := RandomNumberGenerator.new()
 var floodlights: Array[SpotLight3D] = []
-var fire_light: OmniLight3D
+var fire: Fire
 var crates: Array = []
 var _body: StaticBody3D    # shared static body for loose props
 var ground: Ground
@@ -217,41 +217,6 @@ func _node(pos: Vector3, rot_y: float, n: String) -> Node3D:
 	b.position = pos
 	b.rotation_degrees.y = rot_y
 	return b
-
-func _fire_particles() -> CPUParticles3D:
-	var p := CPUParticles3D.new()
-	p.amount = 40
-	p.lifetime = 0.9
-	p.position = Vector3(0, 0.25, 0)
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	p.emission_sphere_radius = 0.3
-	p.direction = Vector3.UP
-	p.spread = 12.0
-	p.gravity = Vector3(0, 2.5, 0)
-	p.initial_velocity_min = 0.4
-	p.initial_velocity_max = 1.0
-	p.scale_amount_min = 0.25
-	p.scale_amount_max = 0.6
-	var curve := Curve.new()
-	curve.add_point(Vector2(0, 1))
-	curve.add_point(Vector2(1, 0))
-	p.scale_amount_curve = curve
-	var q := QuadMesh.new()
-	q.size = Vector2(0.6, 0.6)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.albedo_color = Color(1.0, 0.45, 0.12, 0.8)
-	m.vertex_color_use_as_albedo = true
-	q.material = m
-	p.mesh = q
-	var g := Gradient.new()
-	g.set_color(0, Color(1, 0.8, 0.4, 1))
-	g.set_color(1, Color(0.8, 0.15, 0.05, 0))
-	p.color_ramp = g
-	return p
 
 func _crate(parent: Node3D, pos: Vector3, where: String) -> void:
 	var c := StaticBody3D.new()
@@ -646,20 +611,14 @@ func barrel(pos: Vector3) -> void:
 func _outpost() -> void:
 	var b := _node(Vector3.ZERO, 0, "Outpost")
 	var c := ground.on(CAMP)
-	if put("bonfire", _o(2.1, "x"), CAMP, 0, false) == Vector3.ZERO:
+	if put("campfire", _o(1.9, "x", {"pick": "rock_015", "moss": 0.1, "dirt": 0.4}), CAMP, 0, false) == Vector3.ZERO:
 		for a in 10:
 			var ang := a * TAU / 10.0
 			box(b, c + Vector3(cos(ang) * 0.9, 0.12, sin(ang) * 0.9), Vector3(0.35, 0.25, 0.3), m_concrete, false, Vector3(0, a * 40, 0))
-	fire_light = OmniLight3D.new()
-	fire_light.light_color = Color(1.0, 0.55, 0.22)
-	fire_light.light_energy = 3.0
-	fire_light.omni_range = 14.0
-	fire_light.shadow_enabled = true
-	fire_light.position = c + Vector3(0, 0.9, 0)
-	b.add_child(fire_light)
-	var fp := _fire_particles()
-	fp.position = c + Vector3(0, 0.25, 0)
-	b.add_child(fp)
+	put("campfire", _o(1.0, "x", {"pick": "burnt", "moss": 0.0}), CAMP, 0, false)
+	fire = Fire.make()
+	fire.position = c
+	b.add_child(fire)
 	for a in [0.5, 2.2, 4.1]:
 		bench(CAMP + Vector3(cos(a) * 3.5, 0, sin(a) * 3.5), -rad_to_deg(a) + 180.0)
 	var sp := CAMP + Vector3(-6, 0, -3)
