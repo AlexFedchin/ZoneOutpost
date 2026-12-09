@@ -1,6 +1,6 @@
 # Zone Outpost (proof of concept)
 
-**Map:** a block-out of a small Soviet panel microdistrict, about 200 × 220 m.
+**Map:** a small Soviet panel microdistrict, about 200 × 220 m.
 
 **The outpost** is an ordinary yard the stalkers took over, between Blocks 6, 8, 10 and 12:
 - **Barricades:** wrecked cars, toppled slabs, rubbish containers, tyres and sheet metal close the gaps between the buildings. There are two gates where the yard driveway comes in, north and east.
@@ -25,7 +25,7 @@
 - **At night:** mutants come out of the forest and along the highway.
 
 
-A rough, playable sketch. A small block-out of an abandoned Soviet city with a stalker outpost in the square.
+A playable prototype: an abandoned Soviet microdistrict with a stalker outpost in one of its yards.
 
 - **Day:** talk to the stalkers, loot crates in the buildings, sell the loot and buy upgrades.
 - **Night (21:00–05:30):** mutants come from the edges of the map and attack the outpost. Kills pay a bounty.
@@ -33,11 +33,15 @@ A rough, playable sketch. A small block-out of an abandoned Soviet city with a s
 
 The only time display is the clock: 24 in-game hours take 16 real minutes.
 
-**Run it:** double-click `Play.cmd`. To work on it in the editor, use `Open in Godot editor.cmd`.
+**Run it from VS Code:** press **F5** (or **Ctrl+Shift+B**). The first start prepares models and textures, which takes about a minute. `Play.cmd` does the same thing outside VS Code.
+
+**Saving:** the game saves when you pause, at dawn, and when you quit. It doesn't save during an emission.
+
+**Graphics settings** (main menu or pause menu): Low, Medium, High, Ultra. High is the default.
 
 ## Controls
 WASD move · Shift sprint · Space jump · LMB shoot · R reload · F flashlight · H medkit ·
-E talk / search / trade · V voices on/off · T (hold) fast-forward time · F1 help · Esc free the mouse
+E talk / search / trade · V voices on/off · T (hold) fast-forward time · F1 help · Esc pause
 
 ## Improvised speech
 The stalkers' lines are written on the fly by a local LLM:
@@ -83,10 +87,10 @@ VRAM budget on an 8 GB card:
 | What | VRAM |
 |---|---|
 | Desktop | 0.7 GB |
-| Game | 1.1 GB |
+| Game (High) | 1.2 GB |
 | LLM | 3.1 GB |
 | Voices | 2.9 GB |
-| **Total** | **about 7.8 GB** |
+| **Total** | **about 7.9 GB** |
 
 The five stalkers:
 - Major Belov, the commander
@@ -114,7 +118,12 @@ llm/      llama.cpp server + models/qwen3-4b-instruct-q4km.gguf
 voice/    Chatterbox Turbo voice server, reference voices, line cache
 game/     the Godot project
   scripts/main.gd     clock, sky, nights, emissions, remarks, dialogue, trading
-  scripts/world.gd    the procedural block-out map + navmesh bake
+  scripts/world.gd    the map: buildings, streets, props, plants + navmesh bake
+  scripts/ground.gd   uneven ground: one height function for mesh, collision and props
+  scripts/kit.gd      loads Sketchfab models and draws them in batches
+  scripts/menu.gd     main menu, pause, settings;  scripts/settings.gd  graphics presets
+  shaders/            ground, and the weathering on every model
+dev/models/           which Sketchfab models are used, and scripts to fetch and shrink them
   scripts/player.gd   first-person controller and rifle
   scripts/npc.gd      stalkers (day / guard post / bunker behaviour)
   scripts/monster.gd  mutants (dog, husk, brute)
@@ -130,4 +139,9 @@ These go after `--` on the Godot command line:
 - `--voicetest`: speak a few test lines and print the timings.
 - `--no-autostart`: don't launch llama-server.
 - `--selftest`: run the automated gameplay check.
-- `--shots=<folder>`: save screenshots of key scenes.
+- `--shots=<folder> --views=<file>`: save screenshots from fixed cameras, with GPU timings (see `dev/views`).
+- `--menushots=<folder>`: save screenshots of the menus and check saving.
+- `--graphics=<0-3>`: graphics preset.
+
+## Known problem
+Godot 4.7.2 sometimes crashes on start while it compiles shaders for the first time (heap corruption, 0xC0000374); it happens even in an almost empty scene. `play.ps1` starts it again when that happens.

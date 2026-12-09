@@ -255,6 +255,8 @@ func gunshot() -> AudioStreamWAV:
 	return _shot
 
 func load_glb(path: String) -> Node3D:
+	if ResourceLoader.exists(path):
+		return (load(path) as PackedScene).instantiate()
 	var doc := GLTFDocument.new()
 	var st := GLTFState.new()
 	if doc.append_from_file(path, st) != OK:

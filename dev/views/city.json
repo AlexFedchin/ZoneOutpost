@@ -15,5 +15,12 @@
  {"name":"interior","hour":12,"from":[-60,1.7,-57],"look":[-50,1.2,-64]},
  {"name":"playground","hour":16,"from":[-24,1.7,20],"look":[-10,1.5,28]},
  {"name":"npp","hour":11,"from":[118,1.7,128],"look":[560,55,450]},
+ {"name":"garages","hour":13,"from":[-22,1.7,-74],"look":[-5,1,-86]},
+ {"name":"kiosk","hour":11,"from":[4,1.7,-2],"look":[12,1.5,-11]},
+ {"name":"palace","hour":13,"from":[96,1.7,-35],"look":[146,6,-36]},
+ {"name":"tower","hour":15,"from":[34,1.7,74],"look":[52,14,84]},
+ {"name":"block8","hour":12,"from":[30,1.7,-4],"look":[46,6,-20]},
+ {"name":"pylons","hour":14,"from":[-10,1.7,140],"look":[-120,16,150]},
+ {"name":"mutants","hour":9,"from":[6,1.6,24],"look":[2,1,30]},
  {"name":"night","hour":22.5,"from":[0,1.7,-9],"look":[0,2,-40]}
 ]

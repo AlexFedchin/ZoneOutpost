@@ -24,4 +24,10 @@
 - Screenshots: `python dev/hidden.py --shots=<absolute folder>`. Headless Godot can't render images, so this runs the game on a hidden Windows desktop with audio off.
 - Never launch `Play.cmd` or the game normally to test.
 
+## Adding models
+1. Add a name and Sketchfab uid to `dev/models/models.txt`.
+2. `python dev/models/fetch.py`, then `python dev/models/process.py`, then `play.ps1 -ImportOnly`. Sketchfab allows about 15 downloads every few minutes.
+3. Check it: `python dev/hidden.py engine:res://dev/sheet.tscn --out=<folder> --only=<name>`.
+4. Place it with `put()` in `world.gd`, then run `python dev/models/credits.py`.
+
 See `REPOS.md` for the plugins and tools, and `docs/godot-reference/` for Godot 4.5-4.7 API changes.

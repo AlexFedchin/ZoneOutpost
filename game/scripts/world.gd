@@ -294,10 +294,12 @@ func building(pos: Vector3, w: float, d: float, h: float, rot_y: float, wall: Ma
 		x0 = dx + dw / 2
 	if w / 2 - x0 > 0.05:
 		box(b, Vector3((x0 + w / 2) / 2, ih / 2, d / 2 - t / 2), Vector3(w / 2 - x0, ih, t), wall)
+	if dressed and h <= ih + 0.4:
+		_hide_outside(b, w, d, ih)
 	if h > ih + 0.2:
 		box(b, Vector3(0, ih + (h - ih) / 2, 0), Vector3(w, h - ih, d), wall).visible = not dressed   # upper floors (solid)
 	else:
-		box(b, Vector3(0, ih + 0.15, 0), Vector3(w, 0.3, d), wall)
+		box(b, Vector3(0, ih + 0.15, 0), Vector3(w, 0.3, d), wall).visible = not dressed
 	if not dressed:
 		box(b, Vector3(0, h + 0.4, 0), Vector3(w + 0.1, 0.8, d + 0.1), m_concrete, false)  # parapet band
 
@@ -305,6 +307,9 @@ func building(pos: Vector3, w: float, d: float, h: float, rot_y: float, wall: Ma
 	var rooms := maxi(1, int(round(w / 12.0)))
 	for i in range(1, rooms):
 		var x := -w / 2 + w * i / rooms
+		for dx in ds:
+			if absf(x - dx) < dw / 2 + 0.6:      # not right behind a front door
+				x = dx + dw / 2 + 1.2
 		var half := (d - 2 * t - 2.2) / 2.0
 		if half > 0.3:
 			box(b, Vector3(x, ih / 2, -d / 2 + t + half / 2), Vector3(0.2, ih, half), wall)
@@ -334,62 +339,39 @@ func building(pos: Vector3, w: float, d: float, h: float, rot_y: float, wall: Ma
 		_crate(b, Vector3(x, 0.42, z), label)
 	return b
 
-func _windows(b: Node3D, w: float, d: float, h: float, ih: float, balconies := false) -> void:
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	var wm := BoxMesh.new()
-	wm.size = Vector3(1.4, 1.5, 0.12)
-	mm.mesh = wm
-	var bal := MultiMesh.new()
-	bal.transform_format = MultiMesh.TRANSFORM_3D
-	var bm := BoxMesh.new()
-	bm.size = Vector3(2.8, 1.1, 1.2)
-	bal.mesh = bm
-	var xforms: Array[Transform3D] = []
-	var bx: Array[Transform3D] = []
-	var floor_h := 3.0
-	var f := 0
-	while true:
-		var y := ih + 1.4 + f * floor_h
-		if y > h - 0.8:
-			break
-		var n := int(w / 3.2)
-		for i in n:
-			var x := -w / 2 + (i + 0.5) * w / n
-			xforms.append(Transform3D(Basis(), Vector3(x, y, d / 2 + 0.03)))
-			xforms.append(Transform3D(Basis(), Vector3(x, y, -d / 2 - 0.03)))
-			if balconies and i % 3 == 1 and y > 4.0:
-				bx.append(Transform3D(Basis(), Vector3(x, y - 1.0, d / 2 + 0.6)))
-		var m := int(d / 3.2)
-		for i in m:
-			var z := -d / 2 + (i + 0.5) * d / m
-			xforms.append(Transform3D(Basis(Vector3.UP, PI / 2), Vector3(w / 2 + 0.03, y, z)))
-			xforms.append(Transform3D(Basis(Vector3.UP, PI / 2), Vector3(-w / 2 - 0.03, y, z)))
-		f += 1
-	mm.instance_count = xforms.size()
-	for i in xforms.size():
-		mm.set_instance_transform(i, xforms[i])
-	var mmi := MultiMeshInstance3D.new()
-	mmi.multimesh = mm
-	mmi.material_override = m_window
-	b.add_child(mmi)
-	if not bx.is_empty():
-		bal.instance_count = bx.size()
-		for i in bx.size():
-			bal.set_instance_transform(i, bx[i])
-		var bmi := MultiMeshInstance3D.new()
-		bmi.multimesh = bal
-		bmi.material_override = m_concrete
-		b.add_child(bmi)
+## Old wooden windows, five to a strip, along the walls of plain buildings.
+func _windows(b: Node3D, w: float, d: float, h: float, ih: float, _balconies := false) -> void:
+	var it := Kit.item("windows", {"size": 7.6, "axis": "x", "range": 260.0, "dirt": 1.0, "bright": 0.6, "moss": 0.2})
+	if not it["ok"]:
+		return
+	var y := 1.0
+	while y + 1.5 < h:
+		for side in [[0.0, w, d], [PI, w, d], [PI / 2, d, w], [-PI / 2, d, w]]:
+			if y < ih and side[0] == 0.0:
+				continue          # the entrance side of the ground floor
+			var n := int((side[1] - 0.6) / 7.8)
+			for i in n:
+				var bs := Basis(Vector3.UP, side[0])
+				var p: Vector3 = bs * Vector3((i + 0.5) * side[1] / n - side[1] / 2.0, y, side[2] / 2.0 + 0.03)
+				Kit.add(it, b.global_transform * Transform3D(bs, p))
+		y += 3.1 if y > ih else ih - 0.2
 
-## Sketchfab facades. `roof` is the height of the roof (the model's own height
-## is `full`); walls are at ±`half` across and ±`len` along, in metres, for that
-## roof height; `shift` centres the walls; yaw turns the entrances to +Z.
+## Sketchfab facades. For a roof `roof` metres up the model is `full` metres tall
+## and its walls are `half` metres either side of the middle and `len` metres
+## along; `shift` centres the walls and `yaw` turns the entrances to +Z.
+## "fit" models are stretched to the building; "tile" ones are repeated along it.
 const FACADES := {
-	"panel9": {"roof": 24.0, "full": 28.5, "half": 6.2, "len": 44.9, "yaw": -90.0, "shift": 0.0, "dirt": 0.95, "sat": 0.75, "bright": 0.72},
+	"panel9": {"roof": 24.0, "full": 28.5, "half": 6.2, "len": 44.9, "yaw": -90.0, "dirt": 1.0, "sat": 0.75, "bright": 0.66},
 	"panel5": {"roof": 16.0, "full": 17.0, "half": 6.0, "len": 59.0, "yaw": -90.0, "shift": 1.0, "dirt": 1.0, "sat": 0.6, "bright": 0.72},
-	"khrush": {"roof": 16.0, "full": 17.5, "half": 6.2, "len": 17.2, "yaw": -90.0, "shift": 0.0, "dirt": 0.8, "sat": 0.7, "bright": 1.5},
-	"tower16": {"roof": 33.0, "full": 38.0, "half": 11.0, "len": 11.6, "yaw": 0.0, "shift": 0.0, "dirt": 0.9, "sat": 0.75, "bright": 0.9},
+	"khrush": {"roof": 16.0, "full": 17.5, "half": 6.2, "len": 17.2, "yaw": -90.0, "dirt": 0.8, "sat": 0.7, "bright": 1.5},
+	"khrush2": {"roof": 16.0, "full": 21.6, "half": 5.95, "len": 19.1, "yaw": -90.0, "shift": 0.32, "dirt": 0.9, "sat": 0.75, "bright": 0.95},
+	"brick5": {"roof": 16.0, "full": 17.8, "half": 6.05, "len": 15.1, "yaw": 180.0, "shift": 0.35, "dirt": 1.0, "sat": 0.65, "bright": 0.72},
+	"panel8k": {"roof": 20.0, "full": 22.7, "half": 6.1, "len": 16.3, "yaw": -90.0, "dirt": 1.0, "sat": 0.7, "bright": 0.72},
+	"tower16": {"roof": 33.0, "full": 38.0, "half": 11.0, "len": 11.6, "yaw": 0.0, "dirt": 0.9, "sat": 0.75, "bright": 0.95},
+	"garageblock": {"roof": 3.0, "full": 3.0, "half": 3.0, "len": 8.3, "yaw": -90.0, "shift": 0.9, "dirt": 0.5, "sat": 0.9, "bright": 1.0, "tile": true},
+	"kiosk": {"fit": true, "wx": 0.55, "wz": 0.275, "yaw": 0.0, "dirt": 0.9, "sat": 0.7, "bright": 0.85},
+	"substation": {"fit": true, "wx": 0.57, "wz": 0.56, "yaw": 180.0, "shift": 0.03, "dirt": 1.0, "sat": 0.6, "bright": 0.7},
+	"school": {"fit": true, "wx": 0.5, "wz": 0.5, "yaw": 0.0, "dirt": 0.9, "sat": 0.7, "bright": 0.8},
 }
 
 func _facade(b: Node3D, w: float, d: float, h: float, look: String, doors: Array) -> bool:
@@ -404,26 +386,37 @@ func _facade(b: Node3D, w: float, d: float, h: float, look: String, doors: Array
 	for i in parts.size():
 		var pb := Kit.bounds(parts[i][0], Transform3D(pre, Vector3.ZERO) * (parts[i][1] as Transform3D))
 		bb = pb if i == 0 else bb.merge(pb)
-	var k: float = h / float(f["roof"])                  # taller copies of the same model
-	var s: float = float(f["full"]) * k / bb.size.y
 	var c := bb.get_center()
-	var half_len: float = float(f["len"]) * k
-	var halves := [0.0]
-	var sx := 1.0
-	if w < half_len * 1.9 and look != "tower16":
-		halves = [-1.0, 1.0]     # shorten it: keep both ends, meet in the middle
-	elif look != "tower16":
-		sx = (w + 0.2) / (2.0 * half_len)
+	var sc := Vector3.ONE
+	var shift := 0.0
+	var copies := [[0.0, 0.0]]          # [which half to keep, x]
+	if f.has("fit"):
+		var tall := bb.size.y
+		sc = Vector3((w + 0.15) / (2.0 * float(f["wx"]) * tall), (h + 0.5) / tall, (d + 0.15) / (2.0 * float(f["wz"]) * tall))
+		shift = float(f.get("shift", 0.0)) * tall * sc.z
+	else:
+		var k: float = h / float(f["roof"])          # taller copies of the same model
+		var s: float = float(f["full"]) * k / bb.size.y
+		var half_len: float = float(f["len"]) * k
+		sc = Vector3(s, s, s)
+		shift = float(f.get("shift", 0.0)) * k
+		if f.has("tile"):
+			var n := maxi(1, roundi(w / (2.0 * half_len)))
+			sc.x = s * (w + 0.2) / (n * 2.0 * half_len)
+			copies.clear()
+			for i in n:
+				copies.append([0.0, (i + 0.5) * w / n - w / 2.0])
+		elif look != "tower16":
+			if w < half_len * 1.8:      # shorten it: keep both ends, meet in the middle
+				copies = [[-1.0, -(w / 2.0 + 0.1 - half_len)], [1.0, w / 2.0 + 0.1 - half_len]]
+			else:
+				sc.x = s * (w + 0.2) / (2.0 * half_len)
 	var dv := Vector4(999, 999, 999, 999)
 	for i in mini(4, doors.size()):
 		dv[i] = doors[i]
 	var opts := {"dirt": f["dirt"], "sat": f["sat"], "bright": float(f["bright"]) * rng.randf_range(0.9, 1.08), "moss": 0.8}
-	for side in halves:
-		var x: float = side * (w / 2.0 + 0.1 - half_len)
-		var xf := Transform3D(Basis.from_scale(Vector3(s * sx, s, s)) * pre,
-			Vector3(-c.x * s * sx - x, -bb.position.y * s - 0.05, -c.z * s + float(f["shift"]) * k))
-		if side != 0.0:
-			xf.origin.x = -c.x * s + side * (w / 2.0 + 0.1 - half_len)
+	for cp in copies:
+		var xf := Transform3D(Basis.from_scale(sc) * pre, Vector3(-c.x * sc.x + cp[1], -bb.position.y * sc.y - 0.05, -c.z * sc.z + shift))
 		for p in parts:
 			var mi := MeshInstance3D.new()
 			mi.mesh = p[0]
@@ -432,12 +425,29 @@ func _facade(b: Node3D, w: float, d: float, h: float, look: String, doors: Array
 			for si in mi.mesh.get_surface_count():
 				var m: ShaderMaterial = Kit.weather(mi.mesh.surface_get_material(si), opts, true)
 				m.set_shader_parameter("to_local", b.global_transform.affine_inverse())
-				m.set_shader_parameter("side", side)
-				m.set_shader_parameter("inner", Vector3(w / 2.0 - 0.3, 3.25, d / 2.0 - 0.3))
+				m.set_shader_parameter("side", cp[0])
+				m.set_shader_parameter("inner", Vector3(w / 2.0 - 0.3, minf(3.25, h - 0.35), d / 2.0 - 0.3))
 				m.set_shader_parameter("doors", dv)
 				mi.set_surface_override_material(si, m)
 	root.free()
+	if h > 12.0:
+		_ivy(b, w, d, h)
 	return true
+
+## Creepers hanging down the walls.
+func _ivy(b: Node3D, w: float, d: float, h: float) -> void:
+	for i in int(w / 9.0):
+		var size := rng.randf_range(4.0, 8.5)
+		var it := Kit.item("ivy2", {"size": size, "range": 160.0, "sway": true, "moss": 0.0, "dirt": 0.4, "sat": 0.6, "bright": 0.8, "tint": Color(1.1, 1.0, 0.7)})
+		var front := 1.0 if rng.randf() < 0.5 else -1.0
+		var loc := Transform3D(Basis(Vector3.UP, 0.0 if front > 0.0 else PI), Vector3(rng.randf_range(-w / 2 + 2, w / 2 - 2), rng.randf_range(0.5, maxf(1.0, h * 0.45 - size)), front * (d / 2.0 + 0.2)))
+		Kit.add(it, b.global_transform * loc)
+
+func _hide_outside(b: Node3D, w: float, d: float, ih: float) -> void:
+	for c in b.get_children():
+		# canopies would stick out of the model
+		if c is MeshInstance3D and c.mesh is BoxMesh and c.position.y > 2.6 and c.position.z > d / 2.0:
+			c.visible = false
 
 func _occluder(b: Node3D, w: float, d: float, h: float) -> void:
 	if h < 6.0:
@@ -456,10 +466,10 @@ func _buildings() -> void:
 	_tower(Vector3(59, 0, -66), -18, "Tower (12 floors)", 3)
 	building(Vector3(-90, 0, -2), 40, 11.7, 16, 90, m_wall2, "Khrushchyovka (5 floors)", 3, true, [-10.0, 10.0], "panel5")
 	building(Vector3(-38, 0, 6), 44, 12.1, 24, 90, m_wall, "Block 6 (9 floors)", 3, true, [-12.0, 12.0], "panel9")
-	building(Vector3(44, 0, -22), 36, 11.7, 16, 0, m_wall3, "Block 8 (5 floors)", 2, true, [-9.0, 9.0], "panel5")
+	building(Vector3(44, 0, -22), 36, 10.8, 16, 0, m_wall3, "Block 8 (5 floors)", 2, true, [-9.0, 9.0], "khrush2")
 	building(Vector3(45, 0, 33), 38, 14.5, 28.8, -90, m_wall2, "Block 10 (9 floors)", 3, true, [-10.0, 10.0], "panel9")
 	building(Vector3(8, 0, 52), 46, 12.1, 24, 180, m_wall, "Block 12 (9 floors)", 3, true, [-14.0, 0.0, 14.0], "panel9")
-	building(Vector3(-79, 0, 73), 34, 12.1, 16, 165, m_wall3, "Block 14 (5 floors)", 2, true, [-10.0, 10.0], "khrush")
+	building(Vector3(-79, 0, 73), 30, 11.8, 16, 165, m_wall3, "Block 14 (5 floors)", 2, true, [-10.0, 10.0], "brick5")
 	building(Vector3(-10, 0, 84), 50, 12.1, 24, 178, m_wall2, "Block 16 (9 floors)", 3, true, [-15.0, 0.0, 15.0], "panel9")
 	_tower(Vector3(49, 0, 82), 12, "Tower 2 (12 floors)", 2)
 	building(Vector3(-81, 0, 40), 34, 16, 10.0, 90, m_wall3, "School No. 2", 4, true, [-8.0, 8.0], "school")
@@ -469,19 +479,19 @@ func _buildings() -> void:
 	var brick := Game.mat("Bricks070", 2.2, Color(0.5, 0.4, 0.36))
 	building(Vector3(83, 0, 32), 18, 12, 9.0, -90, brick, "Boiler house", 2, true)
 	cyl(self, Vector3(92, 23, 41), 1.6, 46.0, brick, true, 1.0)   # chimney
-	building(Vector3(-10, 0, -86), 36, 6, 3.0, 0, m_concrete, "Garages (north)", 3, false, [-12.0, 0.0, 12.0])
-	building(Vector3(23, 0, -6), 6, 5, 4.2, 0, brick, "Transformer substation", 1, false)
-	building(Vector3(80, 0, -26), 8, 6, 3.4, -90, m_wall3, "Kiosk", 1, false)
+	building(Vector3(-10, 0, -86), 33.4, 5.7, 3.0, 0, m_concrete, "Garages (north)", 3, false, [-12.0, -4.5, 4.5, 12.0], "garageblock")
+	building(Vector3(23, 0, -6), 6, 5, 4.2, 0, brick, "Transformer substation", 1, false, [0.0], "substation")
+	building(Vector3(80, 0, -26), 8, 6, 3.4, -90, m_wall3, "Kiosk", 1, false, [0.0], "kiosk")
 	building(Vector3(90, 0, 88), 14, 10, 4.0, -90, m_concrete, "Bus depot office", 2, false)
-	building(Vector3(-95, 0, -63), 30, 12.1, 16, 90, m_wall3, "Block 1 (5 floors)", 2, true, [-8.0, 8.0], "khrush")
-	building(Vector3(37, 0, -53), 20, 12.1, 16, 90, m_wall2, "Block 3 (5 floors)", 2, true, [0.0], "khrush")
+	building(Vector3(-95, 0, -63), 30, 10.8, 16, 90, m_wall3, "Block 1 (5 floors)", 2, true, [-8.0, 8.0], "khrush2")
+	building(Vector3(37, 0, -53), 20, 11.8, 16, 90, m_wall2, "Block 3 (5 floors)", 2, true, [0.0], "brick5")
 	building(Vector3(84, 0, 0), 30, 12.1, 24, -90, m_wall, "Block 11 (9 floors)", 3, true, [-8.0, 8.0], "panel9")
-	building(Vector3(84, 0, 62), 30, 11.7, 16, -90, m_wall3, "Block 13 (5 floors)", 2, true, [-8.0, 8.0], "panel5")
+	building(Vector3(84, 0, 62), 32, 9.8, 20, -90, m_wall3, "Block 13 (5 floors)", 2, true, [-8.0, 8.0], "panel8k")
 	building(Vector3(-34, 0, 112), 34, 12.1, 16, 0, m_wall, "Block 18 (5 floors)", 2, true, [-9.0, 9.0], "khrush")
-	building(Vector3(-41, 0, -86), 22, 6, 3.0, 0, m_concrete, "Garages (west)", 2, false, [-7.0, 7.0])
+	building(Vector3(-41, 0, -86), 16.8, 5.7, 3.0, 0, m_concrete, "Garages (west)", 2, false, [-5.0, 4.0], "garageblock")
 	# in the outpost
-	building(Vector3(10, 0, -10.5), 6, 4, 3.2, 0, m_wall3, "Kuzmich's kiosk", 0, false)
-	building(BUNKER, 10, 7, 4.0, 90, brick, "Heating substation (shelter)", 0, false)
+	building(Vector3(10, 0, -10.5), 6, 4, 3.2, 0, m_wall3, "Kuzmich's kiosk", 0, false, [0.0], "kiosk")
+	building(BUNKER, 10, 7, 4.0, 90, brick, "Heating substation (shelter)", 0, false, [0.0], "substation")
 
 ## A cross-shaped tower: the rooms are in one arm, the other one is solid.
 func _tower(pos: Vector3, rot: float, label: String, n: int) -> void:
@@ -571,13 +581,13 @@ func car(pos: Vector3, yaw: float, wrecks_only := false) -> void:
 	var c := {"rust": 0.4, "dirt": 1.0, "sat": 0.5, "moss": 0.9, "bright": 0.85}
 	var intact := [["zhiguli", _o(4.15, "z", {"pick": "zhiguli_gray"}.merged(c))], ["zhiguli", _o(4.2, "z", {"pick": "zhiguli_blue"}.merged(c))],
 		["zhiguli", _o(4.15, "z", {"pick": "zhiguli_green"}.merged(c))], ["zhiguli", _o(4.15, "z", {"pick": "zhiguli_red"}.merged(c))],
-		["vaz2104", _o(4.1, "z", c)], ["pirozhok", _o(4.2, "z", c)], ["moskvich", _o(4.2, "z", c)]]
-	var wrecks := [["wreck1", _o(4.3, "z", {"dirt": 0.6, "bright": 1.4, "sink": 0.12})], ["wreck2", _o(4.6, "z", {"dirt": 0.6, "sat": 0.7})], ["wreck4", _o(4.8, "z", {"dirt": 0.4})]]
+		["vaz2104", _o(4.1, "z", c)], ["pirozhok", _o(4.3, "x", c), 90.0], ["moskvich", _o(4.2, "z", c)], ["uaz469", _o(4.0, "x", c), 90.0]]
+	var wrecks := [["wreck1", _o(4.3, "z", {"dirt": 0.6, "bright": 1.4, "sink": 0.12})], ["wreck2", _o(4.6, "z", {"dirt": 0.6, "sat": 0.7})], ["wreck4", _o(5.0, "x", {"dirt": 0.4}), 90.0], ["crushedvan", _o(5.6, "x", {"dirt": 0.5}), 90.0]]
 	put_any(wrecks if wrecks_only else intact + wrecks, pos, yaw)
 
 func truck(pos: Vector3, yaw: float, which: int) -> void:
 	var c := {"rust": 0.35, "dirt": 0.9, "sat": 0.6, "moss": 0.9}
-	var l := [["zil131", _o(7.0, "x", c), 90.0], ["ural", _o(7.4, "z", c)], ["zil131", _o(7.0, "x", c), 90.0],
+	var l := [["zil131", _o(7.0, "x", c), 90.0], ["ural", _o(7.4, "z", c)], ["zil130", _o(6.7, "x", c.merged({"bright": 2.0})), 90.0],
 		["btr70", _o(7.5, "z", c)], ["lazbus", _o(10.5, "z", c)], ["uaz452", _o(4.4, "z", c)]]
 	for i in l.size():
 		var e: Array = l[(which + i) % l.size()]
@@ -588,7 +598,7 @@ func bench(pos: Vector3, yaw: float) -> void:
 	put("bench", _o(2.1, "z"), pos, yaw)
 
 func barrel(pos: Vector3) -> void:
-	put_any([["barrels", _o(0.92, "y", {"rust": 0.8})], ["barrels2", _o(0.92, "y", {"rust": 0.8})]], pos, rng.randf() * 360.0)
+	put_any([["barrels", _o(0.92, "y", {"pick": "barrel_OLD"})], ["barrels", _o(0.92, "y", {"pick": "barrel_YELLOW", "rust": 0.5})], ["barrels", _o(0.92, "y", {"pick": "barrel_BLUE", "rust": 0.6})], ["barrels2", _o(0.92, "y", {"rust": 0.5})]], pos, rng.randf() * 360.0)
 
 func _outpost() -> void:
 	var b := _node(Vector3.ZERO, 0, "Outpost")
@@ -692,7 +702,7 @@ func _barricade(a: Vector2, b: Vector2, gaps: Array) -> void:
 			if put_any([["tirestack", _o(1.1, "y")], ["tires", _o(1.5, "x")]], mid, rng.randf() * 360.0) == Vector3.ZERO:
 				box(self, ground.on(mid, 0.6), Vector3(0.8, 1.2, 1.2), m_rust, true)
 		elif r < 0.5:                        # concrete fence slab
-			if put("fence_po2", _o(2.6, "x", {"dirt": 0.9, "moss": 0.9}), mid, yaw + 90.0 + rng.randf_range(-5, 5), true, Vector3(rng.randf_range(-0.09, 0.09), 0, 0)) == Vector3.ZERO:
+			if put("fence_po2", _o(2.6, "x", {"dirt": 0.6, "moss": 0.9}), mid, yaw + 90.0 + rng.randf_range(-5, 5), true, Vector3(rng.randf_range(-0.09, 0.09), 0, 0)) == Vector3.ZERO:
 				box(self, ground.on(mid, 1.05), Vector3(0.2, 2.2, 2.8), Game.mat("Concrete042C", 2.4, Color(0.7, 0.69, 0.65)), true, Vector3(rng.randf_range(-7, 7), yaw + rng.randf_range(-4, 4), 0))
 		else:                                # sheet metal
 			box(self, ground.on(mid, 0.95), Vector3(0.06, 2.0, 2.8), m_rust, true, Vector3(rng.randf_range(-10, 10), yaw, 0))
@@ -756,10 +766,14 @@ func _town() -> void:
 		car(spot[0], spot[1])
 	truck(Vector3(-100, 0, 22), 8.0, 0)
 	put("trolley", _o(11.0, "x", {"rust": 0.3, "dirt": 1.0, "sat": 0.45, "moss": 0.8}), Vector3(52, 0, -37.0), -3.0)
-	put("busstop", _o(3.0, "y"), Vector3(34, 0, -40.4), 0.0)
+	put("busstop", _o(2.9, "y"), Vector3(22, 0, -41.6), 0.0, false)
 	put("busstop2", _o(2.4, "y"), Vector3(-72, 0, -40.6), -90.0)
 	put("lenin", _o(5.2, "y", {"moss": 0.6}), Vector3(-28, 0, -44.5), 0.0)
-	put("billboard", _o(3.4, "y", {"dirt": 0.8}), Vector3(92, 0, -42), 200.0)
+	put("billboard", _o(5.5, "y", {"dirt": 0.8}), Vector3(96, 0, -42), 200.0)
+	put("mosaic", _o(11.0, "x", {"dirt": 0.9, "moss": 0.8}), Vector3(-14, 0, -44.0), 0.0)
+	put("swingbench", _o(2.2, "y", RUSTY), Vector3(-64, 0, -6), 30.0)
+	for p in [Vector3(-30, 0, -35.8), Vector3(26, 0, -34), Vector3(-51, 0, 16), Vector3(-53, 0, 70), Vector3(70, 0, 34), Vector3(12, 0, 65.5), Vector3(-26, 0, 22)]:
+		put("manhole", _o(0.85, "x"), p, rng.randf() * 360.0, false, Vector3.ZERO, -0.03)
 	put("claw", _o(2.6, "y", {"rust": 0.4, "dirt": 0.7}), Vector3(60, 0, 46), 30.0)
 	for i in 11:
 		put("rustyfence", _o(2.0, "x"), Vector3(-80.0 + i * 2.0, 0, -5.5), 0.0, i % 4 != 2)
@@ -806,8 +820,11 @@ func _road() -> void:
 	for p in [Vector3(ROAD_X + 3, 0, -35), Vector3(ROAD_X - 3, 0, 100), Vector3(ROAD_X + 2, 0, 128), Vector3(ROAD_X + 4, 0, -90), Vector3(ROAD_X - 3, 0, 10)]:
 		car(p, rng.randf_range(-30, 30) + 180.0 * float(rng.randi() % 2))
 	for z in [-20.0, -16.0, -12.0]:
-		put("jersey", _o(2.2, "x", {"moss": 0.9}), Vector3(ROAD_X + rng.randf_range(-4, 4), 0, z), rng.randf_range(-30, 30))
-	put("pripyatsign", _o(9.0, "x"), Vector3(ROAD_X - 12, 0, -108), 90.0)
+		put("jersey", _o(2.4, "z", {"moss": 0.9}), Vector3(ROAD_X + rng.randf_range(-4, 4), 0, z), rng.randf_range(-30, 30))
+	var hall := Vector3(146, -0.7, -36)
+	if put("energetik", _o(52.0, "x", {"dirt": 0.35, "sat": 0.7, "bright": 0.8, "range": 1000.0}), hall, -90.0, false) != Vector3.ZERO:
+		_solid(hall + Vector3(0, 6, 0), Vector3(36, 14, 46))
+	put("pripyatsign", _o(11.0, "z"), Vector3(ROAD_X - 13, 0, -100), 0.0)
 	for z in [[-460.0, -171.0], [171.0, 460.0]]:      # the highway beyond the map
 		box(self, Vector3(ROAD_X, -0.1, (z[0] + z[1]) / 2.0), Vector3(13, 0.04, z[1] - z[0]), Game.mat("Asphalt026C", 4.7), false)
 
@@ -837,14 +854,14 @@ func _vegetation() -> void:
 	var dist := ground.district
 	var planted := 0
 	var tries := 0
-	while planted < 130 and tries < 5000:
+	while planted < 150 and tries < 6000:
 		tries += 1
 		var p := Vector2(rng.randf_range(dist.position.x, dist.end.x), rng.randf_range(dist.position.y, dist.end.y))
 		if not _free(p) or (YARD.grow(-3).has_point(p) and rng.randf() < 0.75):
 			continue
 		planted += 1
 		var r := rng.randf()
-		_grow(birch[rng.randi() % 3] if r < 0.7 else (broad[rng.randi() % 2] if r < 0.88 else pine), p, rng.randf_range(0.75, 1.15))
+		_grow(birch[rng.randi() % 3] if r < 0.78 else pine, p, rng.randf_range(0.75, 1.15))
 		_trunk_shape(p, 0.22, 6.0)
 		for k in rng.randi_range(1, 3):
 			var q := p + Vector2(rng.randf_range(-3, 3), rng.randf_range(-3, 3))
@@ -865,7 +882,7 @@ func _vegetation() -> void:
 
 	# the forest
 	var n := 0
-	var step := 5.6
+	var step := 5.0
 	var x := -330.0
 	while x < 330.0:
 		var z := -330.0
@@ -901,7 +918,7 @@ func _grass(leaf: Dictionary) -> void:
 	var low := []
 	var high := []
 	var weeds := []
-	var g := {"shadow": false, "gi": false, "grass": true, "bright": 1.15}.merged(leaf)
+	var g := {"shadow": false, "gi": false, "grass": true, "bright": 1.0}.merged(leaf)
 	for k in ["Grass main aged/", "Grass main aged_001/", "Grass main dry/", "Grass main dry_001/", "Grass main dry_002/", "Grass main fresh_001/"]:
 		low.append(Kit.item("grasspack", {"pick": k, "size": 0.42, "range": 44.0}.merged(g)))
 	for k in ["Grass tall high/", "Grass tall high_001/", "Grass tall high_002/", "Grass tall low/", "Grass tall low_001/"]:
@@ -910,7 +927,7 @@ func _grass(leaf: Dictionary) -> void:
 		high.append(Kit.item("tallgrass", {"pick": k, "size": 1.25 if "tall" in k else 0.75, "range": 60.0}.merged(g)))
 	for k in ["Lactuca_001", "Lactuca_002", "Dandelion_001", "Plantain_002", "Dandelion_003"]:
 		weeds.append(Kit.item("undergrowth", {"pick": k, "range": 32.0}.merged(g)))
-	var fern := Kit.item("fern", {"size": 0.7, "range": 50.0}.merged(g))
+	var fern := Kit.item("fern", {"size": 0.7, "range": 50.0}.merged(g).merged({"bright": 0.6, "sat": 0.6}, true))
 	var patch := FastNoiseLite.new()
 	patch.seed = 3
 	patch.frequency = 0.045
@@ -922,7 +939,7 @@ func _grass(leaf: Dictionary) -> void:
 		while x < area.end.x:
 			var px := x + rng.randf_range(-0.5, 0.5)
 			var pz := z + rng.randf_range(-0.5, 0.5)
-			x += 0.62
+			x += 0.45
 			var kind := ground.kind(px, pz)
 			if kind == "building":
 				continue
@@ -951,7 +968,7 @@ func _grass(leaf: Dictionary) -> void:
 			if it["ok"]:
 				count += 1
 				Kit.add(it, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.6)), Vector3(px, ground.at(px, pz) - 0.03, pz)))
-		z += 0.62
+		z += 0.45
 	print("[world] grass: ", count)
 
 func _trunk_shape(p: Vector2, r: float, h: float) -> void:
@@ -985,7 +1002,8 @@ func _seg(a: Vector3, b: Vector3, t: float) -> Transform3D:
 func _distant() -> void:
 	# keep the forest off the power-line corridor, the heating main and the far plain
 	_blocked.append(Rect2(-700, 136, 1400, 30))        # power-line corridor (south)
-	_blocked.append(Rect2(ROAD_X + 4, 24, 600, 12))           # heating main heading east
+	_blocked.append(Rect2(ROAD_X + 4, 24, 600, 12))
+	_blocked.append(Rect2(ROAD_X + 6, -66, 54, 60))     # the palace of culture           # heating main heading east
 	# boggy clearings that open sight-lines to the NPP (south-east) and Pripyat (north)
 	for i in 7:
 		var t := i / 6.0
@@ -1066,20 +1084,11 @@ func _power_line() -> void:
 
 func _pylon(b: Vector3) -> Array:
 	var h := 34.0
-	var corners := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]
-	for c in corners:
-		_steel.append(_seg(b + Vector3(c.x * 3.5, 0, c.y * 3.5), b + Vector3(c.x * 0.8, h, c.y * 0.8), 0.25))
-	for k in 6:
-		var y := 4.0 + k * 5.0
-		var hw := lerpf(3.5, 0.8, y / h)
-		for e in 4:
-			var a2: Vector2 = corners[e] * hw
-			var b2: Vector2 = corners[(e + 1) % 4] * hw
-			_steel.append(_seg(b + Vector3(a2.x, y, a2.y), b + Vector3(b2.x, y, b2.y), 0.15))
-			_steel.append(_seg(b + Vector3(a2.x, y, a2.y), b + Vector3(b2.x, y + 5.0, b2.y), 0.1))
-	_steel.append(_seg(b + Vector3(0, 24, -9), b + Vector3(0, 24, 9), 0.35))   # lower arm
-	_steel.append(_seg(b + Vector3(0, 31, -6), b + Vector3(0, 31, 6), 0.35))   # upper arm
-	return [b + Vector3(0, 22.5, -8.5), b + Vector3(0, 22.5, 8.5), b + Vector3(0, 29.5, -5.5), b + Vector3(0, 29.5, 5.5)]
+	var p := ground.on(b) if absf(b.x) < HALF and absf(b.z) < HALF else b + Vector3(0, -0.5, 0)
+	var it := Kit.item("pylon", {"size": h, "yaw": 90.0, "range": 1000.0, "dirt": 0.5, "moss": 0.0})
+	if it["ok"]:
+		Kit.add(it, Transform3D(Basis(), p))
+	return [p + Vector3(0, 14.6, -11.8), p + Vector3(0, 14.6, 11.8), p + Vector3(0, 23.4, -8.4), p + Vector3(0, 23.4, 8.4)]
 
 func _wire(a: Vector3, b: Vector3) -> void:
 	var n := 6

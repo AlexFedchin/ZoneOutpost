@@ -23,7 +23,7 @@ void fragment() {
 	float asph = smoothstep(0.46, 0.54, m.r + rag);
 	float pave = smoothstep(0.46, 0.54, m.g + rag * 0.7) * (1.0 - asph);
 	// thirty years of roots: holes in the surface, grown over
-	float worn = smoothstep(0.60, 0.68, n1 * 0.62 + n2 * 0.38);
+	float worn = smoothstep(0.62, 0.70, n1 * 0.62 + n2 * 0.38);
 	asph *= 1.0 - worn * 0.95;
 	pave *= 1.0 - smoothstep(0.54, 0.62, n1 * 0.5 + n2 * 0.5) * 0.95;
 	vec2 out2 = max(district.xy - p, p - district.zw);
@@ -40,7 +40,7 @@ void fragment() {
 	w[1] = soft * (1.0 - forest) * (1.0 - dirt) * mossy;
 	w[0] = soft * (1.0 - forest) * (1.0 - dirt) * (1.0 - mossy);
 	const float tile[6] = float[](0.42, 0.28, 0.30, 0.33, 0.21, 0.36);
-	const vec3 tint[6] = vec3[](vec3(0.80, 0.80, 0.56), vec3(0.56, 0.57, 0.50), vec3(0.50, 0.54, 0.47), vec3(0.52, 0.53, 0.52), vec3(0.92, 0.90, 0.86), vec3(0.58, 0.57, 0.53));
+	const vec3 tint[6] = vec3[](vec3(0.80, 0.80, 0.56), vec3(0.50, 0.50, 0.44), vec3(0.50, 0.54, 0.47), vec3(0.52, 0.53, 0.52), vec3(0.92, 0.90, 0.86), vec3(0.58, 0.57, 0.53));
 	vec2 dx = dFdx(p), dy = dFdy(p);
 	vec4 a = vec4(0.0); vec3 nm = vec3(0.0);
 	for (int i = 0; i < 6; i++) {

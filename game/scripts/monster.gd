@@ -20,6 +20,7 @@ var shelter := 0
 
 var agent: NavigationAgent3D
 var body: Node3D
+var _modelled := false
 var _retarget := 0.0
 var _attack_cd := 0.0
 var _phase := randf() * TAU
@@ -46,6 +47,15 @@ func _ready() -> void:
 	_mat.roughness = 0.75
 	body = Node3D.new()
 	add_child(body)
+	# the Sketchfab model, at the size it has before `body` is scaled
+	var spec: Array = {"dog": ["zombiedog", "z", 2.0], "husk": ["zombie", "y", 1.85], "brute": ["brute", "y", 1.45]}[kind]
+	var it := Kit.item(spec[0], {"size": spec[2], "axis": spec[1], "yaw": 180.0, "moss": 0.0, "dirt": 0.7, "sat": 0.75, "bright": 0.8})
+	_modelled = it["ok"]
+	for p in it["parts"]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = p[0]
+		mi.transform = p[1]
+		body.add_child(mi)
 	var cs := CollisionShape3D.new()
 	if kind == "dog":
 		_part(Vector3(0, 0.55, 0), Vector3(0.45, 0.45, 1.2))
@@ -82,6 +92,8 @@ func _ready() -> void:
 	add_child(agent)
 
 func _part(p: Vector3, size: Vector3, rot := Vector3.ZERO) -> void:
+	if _modelled:
+		return
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = size
@@ -92,6 +104,8 @@ func _part(p: Vector3, size: Vector3, rot := Vector3.ZERO) -> void:
 	body.add_child(mi)
 
 func _eyes(p: Vector3, r: float) -> void:
+	if _modelled:
+		return
 	var em := Game.flat(Color(1.0, 0.25, 0.1), 0.3, 6.0)
 	for x in [-1, 1]:
 		var mi := MeshInstance3D.new()

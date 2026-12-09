@@ -5,6 +5,10 @@
 
 # Godot
 /game/assets/m/*.webp
+/game/assets/models/*.png
+/game/assets/models/*.png.import
+/game/assets/models/*.jpg
+/game/assets/models/*.jpg.import
 /game/assets/m/*.webp.import
 /game/assets/m/*.png
 /game/assets/m/*.png.import

@@ -718,5 +718,125 @@
   "licence": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/abandoned-bench-2b5952628ebf4ea1aed610448481c4a2",
   "faces": 1728
+ },
+ "watertower": {
+  "uid": "69811beb5b2d4c31901b3c99e1fcf219",
+  "title": "Water Tower Water Tanker_14_MB",
+  "author": "Mehdi Shahsavan",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/water-tower-water-tanker-14-mb-69811beb5b2d4c31901b3c99e1fcf219",
+  "faces": 12482
+ },
+ "barrels2": {
+  "uid": "dd939d6e5f5d478ead53622ddaa120c7",
+  "title": "Barrels",
+  "author": "katykate",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/barrels-dd939d6e5f5d478ead53622ddaa120c7",
+  "faces": 2880
+ },
+ "tirestack": {
+  "uid": "f9d64bd1fdde49fe8571f83f59114663",
+  "title": "Old, dirty, stacked tires, PBR textures [free]",
+  "author": "ZiemniaQ",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-dirty-stacked-tires-pbr-textures-free-f9d64bd1fdde49fe8571f83f59114663",
+  "faces": 2478
+ },
+ "cratesbarrels": {
+  "uid": "5ae3c72285474862a89d69c2f2ad2246",
+  "title": "Crates And Barrels",
+  "author": "SpatialNeglect",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/crates-and-barrels-5ae3c72285474862a89d69c2f2ad2246",
+  "faces": 7509
+ },
+ "bonfire": {
+  "uid": "6f61e3ee52594ba0a416b2eb30d40efe",
+  "title": "Bonfire",
+  "author": "ToxaGrom",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/bonfire-6f61e3ee52594ba0a416b2eb30d40efe",
+  "faces": 1810
+ },
+ "gravel": {
+  "uid": "602a2925df8747f59467083f713adac0",
+  "title": "Heap of rubble Куча щебня",
+  "author": "Mike",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/heap-of-rubble-602a2925df8747f59467083f713adac0",
+  "faces": 2104
+ },
+ "weaponbox": {
+  "uid": "532244d87cdb4920b022831093470eb2",
+  "title": "Soviet Army Wooden Box for Weapons low poly",
+  "author": "excellenthe",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/soviet-army-wooden-box-for-weapons-low-poly-532244d87cdb4920b022831093470eb2",
+  "faces": 1580
+ },
+ "trash": {
+  "uid": "a441c0d002bc49a59237f8003b5a7eb8",
+  "title": "Pile of Trash and Garbage - 3 Piece Set",
+  "author": "Sunbox Games",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/pile-of-trash-and-garbage-3-piece-set-a441c0d002bc49a59237f8003b5a7eb8",
+  "faces": 286
+ },
+ "cardboard": {
+  "uid": "72a4804f8a4d4de18e59abb60b81c54f",
+  "title": "Old Paper & Cardboard Boxes",
+  "author": "TooManyDemons",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-paper-cardboard-boxes-72a4804f8a4d4de18e59abb60b81c54f",
+  "faces": 3329
+ },
+ "vegpack": {
+  "uid": "cdac82eb61ab4d83bf162b4c44b44d6d",
+  "title": "Low poly vegetation for games",
+  "author": "denoises",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/low-poly-vegetation-for-games-cdac82eb61ab4d83bf162b4c44b44d6d",
+  "faces": 9008
+ },
+ "drygrass": {
+  "uid": "6952780b80594a31aab2dedf7249a47a",
+  "title": "Grass patches",
+  "author": "DJMaesen",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/grass-patches-6952780b80594a31aab2dedf7249a47a",
+  "faces": 1910
+ },
+ "grassstalk": {
+  "uid": "6367d6fa23ca4db3baffd69eecbbfda5",
+  "title": "Grass",
+  "author": "Asia Matusik",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/grass-6367d6fa23ca4db3baffd69eecbbfda5",
+  "faces": 117
+ },
+ "sticks": {
+  "uid": "ca6179af591c417fb4a124f605b6e63d",
+  "title": "Lowpoly Sticks - Free Download",
+  "author": "Loïc Norgeot",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/lowpoly-sticks-free-download-ca6179af591c417fb4a124f605b6e63d",
+  "faces": 3000
+ },
+ "fallentree": {
+  "uid": "3d8930670b894259af120816c851f448",
+  "title": "Fallen Tree N.3 (Not scanned)",
+  "author": "Danylo Tyupa",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/fallen-tree-n3-not-scanned-3d8930670b894259af120816c851f448",
+  "faces": 1932
+ },
+ "stump": {
+  "uid": "e5317637f57d48b6ba0668cc7c074498",
+  "title": "Stump in the meadow 3",
+  "author": "3dhdscan",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/stump-in-the-meadow-3-e5317637f57d48b6ba0668cc7c074498",
+  "faces": 18196
  }
 }

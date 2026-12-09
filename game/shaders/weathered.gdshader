@@ -76,7 +76,7 @@ void fragment() {
 	c = mix(c, c * vec3(0.50, 0.45, 0.37), dirt * smoothstep(0.3, 0.7, n1));
 #endif
 	if (rust > 0.0) {
-		float k = smoothstep(0.62 - rust * 0.3, 0.72 - rust * 0.3, n2 * 0.7 + n1 * 0.4);
+		float k = smoothstep(0.74 - rust * 0.25, 0.84 - rust * 0.25, n2 * 0.7 + n1 * 0.4);
 		vec2 ru = abs(wn.y) > 0.6 ? wpos.xz : (abs(wn.x) > abs(wn.z) ? wpos.zy : wpos.xy);
 		c = mix(c, texture(rust_tex, ru * 0.9).rgb * 0.75, k * 0.85);
 		r = mix(r, 0.95, k);

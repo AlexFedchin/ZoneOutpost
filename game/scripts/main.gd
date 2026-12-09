@@ -87,7 +87,9 @@ func _start() -> void:
 	world = WorldScript.new()
 	world.name = "World"
 	add_child(world)
+	var t0 := Time.get_ticks_msec()
 	world.build()
+	print("[world] built in %d ms" % (Time.get_ticks_msec() - t0))
 	world.baked.connect(_on_baked)
 	world.bake_async()
 
@@ -551,7 +553,7 @@ func _update_sky(delta: float) -> void:
 	sun.light_energy = clampf(elev / 10.0, 0.0, 1.0) * 1.9 * (1.0 - e * 0.55)
 	sun.light_color = Color(1.0, 0.95, 0.88).lerp(Color(1.0, 0.62, 0.38), golden).lerp(Color(1.0, 0.6, 0.5), e)
 	sun.visible = sun.light_energy > 0.01
-	moon.light_energy = (1.0 - dayness) * 0.3
+	moon.light_energy = (1.0 - dayness) * 0.5
 	moon.visible = moon.light_energy > 0.005
 
 	# lightning during the storm
@@ -1209,6 +1211,18 @@ func _run_selftest() -> void:
 		await get_tree().process_frame
 	print("[test] navmesh baked in %d ms, polygons: %d" % [Time.get_ticks_msec() - t0, world.navigation_mesh.get_polygon_count()])
 	print("[test] crates: %d, shelters: %d, npcs: %d" % [world.crates.size(), Game.shelters.size(), Game.npcs.size()])
+	for i in 300:
+		await get_tree().physics_frame
+		if not NavigationServer3D.map_get_path(get_world_3d().navigation_map, Game.camp, Vector3(0, 0, -30), true).is_empty():
+			break
+	# can everyone walk from the camp to every shelter?
+	var map := get_world_3d().navigation_map
+	var cut: Array[String] = []
+	for sh in Game.shelters:
+		var path := NavigationServer3D.map_get_path(map, Game.camp, sh["door"], true)
+		if path.is_empty() or Vector2(path[-1].x - sh["door"].x, path[-1].z - sh["door"].z).length() > 1.5:
+			cut.append(sh["label"])
+	print("[test] shelters that can't be reached: ", cut)
 	# looting
 	for c in world.crates.slice(0, 4):
 		c.interact(player)
@@ -1311,6 +1325,11 @@ func _run_views() -> void:
 		Game.minutes = float(v["hour"]) * 60.0
 		_was_night = Game.is_night()
 		var top: bool = v.has("ortho")
+		if v["name"] == "mutants":
+			for i in 3:
+				var mm := _spawn_monster(["husk", "dog", "brute"][i], world.ground.on(Vector3(0.5 + i * 2.0, 0, 29.5)))
+				mm.set_physics_process(false)
+				mm.rotation.y = 0.15
 		env.fog_enabled = not top
 		env.volumetric_fog_enabled = not top
 		cam.projection = Camera3D.PROJECTION_ORTHOGONAL if top else Camera3D.PROJECTION_PERSPECTIVE
