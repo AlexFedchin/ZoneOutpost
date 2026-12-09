@@ -10,7 +10,6 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Asset | Author | Licence | Link |
 |---|---|---|---|
 | Stalker (Mercenary) | KpecT18 | CC Attribution | https://sketchfab.com/3d-models/stalker-mercenary-4d1c5aa051aa4914b973596e576577af |
-| AK-74 | madridista_9248 | CC Attribution | https://sketchfab.com/3d-models/ak-74-44c6581b852a4a03a0cd509be06f0dd8 |
 | 5 storey residential building | bean(alwayshasbean) | CC Attribution | https://sketchfab.com/3d-models/5-storey-residential-building-3468ccfd9e35495fb377f7c6d67518ae |
 | Abandoned bench | sergeilihandristov | CC Attribution | https://sketchfab.com/3d-models/abandoned-bench-2b5952628ebf4ea1aed610448481c4a2 |
 | Abandoned Carousel | sergeilihandristov | CC Attribution | https://sketchfab.com/3d-models/abandoned-carousel-f472e10e4ed54bd5a0871da3ec753fcc |
