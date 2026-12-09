@@ -1105,7 +1105,7 @@ func _grass(leaf: Dictionary) -> void:
 			continue        # mostly along the kerbs
 		var rad := rng.randf_range(0.35, 0.95)
 		ground.paint_tuft(c.x, c.y, rad * 1.35)
-		for j in rng.randi_range(2, 3 + int(rad * 6.0)):
+		for j in rng.randi_range(4, 6 + int(rad * 9.0)):
 			var q := c + Vector2.from_angle(rng.randf() * TAU) * rad * sqrt(rng.randf()) * 0.75
 			var it: Dictionary = weeds[rng.randi() % weeds.size()] if rng.randf() < 0.12 else (high[rng.randi() % high.size()] if rng.randf() < 0.15 else low[rng.randi() % low.size()])
 			if it["ok"]:

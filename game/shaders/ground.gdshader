@@ -67,7 +67,7 @@ void fragment() {
 	// moss creeping over the forest floor
 	a.rgb = mix(a.rgb, vec3(0.085, 0.105, 0.045), forest * soil * smoothstep(0.45, 0.65, n1 * 0.5 + n2 * 0.5) * 0.75);
 	// the moss itself, brightest in the middle, thinning out over the cracks
-	a.rgb = mix(a.rgb, vec3(0.10, 0.135, 0.045) * (0.6 + 0.8 * n3), patch_ * smoothstep(0.35, 0.6, n2 * 0.5 + n3 * 0.5) * 0.7);
+	a.rgb = mix(a.rgb, vec3(0.062, 0.078, 0.032) * (0.6 + 0.8 * n3), patch_ * smoothstep(0.35, 0.6, n2 * 0.5 + n3 * 0.5) * 0.7);
 	a.rgb *= 1.0 - rim * 0.42;
 	// large-scale variation so the tiling does not show
 	a.rgb *= 0.72 + 0.5 * n0 * (0.6 + 0.8 * n1);
