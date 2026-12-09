@@ -846,5 +846,245 @@
   "licence": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/soviet-school-3d-model-827d4a94d9494a1e822bd362d71de7fc",
   "faces": 22191
+ },
+ "fpsak": {
+  "uid": "94be8385c402474cacd39bc096c6ca14",
+  "title": "FPS AK-74m animations",
+  "author": "Cransh",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/fps-ak-74m-animations-94be8385c402474cacd39bc096c6ca14",
+  "faces": 40024
+ },
+ "viktor": {
+  "uid": "2776cd34d07540b8929334915cc27c6c",
+  "title": "Stalker Viktor",
+  "author": "AleXey..Evdokimov",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/stalker-viktor-2776cd34d07540b8929334915cc27c6c",
+  "faces": 66847
+ },
+ "gray": {
+  "uid": "93d010216dad4f67b98f7078ce3bc1bd",
+  "title": "Stalker Gray",
+  "author": "AleXey..Evdokimov",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/stalker-gray-93d010216dad4f67b98f7078ce3bc1bd",
+  "faces": 89500
+ },
+ "lukyanych": {
+  "uid": "62f1629137dd4cc9871e13a737c23fd7",
+  "title": "Lukyanych",
+  "author": "AleXey..Evdokimov",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/lukyanych-62f1629137dd4cc9871e13a737c23fd7",
+  "faces": 64428
+ },
+ "ozk": {
+  "uid": "2e815542505d48d8be91e9f7dbebfd0a",
+  "title": "antiradiation suit - ozk",
+  "author": "sanyaork",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/antiradiation-suit-ozk-2e815542505d48d8be91e9f7dbebfd0a",
+  "faces": 20813
+ },
+ "insurgent": {
+  "uid": "b0f2d80c7cea42629bdf1ff8e835b4b7",
+  "title": "Insurgent. Low poly Game ready",
+  "author": "asshair365",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/insurgent-low-poly-game-ready-b0f2d80c7cea42629bdf1ff8e835b4b7",
+  "faces": 52028
+ },
+ "conifers": {
+  "uid": "240ce9cf0ad3474f809a59f9446e63cd",
+  "title": "Coniferous Forest Assets Pack",
+  "author": "Dari",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/coniferous-forest-assets-pack-240ce9cf0ad3474f809a59f9446e63cd",
+  "faces": 58390
+ },
+ "forestpack": {
+  "uid": "cf138b8eb2d340cda643ed59f824989c",
+  "title": "Various Forest Assets Pack",
+  "author": "Dari",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/various-forest-assets-pack-cf138b8eb2d340cda643ed59f824989c",
+  "faces": 130495
+ },
+ "pda": {
+  "uid": "1cff27a8222340fb83228e02ac4b6c6d",
+  "title": "S.T.A.L.K.E.R PDA",
+  "author": "kogu20083",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/stalker-pda-1cff27a8222340fb83228e02ac4b6c6d",
+  "faces": 1069
+ },
+ "journal": {
+  "uid": "f2b8fa6d38d546d9acf9fe6d4037a57a",
+  "title": "Stalker's Journal",
+  "author": "Guy in a Poncho",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/stalkers-journal-f2b8fa6d38d546d9acf9fe6d4037a57a",
+  "faces": 2963
+ },
+ "openbook": {
+  "uid": "b30b6a9018f842e7b12622387979b0fa",
+  "title": "Medieval Open Book 1",
+  "author": "J0Y",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/medieval-open-book-1-b30b6a9018f842e7b12622387979b0fa",
+  "faces": 514
+ },
+ "clipboard": {
+  "uid": "7acd0bdc343b409f9cd6085bf4b9fadf",
+  "title": "Document Clipboard with Pen - Game Ready",
+  "author": "Marko3D",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/document-clipboard-with-pen-game-ready-7acd0bdc343b409f9cd6085bf4b9fadf",
+  "faces": 303
+ },
+ "campfire": {
+  "uid": "1f6834effb514d4c8a0fd34accb88251",
+  "title": "Campfire",
+  "author": "Mandrake",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/campfire-1f6834effb514d4c8a0fd34accb88251",
+  "faces": 19964
+ },
+ "guitar": {
+  "uid": "a1ad2734fdf14d0b90e90aea8a6c1dad",
+  "title": "Old Acoustic Guitar",
+  "author": "Raphael Escamilla",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-acoustic-guitar-a1ad2734fdf14d0b90e90aea8a6c1dad",
+  "faces": 12462
+ },
+ "lantern": {
+  "uid": "9b2f494cd0b542b49df065559d3c5be9",
+  "title": "Rusty Kerosene Lamp",
+  "author": "Sanket Pushkar",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/rusty-kerosene-lamp-9b2f494cd0b542b49df065559d3c5be9",
+  "faces": 12779
+ },
+ "panel12": {
+  "uid": "cb7064bec48845fea62a830b2c692fb1",
+  "title": "Detailed 12 storey panel apartment building",
+  "author": "bean(alwayshasbean)",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/detailed-12-storey-panel-apartment-building-cb7064bec48845fea62a830b2c692fb1",
+  "faces": 3443
+ },
+ "brezhnev": {
+  "uid": "6449c71152c1451387094058571bc9f5",
+  "title": "Brezhnev House (Brezhnevka) Russian Panel House",
+  "author": "apolllo6",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/brezhnev-house-brezhnevka-russian-panel-house-6449c71152c1451387094058571bc9f5",
+  "faces": 24228
+ },
+ "panelblock": {
+  "uid": "54501c691e25441ca2894f3c15227a1b",
+  "title": "Soviet Panel Building",
+  "author": "input_render.png",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/soviet-panel-building-54501c691e25441ca2894f3c15227a1b",
+  "faces": 2836
+ },
+ "radio": {
+  "uid": "e2343a38510f4ff78e9eaca9babc5969",
+  "title": "Radio_Vostok",
+  "author": "olegolegperepelica",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/radio-vostok-e2343a38510f4ff78e9eaca9babc5969",
+  "faces": 5643
+ },
+ "vodka": {
+  "uid": "2527cdd4e465404a9e049171f506fc14",
+  "title": "Delicious Polish vodka bottle",
+  "author": "Marcin.Kwiatkowski",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/delicious-polish-vodka-bottle-2527cdd4e465404a9e049171f506fc14",
+  "faces": 2270
+ },
+ "cans": {
+  "uid": "5f4c354cf4474c58bad147b346399a5f",
+  "title": "Cans - Dirty and Crumpled 3 Piece Set",
+  "author": "Sunbox Games",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/cans-dirty-and-crumpled-3-piece-set-5f4c354cf4474c58bad147b346399a5f",
+  "faces": 612
+ },
+ "sleepingbag": {
+  "uid": "8098c046310445b6b15c0f1466509e35",
+  "title": "Sleeping bag",
+  "author": "Tactical_Beard",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/sleeping-bag-8098c046310445b6b15c0f1466509e35",
+  "faces": 378
+ },
+ "backpack": {
+  "uid": "bb89dfa7ec13478e85645497dfeafdcd",
+  "title": "Old Soviet Backpack",
+  "author": "TwilightFox",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-soviet-backpack-bb89dfa7ec13478e85645497dfeafdcd",
+  "faces": 15938
+ },
+ "shelter_tent": {
+  "uid": "a9a65d0cd58f4bf58969ef4a8c5ad877",
+  "title": "Tent",
+  "author": "IDALGAME",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/tent-a9a65d0cd58f4bf58969ef4a8c5ad877",
+  "faces": 1509
+ },
+ "utensils": {
+  "uid": "6a8f050c7f374df1819d388495f2ad05",
+  "title": "Cooking Utensils",
+  "author": "Valeria Gerontopoulos",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/cooking-utensils-6a8f050c7f374df1819d388495f2ad05",
+  "faces": 17614
+ },
+ "trashbags": {
+  "uid": "cd134204748b4e28a9e3494638cc595f",
+  "title": "Trash bags",
+  "author": "Bohdan Lvov",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/trash-bags-cd134204748b4e28a9e3494638cc595f",
+  "faces": 6048
+ },
+ "newspapers": {
+  "uid": "01334b80dd514487bc00d1b00eba449c",
+  "title": "Газеты | The Object soviet newspaper props",
+  "author": "Vladislav Horiainov",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/the-object-soviet-newspaper-props-01334b80dd514487bc00d1b00eba449c",
+  "faces": 496
+ },
+ "bottles": {
+  "uid": "99999f032f624e8cb05651f041dbf8eb",
+  "title": "Whiskey and Wine Low-Poly Bottles",
+  "author": "Helyeouka",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/whiskey-and-wine-low-poly-bottles-99999f032f624e8cb05651f041dbf8eb",
+  "faces": 1926
+ },
+ "paper": {
+  "uid": "7f8b8e5eeb74428f9f326a398baccb5d",
+  "title": "Dirty Crumpled Pieces of Paper - 6 Piece Set",
+  "author": "Sunbox Games",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/dirty-crumpled-pieces-of-paper-6-piece-set-7f8b8e5eeb74428f9f326a398baccb5d",
+  "faces": 204
+ },
+ "dirtybottle": {
+  "uid": "8c86a495c46c4b30b0ea42a61b417d05",
+  "title": "Low Poly Dirty Plastic Bottle - Game Ready",
+  "author": "-Arthur-",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/low-poly-dirty-plastic-bottle-game-ready-8c86a495c46c4b30b0ea42a61b417d05",
+  "faces": 942
  }
 }

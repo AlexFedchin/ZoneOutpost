@@ -1,0 +1,34 @@
+extends Node3D
+## Every stalker in every pose (python dev/hidden.py engine:res://dev/people.tscn --out=<folder>)
+func _ready() -> void:
+	var out := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--out="): out = a.substr(6)
+	DirAccess.make_dir_recursive_absolute(out)
+	var we := WorldEnvironment.new(); var e := Environment.new()
+	e.background_mode = Environment.BG_COLOR; e.background_color = Color(0.4, 0.44, 0.48)
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color.WHITE; e.ambient_light_energy = 0.6
+	we.environment = e; add_child(we)
+	var sun := DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-40, 150, 0); sun.shadow_enabled = true; add_child(sun)
+	var g := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(60, 60); g.mesh = pm; add_child(g)
+	var cam := Camera3D.new(); cam.fov = 40; add_child(cam); cam.current = true
+	var kinds := Person.MODELS.keys()
+	for sheet in [["stand", "aim", "guard", "walk", "counter"], ["sit", "hands", "drink", "guitar", "warm"], ["ground", "recline", "sleep", "dead", "run"]]:
+		var made := []
+		for zi in kinds.size():
+			for xi in sheet.size():
+				var ps: String = sheet[xi]
+				var p := Person.make(kinds[zi], "stand" if ps in ["walk", "run"] else ps, true)
+				if ps == "walk": p.walk = 1.4
+				if ps == "run": p.walk = 4.0
+				p.position = Vector3(xi * 1.9 - 3.8, 0, 0)
+				p.rotation.y = 0.5
+				add_child(p); made.append(p); p.visible = false
+		cam.position = Vector3(0, 1.5, -11); cam.look_at(Vector3(0, 0.85, 0))
+		for zi in kinds.size():
+			for i in made.size(): made[i].visible = i / sheet.size() == zi
+			for f in 25: await get_tree().process_frame
+			var img := get_viewport().get_texture().get_image()
+			img = img.get_region(Rect2i(0, 200, 1600, 500)); img.save_jpg(out.path_join("%s_%s.jpg" % [sheet[0], kinds[zi]]), 0.88)
+		for p in made: p.queue_free()
+	get_tree().quit()

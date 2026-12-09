@@ -20,20 +20,21 @@ var talking_cd := 0.0
 var asked := {}                 # dialogue topics the player already asked about
 
 var agent: NavigationAgent3D
-var model: Node3D
-var tag: Label3D
+var model: Person
 var flash: OmniLight3D
 var _goal := Vector3.ZERO
 var _wander := randf_range(10.0, 30.0)
 var _shoot_cd := 0.0
-var _bob := 0.0
+var _aim_t := 0.0
+var idle := "stand"         # what they do by the fire in the daytime
+var role := ""              # shown under the name
 var _hurt_cd := 0.0
 var _stuck_t := 0.0
 var _last_pos := Vector3.ZERO
 var _sidestep := 0.0
 var _side_dir := Vector3.ZERO
 
-func setup(n: String, p: String, h: Vector3, gp: Vector3, bk: Vector3, template: Node3D, voice := "", trader := false) -> void:
+func setup(n: String, p: String, h: Vector3, gp: Vector3, bk: Vector3, body: String, voice := "", trader := false) -> void:
 	npc_name = n
 	persona = p
 	home = h
@@ -43,17 +44,7 @@ func setup(n: String, p: String, h: Vector3, gp: Vector3, bk: Vector3, template:
 	is_trader = trader
 	position = h
 	_goal = h
-	if template:
-		model = template.duplicate()
-	else:
-		model = Node3D.new()
-		var mi := MeshInstance3D.new()
-		var cm := CapsuleMesh.new()
-		cm.radius = 0.3
-		cm.height = 1.8
-		mi.mesh = cm
-		mi.position.y = 0.9
-		model.add_child(mi)
+	model = Person.make(body, "counter" if trader else "stand", not trader)
 
 func _ready() -> void:
 	add_to_group("npc")
@@ -67,17 +58,6 @@ func _ready() -> void:
 	cs.position.y = 0.9
 	add_child(cs)
 	add_child(model)
-
-	tag = Label3D.new()
-	tag.text = npc_name
-	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	tag.position.y = 2.15
-	tag.font_size = 40
-	tag.pixel_size = 0.004
-	tag.modulate = Color(1, 1, 1, 0.85)
-	tag.outline_size = 8
-	tag.visible = false
-	add_child(tag)
 
 	flash = OmniLight3D.new()
 	flash.light_color = Color(1.0, 0.75, 0.4)
@@ -117,12 +97,11 @@ func hurt(amount: float, by: String) -> void:
 	if hp <= 0.0:
 		alive = false
 		collision_layer = 0
-		tag.visible = false
 		Game.log_event("%s was killed by %s. The outpost lost a friend." % [npc_name, by])
 		Game.notify.emit("%s is dead" % npc_name)
-		var tw := create_tween()
-		tw.tween_property(model, "rotation:x", -PI / 2, 0.6)
-		tw.parallel().tween_property(model, "position:y", 0.25, 0.6)
+		model.pose = "dead"
+		model.walk = 0.0
+		model.look = Vector3.INF
 	elif _hurt_cd <= 0.0:
 		_hurt_cd = 6.0
 		speak(["Argh! It got me!", "Get it off me!", "I'm hit!"][randi() % 3])
@@ -147,7 +126,6 @@ func _physics_process(delta: float) -> void:
 	flash.light_energy = maxf(0.0, flash.light_energy - delta * 50.0)
 	var p: Node3D = Game.player
 	var dp := global_position.distance_to(p.global_position) if p else 999.0
-	tag.visible = dp < 9.0
 
 	var base_goal := _choose_goal()
 	if base_goal != _goal and (base_goal.distance_to(_goal) > 3.0 or Game.emission >= 1):
@@ -208,6 +186,7 @@ func _physics_process(delta: float) -> void:
 		var m := _closest_monster(32.0)
 		if m:
 			face_dir = m.global_position - global_position
+			_aim_t = 1.6
 			if _shoot_cd <= 0.0:
 				_shoot_cd = randf_range(0.7, 1.4)
 				_shoot(m)
@@ -216,9 +195,12 @@ func _physics_process(delta: float) -> void:
 	if face_dir.length() > 0.1:
 		var yaw := atan2(-face_dir.x, -face_dir.z)
 		rotation.y = lerp_angle(rotation.y, yaw, delta * 6.0)
-	var spd := Vector2(velocity.x, velocity.z).length()
-	_bob += delta * spd * 3.0
-	model.position.y = absf(sin(_bob)) * 0.04 if spd > 0.1 else 0.0
+	model.walk = Vector2(velocity.x, velocity.z).length()
+	_aim_t = maxf(0.0, _aim_t - delta)
+	if not is_trader:
+		model.pose = "aim" if _aim_t > 0.0 else ("stand" if run or model.walk > 0.2 or talking else idle)
+	# people look at you when you come close
+	model.look = p.global_position + Vector3(0, 1.6, 0) if p and dp < 6.0 and _aim_t <= 0.0 else Vector3.INF
 
 	# emission damage if caught outside
 	if Game.emission == 2 and shelter <= 0:

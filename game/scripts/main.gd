@@ -169,8 +169,6 @@ func _open_main_menu() -> void:
 
 func _tick_menu(delta: float) -> void:
 	_menu_t += delta
-	for n in Game.npcs:
-		n.tag.visible = false
 	if menu_cam:
 		var a := 0.12 + sin(_menu_t * 0.07) * 0.1
 		var c: Vector3 = WorldScript.CAMP
@@ -375,20 +373,19 @@ func _environment() -> void:
 	add_child(moon)
 
 func _spawn_npcs() -> void:
-	var tpl := _stalker_template()
 	var bunker: Vector3 = WorldScript.BUNKER
 	var posts: Array = WorldScript.POSTS
 	var specs := [
 		["Major Belov", "the outpost's commander, a former army officer in his fifties. Dry, stern and practical, hates wasted ammo, secretly cares about every one of his people. Gives short orders.",
-			WorldScript.CAMP + Vector3(2.6, 0, -2.8), posts[0], "belov", false],
+			WorldScript.CAMP + Vector3(2.6, 0, -2.8), posts[0], "belov", false, "viktor", "guard", "Commander"],
 		["Kuzmich", "the outpost's trader, an old, greedy but funny haggler who sits in a rusty shipping container. Calls everyone 'my friend', always thinks in rubles, buys any junk.",
-			WorldScript.TRADER, Vector3.ZERO, "kuzmich", true],
+			WorldScript.TRADER, Vector3.ZERO, "kuzmich", true, "lukyanych", "counter", "Trader"],
 		["Grisha 'Lantern'", "a young, talkative stalker, nervous at night, loves rumours and stories about the Zone, looks up to anyone brave.",
-			WorldScript.CAMP + Vector3(-3.2, 0, 2.3), posts[1], "grisha", false],
+			WorldScript.CAMP + Vector3(-3.2, 0, 2.3), posts[1], "grisha", false, "merc", "warm", "Stalker"],
 		["Vera", "the outpost's medic and its best shot. Sarcastic, calm, tired of men showing off, but always patches people up.",
-			WorldScript.CAMP + Vector3(3.3, 0, 2.9), posts[2], "vera", false],
+			WorldScript.CAMP + Vector3(3.3, 0, 2.9), posts[2], "vera", false, "ozk", "guard", "Medic"],
 		["Tolik 'Mute'", "a huge, quiet machine-gunner who speaks in as few words as possible. Blunt and superstitious about the Zone.",
-			WorldScript.CAMP + Vector3(-2.6, 0, -3.4), posts[3], "tolik", false],
+			WorldScript.CAMP + Vector3(-2.6, 0, -3.4), posts[3], "tolik", false, "gray", "stand", "Machine-gunner"],
 	]
 	var i := 0
 	for s in specs:
@@ -397,31 +394,14 @@ func _spawn_npcs() -> void:
 		var along: Vector3 = WorldScript.BUNKER_ALONG
 		var inward: Vector3 = WorldScript.BUNKER_INWARD
 		var bk := bunker + along * ((i % 3) - 1.0) * 1.2 + inward * (0.3 + (i / 3) * 1.3)
-		n.setup(s[0], s[1], s[2], s[3], bk, tpl, s[4], s[5])
+		n.setup(s[0], s[1], s[2], s[3], bk, s[6], s[4], s[5])
+		n.idle = s[7]
+		n.role = s[8]
 		n.bunker_door = WorldScript.BUNKER_DOOR
 		n.name = "NPC%d" % i
 		add_child(n)
 		Game.npcs.append(n)
 		i += 1
-
-## The stalker model from the short, grounded and scaled to 1.8 m, or null.
-func _stalker_template() -> Node3D:
-	var m := Game.load_glb("res://assets/models/stalker_clean.glb")
-	if m == null:
-		return null
-	var wrap := Node3D.new()
-	add_child(wrap)
-	wrap.add_child(m)
-	var bb := Game.local_aabb(wrap)
-	if bb.size.y > 0.01:
-		var s := 1.8 / bb.size.y
-		m.scale = Vector3.ONE * s
-		m.position = -Vector3(bb.get_center().x, bb.position.y, bb.get_center().z) * s
-	m.rotation.y = PI    # glTF characters face +Z; ours face -Z
-	m.position = Basis(Vector3.UP, PI) * m.position
-	print("[stalker] mesh bounds ", bb, " scale ", m.scale)
-	remove_child(wrap)
-	return wrap
 
 # ------------------------------------------------------------------ main loop
 func _process(delta: float) -> void:

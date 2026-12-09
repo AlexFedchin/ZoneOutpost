@@ -23,9 +23,10 @@ var cam: Camera3D
 var flashlight: SpotLight3D
 var muzzle: OmniLight3D
 var gun: Node3D
-var gun_rest := Vector3(0.2, -0.25, -0.42)
+var anim: AnimationPlayer
+const RELOAD := 2.4
 var shot_player: AudioStreamPlayer
-var _bob := 0.0
+var _sway := Vector2.ZERO        # the rifle lags behind the view
 
 func mag_size() -> int:
 	return 30 + 10 * int(Game.upg["mag"])
@@ -68,7 +69,7 @@ func _ready() -> void:
 	muzzle.light_color = Color(1.0, 0.75, 0.4)
 	muzzle.light_energy = 0.0
 	muzzle.omni_range = 7.0
-	muzzle.position = Vector3(0.22, -0.15, -1.1)
+	muzzle.position = Vector3(0.1, -0.08, -1.15)
 	cam.add_child(muzzle)
 
 	shot_player = AudioStreamPlayer.new()
@@ -78,30 +79,49 @@ func _ready() -> void:
 	add_child(shot_player)
 	mag = mag_size()
 
+## Arms and rifle, animated. The model is drawn around a "head camera" bone,
+## so that bone goes where our camera is.
 func _make_gun() -> void:
 	gun = Node3D.new()
-	gun.position = gun_rest
 	cam.add_child(gun)
-	var ak := Game.load_glb("res://assets/models/ak74.glb")
-	if ak:
-		gun.add_child(ak)
-		var bb := Game.local_aabb(ak)
-		var longest := maxf(bb.size.x, maxf(bb.size.y, bb.size.z))
-		var s := 0.8 / longest if longest > 0.0 else 1.0
-		ak.scale = Vector3.ONE * s
-		# point the longest axis along -Z (forward)
-		ak.rotation_degrees.y = -90.0 if bb.size.x == longest else 180.0
-		ak.position = -bb.get_center() * s
-		ak.position = Basis.from_euler(ak.rotation) * ak.position
-		for mi in ak.find_children("*", "MeshInstance3D", true, false):
-			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var m: Node3D = (load("res://assets/m/fpsak.glb") as PackedScene).instantiate()
+	gun.add_child(m)
+	var sk: Skeleton3D = m.find_children("*", "Skeleton3D", true, false)[0]
+	var rel := m.global_transform.affine_inverse() * sk.global_transform
+	# the model looks along -Y with Z up
+	m.transform = Transform3D(Basis(Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 1, 0)), Vector3(0.025, -0.255, -0.07)) * rel.affine_inverse()
+	for mi in m.find_children("*", "MeshInstance3D", true, false):
+		var g := mi as MeshInstance3D
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		g.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		g.extra_cull_margin = 2.0
+		for si in g.mesh.get_surface_count():
+			var mt := g.mesh.surface_get_material(si).duplicate() as BaseMaterial3D
+			mt.metallic_specular = 0.35
+			g.set_surface_override_material(si, mt)
+	anim = m.find_children("*", "AnimationPlayer", true, false)[0]
+	anim.playback_default_blend_time = 0.18
+	for n in ["Idle", "Walk", "Run"]:
+		anim.get_animation("Rig|AK_" + n).loop_mode = Animation.LOOP_LINEAR
+	anim.play("Rig|AK_Draw")
+
+func _play(n: String, speed := 1.0, blend := -1.0) -> void:
+	if anim.current_animation != "Rig|AK_" + n or n == "Shot":
+		anim.play("Rig|AK_" + n, blend, speed)
+
+## Which way the hands should be moving now.
+func _animate_hands(moving: float) -> void:
+	var busy := anim.current_animation in ["Rig|AK_Draw", "Rig|AK_Shot"] and anim.is_playing()
+	if reloading > 0.0:
+		_play("Reload" if mag > 0 else "Reload_full", anim.get_animation("Rig|AK_Reload" + ("" if mag > 0 else "_full")).length / RELOAD, 0.15)
+	elif busy:
+		pass
+	elif moving > 5.2 and is_on_floor():
+		_play("Run", 1.0, 0.25)
+	elif moving > 0.6 and is_on_floor():
+		_play("Walk", clampf(moving / WALK, 0.6, 1.3), 0.25)
 	else:
-		var mi := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.06, 0.1, 0.8)
-		mi.mesh = bm
-		mi.material_override = Game.flat(Color(0.1, 0.1, 0.1), 0.5)
-		gun.add_child(mi)
+		_play("Idle", 1.0, 0.3)
 
 func _unhandled_input(e: InputEvent) -> void:
 	if dead or frozen:
@@ -109,6 +129,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		rotate_y(-e.relative.x * SENS * Settings.mouse)
 		cam.rotation.x = clampf(cam.rotation.x - e.relative.y * SENS * Settings.mouse, -1.45, 1.45)
+		_sway = (_sway + Vector2(e.relative.x, e.relative.y) * 0.00022).clamp(Vector2(-0.05, -0.05), Vector2(0.05, 0.05))
 	elif e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and get_parent().started:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif e.is_action_pressed("flashlight"):
@@ -140,7 +161,7 @@ func _ray(dist: float, mask: int) -> Dictionary:
 func _reload() -> void:
 	if reloading > 0.0 or mag >= mag_size() or Game.ammo <= 0:
 		return
-	reloading = 2.0
+	reloading = RELOAD
 
 func _physics_process(delta: float) -> void:
 	if dead:
@@ -173,13 +194,11 @@ func _physics_process(delta: float) -> void:
 
 	# weapon sway / bob / recoil
 	var moving := Vector2(velocity.x, velocity.z).length()
-	_bob += delta * moving * 1.6
 	recoil = lerpf(recoil, 0.0, delta * 12.0)
-	var target := gun_rest + Vector3(sin(_bob) * 0.012, absf(cos(_bob)) * 0.012, recoil * 0.06)
-	if reloading > 0.0:
-		target += Vector3(0, -0.18, 0.05)
-	gun.position = gun.position.lerp(target, delta * 14.0)
-	gun.rotation.x = lerpf(gun.rotation.x, recoil * 0.12, delta * 20.0)
+	_animate_hands(moving)
+	_sway = _sway.lerp(Vector2.ZERO, delta * 8.0)
+	gun.position = Vector3(_sway.x * 0.5, _sway.y * 0.4, recoil * 0.025)
+	gun.rotation = Vector3(_sway.y + recoil * 0.02, _sway.x, _sway.x * 0.6)
 
 	if not frozen and Input.is_action_pressed("fire") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_fire()
@@ -203,6 +222,8 @@ func _fire() -> void:
 	cam.rotation.x = clampf(cam.rotation.x + 0.012, -1.45, 1.45)
 	rotate_y(randf_range(-0.004, 0.004))
 	muzzle.light_energy = 6.0
+	_play("Shot", 1.6, 0.02)
+	anim.seek(0.0)
 	shot_player.pitch_scale = randf_range(0.92, 1.08)
 	shot_player.play()
 	var spread := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.008

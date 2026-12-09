@@ -1,0 +1,424 @@
+class_name Person
+extends Node3D
+## A stalker's body: any of the rigged models, posed in code. All poses are
+## written for a 1.8 m person who stands on the origin and faces -Z, so every
+## model can use every pose, whatever its skeleton looks like.
+
+const MODELS := {
+	"viktor": ["res://assets/m/viktor.glb", "cc", 1.80],
+	"gray": ["res://assets/m/gray.glb", "cc", 1.84],
+	"lukyanych": ["res://assets/m/lukyanych.glb", "cc", 1.74],
+	"ozk": ["res://assets/m/ozk.glb", "ozk", 1.76],
+	"merc": ["res://assets/models/stalker_clean.glb", "def", 1.82],
+}
+# our joints: hips spine chest neck head, then arm fore hand thigh shin foot toe per side (% = L/R)
+const RIGS := {
+	"cc": ["Hip", "Waist", "Spine02", "NeckTwist01", "Head", "%_Upperarm", "%_Forearm", "%_Hand", "%_Thigh", "%_Calf", "%_Foot", "%_ToeBase"],
+	"def": ["DEF-spine", "DEF-spine.001", "DEF-spine.003", "DEF-spine.004", "DEF-spine.006", "DEF-upper_arm.%", "DEF-forearm.%", "DEF-hand.%", "DEF-thigh.%", "DEF-shin.%", "DEF-foot.%", "DEF-toe.%"],
+	"ozk": ["spine1", "spine2", "spine3", "neck", "head", "arm2.%", "arm3.%", "wrist.%", "leg1.%", "leg2.%", "leg3.%", "leg4.%"],
+}
+const ANKLE := 0.10
+
+var kind := ""
+var pose := "stand"
+var armed := true            # carries a rifle
+var walk := 0.0              # metres per second
+var look := Vector3.INF      # world point to look at, or INF
+var phase := randf() * 20.0
+var held: Node3D             # what the right hand holds (bottle, stick…)
+var lap: Node3D              # a guitar across the lap
+var skel: Skeleton3D
+var gun: Node3D
+var _id := {}                # joint -> bone
+var _rest := {}              # joint -> rest position, our space
+var _to := Transform3D()     # skeleton space -> our space
+var _back := Transform3D()
+var _x := {}                 # joint -> rigid move from rest to pose
+var _g := {}
+var _t := 0.0
+var _step := 0.0
+var _head_yaw := 0.0
+var _head_pitch := 0.0
+var _blend := {}             # smoothed hands and feet
+var _skip := 0
+
+static func make(k: String, p := "stand", with_gun := true) -> Person:
+	var n := Person.new()
+	n.kind = k
+	n.pose = p
+	n.armed = with_gun
+	return n
+
+func _ready() -> void:
+	var spec: Array = MODELS[kind]
+	var root: Node3D = (load(spec[0]) as PackedScene).instantiate()
+	for a in root.find_children("*", "AnimationPlayer", true, false):
+		a.get_parent().remove_child(a)
+		a.free()
+	skel = root.find_children("*", "Skeleton3D", true, false)[0]
+	skel.reset_bone_poses()
+	var names := {}
+	var rx := RegEx.create_from_string("_0*\\d+$")
+	for i in skel.get_bone_count():
+		var n := skel.get_bone_name(i)
+		if n.ends_with("scaleCompensation"):
+			continue
+		n = rx.sub(n.replace("Default_", "").replace("CC_Base_", ""), "")
+		if not names.has(n):
+			names[n] = i
+	var keys := ["hips", "spine", "chest", "neck", "head", "arm%", "fore%", "hand%", "thigh%", "shin%", "foot%", "toe%"]
+	for i in keys.size():
+		for s in ["L", "R"]:
+			var want: String = (RIGS[spec[1]][i] as String).replace("%", s)
+			if names.has(want):
+				_id[(keys[i] as String).replace("%", s)] = names[want]
+			else:
+				push_warning("%s: no bone %s" % [kind, want])
+	# which way is up and forward in this skeleton?
+	var r := {}
+	for j in _id:
+		r[j] = skel.get_bone_global_rest(_id[j]).origin
+	var feet: Vector3 = (r["footL"] + r["footR"]) * 0.5
+	var up: Vector3 = r["head"] - feet
+	var ax := up.abs().max_axis_index()
+	var u := Vector3.ZERO
+	u[ax] = signf(up[ax])
+	var rt: Vector3 = (r["armR"] + r["thighR"] - r["armL"] - r["thighL"])
+	rt = (rt - u * rt.dot(u)).normalized()
+	var b := Basis(rt, u, rt.cross(u)).transposed()     # rows are our axes
+	var s: float = (float(spec[2]) - 0.17 - ANKLE) / (r["head"] - feet).dot(u)
+	_to.basis = b.scaled(Vector3.ONE * s)
+	_to.origin = Vector3(0, ANKLE, 0) - _to.basis * (feet + (r["hips"] - feet).slide(u))
+	_back = _to.affine_inverse()
+	for j in r:
+		_rest[j] = _to * (r[j] as Vector3)
+	add_child(root)
+	var rel := root.global_transform.affine_inverse() * skel.global_transform
+	root.transform = _to * rel.affine_inverse()
+	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		(mi as MeshInstance3D).gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		(mi as MeshInstance3D).visibility_range_end = 220.0
+		for si in mi.mesh.get_surface_count():
+			_dress(mi, si)
+	_fingers()
+	if armed:
+		gun = Person.rifle()
+		add_child(gun)
+	animate(0.0)
+
+func _dress(mi: MeshInstance3D, si: int) -> void:
+	var m := mi.mesh.surface_get_material(si) as BaseMaterial3D
+	if m == null:
+		return
+	m = m.duplicate()
+	m.roughness = maxf(m.roughness, 0.8)
+	m.metallic = minf(m.metallic, 0.2)
+	m.metallic_specular = 0.3
+	if m.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA:
+		var n := (mi.name + m.resource_name).to_lower()
+		if "cornea" in n or "tear" in n or "occl" in n:
+			m.roughness = 0.1
+		else:
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH
+	mi.set_surface_override_material(si, m)
+
+## The AK the stalkers carry: barrel along -Z, grip at the origin.
+static func rifle() -> Node3D:
+	var n := Node3D.new()
+	var ak := Game.load_glb("res://assets/models/ak74.glb")
+	var parts := []
+	Kit._collect(ak, Transform3D(), "", {}, parts)
+	var bb := AABB()
+	for i in parts.size():
+		var pb := Kit.bounds(parts[i][0], parts[i][1])
+		bb = pb if i == 0 else bb.merge(pb)
+	var along_x := bb.size.x > bb.size.z
+	var s := 0.92 / maxf(bb.size.x, bb.size.z)
+	var turn := Basis(Vector3.UP, deg_to_rad(-90.0 if along_x else 180.0)).scaled(Vector3.ONE * s)
+	var c := bb.get_center()
+	for mi in ak.find_children("*", "MeshInstance3D", true, false):
+		for si in mi.mesh.get_surface_count():
+			var m := mi.mesh.surface_get_material(si).duplicate() as BaseMaterial3D
+			m.albedo_color = Color(0.5, 0.46, 0.42)      # worn: the original is toy-red
+			m.metallic_specular = 0.3
+			mi.set_surface_override_material(si, m)
+	ak.transform = Transform3D(turn, -(turn * c) + Vector3(0, 0.03, -0.14))
+	n.add_child(ak)
+	return n
+
+## Curl the fingers once: they follow the hand.
+func _fingers() -> void:
+	for s in ["L", "R"]:
+		if not _id.has("hand" + s):
+			continue
+		var fwd: Vector3 = (_rest["hand" + s] - _rest["fore" + s]).normalized()
+		var palm := Vector3.DOWN if absf(fwd.y) < 0.5 else Vector3(1.0 if s == "L" else -1.0, 0, 0)
+		var axis := (_back.basis * fwd.cross(palm)).normalized()
+		for i in skel.get_bone_count():
+			var n := skel.get_bone_name(i).to_lower()
+			if n.contains("thumb") or n.contains("finger0") or n.contains("big") or not (n.contains("finger") or n.contains("pointer") or n.contains("middle") or n.contains("noname") or n.contains("little") or n.contains("f_index") or n.contains("f_ring") or n.contains("f_pinky")):
+				continue
+			if n.contains("scalecomp") or not _under(i, s):
+				continue
+			var gq := skel.get_bone_global_rest(i).basis.orthonormalized()
+			var local := (gq.inverse() * axis).normalized()
+			skel.set_bone_pose_rotation(i, skel.get_bone_rest(i).basis.get_rotation_quaternion() * Quaternion(local, 0.62))
+
+func _under(i: int, s: String) -> bool:
+	var stop := [_id["hand" + s], _id["fore" + s]]
+	while i >= 0:
+		if i in stop:
+			return true
+		i = skel.get_bone_parent(i)
+	return false
+
+# ------------------------------------------------------------ posing
+static func _arc(a: Vector3, b: Vector3) -> Basis:
+	a = a.normalized()
+	b = b.normalized()
+	if a.dot(b) > 0.9999:
+		return Basis()
+	if a.dot(b) < -0.9999:
+		return Basis(Vector3.UP, PI)
+	return Basis(Quaternion(a, b))
+
+func _move(j: String, parent: String, basis_: Basis, at = null) -> void:
+	var p: Vector3 = at if at != null else (_x[parent] as Transform3D) * (_rest[j] as Vector3)
+	_x[j] = Transform3D(basis_, p - basis_ * (_rest[j] as Vector3))
+	if _id.has(j):
+		skel.set_bone_global_pose(_id[j], _back * (_x[j] as Transform3D) * _to * skel.get_bone_global_rest(_id[j]))
+
+## Bend a two-part limb so that its end reaches `goal`; the joint points to `pole`.
+func _limb(a: String, b: String, c: String, parent: String, goal: Vector3, pole: Vector3) -> void:
+	var from: Vector3 = (_x[parent] as Transform3D) * (_rest[a] as Vector3)
+	var l1 := (_rest[b] as Vector3).distance_to(_rest[a])
+	var l2 := (_rest[c] as Vector3).distance_to(_rest[b])
+	var d := goal - from
+	var len := clampf(d.length(), absf(l1 - l2) + 0.02, l1 + l2 - 0.004)
+	var dir := d.normalized()
+	var ca := clampf((l1 * l1 + len * len - l2 * l2) / (2.0 * l1 * len), -1.0, 1.0)
+	var side := (pole - dir * pole.dot(dir)).normalized()
+	var mid := from + dir * l1 * ca + side * l1 * sqrt(1.0 - ca * ca)
+	var pb: Basis = (_x[parent] as Transform3D).basis
+	var b1 := _arc(pb * ((_rest[b] as Vector3) - (_rest[a] as Vector3)), mid - from) * pb
+	_move(a, parent, b1)
+	var b2 := _arc(b1 * ((_rest[c] as Vector3) - (_rest[b] as Vector3)), from + dir * len - mid) * b1
+	_move(b, a, b2)
+
+func _ease(key: String, v: Vector3, k: float) -> Vector3:
+	if not _blend.has(key) or k >= 1.0:
+		_blend[key] = v
+	_blend[key] = (_blend[key] as Vector3).lerp(v, k)
+	return _blend[key]
+
+func _process(delta: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam:
+		var d := cam.global_position.distance_to(global_position)
+		_skip += 1
+		if d > 160.0 or (d > 35.0 and _skip % 3 != 0) or not is_visible_in_tree():
+			_t += delta
+			return
+	animate(delta)
+
+func animate(delta: float) -> void:
+	_t += delta
+	var t := _t + phase
+	var breath := sin(t * 1.5)
+	var sway := sin(t * 0.43) * 0.6 + sin(t * 0.71 + 2.0) * 0.4
+	var k := 1.0 if delta <= 0.0 else clampf(delta * 9.0, 0.0, 1.0)
+	# defaults: standing at ease
+	var hip := Vector3(sway * 0.02, _rest["hips"].y - 0.02, 0)
+	var hip_rot := Vector3(0, 0, sway * 0.02)           # x forward lean (positive), y turn, z roll
+	var spine := Vector3(0.02 + breath * 0.008, 0, -sway * 0.02)
+	var head := Vector3(0, 0, 0)
+	var foot := {"L": Vector3(-0.13, ANKLE, 0.02), "R": Vector3(0.14, ANKLE, -0.04)}
+	var foot_pitch := {"L": 0.0, "R": 0.0}
+	var knee := {"L": Vector3(-0.25, 0, -1), "R": Vector3(0.25, 0, -1)}
+	var hand := {"L": Vector3(-0.27, 0.86 + breath * 0.004, -0.05), "R": Vector3(0.27, 0.86 + breath * 0.004, -0.05)}
+	var elbow := {"L": Vector3(-0.6, 0.0, 1), "R": Vector3(0.6, 0.0, 1)}
+	var gaze := Vector2(sin(t * 0.31) * 0.35 + sin(t * 0.13) * 0.3, sin(t * 0.23) * 0.08)
+	match pose:
+		"stand", "aim":
+			if armed:
+				hand["R"] = Vector3(0.13, 1.06 + breath * 0.006, -0.2)
+				hand["L"] = Vector3(-0.14, 1.17 + breath * 0.006, -0.34)
+				elbow = {"L": Vector3(-0.7, -0.8, 0.3), "R": Vector3(0.9, -0.5, 0.5)}
+			if pose == "aim":
+				hand["R"] = Vector3(0.13, 1.38, -0.26)
+				hand["L"] = Vector3(0.02, 1.38, -0.56)
+				elbow = {"L": Vector3(-0.5, -1, 0), "R": Vector3(0.9, -0.6, 0)}
+				spine += Vector3(0.1, 0, 0)
+				hip.y -= 0.05
+				foot = {"L": Vector3(-0.13, ANKLE, -0.22), "R": Vector3(0.17, ANKLE, 0.2)}
+				gaze = Vector2.ZERO
+		"guard":                       # thumbs in the belt, looking about
+			hand = {"L": Vector3(-0.2, 1.0, -0.14), "R": Vector3(0.2, 1.0, -0.14)}
+			elbow = {"L": Vector3(-1, 0, 0.5), "R": Vector3(1, 0, 0.5)}
+		"counter":                     # leaning on a shop counter
+			hip_rot.x = 0.22
+			hip.z = 0.16
+			hand = {"L": Vector3(-0.25, 1.02, -0.36), "R": Vector3(0.25, 1.02, -0.36)}
+		"warm":                        # on foot, hands to the fire
+			var rub := sin(t * 5.0) * 0.02 * clampf(sin(t * 0.5) * 3.0, 0.0, 1.0)
+			spine.x += 0.12
+			hand = {"L": Vector3(-0.07 + rub, 1.06, -0.4 - rub), "R": Vector3(0.07 + rub, 1.06, -0.4 + rub)}
+			elbow = {"L": Vector3(-0.6, -1, 0.3), "R": Vector3(0.6, -1, 0.3)}
+			head.x = 0.25
+		"sit", "drink", "guitar", "hands":
+			hip = Vector3(0, 0.50, 0.12)
+			hip_rot = Vector3(0.18, 0, sway * 0.02)
+			spine = Vector3(0.2 + breath * 0.012, sway * 0.05, 0)
+			foot = {"L": Vector3(-0.19, ANKLE, -0.36), "R": Vector3(0.2, ANKLE, -0.3)}
+			knee = {"L": Vector3(-0.35, 1, -0.6), "R": Vector3(0.35, 1, -0.6)}
+			elbow = {"L": Vector3(-0.8, -0.4, 0.4), "R": Vector3(0.8, -0.4, 0.4)}
+			if pose == "sit":          # elbows on the knees, hands together
+				hip_rot.x = 0.34
+				spine.x = 0.36 + breath * 0.015
+				var fid := sin(t * 2.3) * 0.015 * clampf(sin(t * 0.37) * 2.0, 0.0, 1.0)
+				hand = {"L": Vector3(-0.045, 0.55 + fid, -0.47), "R": Vector3(0.045, 0.545 - fid, -0.485)}
+				head.x = -0.35
+			elif pose == "hands":      # palms out to the flames
+				var rub2 := sin(t * 4.2) * 0.018 * clampf(sin(t * 0.43) * 3.0, 0.0, 1.0)
+				spine.x = 0.3
+				hand = {"L": Vector3(-0.1 + rub2, 0.8, -0.62), "R": Vector3(0.1 + rub2, 0.82, -0.6)}
+				elbow = {"L": Vector3(-0.5, -1, 0), "R": Vector3(0.5, -1, 0)}
+				head.x = -0.2
+			elif pose == "drink":      # a swig now and then
+				var c := fmod(t, 11.0)
+				var up := smoothstep(0.0, 1.1, c) * (1.0 - smoothstep(3.4, 4.6, c))
+				hand = {"L": Vector3(-0.2, 0.62, -0.32), "R": Vector3(0.23, 0.64, -0.38).lerp(Vector3(0.1, 1.12, -0.31), up)}
+				elbow["R"] = Vector3(0.9, -0.7, 0.2)
+				head.x = -0.12 - up * 0.5
+				spine.x -= up * 0.14
+			else:                      # guitar
+				var beat := sin(t * 7.0) * (0.55 + 0.45 * sin(t * 1.75))
+				hip_rot.x = 0.06
+				spine.x = 0.2
+				spine.y = sin(t * 0.9) * 0.05
+				hand["R"] = Vector3(0.14, 0.80 + beat * 0.045, -0.30)
+				hand["L"] = Vector3(-0.43 + 0.05 * roundf(sin(t * 0.87)), 1.02, -0.26)
+				elbow = {"L": Vector3(-0.6, -1, 0.2), "R": Vector3(1, 0.1, 0.3)}
+				head = Vector3(0.28 + sin(t * 1.75) * 0.05, -0.2, 0.06)
+				gaze *= 0.3
+				foot["R"] = Vector3(0.2, ANKLE + 0.02 * maxf(0.0, sin(t * 3.5)), -0.3)
+		"ground":                      # cross-legged, poking the fire with a stick
+			var poke := sin(t * 0.9) * 0.05 + sin(t * 2.7) * 0.015
+			hip = Vector3(0, 0.15, 0.1)
+			hip_rot = Vector3(0.1, 0, 0)
+			spine = Vector3(0.34 + breath * 0.012, 0, 0)
+			foot = {"L": Vector3(0.13, 0.08, -0.22), "R": Vector3(-0.13, 0.1, -0.3)}
+			knee = {"L": Vector3(-1, 0.25, -0.35), "R": Vector3(1, 0.25, -0.35)}
+			foot_pitch = {"L": 0.9, "R": 0.9}
+			hand = {"L": Vector3(-0.26, 0.34, -0.24), "R": Vector3(0.22 + poke, 0.46 - poke * 0.5, -0.48)}
+			elbow = {"L": Vector3(-1, -0.2, 0.2), "R": Vector3(0.9, -0.6, 0.3)}
+			head.x = -0.1
+		"recline":                     # leaning back against a log, hands behind the head
+			hip = Vector3(0, 0.15, 0.0)
+			hip_rot = Vector3(-0.85, 0, 0)
+			spine = Vector3(0.22 + breath * 0.015, 0, 0)
+			foot = {"L": Vector3(-0.1, ANKLE, -0.86), "R": Vector3(0.16, ANKLE, -0.5)}
+			knee = {"L": Vector3(-0.1, 1, -0.2), "R": Vector3(0.15, 1, -0.4)}
+			foot_pitch = {"L": -0.9, "R": 0.0}
+			head.x = 0.45
+			hand = {"L": Vector3(-0.1, 0.70, 0.52), "R": Vector3(0.1, 0.70, 0.52)}
+			elbow = {"L": Vector3(-1, 0.3, 0.1), "R": Vector3(1, 0.3, 0.1)}
+			gaze *= 0.5
+		"sleep":                       # on the back, hands on the belly
+			hip = Vector3(0, 0.16, 0)
+			hip_rot = Vector3(-1.5, 0, 0)
+			spine = Vector3(0.06 + breath * 0.01, 0, 0)
+			foot = {"L": Vector3(-0.12, 0.12, -0.86), "R": Vector3(0.12, 0.12, -0.86)}
+			knee = {"L": Vector3(0, 1, 0), "R": Vector3(0, 1, 0)}
+			foot_pitch = {"L": -1.2, "R": -1.2}
+			hand = {"L": Vector3(-0.07, 0.31 + breath * 0.008, 0.1), "R": Vector3(0.07, 0.31 + breath * 0.008, 0.16)}
+			elbow = {"L": Vector3(-1, 0, 0.1), "R": Vector3(1, 0, 0.1)}
+			head = Vector3(0.1, 0.35, 0)
+			gaze = Vector2.ZERO
+		"dead":
+			hip = Vector3(0, 0.14, 0)
+			hip_rot = Vector3(1.48, 0.2, 0.1)
+			spine = Vector3.ZERO
+			foot = {"L": Vector3(-0.2, 0.08, 0.84), "R": Vector3(0.14, 0.08, 0.8)}
+			knee = {"L": Vector3(-0.4, -1, 0), "R": Vector3(0.6, -1, 0)}
+			foot_pitch = {"L": 1.2, "R": 1.2}
+			hand = {"L": Vector3(-0.5, 0.06, -0.75), "R": Vector3(0.36, 0.06, -0.2)}
+			elbow = {"L": Vector3(-1, 0, 0), "R": Vector3(1, 0, 0)}
+			head = Vector3(0, 0.8, 0)
+			gaze = Vector2.ZERO
+	# walking and running
+	var go := clampf(walk / 1.2, 0.0, 1.0)
+	if go > 0.02 and pose in ["stand", "aim", "guard"]:
+		var run := clampf((walk - 1.8) / 2.2, 0.0, 1.0)
+		var stride := lerpf(0.62, 1.15, run)
+		_step += delta * walk / stride
+		for s in ["L", "R"]:
+			var p := fposmod(_step * 0.5 + (0.0 if s == "L" else 0.5), 1.0)
+			var duty := lerpf(0.58, 0.42, run)
+			var z: float
+			var lift := 0.0
+			if p < duty:
+				z = lerpf(-0.5, 0.5, p / duty)
+			else:
+				var q := (p - duty) / (1.0 - duty)
+				z = lerpf(0.5, -0.5, smoothstep(0.0, 1.0, q))
+				lift = sin(q * PI) * lerpf(0.13, 0.3, run)
+				foot_pitch[s] = (0.7 - q * 1.1) * go
+			foot[s] = (foot[s] as Vector3).lerp(Vector3(-0.1 if s == "L" else 0.1, ANKLE + lift, z * stride), go)
+		hip.y += (-0.05 - 0.05 * run + absf(sin(_step * PI)) * 0.035) * go
+		hip_rot.x += (0.05 + run * 0.16) * go
+		hip_rot.y = sin(_step * PI) * 0.1 * go
+		spine.y = -sin(_step * PI) * 0.13 * go
+		if not armed:
+			for s in ["L", "R"]:
+				hand[s] += Vector3(0, 0.05, sin(_step * PI) * 0.22 * (1.0 if s == "L" else -1.0)) * go
+	for s in ["L", "R"]:
+		if walk < 0.05:
+			foot[s] = _ease("f" + s, foot[s], k)
+		else:
+			_blend["f" + s] = foot[s]
+		hand[s] = _ease("h" + s, hand[s], k if pose != "guitar" else 1.0)
+	hip = _ease("hip", hip, k)
+	hip_rot = _ease("hr", hip_rot, k)
+	spine = _ease("sp", spine, k)
+	head = _ease("hd", head, k)
+
+	# look at something (the player, the fire) with the head and a bit of the back
+	if look != Vector3.INF and not pose in ["sleep", "dead"]:
+		var l := global_transform.affine_inverse() * look - Vector3(0, hip.y + 0.6, hip.z)
+		gaze = Vector2(clampf(atan2(-l.x, -l.z), -1.15, 1.15), clampf(atan2(l.y, Vector2(l.x, l.z).length()), -0.5, 0.5))
+	_head_yaw = lerpf(_head_yaw, gaze.x, clampf(delta * 3.5, 0.0, 1.0))
+	_head_pitch = lerpf(_head_pitch, gaze.y, clampf(delta * 3.5, 0.0, 1.0))
+
+	var hb := Basis.from_euler(Vector3(-hip_rot.x, hip_rot.y, hip_rot.z))
+	_move("hips", "", hb, hip)
+	var sb := hb * Basis.from_euler(Vector3(-spine.x * 0.5, spine.y * 0.5 + _head_yaw * 0.12, spine.z * 0.5))
+	_move("spine", "hips", sb)
+	var cb := sb * Basis.from_euler(Vector3(-spine.x * 0.5, spine.y * 0.5 + _head_yaw * 0.12, spine.z * 0.5))
+	_move("chest", "spine", cb)
+	var nb := cb * Basis.from_euler(Vector3((-head.x + _head_pitch) * 0.45, head.y * 0.4 + _head_yaw * 0.28, head.z * 0.4))
+	_move("neck", "chest", nb)
+	var hdb := nb * Basis.from_euler(Vector3((-head.x + _head_pitch) * 0.55, head.y * 0.6 + _head_yaw * 0.4, head.z * 0.6))
+	_move("head", "neck", hdb)
+	for s in ["L", "R"]:
+		_limb("thigh" + s, "shin" + s, "foot" + s, "hips", foot[s], knee[s])
+		# the sole stays level: turn the foot with the hips only
+		var yawb := Basis(Vector3.UP, hip_rot.y + (0.18 if s == "L" else -0.18))
+		_move("foot" + s, "shin" + s, yawb * Basis(Vector3.RIGHT, -float(foot_pitch[s])))
+		if _id.has("toe" + s):
+			_move("toe" + s, "foot" + s, (_x["foot" + s] as Transform3D).basis)
+		_limb("arm" + s, "fore" + s, "hand" + s, "chest", hand[s], elbow[s])
+		_move("hand" + s, "fore" + s, (_x["fore" + s] as Transform3D).basis)
+	if gun:
+		var gr: Vector3 = (_x["handR"] as Transform3D) * (_rest["handR"] as Vector3)
+		var gl: Vector3 = (_x["handL"] as Transform3D) * (_rest["handL"] as Vector3)
+		var tip := (gl - gr).normalized()
+		gr += tip * 0.06 + (_x["foreR"] as Transform3D).basis * ((_rest["handR"] - _rest["foreR"]) as Vector3).normalized() * 0.07
+		gun.visible = pose in ["stand", "aim"]
+		gun.transform = Transform3D(Basis.looking_at(tip + Vector3(0, 0.02, 0), Vector3.UP), gr)
+	if held:
+		held.transform = Transform3D((_x["handR"] as Transform3D).basis, (_x["handR"] as Transform3D) * (_rest["handR"] as Vector3) + (_x["foreR"] as Transform3D).basis * ((_rest["handR"] - _rest["foreR"]) as Vector3).normalized() * 0.08) * held.get_meta("grip", Transform3D())
+
+## Where a joint is now, in world space.
+func joint(j: String) -> Vector3:
+	return global_transform * ((_x[j] as Transform3D) * (_rest[j] as Vector3))

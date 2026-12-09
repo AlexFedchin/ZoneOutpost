@@ -9,10 +9,14 @@ SRC, OUT = ROOT / "tools/sketchfab", ROOT / "game/assets/m"
 CLI = ROOT / "tools/gltf/node_modules/@gltf-transform/cli/bin/cli.js"
 # share of triangles to keep, and the error allowed (relative to the model's size)
 SIMPLIFY = {"claw": (0.012, 0.02), "ferris_src": (0.12, 0.01), "energetik": (0.25, 0.004),
-            "vaz2104": (0.4, 0.003), "brutal": (0.4, 0.002)}
+            "vaz2104": (0.4, 0.003), "brutal": (0.4, 0.002),
+            "viktor": (0.5, 0.001), "gray": (0.4, 0.001), "lukyanych": (0.5, 0.001), "insurgent": (0.5, 0.001)}
+# facades are seen from close by: keep their textures sharper
+TEX = {"panel12": 2048, "brezhnev": 2048, "school": 2048, "fpsak": 2048}
 # several objects in one file: keep them as separate nodes
 PACKS = set("""lightpoles treepack tallgrass birches zhiguli grasspack undergrowth fence_old vegpack garages debris
-pallets barrels barrels2 streetlights sandbags cratesbarrels tires drygrass foliage ivy trash barrier sticks panelpair stacks playground""".split())
+pallets barrels barrels2 streetlights sandbags cratesbarrels tires drygrass foliage ivy trash barrier sticks panelpair stacks playground
+viktor gray lukyanych ozk insurgent fpsak conifers forestpack journal clipboard lantern campfire utensils cans bottles newspapers paper trashbags""".split())
 only = sys.argv[1:]
 OUT.mkdir(parents=True, exist_ok=True)
 for src in sorted(SRC.glob("*.glb")):
@@ -21,7 +25,7 @@ for src in sorted(SRC.glob("*.glb")):
     if (only and n not in only) or (not only and dst.exists() and dst.stat().st_mtime > src.stat().st_mtime):
         continue
     a = ["node", str(CLI), "optimize", str(src), str(dst), "--compress", "false", "--texture-compress", "webp",
-         "--texture-size", "1024", "--instance", "false", "--palette", "false"]
+         "--texture-size", str(TEX.get(n, 1024)), "--instance", "false", "--palette", "false"]
     if n in PACKS:
         a += ["--join", "false", "--flatten", "false"]
     if n in SIMPLIFY:
