@@ -17,6 +17,7 @@ func _ready() -> void:
 	_bump.seed = 4
 	_bump.frequency = 0.12
 	Kit.reset()
+	Settings.graphics_to(get_viewport(), null)
 	_air()
 	_ground()
 	_camp()
@@ -54,13 +55,13 @@ func _air() -> void:
 	e.ssao_enabled = true
 	e.ssao_radius = 0.7
 	e.ssao_intensity = 2.4
-	e.ssil_enabled = true
+	e.ssil_enabled = Settings.graphics > 1
 	e.ssil_intensity = 1.3
 	e.glow_enabled = true
 	e.glow_intensity = 0.55
 	e.glow_bloom = 0.04
 	e.glow_hdr_threshold = 1.1
-	e.volumetric_fog_enabled = true
+	e.volumetric_fog_enabled = Settings.graphics > 0
 	e.volumetric_fog_density = 0.018
 	e.volumetric_fog_albedo = Color(0.75, 0.82, 0.95)
 	e.volumetric_fog_anisotropy = 0.45
@@ -321,6 +322,11 @@ func _shots(file: String) -> void:
 		for f in 130:
 			await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_jpg(file.replace(".jpg", "_%d.jpg" % i), 0.92)
+	var vp := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(vp, true)
+	for f in 20:
+		await get_tree().process_frame
+	print("[perf] camp gpu %.1f ms vram %d MB" % [RenderingServer.viewport_get_measured_render_time_gpu(vp), Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
 	board.visible = false
 	cam.set_script(null)
 	for f in 30:

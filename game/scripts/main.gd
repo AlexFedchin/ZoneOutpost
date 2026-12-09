@@ -323,6 +323,17 @@ func _run_menushots() -> void:
 	await _frames_drawn(30)
 	hud.show_trade(true)
 	await _snap(_menu_shots, "trade", 90)
+	var had := Game.ammo
+	await _click(hands.cam, hands.board, "30 rounds, 60 RUB")
+	print("[menu] buying on the clipboard works: ", Game.ammo == had + 30)
+	await _click(hands.cam, hands.board, "That's all.")
+	await _frames_drawn(20)
+	var asked: int = kz.asked.size()
+	for b in hands.board.root.find_children("*", "Button", true, false):
+		if b.text.begins_with("2."):
+			await _click(hands.cam, hands.board, b.text)
+			break
+	print("[menu] picking a reply works: ", kz.asked.size() > asked)
 	get_tree().quit()
 
 func _frames_drawn(n: int) -> void:
@@ -1008,7 +1019,10 @@ func _trade_rows() -> Array:
 func _on_trade_toggled(open: bool) -> void:
 	if open:
 		hud.fill_trade(_trade_rows())
-	elif not _trade_log.is_empty() and _dialog_npc:
+		return
+	if _dialog_npc:
+		_show_options()
+	if not _trade_log.is_empty() and _dialog_npc:
 		var npc = _dialog_npc
 		var deal := ", ".join(_trade_log)
 		_trade_log.clear()
