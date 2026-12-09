@@ -41,7 +41,7 @@ The only time display is the clock: 24 in-game hours take 16 real minutes.
 
 ## Controls
 WASD move · Shift sprint · Space jump · LMB shoot · R reload · F flashlight · H medkit ·
-E talk / search / trade · V voices on/off · T (hold) fast-forward time · F1 help · Esc pause
+E talk / search / trade · Tab PDA · V voices on/off · T (hold) fast-forward time · Esc pause
 
 ## Improvised speech
 The stalkers' lines are written on the fly by a local LLM:

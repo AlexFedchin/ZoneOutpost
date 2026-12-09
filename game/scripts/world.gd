@@ -1020,7 +1020,7 @@ func _vegetation() -> void:
 			if out < HALF:
 				_trunk_shape(p, 0.28, 6.0)
 				if edge < 45.0 and rng.randf() < 0.07 and ground.kind(p.x, p.y + 2.5) == "soil":
-					put_any([["fallentree", _o(5.0, "x", {"moss": 1.0})], ["stump", _o(1.6, "x", {"moss": 1.0})], ["deadtree", _o(7.0, "y")]], Vector3(p.x, 0, p.y + 2.5), rng.randf() * 360.0, false)
+					put_any([["fallentree", _o(5.0, "x", {"moss": 1.0, "sink": 0.75})], ["stump", _o(1.6, "x", {"moss": 1.0})], ["deadtree", _o(7.0, "y")]], Vector3(p.x, 0, p.y + 2.5), rng.randf() * 360.0, false)
 				if edge < 70.0 and rng.randf() < 0.22:
 					_grow(scrub[rng.randi() % scrub.size()], p + Vector2(rng.randf_range(-2.5, 2.5), rng.randf_range(-2.5, 2.5)), rng.randf_range(0.6, 1.2))
 				if edge < 70.0 and rng.randf() < 0.035:

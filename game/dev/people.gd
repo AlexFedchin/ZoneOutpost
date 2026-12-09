@@ -13,6 +13,17 @@ func _ready() -> void:
 	var g := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(60, 60); g.mesh = pm; add_child(g)
 	var cam := Camera3D.new(); cam.fov = 40; add_child(cam); cam.current = true
 	var kinds := Person.MODELS.keys()
+	var poses := ["guard", "stand", "guard", "stand", "guard"]
+	var cast := []
+	for i in kinds.size():
+		var p := Person.make(kinds[i], poses[i])
+		p.position = Vector3(1.7 - i * 0.85, 0, 0); p.phase = 3.0 + i
+		add_child(p); cast.append(p); p.look = Vector3(0, 1.5, -4)
+	g.material_override = Game.mat("Asphalt026C", 3.0)
+	cam.position = Vector3(0, 1.25, -4.1); cam.look_at(Vector3(0, 0.95, 0))
+	for f in 60: await get_tree().process_frame
+	get_viewport().get_texture().get_image().save_jpg(out.path_join("cast.jpg"), 0.92)
+	for p in cast: p.queue_free()
 	for sheet in [["stand", "aim", "guard", "walk", "counter"], ["sit", "hands", "drink", "guitar", "warm"], ["ground", "recline", "sleep", "dead", "run"]]:
 		var made := []
 		for zi in kinds.size():

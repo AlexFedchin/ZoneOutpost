@@ -10,7 +10,6 @@ rows.sort(key=lambda r: r[0].lower())
 t = (R / "CREDITS.md").read_text("utf-8").replace("\r\n", "\n")
 new = ["| Asset | Author | Licence | Link |", "|---|---|---|---|",
        "| Stalker (Mercenary) | KpecT18 | CC Attribution | https://sketchfab.com/3d-models/stalker-mercenary-4d1c5aa051aa4914b973596e576577af |",
-       "| AK-74 | madridista_9248 | CC Attribution | https://sketchfab.com/3d-models/ak-74-44c6581b852a4a03a0cd509be06f0dd8 |"]
 for n, v in rows:
     new.append("| %s | %s | %s | %s |" % (n.replace("|", "/"), v["author"].replace("|", "/"), v["licence"], v["url"]))
 t = re.sub(r"(## 3D models \(Sketchfab\)\n\n).*?(?=\n## )", lambda m: m.group(1) + "\n".join(new) + "\n\nMost models were simplified or had their textures reduced, and are weathered by a shader. The first-person arms and AK-74M combine work by creationwasteland (rifle), DJMaesen (arms) and ccransh (animation).\n", t, flags=re.S)

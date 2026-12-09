@@ -124,28 +124,20 @@ func _dress(mi: MeshInstance3D, si: int) -> void:
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH
 	mi.set_surface_override_material(si, m)
 
-## The AK the stalkers carry: barrel along -Z, grip at the origin.
+## The AK the stalkers carry: barrel along -Z, grip at the origin. It is the
+## rifle from the first-person model, taken off its skeleton.
 static func rifle() -> Node3D:
 	var n := Node3D.new()
-	var ak := Game.load_glb("res://assets/models/ak74.glb")
-	var parts := []
-	Kit._collect(ak, Transform3D(), "", {}, parts)
-	var bb := AABB()
-	for i in parts.size():
-		var pb := Kit.bounds(parts[i][0], parts[i][1])
-		bb = pb if i == 0 else bb.merge(pb)
-	var along_x := bb.size.x > bb.size.z
-	var s := 0.92 / maxf(bb.size.x, bb.size.z)
-	var turn := Basis(Vector3.UP, deg_to_rad(-90.0 if along_x else 180.0)).scaled(Vector3.ONE * s)
-	var c := bb.get_center()
-	for mi in ak.find_children("*", "MeshInstance3D", true, false):
-		for si in mi.mesh.get_surface_count():
-			var m := mi.mesh.surface_get_material(si).duplicate() as BaseMaterial3D
-			m.albedo_color = Color(0.5, 0.46, 0.42)      # worn: the original is toy-red
-			m.metallic_specular = 0.3
-			mi.set_surface_override_material(si, m)
-	ak.transform = Transform3D(turn, -(turn * c) + Vector3(0, 0.03, -0.14))
-	n.add_child(ak)
+	var src: Node3D = (load("res://assets/m/fpsak.glb") as PackedScene).instantiate()
+	var k := 0.94 / 1.384
+	for mi in src.find_children("*", "MeshInstance3D", true, false):
+		if mi.get_aabb().size.z > 1.0:
+			var m := MeshInstance3D.new()
+			m.mesh = mi.mesh
+			m.transform = Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * k), Vector3(0, 0.02, -0.02))
+			m.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+			n.add_child(m)
+	src.free()
 	return n
 
 ## Curl the fingers once: they follow the hand.
