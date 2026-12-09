@@ -1,0 +1,88 @@
+shader_type spatial;
+// A model's own textures plus thirty years outdoors: dirt, rust, moss.
+// kit.gd replaces CULL_MODE, and adds SCISSOR / FACADE / SWAY defines.
+render_mode CULL_MODE;
+//DEFINES
+uniform sampler2D albedo_tex : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec4 albedo : source_color = vec4(1.0);
+uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D rough_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform sampler2D rust_tex : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform float rough = 1.0;
+uniform float metal = 0.0;
+uniform float rust = 0.0;
+uniform float moss = 0.5;
+uniform float dirt = 0.6;
+uniform float sat = 0.8;
+uniform float bright = 1.0;
+#ifdef FACADE
+uniform mat4 to_local;
+uniform float side = 0.0;           // keep only this half of the model (0 = all)
+uniform vec3 inner = vec3(0.0);     // half width, height, half depth of the rooms
+uniform vec4 doors = vec4(999.0);   // x of up to four entrances on the +Z side
+#endif
+varying vec3 wpos;
+varying vec3 wn;
+#ifdef FACADE
+varying vec3 lp;
+#endif
+
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+#ifdef SWAY
+	float w = sin(TIME * 1.3 + wpos.x * 0.35 + wpos.z * 0.27) + 0.5 * sin(TIME * 2.9 + wpos.x);
+	vec3 off = vec3(w, 0.0, w * 0.6) * 0.035 * clamp((wpos.y - MODEL_MATRIX[3].y) * 0.5, 0.0, 2.0);
+	VERTEX += (inverse(MODEL_MATRIX) * vec4(off, 0.0)).xyz;
+#endif
+	wn = normalize(MODEL_NORMAL_MATRIX * NORMAL);
+#ifdef FACADE
+	lp = (to_local * vec4(wpos, 1.0)).xyz;
+#endif
+}
+
+void fragment() {
+#ifdef FACADE
+	if (side * lp.x < 0.0) discard;
+	if (abs(lp.x) < inner.x && lp.y < inner.y && abs(lp.z) < inner.z) discard;
+	if (lp.z > inner.z - 1.0 && lp.y < 2.5) {
+		vec4 dd = abs(doors - vec4(lp.x));
+		if (min(min(dd.x, dd.y), min(dd.z, dd.w)) < 1.3) discard;
+	}
+#endif
+	vec4 t = texture(albedo_tex, UV) * albedo;
+#ifdef SCISSOR
+	ALPHA = t.a;
+	ALPHA_SCISSOR_THRESHOLD = 0.4;
+#endif
+	vec3 c = t.rgb * bright;
+	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, sat);
+	float n1 = texture(noise_tex, wpos.xz * 0.13 + wpos.yy * 0.09).r;
+	float n2 = texture(noise_tex, wpos.zx * 0.71 + wpos.yy * vec2(0.63, 0.41)).r;
+	float r = rough * texture(rough_tex, UV).g;
+#ifdef FACADE
+	// rain streaks, soot under the roof line, damp and moss at the foot
+	float run = texture(noise_tex, vec2((wpos.x + wpos.z) * 0.21, wpos.y * 0.012)).r;
+	float run2 = texture(noise_tex, vec2((wpos.x - wpos.z) * 0.05, wpos.y * 0.03 + 0.3)).r;
+	c *= mix(vec3(1.0), vec3(0.52, 0.50, 0.46), dirt * smoothstep(0.45, 0.8, run));
+	c *= mix(vec3(1.0), vec3(0.72, 0.64, 0.54), dirt * smoothstep(0.45, 0.8, run2));
+	float foot = smoothstep(3.2 + n1 * 3.0, 0.0, lp.y);
+	c = mix(c, c * vec3(0.42, 0.45, 0.32), foot * 0.85);
+	c = mix(c, vec3(0.085, 0.11, 0.045), smoothstep(0.55, 0.75, n2) * foot * moss);
+#else
+	c = mix(c, c * vec3(0.50, 0.45, 0.37), dirt * smoothstep(0.3, 0.7, n1));
+#endif
+	if (rust > 0.0) {
+		float k = smoothstep(0.62 - rust * 0.3, 0.72 - rust * 0.3, n2 * 0.7 + n1 * 0.4);
+		vec2 ru = abs(wn.y) > 0.6 ? wpos.xz : (abs(wn.x) > abs(wn.z) ? wpos.zy : wpos.xy);
+		c = mix(c, texture(rust_tex, ru * 0.9).rgb * 0.75, k * 0.85);
+		r = mix(r, 0.95, k);
+	}
+	float up = smoothstep(0.45, 0.9, wn.y) * smoothstep(0.42, 0.66, n1 * 0.6 + n2 * 0.4);
+	c = mix(c, mix(vec3(0.09, 0.115, 0.045), vec3(0.16, 0.13, 0.08), n2), up * moss);
+	ALBEDO = c;
+	ROUGHNESS = mix(max(r, 0.35), 1.0, up * moss);
+	METALLIC = metal * (1.0 - dirt * 0.6);
+	SPECULAR = 0.35;
+	NORMAL_MAP = texture(normal_tex, UV).rgb;
+}

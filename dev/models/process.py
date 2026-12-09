@@ -1,0 +1,34 @@
+"""Shrink the raw Sketchfab models into game/assets/m (run after fetch.py).
+
+Needs, once:  cd tools/gltf && npm i @gltf-transform/cli@4
+"""
+import pathlib, subprocess, sys
+HERE = pathlib.Path(__file__).resolve().parent
+ROOT = HERE.parent.parent
+SRC, OUT = ROOT / "tools/sketchfab", ROOT / "game/assets/m"
+CLI = ROOT / "tools/gltf/node_modules/@gltf-transform/cli/bin/cli.js"
+# share of triangles to keep, and the error allowed (relative to the model's size)
+SIMPLIFY = {"claw": (0.012, 0.02), "ferris_src": (0.12, 0.01), "energetik": (0.25, 0.004),
+            "vaz2104": (0.4, 0.003), "brutal": (0.4, 0.002)}
+# several objects in one file: keep them as separate nodes
+PACKS = set("""lightpoles treepack tallgrass birches zhiguli grasspack undergrowth fence_old vegpack garages debris
+pallets barrels barrels2 streetlights sandbags cratesbarrels tires drygrass foliage ivy trash barrier sticks panelpair stacks playground""".split())
+only = sys.argv[1:]
+OUT.mkdir(parents=True, exist_ok=True)
+for src in sorted(SRC.glob("*.glb")):
+    n = src.stem
+    dst = OUT / (n + ".glb")
+    if (only and n not in only) or (not only and dst.exists() and dst.stat().st_mtime > src.stat().st_mtime):
+        continue
+    a = ["node", str(CLI), "optimize", str(src), str(dst), "--compress", "false", "--texture-compress", "webp",
+         "--texture-size", "1024", "--instance", "false", "--palette", "false"]
+    if n in PACKS:
+        a += ["--join", "false", "--flatten", "false"]
+    if n in SIMPLIFY:
+        r, e = SIMPLIFY[n]
+        a += ["--simplify", "true", "--simplify-ratio", str(r), "--simplify-error", str(e), "--simplify-lock-border", "false"]
+    else:
+        a += ["--simplify", "false"]
+    r = subprocess.run(a, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    print(n, "ok" if r.returncode == 0 else "FAILED " + (r.stdout + r.stderr)[-300:],
+          round(src.stat().st_size / 1e6, 1), "->", round(dst.stat().st_size / 1e6, 1) if dst.exists() else "-", flush=True)

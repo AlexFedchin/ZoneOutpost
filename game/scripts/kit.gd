@@ -1,0 +1,205 @@
+class_name Kit
+extends RefCounted
+## Loads the Sketchfab models from assets/m and draws them in batches.
+##   var it := Kit.item("bench", {"size": 2.1, "axis": "z"})
+##   Kit.add(it, Transform3D(...)); ...; Kit.flush(parent)
+## An item stands on its origin. Copies are drawn as MultiMeshes per 32 m cell,
+## so far-off cells are culled, faded out and drawn with simpler meshes.
+
+const CELL := 32.0
+static var _items := {}
+static var _batches := {}
+static var _mats := {}
+static var _shaders := {}
+static var _noise: Texture2D
+static var detail := 1.0          # scales draw distances (graphics settings)
+
+static func has(name: String) -> bool:
+	return ResourceLoader.exists("res://assets/m/%s.glb" % name)
+
+## opts: size (metres along axis), axis "x"/"y"/"z", yaw (degrees), pick (node
+## name part), skip (array of name parts), rust/moss/dirt/sat/bright, sway,
+## range (draw distance), shadow, rot (Euler degrees, to stand a model up)
+static func item(name: String, opts := {}) -> Dictionary:
+	var key := name + str(opts)
+	if _items.has(key):
+		return _items[key]
+	var it := {"key": key, "parts": [], "size": Vector3.ONE, "opts": opts, "ok": false}
+	_items[key] = it
+	if not has(name):
+		return it
+	var root: Node3D = (load("res://assets/m/%s.glb" % name) as PackedScene).instantiate()
+	var found := []
+	_collect(root, Transform3D(), "", opts, found)
+	if found.is_empty():
+		root.free()
+		return it
+	var pre := Basis.from_euler(Vector3(opts.get("rot", Vector3.ZERO)) * PI / 180.0)
+	pre = Basis(Vector3.UP, deg_to_rad(opts.get("yaw", 0.0))) * pre
+	var bb := AABB()
+	for i in found.size():
+		var b: AABB = Transform3D(pre, Vector3.ZERO) * (found[i][1] as Transform3D) * (found[i][0] as Mesh).get_aabb()
+		bb = b if i == 0 else bb.merge(b)
+	var s := 1.0
+	if opts.has("size"):
+		var ax := {"x": 0, "y": 1, "z": 2}[opts.get("axis", "y")] as int
+		s = float(opts["size"]) / maxf(0.0001, bb.size[ax])
+	var norm := Transform3D(pre * s, -Vector3(bb.get_center().x, bb.position.y, bb.get_center().z) * s)
+	if opts.get("raw", false):
+		norm = Transform3D(pre, Vector3.ZERO)
+		# centre on the pole, not on its arms
+		var f0: AABB = (found[0][1] as Transform3D) * (found[0][0] as Mesh).get_aabb()
+		norm.origin = -_foot(found[0][0], found[0][1], f0.position.y)
+	norm.origin.y -= float(opts.get("sink", 0.0))
+	for f in found:
+		var mesh: Mesh = f[0]
+		for si in mesh.get_surface_count():
+			var m: Material = f[2].get_surface_override_material(si)
+			if m == null:
+				m = mesh.surface_get_material(si)
+			mesh.surface_set_material(si, weather(m, opts))
+		it["parts"].append([mesh, norm * (f[1] as Transform3D)])
+	it["size"] = bb.size * s
+	it["ok"] = true
+	root.free()
+	return it
+
+## Middle of the lowest part of a mesh (where a post meets the ground).
+static func _foot(mesh: Mesh, xf: Transform3D, low: float) -> Vector3:
+	var sum := Vector3.ZERO
+	var n := 0
+	for v in (mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+		var w: Vector3 = xf * v
+		if w.y < low + 0.3:
+			sum += w
+			n += 1
+	return Vector3(sum.x / maxi(1, n), low, sum.z / maxi(1, n))
+
+static func _collect(n: Node, xf: Transform3D, path: String, opts: Dictionary, out: Array) -> void:
+	var t := xf
+	if n is Node3D:
+		t = xf * (n as Node3D).transform
+	var p := path + "/" + n.name
+	if n is MeshInstance3D and (n as MeshInstance3D).mesh:
+		var keep := true
+		if opts.has("pick") and not p.contains(opts["pick"]):
+			keep = false
+		for s in opts.get("skip", []):
+			if p.contains(s):
+				keep = false
+		if keep:
+			out.append([(n as MeshInstance3D).mesh, t, n])
+	for c in n.get_children():
+		_collect(c, t, p, opts, out)
+
+static func noise() -> Texture2D:
+	if _noise == null:
+		var f := FastNoiseLite.new()
+		f.seed = 86
+		f.frequency = 0.012
+		f.fractal_octaves = 5
+		var img := f.get_seamless_image(512, 512)
+		img.generate_mipmaps()
+		_noise = ImageTexture.create_from_image(img)
+	return _noise
+
+static func _shader(defs: Array, cull: String) -> Shader:
+	var k := str(defs) + cull
+	if not _shaders.has(k):
+		var sh := Shader.new()
+		var code := (load("res://shaders/weathered.gdshader") as Shader).code
+		var d := ""
+		for x in defs:
+			d += "#define %s\n" % x
+		sh.code = code.replace("CULL_MODE;", cull + ";").replace("//DEFINES", d)
+		_shaders[k] = sh
+	return _shaders[k]
+
+## The weathered version of an imported material.
+static func weather(src: Material, opts := {}, facade := false) -> Material:
+	if src is ShaderMaterial:
+		return src
+	var key := "%s|%s" % [src.get_instance_id() if src else 0, str(opts)]
+	if not facade and _mats.has(key):
+		return _mats[key]
+	var b := src as BaseMaterial3D
+	if b == null:
+		b = StandardMaterial3D.new()
+	var defs := []
+	if b.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED and b.albedo_texture:
+		defs.append("SCISSOR")
+	if facade:
+		defs.append("FACADE")
+	if opts.get("sway", false):
+		defs.append("SWAY")
+	var m := ShaderMaterial.new()
+	m.shader = _shader(defs, "cull_disabled" if b.cull_mode == BaseMaterial3D.CULL_DISABLED or "SCISSOR" in defs else "cull_back")
+	m.set_shader_parameter("albedo_tex", b.albedo_texture)
+	var col := b.albedo_color
+	if b.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+		col.a = 1.0
+	m.set_shader_parameter("albedo", col)
+	if b.normal_enabled and b.normal_texture:
+		m.set_shader_parameter("normal_tex", b.normal_texture)
+	if b.roughness_texture:
+		m.set_shader_parameter("rough_tex", b.roughness_texture)
+	m.set_shader_parameter("rough", maxf(b.roughness, 0.75))
+	m.set_shader_parameter("metal", minf(b.metallic, 0.4) if b.metallic_texture == null else 0.15)
+	m.set_shader_parameter("noise_tex", noise())
+	m.set_shader_parameter("rust_tex", Game.tex("res://assets/tex/Rust009_Color.jpg"))
+	for k in ["rust", "moss", "dirt", "sat", "bright"]:
+		if opts.has(k):
+			m.set_shader_parameter(k, opts[k])
+	_mats[key] = m
+	return m
+
+static func add(it: Dictionary, xf: Transform3D) -> void:
+	if not it["ok"]:
+		return
+	var c := Vector2i(floori(xf.origin.x / CELL), floori(xf.origin.z / CELL))
+	var k := "%s@%s" % [it["key"], c]
+	if not _batches.has(k):
+		_batches[k] = {"it": it, "xf": [] as Array[Transform3D]}
+	_batches[k]["xf"].append(xf)
+
+static func place(it: Dictionary, pos: Vector3, yaw_deg := 0.0, scale := 1.0, tilt := Vector3.ZERO) -> Transform3D:
+	var bs := Basis(Vector3.UP, deg_to_rad(yaw_deg)) * Basis.from_euler(tilt)
+	var xf := Transform3D(bs.scaled_local(Vector3.ONE * scale), pos)
+	add(it, xf)
+	return xf
+
+static func flush(parent: Node3D) -> void:
+	for k in _batches:
+		var it: Dictionary = _batches[k]["it"]
+		var xfs: Array = _batches[k]["xf"]
+		var o: Dictionary = it["opts"]
+		var origin := Vector3.ZERO
+		for x in xfs:
+			origin += x.origin
+		origin /= xfs.size()
+		var sz: float = (it["size"] as Vector3).length()
+		var dist: float = o.get("range", clampf(sz * 40.0, 35.0, 600.0))
+		for p in it["parts"]:
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.mesh = p[0]
+			mm.instance_count = xfs.size()
+			for i in xfs.size():
+				var t: Transform3D = xfs[i] * p[1]
+				t.origin -= origin
+				mm.set_instance_transform(i, t)
+			var mi := MultiMeshInstance3D.new()
+			mi.multimesh = mm
+			mi.position = origin
+			mi.set_meta("range", dist)
+			mi.add_to_group("kit")
+			if dist < 600.0:
+				mi.visibility_range_end = dist * detail + CELL * 0.5
+			mi.gi_mode = GeometryInstance3D.GI_MODE_STATIC if o.get("gi", sz > 3.0) else GeometryInstance3D.GI_MODE_DISABLED
+			if not o.get("shadow", sz > 0.6):
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			parent.add_child(mi)
+	_batches.clear()
+
+static func reset() -> void:
+	_batches.clear()

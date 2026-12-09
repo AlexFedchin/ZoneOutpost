@@ -132,12 +132,11 @@ var _mat_cache := {}
 func tex(path: String) -> Texture2D:
 	if _tex_cache.has(path):
 		return _tex_cache[path]
-	var img := Image.load_from_file(path)
-	if img == null:
+	# imported: compressed on the graphics card, with mipmaps
+	var t := load(path) as Texture2D
+	if t == null:
 		push_warning("missing texture " + path)
 		return null
-	img.generate_mipmaps()
-	var t := ImageTexture.create_from_image(img)
 	_tex_cache[path] = t
 	return t
 

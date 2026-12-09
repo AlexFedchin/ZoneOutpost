@@ -25,6 +25,9 @@ var floodlights: Array[SpotLight3D] = []
 var fire_light: OmniLight3D
 var crates: Array = []
 var _body: StaticBody3D    # shared static body for loose props
+var ground: Ground
+var streets: Array = []      # [from, to, width, kind]
+var footprints: Array = []   # [centre, half size, yaw]
 var _blocked: Array[Rect2] = []   # footprints where trees must not grow
 
 var m_wall: Material
@@ -37,28 +40,73 @@ var m_wood: Material
 var m_window: Material
 var m_metal: Material
 
+
 func build() -> void:
 	rng.seed = 1986
-	m_wall = Game.mat("Plaster007", 4.0, Color(0.82, 0.8, 0.76))
-	m_wall2 = Game.mat("PaintedPlaster016", 4.0, Color(0.75, 0.72, 0.66))
-	m_wall3 = Game.mat("Concrete035", 4.0, Color(0.78, 0.78, 0.8))
-	m_concrete = Game.mat("Concrete035", 3.0)
-	m_floor = Game.mat("Concrete044D", 3.0, Color(0.7, 0.7, 0.7))
+	m_wall = Game.mat("Plaster007", 4.0, Color(0.62, 0.6, 0.55))
+	m_wall2 = Game.mat("PaintedPlaster016", 4.0, Color(0.62, 0.59, 0.53))
+	m_wall3 = Game.mat("Bricks060", 2.6, Color(0.6, 0.58, 0.53))
+	m_concrete = Game.mat("Concrete035", 3.0, Color(0.72, 0.71, 0.68))
+	m_floor = Game.mat("Concrete044D", 3.0, Color(0.6, 0.6, 0.58))
 	m_rust = Game.mat("Rust009", 2.0)
-	m_wood = Game.mat("Planks037A", 1.5)
+	m_wood = Game.mat("Planks037A", 1.5, Color(0.6, 0.56, 0.5))
 	m_window = Game.flat(Color(0.035, 0.04, 0.045), 0.25)
-	m_metal = Game.flat(Color(0.28, 0.3, 0.3), 0.6)
+	m_metal = Game.mat("Rust009", 1.5, Color(0.6, 0.58, 0.56))
 	_body = StaticBody3D.new()
 	_body.name = "Props"
 	add_child(_body)
+	Kit.reset()
 
-	_ground()
-	_base()
-	_district()
+	_streets()
+	_buildings()
+	ground = Ground.new()
+	var spots := [[Vector2(CAMP.x, CAMP.z), 13.0], [Vector2(0, -14), 7.0], [Vector2(34, 0), 7.0], [Vector2(-7, 2), 6.0], [Vector2(10, -6), 6.0]]
+	for f in footprints:
+		var front: Vector3 = Basis(Vector3.UP, f[2]) * Vector3(0, 0, (f[1] as Vector2).y + 2.0)
+		spots.append([Vector2(f[0].x + front.x, f[0].z + front.z), 4.5])
+	ground.prepare(footprints, streets, spots)
+	add_child(ground)
+	ground.build(_body)
+	_curbs()
+	_outpost()
+	_town()
 	_road()
 	_distant()
-	_forest()
+	_vegetation()
 	_bounds()
+	Kit.flush(self)
+
+## Stand a Sketchfab model on the ground. Returns its size, or zero if missing.
+func put(model: String, opts: Dictionary, pos: Vector3, yaw := 0.0, solid := true, tilt := Vector3.ZERO, up := 0.0) -> Vector3:
+	var it := Kit.item(model, opts)
+	if not it["ok"]:
+		return Vector3.ZERO
+	var p := ground.on(pos, up) if pos.y == 0.0 else pos
+	var lean := (ground.slope_basis(p.x, p.z) if pos.y == 0.0 else Basis()) * Basis(Vector3.UP, deg_to_rad(yaw)) * Basis.from_euler(tilt)
+	Kit.add(it, Transform3D(lean, p))
+	var sz: Vector3 = it["size"]
+	if solid:
+		_solid(p + Vector3(0, sz.y * 0.5, 0), sz * 0.92, lean)
+	return sz
+
+func _solid(c: Vector3, size: Vector3, basis_ := Basis()) -> void:
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = size
+	cs.shape = sh
+	cs.transform = Transform3D(basis_, c)
+	_body.add_child(cs)
+
+## One of several models, whichever is available.
+func put_any(list: Array, pos: Vector3, yaw := 0.0, solid := true) -> Vector3:
+	var start := rng.randi() % list.size()
+	for i in list.size():
+		var e: Array = list[(start + i) % list.size()]
+		var s := put(e[0], e[1], pos, yaw + (e[2] if e.size() > 2 else 0.0), solid)
+		if s != Vector3.ZERO:
+			return s
+	return Vector3.ZERO
+
 
 func bake_async() -> void:
 	var nm := NavigationMesh.new()
@@ -75,7 +123,6 @@ func bake_async() -> void:
 	bake_finished.connect(_on_baked, CONNECT_ONE_SHOT)
 	bake_navigation_mesh(true)
 
-## Where mutants come from at night: the forest edge or the highway ends.
 func street_point() -> Vector3:
 	if rng.randf() < 0.25:
 		return Vector3(ROAD_X + rng.randf_range(-5, 5), 0, 150.0 * (1.0 if rng.randf() < 0.5 else -1.0))
@@ -99,7 +146,6 @@ func _shelter_out(body: Node) -> void:
 	if "shelter" in body:
 		body.shelter -= 1
 
-# ------------------------------------------------------------ primitives
 func box(parent: Node3D, pos: Vector3, size: Vector3, m: Material, collide := true, rot := Vector3.ZERO) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
@@ -215,162 +261,9 @@ func _crate(parent: Node3D, pos: Vector3, where: String) -> void:
 	c.refill(true)
 	crates.append(c)
 
-
-# ------------------------------------------------------------ the outpost
-## The stalkers took over an ordinary yard between Blocks 6, 8, 10 and 12:
-## barricades of junk close the gaps between the buildings, the yard kiosk is
-## the trader's, the brick heating substation is the shelter, floodlights sit
-## on the yard lamp posts, and the campfire burns by the playground.
-func _base() -> void:
-	var b := _node(Vector3.ZERO, 0, "Outpost")
-
-	# campfire on the open ground of the yard
-	var c := CAMP
-	var log_m := Game.flat(Color(0.18, 0.12, 0.08))
-	for a in 5:
-		var l := cyl(b, c + Vector3(0, 0.15, 0), 0.09, 1.2, log_m, false)
-		l.rotation_degrees = Vector3(70, a * 72, 0)
-	var stones := Game.flat(Color(0.3, 0.3, 0.3))
-	for a in 10:
-		var ang := a * TAU / 10.0
-		box(b, c + Vector3(cos(ang) * 0.9, 0.12, sin(ang) * 0.9), Vector3(0.35, 0.25, 0.3), stones, false, Vector3(0, a * 40, 0))
-	fire_light = OmniLight3D.new()
-	fire_light.light_color = Color(1.0, 0.55, 0.22)
-	fire_light.light_energy = 3.0
-	fire_light.omni_range = 14.0
-	fire_light.shadow_enabled = true
-	fire_light.position = c + Vector3(0, 0.9, 0)
-	b.add_child(fire_light)
-	var fp := _fire_particles()
-	fp.position = c + Vector3(0, 0.25, 0)
-	b.add_child(fp)
-	# ordinary yard benches dragged around the fire
-	for a in [0.5, 2.2, 4.1]:
-		var p := c + Vector3(cos(a) * 3.4, 0, sin(a) * 3.4)
-		var bn := _node(p, -rad_to_deg(a) - 90.0, "Bench")
-		box(bn, Vector3(0, 0.45, 0), Vector3(1.9, 0.08, 0.45), m_wood, false)
-		box(bn, Vector3(0, 0.8, -0.25), Vector3(1.9, 0.45, 0.06), m_wood, false)
-		for x in [-0.8, 0.8]:
-			box(bn, Vector3(x, 0.22, 0), Vector3(0.08, 0.44, 0.4), m_metal, false)
-	# a tarp over a table with the radio and supplies
-	var tbl := _node(c + Vector3(-6, 0, -3), 20, "Table")
-	box(tbl, Vector3(0, 0.75, 0), Vector3(1.8, 0.06, 0.9), m_wood)
-	box(tbl, Vector3(0, 0.37, 0), Vector3(1.6, 0.74, 0.7), m_wood, false)
-	box(tbl, Vector3(0.4, 0.95, 0), Vector3(0.5, 0.35, 0.3), m_metal, false)        # radio
-	box(tbl, Vector3(0, 2.4, 0.2), Vector3(3.6, 0.04, 3.0), Game.flat(Color(0.25, 0.3, 0.32), 0.9), false, Vector3(-12, 0, 0))   # tarp
-	for x in [-1.7, 1.7]:
-		cyl(tbl, Vector3(x, 1.2, 1.3), 0.04, 2.4, m_metal, false)
-
-	# tents between the playground and the laundry poles
-	var canvas := Game.flat(Color(0.28, 0.32, 0.22), 1.0)
-	for p in [c + Vector3(9, 0, 7), c + Vector3(-8, 0, 8), c + Vector3(11, 0, -5)]:
-		var t := MeshInstance3D.new()
-		var pm := PrismMesh.new()
-		pm.size = Vector3(2.6, 1.7, 3.6)
-		t.mesh = pm
-		t.material_override = canvas
-		t.position = p + Vector3(0, 0.85, 0)
-		t.rotation_degrees.y = rng.randf_range(-40, 40)
-		b.add_child(t)
-		var cs := CollisionShape3D.new()
-		var sh := BoxShape3D.new()
-		sh.size = Vector3(2.0, 1.7, 3.6)
-		cs.shape = sh
-		_body_for(b).add_child(cs)
-		cs.global_transform = t.global_transform
-	for p in [c + Vector3(-9, 0, -6), c + Vector3(-8.4, 0, -7), c + Vector3(14, 0, 2)]:
-		cyl(b, p + Vector3(0, 0.45, 0), 0.3, 0.9, m_rust)
-
-	# the trader's kiosk (door faces the camp) and the shelter in the heating substation
-	building(Vector3(10, 0, -10.5), 6, 4, 3.2, 0, m_wall3, "Kuzmich's kiosk", 0, false)
-	var lamp := OmniLight3D.new()
-	lamp.light_color = Color(1.0, 0.8, 0.5)
-	lamp.light_energy = 1.0
-	lamp.omni_range = 5.0
-	lamp.position = Vector3(10, 2.6, -11)
-	b.add_child(lamp)
-	building(BUNKER, 10, 7, 4.0, 90, Game.mat("Planks037A", 2.0, Color(0.55, 0.4, 0.35)), "Heating substation (shelter)", 0, false)
-
-	# floodlights bolted onto the yard lamp posts by the gates
-	var pole := Game.mat("Concrete035", 2.0)
-	for spec in [[Vector3(-5, 0, -15.5), Vector3(-8, 0, -45)], [Vector3(5, 0, -15.5), Vector3(8, 0, -45)],
-			[Vector3(35.5, 0, -5), Vector3(65, 0, -8)], [Vector3(35.5, 0, 5), Vector3(65, 0, 8)]]:
-		var p: Vector3 = spec[0]
-		cyl(b, p + Vector3(0, 4.5, 0), 0.14, 9.0, pole, true, 0.1)
-		box(b, p + Vector3(0, 8.7, 0), Vector3(0.7, 0.35, 0.45), Game.flat(Color(0.9, 0.9, 0.8), 0.3), false)
-		var sl := SpotLight3D.new()
-		sl.light_color = Color(0.85, 0.9, 1.0)
-		sl.light_energy = 12.0
-		sl.spot_range = 60.0
-		sl.spot_angle = 40.0
-		sl.shadow_enabled = true
-		b.add_child(sl)
-		sl.position = p + Vector3(0, 8.5, 0)
-		sl.look_at(spec[1], Vector3.UP)
-		floodlights.append(sl)
-
-	# barricades closing the gaps between the blocks; gates where the yard roads come in
-	_barricade(Vector2(-31.5, -18), Vector2(26, -18), [Vector2(28.2, 34.8)])     # north, gate at x = 0
-	_barricade(Vector2(38.5, -16), Vector2(38.5, 14), [Vector2(12.7, 19.3)])     # east, gate at z = 0
-	_barricade(Vector2(31, 47), Vector2(38.5, 47), [])                           # south-east corner
-	_barricade(Vector2(-31.5, 28), Vector2(-31.5, 46), [])                       # south-west corner
-	_barricade(Vector2(-31.5, 46), Vector2(-15, 46), [])
-	var bag := Game.flat(Color(0.42, 0.38, 0.28), 1.0)
-	for p in [Vector3(-4.2, 0.5, -15.8), Vector3(4.2, 0.5, -15.8)]:
-		box(b, p, Vector3(1.8, 1.0, 0.8), bag)
-	for p in [Vector3(36.5, 0.5, -4.2), Vector3(36.5, 0.5, 4.2)]:
-		box(b, p, Vector3(0.8, 1.0, 1.8), bag)
-	_blocked.append(Rect2(c.x - 13, c.z - 12, 28, 24))
-
-## A wall of junk from a to b (x, z), leaving the given gaps (distances along it).
-func _barricade(a: Vector2, b: Vector2, gaps: Array) -> void:
-	var d := b - a
-	var length := d.length()
-	var dir := d / length
-	var yaw := rad_to_deg(atan2(dir.x, dir.y))
-	var slab_m := m_concrete
-	var bin_m := Game.flat(Color(0.25, 0.32, 0.26), 0.8)
-	var tyre_m := Game.flat(Color(0.07, 0.07, 0.07), 0.9)
-	var t := 0.0
-	while t < length - 0.5:
-		var in_gap := false
-		for g in gaps:
-			if t + 0.5 > g.x and t < g.y:
-				t = g.y
-				in_gap = true
-		if in_gap or t >= length - 0.5:
-			continue
-		var r := rng.randf()
-		var piece := 3.0
-		if r < 0.38:                         # toppled fence slab
-			piece = 3.0
-			var p := a + dir * (t + piece / 2)
-			box(self, Vector3(p.x, 1.15, p.y), Vector3(0.3, 2.3, piece + 0.3), slab_m, true, Vector3(rng.randf_range(-7, 7), yaw + rng.randf_range(-4, 4), 0))
-		elif r < 0.55 and length - t > 4.6:  # wrecked car on its side or wheels
-			piece = 4.4
-			var p := a + dir * (t + piece / 2)
-			_car(Vector3(p.x, 0, p.y), yaw + rng.randf_range(-6, 6), Color(0.3, 0.27, 0.24).lerp(Color(0.45, 0.25, 0.18), rng.randf()))
-		elif r < 0.7:                        # rubbish containers
-			piece = 1.6
-			var p := a + dir * (t + piece / 2)
-			box(self, Vector3(p.x, 0.65, p.y), Vector3(1.3, 1.3, 1.6), bin_m, true, Vector3(0, yaw + rng.randf_range(-8, 8), 0))
-		elif r < 0.85:                       # tyre stacks
-			piece = 1.0
-			var p := a + dir * (t + piece / 2)
-			for k in 4:
-				cyl(self, Vector3(p.x, 0.15 + k * 0.28, p.y), 0.45, 0.26, tyre_m, k == 0)
-			box(self, Vector3(p.x, 0.6, p.y), Vector3(0.8, 1.2, 0.8), tyre_m, true)
-		else:                                # sheet metal and pallets
-			piece = 2.6
-			var p := a + dir * (t + piece / 2)
-			box(self, Vector3(p.x, 1.0, p.y), Vector3(0.1, 2.0, piece + 0.2), m_rust, true, Vector3(rng.randf_range(-10, 10), yaw, 0))
-			box(self, Vector3(p.x, 0.6, p.y) + Vector3(dir.y, 0, -dir.x) * 0.4, Vector3(0.15, 1.2, 1.2), m_wood, false, Vector3(15, yaw, 0))
-		t += piece - 0.15
-
-## A building with an enterable ground floor (a shelter with loot) and solid
-## upper floors. Entrances (`doors`, x offsets) are on the local +Z side.
+# ------------------------------------------------------------ buildings
 func building(pos: Vector3, w: float, d: float, h: float, rot_y: float, wall: Material, label: String,
-		n_crates := 2, windows := true, doors: Array = [0.0]) -> Node3D:
+		n_crates := 2, windows := true, doors: Array = [0.0], look := "") -> Node3D:
 	var b := _node(pos, rot_y, label)
 	b.set_meta("label", label)
 	var t := 0.35
@@ -379,6 +272,9 @@ func building(pos: Vector3, w: float, d: float, h: float, rot_y: float, wall: Ma
 	var dh := 2.5
 	var a: Vector3 = b.transform * Vector3(-w / 2, 0, -d / 2)
 	var c: Vector3 = b.transform * Vector3(w / 2, 0, d / 2)
+	footprints.append([pos, Vector2(w / 2, d / 2), deg_to_rad(rot_y)])
+	var dressed := look != "" and _facade(b, w, d, h, look, doors)
+	_occluder(b, w, d, h)
 	_blocked.append(Rect2(Vector2(minf(a.x, c.x), minf(a.z, c.z)) - Vector2(3, 3), Vector2(absf(a.x - c.x), absf(a.z - c.z)) + Vector2(6, 6)))
 
 	box(b, Vector3(0, 0.02, 0), Vector3(w, 0.04, d), m_floor)
@@ -399,10 +295,11 @@ func building(pos: Vector3, w: float, d: float, h: float, rot_y: float, wall: Ma
 	if w / 2 - x0 > 0.05:
 		box(b, Vector3((x0 + w / 2) / 2, ih / 2, d / 2 - t / 2), Vector3(w / 2 - x0, ih, t), wall)
 	if h > ih + 0.2:
-		box(b, Vector3(0, ih + (h - ih) / 2, 0), Vector3(w, h - ih, d), wall)       # upper floors (solid)
+		box(b, Vector3(0, ih + (h - ih) / 2, 0), Vector3(w, h - ih, d), wall).visible = not dressed   # upper floors (solid)
 	else:
 		box(b, Vector3(0, ih + 0.15, 0), Vector3(w, 0.3, d), wall)
-	box(b, Vector3(0, h + 0.4, 0), Vector3(w + 0.1, 0.8, d + 0.1), m_concrete, false)  # parapet band
+	if not dressed:
+		box(b, Vector3(0, h + 0.4, 0), Vector3(w + 0.1, 0.8, d + 0.1), m_concrete, false)  # parapet band
 
 	# inner partitions every ~12 m, each with a doorway in the middle
 	var rooms := maxi(1, int(round(w / 12.0)))
@@ -413,7 +310,7 @@ func building(pos: Vector3, w: float, d: float, h: float, rot_y: float, wall: Ma
 			box(b, Vector3(x, ih / 2, -d / 2 + t + half / 2), Vector3(0.2, ih, half), wall)
 			box(b, Vector3(x, ih / 2, d / 2 - t - half / 2), Vector3(0.2, ih, half), wall)
 
-	if windows:
+	if windows and not dressed:
 		_windows(b, w, d, h, ih, h > 12.0)
 
 	var area := Area3D.new()
@@ -437,7 +334,6 @@ func building(pos: Vector3, w: float, d: float, h: float, rot_y: float, wall: Ma
 		_crate(b, Vector3(x, 0.42, z), label)
 	return b
 
-## Window grid on all four faces; balconies on the +Z face of tall blocks.
 func _windows(b: Node3D, w: float, d: float, h: float, ih: float, balconies := false) -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -486,185 +382,587 @@ func _windows(b: Node3D, w: float, d: float, h: float, ih: float, balconies := f
 		bmi.material_override = m_concrete
 		b.add_child(bmi)
 
-# ------------------------------------------------------------ ground & streets
-func _street(a: Vector2, b: Vector2, width: float, m: Material, y := 0.03) -> void:
-	var mid := (a + b) / 2.0
-	var length := a.distance_to(b)
-	var yaw := rad_to_deg(atan2(b.x - a.x, b.y - a.y))
-	box(self, Vector3(mid.x, y, mid.y), Vector3(width, 0.04, length), m, false, Vector3(0, yaw, 0))
+## Sketchfab facades. `roof` is the height of the roof (the model's own height
+## is `full`); walls are at ±`half` across and ±`len` along, in metres, for that
+## roof height; `shift` centres the walls; yaw turns the entrances to +Z.
+const FACADES := {
+	"panel9": {"roof": 24.0, "full": 28.5, "half": 6.2, "len": 44.9, "yaw": -90.0, "shift": 0.0, "dirt": 0.95, "sat": 0.75, "bright": 0.72},
+	"panel5": {"roof": 16.0, "full": 17.0, "half": 6.0, "len": 59.0, "yaw": -90.0, "shift": 1.0, "dirt": 1.0, "sat": 0.6, "bright": 0.72},
+	"khrush": {"roof": 16.0, "full": 17.5, "half": 6.2, "len": 17.2, "yaw": -90.0, "shift": 0.0, "dirt": 0.8, "sat": 0.7, "bright": 1.5},
+	"tower16": {"roof": 33.0, "full": 38.0, "half": 11.0, "len": 11.6, "yaw": 0.0, "shift": 0.0, "dirt": 0.9, "sat": 0.75, "bright": 0.9},
+}
+
+func _facade(b: Node3D, w: float, d: float, h: float, look: String, doors: Array) -> bool:
+	if not Kit.has(look) or not FACADES.has(look):
+		return false
+	var f: Dictionary = FACADES[look]
+	var root: Node3D = (load("res://assets/m/%s.glb" % look) as PackedScene).instantiate()
+	var parts := []
+	Kit._collect(root, Transform3D(), "", {}, parts)
+	var pre := Basis(Vector3.UP, deg_to_rad(f["yaw"]))
+	var bb := AABB()
+	for i in parts.size():
+		var pb: AABB = Transform3D(pre, Vector3.ZERO) * (parts[i][1] as Transform3D) * (parts[i][0] as Mesh).get_aabb()
+		bb = pb if i == 0 else bb.merge(pb)
+	var k: float = h / float(f["roof"])                  # taller copies of the same model
+	var s: float = float(f["full"]) * k / bb.size.y
+	var c := bb.get_center()
+	var half_len: float = float(f["len"]) * k
+	var halves := [0.0]
+	var sx := 1.0
+	if w < half_len * 1.9 and look != "tower16":
+		halves = [-1.0, 1.0]     # shorten it: keep both ends, meet in the middle
+	elif look != "tower16":
+		sx = (w + 0.2) / (2.0 * half_len)
+	var dv := Vector4(999, 999, 999, 999)
+	for i in mini(4, doors.size()):
+		dv[i] = doors[i]
+	var opts := {"dirt": f["dirt"], "sat": f["sat"], "bright": float(f["bright"]) * rng.randf_range(0.9, 1.08), "moss": 0.8}
+	for side in halves:
+		var x: float = side * (w / 2.0 + 0.1 - half_len)
+		var xf := Transform3D(Basis.from_scale(Vector3(s * sx, s, s)) * pre,
+			Vector3(-c.x * s * sx - x, -bb.position.y * s - 0.05, -c.z * s + float(f["shift"]) * k))
+		if side != 0.0:
+			xf.origin.x = -c.x * s + side * (w / 2.0 + 0.1 - half_len)
+		for p in parts:
+			var mi := MeshInstance3D.new()
+			mi.mesh = p[0]
+			mi.transform = xf * (p[1] as Transform3D)
+			b.add_child(mi)
+			for si in mi.mesh.get_surface_count():
+				var m: ShaderMaterial = Kit.weather(mi.mesh.surface_get_material(si), opts, true)
+				m.set_shader_parameter("to_local", b.global_transform.affine_inverse())
+				m.set_shader_parameter("side", side)
+				m.set_shader_parameter("inner", Vector3(w / 2.0 - 0.3, 3.25, d / 2.0 - 0.3))
+				m.set_shader_parameter("doors", dv)
+				mi.set_surface_override_material(si, m)
+	root.free()
+	return true
+
+func _occluder(b: Node3D, w: float, d: float, h: float) -> void:
+	if h < 6.0:
+		return
+	var o := OccluderInstance3D.new()
+	var bo := BoxOccluder3D.new()
+	bo.size = Vector3(w - 2.0, h - 4.5, d - 2.0)
+	o.occluder = bo
+	o.position.y = 4.0 + (h - 4.5) / 2.0
+	b.add_child(o)
+
+func _buildings() -> void:
+	#        centre                  w   d    h   rot  wall  label  crates  windows  doors  model
+	building(Vector3(-55, 0, -61), 58, 12.1, 24, 0, m_wall, "Block 2 (9 floors)", 3, true, [-18.0, 0.0, 18.0], "panel9")
+	building(Vector3(4, 0, -66), 46, 14.5, 28.8, 4, m_wall3, "Block 4 (9 floors)", 3, true, [-14.0, 0.0, 14.0], "panel9")
+	_tower(Vector3(59, 0, -66), -18, "Tower (12 floors)", 3)
+	building(Vector3(-90, 0, -2), 40, 11.7, 16, 90, m_wall2, "Khrushchyovka (5 floors)", 3, true, [-10.0, 10.0], "panel5")
+	building(Vector3(-38, 0, 6), 44, 12.1, 24, 90, m_wall, "Block 6 (9 floors)", 3, true, [-12.0, 12.0], "panel9")
+	building(Vector3(44, 0, -22), 36, 11.7, 16, 0, m_wall3, "Block 8 (5 floors)", 2, true, [-9.0, 9.0], "panel5")
+	building(Vector3(45, 0, 33), 38, 14.5, 28.8, -90, m_wall2, "Block 10 (9 floors)", 3, true, [-10.0, 10.0], "panel9")
+	building(Vector3(8, 0, 52), 46, 12.1, 24, 180, m_wall, "Block 12 (9 floors)", 3, true, [-14.0, 0.0, 14.0], "panel9")
+	building(Vector3(-79, 0, 73), 34, 12.1, 16, 165, m_wall3, "Block 14 (5 floors)", 2, true, [-10.0, 10.0], "khrush")
+	building(Vector3(-10, 0, 84), 50, 12.1, 24, 178, m_wall2, "Block 16 (9 floors)", 3, true, [-15.0, 0.0, 15.0], "panel9")
+	_tower(Vector3(49, 0, 82), 12, "Tower 2 (12 floors)", 2)
+	building(Vector3(-81, 0, 40), 34, 16, 10.0, 90, m_wall3, "School No. 2", 4, true, [-8.0, 8.0], "school")
+	building(Vector3(-71, 0, 32), 12, 12, 7.0, 180, m_wall3, "School gym", 1, true)
+	building(Vector3(-70, 0, -17), 20, 12, 7.0, 30, m_wall2, "Kindergarten", 3)
+	building(Vector3(82, 0, -53), 24, 14, 5.0, -90, m_wall3, "Grocery store", 3, false)
+	var brick := Game.mat("Bricks070", 2.2, Color(0.5, 0.4, 0.36))
+	building(Vector3(83, 0, 32), 18, 12, 9.0, -90, brick, "Boiler house", 2, true)
+	cyl(self, Vector3(92, 23, 41), 1.6, 46.0, brick, true, 1.0)   # chimney
+	building(Vector3(-10, 0, -86), 36, 6, 3.0, 0, m_concrete, "Garages (north)", 3, false, [-12.0, 0.0, 12.0])
+	building(Vector3(23, 0, -6), 6, 5, 4.2, 0, brick, "Transformer substation", 1, false)
+	building(Vector3(80, 0, -26), 8, 6, 3.4, -90, m_wall3, "Kiosk", 1, false)
+	building(Vector3(90, 0, 88), 14, 10, 4.0, -90, m_concrete, "Bus depot office", 2, false)
+	building(Vector3(-95, 0, -63), 30, 12.1, 16, 90, m_wall3, "Block 1 (5 floors)", 2, true, [-8.0, 8.0], "khrush")
+	building(Vector3(37, 0, -53), 20, 12.1, 16, 90, m_wall2, "Block 3 (5 floors)", 2, true, [0.0], "khrush")
+	building(Vector3(84, 0, 0), 30, 12.1, 24, -90, m_wall, "Block 11 (9 floors)", 3, true, [-8.0, 8.0], "panel9")
+	building(Vector3(84, 0, 62), 30, 11.7, 16, -90, m_wall3, "Block 13 (5 floors)", 2, true, [-8.0, 8.0], "panel5")
+	building(Vector3(-34, 0, 112), 34, 12.1, 16, 0, m_wall, "Block 18 (5 floors)", 2, true, [-9.0, 9.0], "khrush")
+	building(Vector3(-41, 0, -86), 22, 6, 3.0, 0, m_concrete, "Garages (west)", 2, false, [-7.0, 7.0])
+	# in the outpost
+	building(Vector3(10, 0, -10.5), 6, 4, 3.2, 0, m_wall3, "Kuzmich's kiosk", 0, false)
+	building(BUNKER, 10, 7, 4.0, 90, brick, "Heating substation (shelter)", 0, false)
+
+## A cross-shaped tower: the rooms are in one arm, the other one is solid.
+func _tower(pos: Vector3, rot: float, label: String, n: int) -> void:
+	var b := building(pos, 15, 21.8, 33, rot, m_wall2, label, n, true, [0.0], "tower16")
+	for sx in [-1.0, 1.0]:
+		var w := CollisionShape3D.new()
+		var ws := BoxShape3D.new()
+		ws.size = Vector3(4.1, 33, 13.4)
+		w.shape = ws
+		w.position = Vector3(sx * 9.55, 16.5, 0)
+		_body_for(b).add_child(w)
+	footprints.append([pos, Vector2(11.6, 6.8), deg_to_rad(rot)])
+
+
+# ------------------------------------------------------------ streets
+func _street(a: Vector2, b: Vector2, width: float, kind: String) -> void:
+	streets.append([a, b, width, kind])
 	# keep trees off it (axis-aligned bounds of the strip)
 	var lo := Vector2(minf(a.x, b.x), minf(a.y, b.y)) - Vector2(width, width) * 0.5 - Vector2(2, 2)
 	var hi := Vector2(maxf(a.x, b.x), maxf(a.y, b.y)) + Vector2(width, width) * 0.5 + Vector2(2, 2)
 	_blocked.append(Rect2(lo, hi - lo))
 
-func _ground() -> void:
-	var mi := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(5000, 5000)
-	mi.mesh = pm
-	mi.material_override = Game.mat("Grass001", 5.0, Color(0.5, 0.56, 0.4))
-	add_child(mi)
-	var cs := CollisionShape3D.new()
-	var sh := BoxShape3D.new()
-	sh.size = Vector3(900, 2, 900)
-	cs.shape = sh
-	cs.position = Vector3(0, -1, 0)
-	_body.add_child(cs)
-	# trampled earth in the yards
-	var dm := Game.mat("Ground037", 6.0, Color(0.8, 0.8, 0.74))
-	for i in 26:
-		var p := Vector3(rng.randf_range(-90, 88), 0.012 + i * 0.0003, rng.randf_range(-84, 100))
-		box(self, p, Vector3(rng.randf_range(18, 40), 0.02, rng.randf_range(14, 30)), dm, false, Vector3(0, rng.randf_range(0, 90), 0))
-	var ym := Game.mat("Grass001", 4.0, Color(0.6, 0.62, 0.48))
-	for p in [Vector3(-30, 0, 32), Vector3(30, 0, 32), Vector3(-75, 0, -10), Vector3(-10, 0, -62), Vector3(25, 0, 85),
-			Vector3(-45, 0, 90), Vector3(70, 0, -10), Vector3(-80, 0, 50)]:
-		box(self, p + Vector3(0, 0.02, 0), Vector3(rng.randf_range(16, 26), 0.02, rng.randf_range(12, 20)), ym, false, Vector3(0, rng.randf_range(-20, 20), 0))
-
-	var am := Game.mat("Asphalt025C", 5.0, Color(0.8, 0.8, 0.8))
-	var am2 := Game.mat("Asphalt025C", 4.0, Color(0.62, 0.62, 0.6))
-	_street(Vector2(ROAD_X, -460), Vector2(ROAD_X, 460), 13.0, am, 0.035)      # the highway
-	_street(Vector2(-104, -35), Vector2(ROAD_X - 6, -35), 7.0, am2)            # main street from the highway
-	_street(Vector2(-52, -35), Vector2(-52, 101), 7.0, am2)                    # west street
-	_street(Vector2(-52, 101), Vector2(ROAD_X - 6, 101), 7.0, am2)             # south street to the highway
-	_street(Vector2(69, -35), Vector2(69, 101), 6.0, am2)                      # east lane
+func _streets() -> void:
+	_street(Vector2(ROAD_X, -200), Vector2(ROAD_X, 200), 13.0, "drive")                 # the highway
+	_street(Vector2(-104, -35), Vector2(ROAD_X - 4, -35), 7.0, "road")                  # main street
+	_street(Vector2(-52, -35), Vector2(-52, 101), 7.0, "road")                          # west street
+	_street(Vector2(-52, 101), Vector2(ROAD_X - 4, 101), 7.0, "road")                   # south street
+	_street(Vector2(69, -35), Vector2(69, 101), 6.0, "road")                            # east lane
 	# the yard's driveway: in at the north gate, along the entrances, out at the east gate
-	_street(Vector2(0, -35), Vector2(0, -13), 5.0, am2, 0.031)
-	_street(Vector2(2.5, -13), Vector2(-26, -13), 5.0, am2, 0.032)
-	_street(Vector2(-26, -15.5), Vector2(-26, 40), 5.0, am2, 0.033)
-	_street(Vector2(-28.5, 40), Vector2(33, 40), 5.0, am2, 0.032)
-	_street(Vector2(33, 42.5), Vector2(33, 0), 5.0, am2, 0.033)
-	_street(Vector2(30.5, 0), Vector2(69, 0), 5.0, am2, 0.031)
-	_street(Vector2(-52, 66), Vector2(69, 66), 5.0, am2, 0.031)
+	_street(Vector2(0, -35), Vector2(0, -13), 5.0, "drive")
+	_street(Vector2(2.5, -13), Vector2(-26, -13), 5.0, "drive")
+	_street(Vector2(-26, -15.5), Vector2(-26, 40), 5.0, "drive")
+	_street(Vector2(-28.5, 40), Vector2(33, 40), 5.0, "drive")
+	_street(Vector2(33, 42.5), Vector2(33, 0), 5.0, "drive")
+	_street(Vector2(30.5, 0), Vector2(69, 0), 5.0, "drive")
+	_street(Vector2(-52, 66), Vector2(69, 66), 5.0, "road")
 	# dirt track west into the forest
-	var dirt := Game.mat("Ground023", 4.0, Color(0.7, 0.62, 0.5))
-	_street(Vector2(-104, -35), Vector2(-150, -52), 5.0, dirt, 0.025)
-	_street(Vector2(-150, -52), Vector2(-200, -48), 5.0, dirt, 0.025)
+	_street(Vector2(-104, -35), Vector2(-150, -52), 5.0, "dirt")
+	_street(Vector2(-150, -52), Vector2(-200, -48), 5.0, "dirt")
 
-# ------------------------------------------------------------ the microdistrict
-func _district() -> void:
-	#        centre                  w   d    h     rot   wall     label                     crates  balconies doors
-	building(Vector3(-55, 0, -61), 58, 13, 28.5, 0, m_wall, "Block 2 (9 floors)", 3, true, [-18.0, 0.0, 18.0])
-	building(Vector3(4, 0, -66), 46, 13, 37.5, 4, m_wall3, "Block 4 (12 floors)", 3, true, [-14.0, 0.0, 14.0])
-	building(Vector3(59, 0, -66), 18, 18, 49.5, -18, m_wall2, "Tower (16 floors)", 3)
-	building(Vector3(-90, 0, -2), 40, 12, 16.0, 90, m_wall2, "Khrushchyovka (5 floors)", 3, true, [-10.0, 10.0])
-	building(Vector3(-38, 0, 6), 44, 13, 28.5, 90, m_wall, "Block 6 (9 floors)", 3, true, [-12.0, 12.0])
-	building(Vector3(44, 0, -22), 36, 12, 16.0, 0, m_wall3, "Block 8 (5 floors)", 2, true, [-9.0, 9.0])
-	building(Vector3(45, 0, 33), 38, 13, 37.5, -90, m_wall2, "Block 10 (12 floors)", 3, true, [-10.0, 10.0])
-	building(Vector3(8, 0, 52), 46, 13, 28.5, 180, m_wall, "Block 12 (9 floors)", 3, true, [-14.0, 0.0, 14.0])
-	building(Vector3(-79, 0, 73), 40, 12, 16.0, 165, m_wall3, "Block 14 (5 floors)", 2, true, [-10.0, 10.0])
-	building(Vector3(-10, 0, 84), 50, 13, 28.5, 178, m_wall2, "Block 16 (9 floors)", 3, true, [-15.0, 0.0, 15.0])
-	building(Vector3(49, 0, 82), 18, 18, 49.5, 12, m_wall, "Tower 2 (16 floors)", 2)
-	# public buildings
-	building(Vector3(-81, 0, 40), 34, 16, 10.0, 90, m_wall3, "School No. 2", 4, false, [-8.0, 8.0])
-	building(Vector3(-71, 0, 32), 12, 12, 7.0, 180, m_wall3, "School gym", 1, false)
-	building(Vector3(-70, 0, -17), 20, 12, 7.0, 30, m_wall2, "Kindergarten", 3)
-	building(Vector3(82, 0, -53), 24, 14, 5.0, -90, m_wall3, "Grocery store", 3, false)
-	building(Vector3(83, 0, 32), 18, 12, 9.0, -90, Game.mat("Planks037A", 2.5, Color(0.5, 0.36, 0.3)), "Boiler house", 2, false)
-	cyl(self, Vector3(92, 23, 41), 1.6, 46.0, Game.mat("Planks037A", 1.5, Color(0.55, 0.38, 0.32)), true, 1.0)   # chimney
-	building(Vector3(-10, 0, -86), 36, 6, 3.0, 0, m_concrete, "Garages (north)", 3, false, [-12.0, 0.0, 12.0])
-	building(Vector3(23, 0, -6), 6, 5, 4.2, 0, Game.mat("Planks037A", 2.0, Color(0.55, 0.4, 0.35)), "Transformer substation", 1, false)
-	building(Vector3(80, 0, -26), 8, 6, 3.4, -90, m_wall3, "Kiosk", 1, false)
-	building(Vector3(90, 0, 88), 14, 10, 4.0, -90, m_concrete, "Bus depot office", 2, false)
-	# infill: more blocks so the district is dense
-	building(Vector3(-95, 0, -63), 30, 12, 16.0, 90, m_wall3, "Block 1 (5 floors)", 2, true, [-8.0, 8.0])
-	building(Vector3(37, 0, -53), 20, 12, 16.0, 90, m_wall2, "Block 3 (5 floors)", 2, true, [0.0])
-	building(Vector3(84, 0, 0), 30, 12, 28.5, -90, m_wall, "Block 11 (9 floors)", 3, true, [-8.0, 8.0])
-	building(Vector3(84, 0, 62), 30, 12, 16.0, -90, m_wall3, "Block 13 (5 floors)", 2, true, [-8.0, 8.0])
-	building(Vector3(-34, 0, 112), 34, 12, 16.0, 0, m_wall, "Block 18 (5 floors)", 2, true, [-9.0, 9.0])
-	building(Vector3(-41, 0, -86), 22, 6, 3.0, 0, m_concrete, "Garages (west)", 2, false, [-7.0, 7.0])
+## Old concrete kerb stones along the streets: crooked, sunken, some missing.
+func _curbs() -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(0.18, 0.34, 0.97)
+	var xf: Array[Transform3D] = []
+	for s in streets:
+		if s[3] == "dirt" or s[0].x == ROAD_X:
+			continue
+		var a: Vector2 = s[0]
+		var dir: Vector2 = (s[1] - a).normalized()
+		var n := Vector2(-dir.y, dir.x)
+		var hw: float = s[2] / 2.0
+		for side in [-1.0, 1.0]:
+			var t := 0.5
+			while t < a.distance_to(s[1]):
+				var p: Vector2 = a + dir * t + n * side * (hw + 0.12)
+				t += 1.0
+				if rng.randf() < 0.1 or absf(p.x - ROAD_X) < 7.5 or _in_street(p, s):
+					continue
+				var y := ground.at(p.x + n.x * side * 0.9, p.y + n.y * side * 0.9)
+				var bs := Basis(Vector3.UP, atan2(dir.x, dir.y) + rng.randf_range(-0.03, 0.03)) * Basis.from_euler(Vector3(rng.randf_range(-0.03, 0.03), 0, rng.randf_range(-0.09, 0.09)))
+				xf.append(Transform3D(bs, Vector3(p.x, y - 0.1 + rng.randf_range(-0.05, 0.03), p.y)))
+	_mm(xf, mesh, Game.mat("Concrete044D", 1.3, Color(0.62, 0.61, 0.56)), 60.0)
 
-	# playgrounds
+func _in_street(p: Vector2, except: Array) -> bool:
+	for s in streets:
+		if s == except or s[3] == "dirt":
+			continue
+		var a: Vector2 = s[0]
+		var dir: Vector2 = (s[1] - a).normalized()
+		var t := (p - a).dot(dir)
+		if absf((p - a).cross(dir)) < s[2] / 2.0 + 0.1 and t > -0.1 and t < a.distance_to(s[1]) + 0.1:
+			return true
+	return false
+
+
+# ------------------------------------------------------------ what stands around
+const RUSTY := {"rust": 0.8, "dirt": 0.9, "sat": 0.55, "moss": 0.7}
+
+func _o(size: float, axis: String, extra := {}) -> Dictionary:
+	var o := {"size": size, "axis": axis}
+	o.merge(extra)
+	return o
+
+## Any of the abandoned cars.
+func car(pos: Vector3, yaw: float, wrecks_only := false) -> void:
+	var c := {"rust": 0.75, "dirt": 1.0, "sat": 0.5, "moss": 0.9, "bright": 0.8}
+	var intact := [["zhiguli", _o(4.15, "z", {"pick": "zhiguli_gray"}.merged(c))], ["zhiguli", _o(4.2, "z", {"pick": "zhiguli_blue"}.merged(c))],
+		["zhiguli", _o(4.15, "z", {"pick": "zhiguli_green"}.merged(c))], ["zhiguli", _o(4.15, "z", {"pick": "zhiguli_red"}.merged(c))],
+		["vaz2104", _o(4.1, "z", c)], ["pirozhok", _o(4.2, "z", c)], ["moskvich", _o(4.2, "z", c)]]
+	var wrecks := [["wreck1", _o(4.3, "z", {"dirt": 0.6})], ["wreck2", _o(4.6, "z", {"dirt": 0.6, "sat": 0.7})], ["wreck4", _o(4.8, "z", {"dirt": 0.4})]]
+	put_any(wrecks if wrecks_only else intact + wrecks, pos, yaw)
+
+func truck(pos: Vector3, yaw: float, which: int) -> void:
+	var c := {"rust": 0.7, "dirt": 0.9, "sat": 0.6, "moss": 0.9}
+	var l := [["zil131", _o(7.0, "x", c), 90.0], ["ural", _o(7.4, "z", c)], ["zil131", _o(7.0, "x", c), 90.0],
+		["btr70", _o(7.5, "z", c)], ["lazbus", _o(10.5, "z", c)], ["uaz452", _o(4.4, "z", c)]]
+	for i in l.size():
+		var e: Array = l[(which + i) % l.size()]
+		if put(e[0], e[1], pos, yaw + (e[2] if e.size() > 2 else 0.0)) != Vector3.ZERO:
+			return
+
+func bench(pos: Vector3, yaw: float) -> void:
+	put("bench", _o(2.1, "z"), pos, yaw)
+
+func barrel(pos: Vector3) -> void:
+	put_any([["barrels", _o(0.92, "y", {"rust": 0.8})], ["barrels2", _o(0.92, "y", {"rust": 0.8})]], pos, rng.randf() * 360.0)
+
+func _outpost() -> void:
+	var b := _node(Vector3.ZERO, 0, "Outpost")
+	var c := ground.on(CAMP)
+	if put("bonfire", _o(2.1, "x"), CAMP, 0, false) == Vector3.ZERO:
+		for a in 10:
+			var ang := a * TAU / 10.0
+			box(b, c + Vector3(cos(ang) * 0.9, 0.12, sin(ang) * 0.9), Vector3(0.35, 0.25, 0.3), m_concrete, false, Vector3(0, a * 40, 0))
+	fire_light = OmniLight3D.new()
+	fire_light.light_color = Color(1.0, 0.55, 0.22)
+	fire_light.light_energy = 3.0
+	fire_light.omni_range = 14.0
+	fire_light.shadow_enabled = true
+	fire_light.position = c + Vector3(0, 0.9, 0)
+	b.add_child(fire_light)
+	var fp := _fire_particles()
+	fp.position = c + Vector3(0, 0.25, 0)
+	b.add_child(fp)
+	for a in [0.5, 2.2, 4.1]:
+		bench(CAMP + Vector3(cos(a) * 3.5, 0, sin(a) * 3.5), -rad_to_deg(a) + 180.0)
+	var sp := CAMP + Vector3(-6, 0, -3)
+	if put("cratesbarrels", _o(3.6, "x"), sp, 20) == Vector3.ZERO:
+		box(b, ground.on(sp, 0.4), Vector3(1.8, 0.8, 0.9), m_wood, true, Vector3(0, 20, 0))
+	for p in [Vector3(9, 0, 7), Vector3(-8, 0, 8), Vector3(12, 0, -4)]:
+		put("tent", _o(2.4, "y", {"moss": 0.2, "sat": 0.8}), CAMP + p, rng.randf_range(-40, 40))
+	for p in [Vector3(-9, 0, -6), Vector3(-8.4, 0, -7), Vector3(14, 0, 2)]:
+		barrel(CAMP + p)
+	put("canister", _o(0.47, "y"), CAMP + Vector3(-4.2, 0, -2.2), 40, false)
+	put("canister", _o(0.47, "y"), Vector3(6.4, 0, -8.0), 10, false)
+	put("firstaid", _o(0.36, "x"), CAMP + Vector3(4.4, 0, 3.6), 20, false)
+	for p in [[Vector3(6.2, 0, -10), 15.0], [Vector3(13.8, 0, -9.5), 80.0], [Vector3(-5.5, 0, 6), 5.0]]:
+		put("weaponbox", _o(1.1, "x"), p[0], p[1])
+		put("ammobox", _o(0.55, "x"), p[0] + Vector3(0.9, 0, 0.7), p[1] + 30.0, false)
+	put("villagebench", _o(1.6, "z"), CAMP + Vector3(1, 0, -5.5), 80)
+	put("pallets", _o(3.0, "x"), Vector3(16, 0, 1), 30)
+	var lamp := OmniLight3D.new()
+	lamp.light_color = Color(1.0, 0.8, 0.5)
+	lamp.light_energy = 1.0
+	lamp.omni_range = 5.0
+	lamp.position = Vector3(10, 2.6, -11)
+	b.add_child(lamp)
+
+	# floodlights bolted onto the yard lamp posts by the gates
+	for spec in [[Vector3(-5, 0, -15.5), Vector3(-8, 0, -45)], [Vector3(5, 0, -15.5), Vector3(8, 0, -45)],
+			[Vector3(35.5, 0, -5), Vector3(65, 0, -8)], [Vector3(35.5, 0, 5), Vector3(65, 0, 8)]]:
+		var p: Vector3 = ground.on(spec[0])
+		lamp_post(spec[0], 0.0)
+		box(b, p + Vector3(0, 7.9, 0), Vector3(0.7, 0.35, 0.45), m_metal, false)
+		var sl := SpotLight3D.new()
+		sl.light_color = Color(0.85, 0.9, 1.0)
+		sl.light_energy = 12.0
+		sl.spot_range = 60.0
+		sl.spot_angle = 40.0
+		sl.shadow_enabled = true
+		b.add_child(sl)
+		sl.position = p + Vector3(0, 7.7, 0)
+		sl.look_at(spec[1], Vector3.UP)
+		floodlights.append(sl)
+
+	_barricade(Vector2(-31.5, -18), Vector2(26, -18), [Vector2(28.2, 34.8)])     # north, gate at x = 0
+	_barricade(Vector2(38.5, -16), Vector2(38.5, 14), [Vector2(12.7, 19.3)])     # east, gate at z = 0
+	_barricade(Vector2(31, 47), Vector2(38.5, 47), [])                           # south-east corner
+	_barricade(Vector2(-31.5, 28), Vector2(-31.5, 46), [])                       # south-west corner
+	_barricade(Vector2(-31.5, 46), Vector2(-15, 46), [])
+	for p in [[Vector3(-4.4, 0, -15.8), 0.0], [Vector3(4.4, 0, -15.8), 0.0], [Vector3(36.5, 0, -4.4), 90.0], [Vector3(36.5, 0, 4.4), 90.0]]:
+		if put("sandbags", _o(2.6, "x"), p[0], p[1]) == Vector3.ZERO:
+			_solid(ground.on(p[0], 0.5), Vector3(1.8, 1.0, 0.8), Basis(Vector3.UP, deg_to_rad(p[1])))
+	_blocked.append(Rect2(CAMP.x - 11, CAMP.z - 10, 24, 20))
+
+## A wall of junk from a to b (x, z), leaving the given gaps (distances along it).
+func _barricade(a: Vector2, b: Vector2, gaps: Array) -> void:
+	var d := b - a
+	var length := d.length()
+	var dir := d / length
+	var yaw := rad_to_deg(atan2(dir.x, dir.y))
+	var t := 0.0
+	while t < length - 0.5:
+		var in_gap := false
+		for g in gaps:
+			if t + 0.5 > g.x and t < g.y:
+				t = g.y
+				in_gap = true
+		if in_gap or t >= length - 0.5:
+			continue
+		var r := rng.randf()
+		var piece := 2.6
+		if r >= 0.4 and r < 0.62 and length - t > 4.4:
+			piece = 4.2
+		elif r >= 0.62 and r < 0.74:
+			piece = 1.9
+		elif r >= 0.74 and r < 0.86:
+			piece = 1.5
+		var m2 := a + dir * (t + piece / 2.0)
+		var mid := Vector3(m2.x, 0, m2.y)
+		if piece == 4.2:                     # wrecked car
+			car(mid, yaw + rng.randf_range(-6, 6), true)
+		elif piece == 1.9:                   # rubbish container
+			if put("dumpster", _o(1.8, "x", RUSTY), mid, yaw + 90.0) == Vector3.ZERO:
+				box(self, ground.on(mid, 0.65), Vector3(1.3, 1.3, 1.6), m_rust, true, Vector3(0, yaw, 0))
+		elif piece == 1.5:                   # tyres
+			if put_any([["tirestack", _o(1.1, "y")], ["tires", _o(1.5, "x")]], mid, rng.randf() * 360.0) == Vector3.ZERO:
+				box(self, ground.on(mid, 0.6), Vector3(0.8, 1.2, 1.2), m_rust, true)
+		elif r < 0.5:                        # concrete fence slab
+			if put("fence_po2", _o(2.6, "x", {"dirt": 0.9, "moss": 0.9}), mid, yaw + 90.0 + rng.randf_range(-5, 5), true, Vector3(rng.randf_range(-0.09, 0.09), 0, 0)) == Vector3.ZERO:
+				box(self, ground.on(mid, 1.05), Vector3(0.2, 2.2, 2.8), Game.mat("Concrete042C", 2.4, Color(0.7, 0.69, 0.65)), true, Vector3(rng.randf_range(-7, 7), yaw + rng.randf_range(-4, 4), 0))
+		else:                                # sheet metal
+			box(self, ground.on(mid, 0.95), Vector3(0.06, 2.0, 2.8), m_rust, true, Vector3(rng.randf_range(-10, 10), yaw, 0))
+			put("pallets", _o(1.3, "x"), mid + Vector3(dir.y, 0, -dir.x) * 0.9, yaw, false)
+		t += piece - 0.1
+
+## The Pripyat lamp posts. Returns the point the wires hang from.
+func lamp_post(pos: Vector3, yaw: float) -> Vector3:
+	var o := {"pick": ["LightPole_01", "LightPole_02", "LightPole_03"][rng.randi() % 3], "dirt": 0.8, "range": 350.0, "raw": true}
+	var p := ground.on(pos)
+	var it := Kit.item("lightpoles", o)
+	if it["ok"]:
+		# the arms stick out of the model's box: stand the pole itself on the spot
+		var lean := Basis.from_euler(Vector3(rng.randf_range(-0.03, 0.03), 0, rng.randf_range(-0.03, 0.03)))
+		Kit.add(it, Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)) * lean, p))
+	else:
+		cyl(self, p + Vector3(0, 4.5, 0), 0.14, 9.0, m_concrete, false, 0.1)
+	_solid(p + Vector3(0, 4.5, 0), Vector3(0.4, 9, 0.4))
+	return p + Vector3(0, 8.4, 0)
+
+func _lamp_row(a: Vector3, b: Vector3, yaw: float, step := 30.0) -> void:
+	var n := int(a.distance_to(b) / step)
+	var prev := Vector3.ZERO
+	for i in n + 1:
+		var p := a.lerp(b, float(i) / maxi(1, n))
+		if ground.kind(p.x, p.z) in ["road", "building"]:
+			continue
+		var top := lamp_post(p, yaw)
+		if prev != Vector3.ZERO and prev.distance_to(top) < step * 1.6 and rng.randf() < 0.8:
+			_wire(prev, top)
+		prev = top
+
+func _town() -> void:
+	_lamp_row(Vector3(-100, 0, -40.8), Vector3(ROAD_X - 12, 0, -40.8), 180.0)
+	_lamp_row(Vector3(-57.6, 0, -25), Vector3(-57.6, 0, 95), 90.0)
+	_lamp_row(Vector3(73.8, 0, -28), Vector3(73.8, 0, 95), -90.0)
+	_lamp_row(Vector3(-40, 0, 70.6), Vector3(62, 0, 70.6), 180.0)
 	_playground(Vector3(-13, 0, 26), 5)
 	_playground(Vector3(26, 0, 79), -10)
-	# laundry poles, bins and benches
-	for z in [30.0, 34.0]:
-		for x in [12.0, 24.0]:
-			cyl(self, Vector3(x, 1.2, z), 0.05, 2.4, m_metal, true)
-		box(self, Vector3(18, 2.3, z), Vector3(12, 0.02, 0.02), m_metal, false)
-	for p in [Vector3(18, 0.6, -53), Vector3(19.6, 0.6, -53), Vector3(-36, 0.6, 46), Vector3(60, 0.6, 10), Vector3(-57.5, 0.6, 54), Vector3(73, 0.6, -58)]:
-		box(self, p, Vector3(1.4, 1.2, 1.0), Game.flat(Color(0.25, 0.32, 0.26), 0.8))
-	for i in 14:
-		var p := Vector3(rng.randf_range(-85, 85), 0.25, rng.randf_range(-80, 98))
-		if absf(p.x) < BASE + 10 and absf(p.z) < BASE + 10:
+	# benches by the entrances, rubble behind the blocks
+	for f in footprints:
+		var half: Vector2 = f[1]
+		if half.x < 12.0 or half.y > 9.0:
 			continue
-		if _free(Vector2(p.x, p.z), 1.0):
-			box(self, p, Vector3(1.8, 0.5, 0.5), m_wood, true, Vector3(0, rng.randf_range(0, 180), 0))
-
-	# parked and burnt-out cars
-	var paint := [Color(0.35, 0.4, 0.3), Color(0.45, 0.25, 0.2), Color(0.5, 0.48, 0.4), Color(0.25, 0.3, 0.38), Color(0.15, 0.13, 0.12)]
+		var bs := Basis(Vector3.UP, f[2])
+		for k in int(half.x / 8.0):
+			var p: Vector3 = f[0] + bs * Vector3(rng.randf_range(-half.x + 3, half.x - 3), 0, half.y + rng.randf_range(2.6, 3.4))
+			if ground.kind(p.x, p.z) == "soil" and not _near_door(p):
+				bench(p, rad_to_deg(f[2]) + (90.0 if rng.randf() < 0.8 else rng.randf() * 360.0))
+		for k in 2:
+			var p: Vector3 = f[0] + bs * Vector3(rng.randf_range(-half.x, half.x), 0, -half.y - rng.randf_range(1.5, 5.0))
+			if ground.kind(p.x, p.z) == "soil":
+				_junk(p)
+	for p in [Vector3(18, 0, -53), Vector3(20.2, 0, -53), Vector3(-36, 0, 46), Vector3(60, 0, 10), Vector3(-57.5, 0, 54), Vector3(73, 0, -58), Vector3(-30, 0, 70)]:
+		put("dumpster", _o(1.8, "x", RUSTY), p, rng.randf_range(-12, 12) + 90.0)
 	for spot in [[Vector3(-19, 0, -24.5), 90.0], [Vector3(-12, 0, -24.5), 92.0], [Vector3(14, 0, 24.5), 88.0],
-			[Vector3(24.5, 0, -12), 3.0], [Vector3(-30, 0, -37.5), 88.0], [Vector3(40, 0, -32.5), 95.0], [Vector3(-49.5, 0, 30), 4.0],
-			[Vector3(-54.5, 0, 88), 176.0], [Vector3(60, 0, 103), 92.0], [Vector3(71, 0, 50), -3.0], [Vector3(-88, 0, -32.5), 80.0]]:
-		_car(spot[0], spot[1], paint[rng.randi() % paint.size()])
+			[Vector3(24.5, 0, -12), 3.0], [Vector3(-30, 0, -37.5), 88.0], [Vector3(40, 0, -32.8), 95.0], [Vector3(-49.8, 0, 30), 4.0],
+			[Vector3(-54.3, 0, 88), 176.0], [Vector3(60, 0, 103), 92.0], [Vector3(71, 0, 50), -3.0], [Vector3(-88, 0, -32.5), 80.0],
+			[Vector3(22, 0, -37.6), 91.0], [Vector3(-62, 0, -44), 20.0], [Vector3(58, 0, 28), 60.0], [Vector3(30, 0, 64), 88.0],
+			[Vector3(-22, 0, 68.5), 93.0], [Vector3(66.8, 0, -12), 178.0], [Vector3(-66, 0, 8), 140.0], [Vector3(60, 0, -44), 35.0]]:
+		car(spot[0], spot[1])
+	truck(Vector3(-100, 0, 22), 8.0, 0)
+	put("trolley", _o(11.0, "z", {"rust": 0.7, "dirt": 1.0, "sat": 0.55, "moss": 0.8}), Vector3(52, 0, -37.2), 87.0)
+	put("busstop", _o(3.0, "y"), Vector3(34, 0, -40.4), 0.0)
+	put("busstop2", _o(2.4, "y"), Vector3(-72, 0, -40.6), -90.0)
+	put("lenin", _o(5.2, "y", {"moss": 0.6}), Vector3(-28, 0, -44.5), 0.0)
+	put("billboard", _o(3.4, "y", {"dirt": 0.8}), Vector3(92, 0, -42), 200.0)
+	put("claw", _o(2.6, "y", {"rust": 0.4, "dirt": 0.7}), Vector3(60, 0, 46), 30.0)
+	for i in 8:
+		put("rustyfence", _o(2.0, "x"), Vector3(-63.0 + i * 2.0, 0, -5.5), 0.0, i % 4 != 2)
+	for i in 5:
+		put("chainlink", _o(5.6, "z"), Vector3(-62.5, 0, 24.0 + i * 5.7), 0.0, i != 2)
+	for i in 4:
+		put("chainlink", _o(5.6, "z"), Vector3(64.0, 0, 20.0 + i * 5.7), 0.0, i != 1)
+	for p in [Vector3(-108, 0, -32), Vector3(101, 0, -30), Vector3(-20, 0, -90.5), Vector3(-3, 0, 120)]:
+		put("radsign", _o(1.7, "y"), p, rng.randf() * 360.0, false)
+	for i in 36:
+		var p := Vector3(rng.randf_range(-98, 94), 0, rng.randf_range(-84, 104))
+		if ground.kind(p.x, p.z) in ["soil", "pave"] and Vector2(p.x - CAMP.x, p.z - CAMP.z).length() > 16.0 and not _near_door(p):
+			if i < 26:
+				_junk(p)
+			else:
+				barrel(p)
 
-	# rubble and debris
-	for i in 30:
-		var p := Vector3(rng.randf_range(-98, 94), 0.25, rng.randf_range(-88, 104))
-		if absf(p.x) < BASE + 3 and absf(p.z) < BASE + 3:
-			continue
-		var s := rng.randf_range(0.4, 1.2)
-		box(self, p, Vector3(s * 1.6, s * 0.6, s), m_concrete, true, Vector3(rng.randf_range(-15, 15), rng.randf_range(0, 180), rng.randf_range(-10, 10)))
+func _junk(p: Vector3) -> void:
+	put_any([["bricks", _o(2.4, "x")], ["debris", _o(3.2, "x")], ["garbage", _o(2.2, "x")], ["gravel", _o(2.8, "x")], ["tires", _o(1.5, "x")], ["pallets", _o(2.6, "x")]], p, rng.randf() * 360.0, false)
 
+func _near_door(p: Vector3) -> bool:
+	for s in Game.shelters:
+		var door: Vector3 = s["door"]
+		if Vector2(p.x - door.x, p.z - door.z).length() < 5.5:
+			return true
+	return false
 
 func _playground(at: Vector3, yaw: float) -> void:
-	var pg := _node(at, yaw, "Playground")
-	for x in [-2.0, 2.0]:
-		box(pg, Vector3(x, 1.25, -1.0), Vector3(0.1, 2.5, 0.1), m_metal, false)
-		box(pg, Vector3(x, 1.25, 1.0), Vector3(0.1, 2.5, 0.1), m_metal, false)
-	box(pg, Vector3(0, 2.5, -1.0), Vector3(4.2, 0.1, 0.1), m_metal)
-	box(pg, Vector3(0, 2.5, 1.0), Vector3(4.2, 0.1, 0.1), m_metal)
-	box(pg, Vector3(-1, 0.5, 0), Vector3(0.5, 0.05, 0.25), m_wood, false)
-	box(pg, Vector3(5, 0.9, 4), Vector3(0.8, 0.1, 3.4), m_metal, true, Vector3(28, 0, 0))
-	box(pg, Vector3(5, 0.85, 5.9), Vector3(0.8, 1.7, 0.8), m_metal)
-	for i in 4:
-		var a := i * PI / 2
-		box(pg, Vector3(-5 + cos(a) * 1.5, 0.15, 5 + sin(a) * 1.5), Vector3(3.2 if i % 2 == 0 else 0.2, 0.3, 0.2 if i % 2 == 0 else 3.2), m_wood)
-	_blocked.append(Rect2(at.x - 9, at.z - 9, 18, 18))
-
-func _car(p: Vector3, yaw: float, col: Color) -> void:
-	var car := _node(p, yaw, "Car")
-	var m := Game.flat(col, 0.8)
-	box(car, Vector3(0, 0.75, 0), Vector3(1.7, 0.8, 4.1), m)
-	box(car, Vector3(0, 1.45, -0.2), Vector3(1.5, 0.6, 2.0), m, false)
-	box(car, Vector3(0, 1.45, -0.2), Vector3(1.52, 0.45, 1.6), m_window, false)
-	for wpos in [Vector3(-0.8, 0.35, 1.3), Vector3(0.8, 0.35, 1.3), Vector3(-0.8, 0.35, -1.3), Vector3(0.8, 0.35, -1.3)]:
-		var wheel := cyl(car, wpos, 0.33, 0.2, Game.flat(Color(0.08, 0.08, 0.08)), false)
-		wheel.rotation_degrees.z = 90
-
-func _truck(p: Vector3, yaw: float, col: Color, tilt := 0.0) -> void:
-	var t := _node(p, yaw, "Truck")
-	t.rotation_degrees.z = tilt
-	var cab := Game.flat(col, 0.7)
-	var cargo := Game.flat(col.lerp(Color(0.4, 0.4, 0.38), 0.6), 0.85)
-	box(t, Vector3(0, 1.7, -4.6), Vector3(2.5, 2.4, 2.2), cab)                # cab
-	box(t, Vector3(0, 2.1, -4.0), Vector3(2.3, 0.9, 0.05), m_window, false)   # windscreen-ish band
-	box(t, Vector3(0, 2.0, 1.2), Vector3(2.5, 2.9, 8.0), cargo)               # box body
-	box(t, Vector3(0, 0.55, -1.5), Vector3(1.0, 0.4, 11.0), m_metal, false)   # chassis
-	for z in [-4.6, -0.4, 3.4]:
-		for x in [-1.1, 1.1]:
-			var wheel := cyl(t, Vector3(x, 0.5, z), 0.5, 0.35, Game.flat(Color(0.08, 0.08, 0.08)), false)
-			wheel.rotation_degrees.z = 90
+	_blocked.append(Rect2(at.x - 8, at.z - 8, 16, 16))
+	put("playground", _o(6.4, "x", RUSTY), at, yaw, false)
+	put("slide", _o(2.6, "y", RUSTY), at + Vector3(5.5, 0, 3.5), yaw + 20.0)
+	put("carousel", _o(2.4, "x", RUSTY), at + Vector3(-5.2, 0, 4.2), yaw)
+	put("swingbench", _o(2.2, "y", RUSTY), at + Vector3(-5, 0, -4), yaw + 60.0)
+	bench(at + Vector3(0, 0, 7), yaw + 90.0)
 
 # ------------------------------------------------------------ the highway
 func _road() -> void:
-	var cols := [Color(0.35, 0.42, 0.3), Color(0.5, 0.25, 0.18), Color(0.3, 0.33, 0.4), Color(0.55, 0.5, 0.35)]
-	var trucks := [[Vector3(ROAD_X - 3, 0, -150), 2.0, 0.0], [Vector3(ROAD_X + 3, 0, -118), 178.0, 0.0],
-		[Vector3(ROAD_X - 2, 0, -70), 25.0, 0.0], [Vector3(ROAD_X + 9, 0, -20), 160.0, 7.0],
-		[Vector3(ROAD_X + 3, 0, 40), 181.0, 0.0], [Vector3(ROAD_X - 3, 0, 72), -4.0, 0.0],
-		[Vector3(ROAD_X - 1, 0, 140), 70.0, 0.0], [Vector3(ROAD_X + 3, 0, 160), 180.0, 0.0]]
+	var trucks := [[Vector3(ROAD_X - 3, 0, -150), 2.0], [Vector3(ROAD_X + 3, 0, -118), 178.0],
+		[Vector3(ROAD_X - 2, 0, -70), 25.0], [Vector3(ROAD_X + 9, 0, -20), 160.0],
+		[Vector3(ROAD_X + 3, 0, 40), 181.0], [Vector3(ROAD_X - 3, 0, 72), -4.0],
+		[Vector3(ROAD_X - 1, 0, 140), 70.0], [Vector3(ROAD_X + 3, 0, 160), 180.0]]
 	for i in trucks.size():
-		var tr: Array = trucks[i]
-		_truck(tr[0], tr[1], cols[i % cols.size()], tr[2])
-	for p in [Vector3(ROAD_X + 3, 0, -35), Vector3(ROAD_X - 3, 0, 100), Vector3(ROAD_X + 2, 0, 128)]:
-		_car(p, rng.randf_range(-30, 30) + 180.0 * float(rng.randi() % 2), Color(0.3, 0.28, 0.25))
-	# a bus stop shelter where the main street meets the highway
-	var bs := _node(Vector3(ROAD_X - 9, 0, -43), 90, "Bus stop")
-	box(bs, Vector3(0, 1.2, -0.9), Vector3(4.0, 2.4, 0.1), m_concrete)
-	box(bs, Vector3(0, 2.45, 0), Vector3(4.2, 0.12, 2.0), m_concrete, false)
-	box(bs, Vector3(0, 0.45, -0.5), Vector3(3.6, 0.1, 0.5), m_wood)
-	# concrete road barriers left from an old checkpoint
-	for z in [-20.0, -16.0]:
-		box(self, Vector3(ROAD_X + rng.randf_range(-4, 4), 0.45, z), Vector3(2.0, 0.9, 0.6), m_concrete, true, Vector3(0, rng.randf_range(-30, 30), 0))
+		truck(trucks[i][0], trucks[i][1], i)
+	for p in [Vector3(ROAD_X + 3, 0, -35), Vector3(ROAD_X - 3, 0, 100), Vector3(ROAD_X + 2, 0, 128), Vector3(ROAD_X + 4, 0, -90), Vector3(ROAD_X - 3, 0, 10)]:
+		car(p, rng.randf_range(-30, 30) + 180.0 * float(rng.randi() % 2))
+	for z in [-20.0, -16.0, -12.0]:
+		put("jersey", _o(2.2, "x", {"moss": 0.9}), Vector3(ROAD_X + rng.randf_range(-4, 4), 0, z), rng.randf_range(-30, 30))
+	put("pripyatsign", _o(9.0, "x"), Vector3(ROAD_X - 12, 0, -108), 90.0)
+	for z in [[-460.0, -171.0], [171.0, 460.0]]:      # the highway beyond the map
+		box(self, Vector3(ROAD_X, -0.1, (z[0] + z[1]) / 2.0), Vector3(13, 0.04, z[1] - z[0]), Game.mat("Asphalt026C", 4.7), false)
+
+# ------------------------------------------------------------ plants
+func _grow(it: Dictionary, p: Vector2, s: float) -> void:
+	if it["ok"]:
+		var y := ground.at(p.x, p.y) if absf(p.x) < HALF and absf(p.y) < HALF else -0.5
+		Kit.place(it, Vector3(p.x, y - 0.08, p.y), rng.randf() * 360.0, s, Vector3(rng.randf_range(-0.04, 0.04), 0, rng.randf_range(-0.04, 0.04)))
+
+func _atlas_tree(id: String, h: float, dist := 1000.0) -> Dictionary:
+	return Kit.item("treepack", {"pick": "Background_Tree_Atlas%s/" % id, "size": h, "range": dist, "moss": 0.0, "dirt": 0.3, "sat": 0.7, "bright": 0.85, "shadow": h > 5.0})
+
+func _vegetation() -> void:
+	var leaf := {"sway": true, "moss": 0.0, "dirt": 0.25, "sat": 0.75}
+	var conifers := [_atlas_tree("", 18.0), _atlas_tree("_002", 12.0), _atlas_tree("_003", 18.0), _atlas_tree("_005", 22.0), _atlas_tree("_006", 19.0), _atlas_tree("_007", 18.0)]
+	var broad := [_atlas_tree("_001", 17.0), _atlas_tree("_004", 15.0)]
+	var birch := []
+	for k in [["birch-1", 11.0], ["birch-2", 15.0], ["birch-4", 13.0]]:
+		birch.append(Kit.item("birches", {"pick": k[0], "size": k[1], "range": 170.0}.merged(leaf)))
+	var pine := Kit.item("pine", {"size": 15.0, "range": 170.0}.merged(leaf))
+	var shrubs := [_atlas_tree("_009", 3.2, 90.0), _atlas_tree("_010", 1.6, 90.0), _atlas_tree("_011", 1.4, 90.0), _atlas_tree("_012", 1.7, 90.0)]
+	var bush := Kit.item("bush", {"size": 1.5, "range": 90.0}.merged(leaf))
+	if bush["ok"]:
+		shrubs.append(bush)
+
+	# trees in the yards: thirty years of self-sown birch
+	var dist := ground.district
+	var planted := 0
+	var tries := 0
+	while planted < 130 and tries < 5000:
+		tries += 1
+		var p := Vector2(rng.randf_range(dist.position.x, dist.end.x), rng.randf_range(dist.position.y, dist.end.y))
+		if not _free(p) or (YARD.grow(-3).has_point(p) and rng.randf() < 0.75):
+			continue
+		planted += 1
+		var r := rng.randf()
+		_grow(birch[rng.randi() % 3] if r < 0.7 else (broad[rng.randi() % 2] if r < 0.88 else pine), p, rng.randf_range(0.75, 1.15))
+		_trunk_shape(p, 0.22, 6.0)
+		for k in rng.randi_range(1, 3):
+			var q := p + Vector2(rng.randf_range(-3, 3), rng.randf_range(-3, 3))
+			if ground.kind(q.x, q.y) == "soil":
+				_grow(shrubs[rng.randi() % shrubs.size()], q, rng.randf_range(0.6, 1.1))
+	# bushes against the walls
+	for f in footprints:
+		var half: Vector2 = f[1]
+		var bs := Basis(Vector3.UP, f[2])
+		for k in int((half.x + half.y) / 2.2):
+			var sx := 1.0 if rng.randf() < 0.5 else -1.0
+			var loc := Vector3(rng.randf_range(-half.x, half.x), 0, sx * (half.y + rng.randf_range(0.7, 1.8)))
+			if rng.randf() < 0.3:
+				loc = Vector3(sx * (half.x + rng.randf_range(0.7, 1.6)), 0, rng.randf_range(-half.y, half.y))
+			var q: Vector3 = f[0] + bs * loc
+			if ground.kind(q.x, q.z) == "soil" and not _near_door(q):
+				_grow(shrubs[rng.randi() % shrubs.size()], Vector2(q.x, q.z), rng.randf_range(0.5, 1.0))
+
+	# the forest
+	var n := 0
+	var step := 5.6
+	var x := -330.0
+	while x < 330.0:
+		var z := -330.0
+		while z < 330.0:
+			var p := Vector2(x + rng.randf_range(-2.3, 2.3), z + rng.randf_range(-2.3, 2.3))
+			var out := maxf(absf(p.x), absf(p.y))
+			z += step if out < 220.0 else step * 1.35
+			var wobble := 4.0 + 8.0 * (0.5 + 0.5 * sin(p.x * 0.045 + 1.3) * cos(p.y * 0.06 - 0.4))
+			if dist.grow(-wobble).has_point(p) or not _free(p):
+				continue
+			var edge := maxf(maxf(dist.position.x - p.x, p.x - dist.end.x), maxf(dist.position.y - p.y, p.y - dist.end.y))
+			if edge < 10.0 and rng.randf() < 0.45:
+				continue
+			n += 1
+			var r := rng.randf()
+			var it: Dictionary = conifers[rng.randi() % conifers.size()]
+			if r > 0.66:
+				it = broad[rng.randi() % 2]
+			elif r > 0.6 and edge < 40.0:
+				it = birch[rng.randi() % 3]
+			elif r > 0.56 and edge < 40.0:
+				it = pine
+			_grow(it, p, rng.randf_range(0.7, 1.25))
+			if out < HALF:
+				_trunk_shape(p, 0.28, 6.0)
+				if edge < 45.0 and rng.randf() < 0.6:
+					_grow(shrubs[rng.randi() % shrubs.size()], p + Vector2(rng.randf_range(-3, 3), rng.randf_range(-3, 3)), rng.randf_range(0.6, 1.2))
+		x += step
+	print("[world] trees: ", n + planted)
+	_grass(leaf)
+
+func _grass(leaf: Dictionary) -> void:
+	var low := []
+	var high := []
+	var weeds := []
+	var g := {"shadow": false, "gi": false}.merged(leaf)
+	for k in ["Grass main aged/", "Grass main aged_001/", "Grass main dry/", "Grass main dry_001/", "Grass main dry_002/", "Grass main fresh_001/"]:
+		low.append(Kit.item("grasspack", {"pick": k, "size": 0.34, "range": 42.0}.merged(g)))
+	for k in ["Grass tall high/", "Grass tall high_001/", "Grass tall high_002/", "Grass tall low/", "Grass tall low_001/"]:
+		high.append(Kit.item("grasspack", {"pick": k, "size": 0.95 if "high" in k else 0.6, "range": 60.0}.merged(g)))
+	for k in ["tall_bush_2", "tall_bush_4", "Medium_bush_1", "Medium_bush_3"]:
+		high.append(Kit.item("tallgrass", {"pick": k, "size": 1.25 if "tall" in k else 0.75, "range": 60.0}.merged(g)))
+	for k in ["Lactuca_001", "Lactuca_002", "Dandelion_001", "Plantain_002", "Dandelion_003"]:
+		weeds.append(Kit.item("undergrowth", {"pick": k, "range": 32.0}.merged(g)))
+	var fern := Kit.item("fern", {"size": 0.7, "range": 50.0}.merged(g))
+	var patch := FastNoiseLite.new()
+	patch.seed = 3
+	patch.frequency = 0.045
+	var area := ground.district.grow(34.0)
+	var count := 0
+	var z := area.position.y
+	while z < area.end.y:
+		var x := area.position.x
+		while x < area.end.x:
+			var px := x + rng.randf_range(-0.5, 0.5)
+			var pz := z + rng.randf_range(-0.5, 0.5)
+			x += 0.95
+			var kind := ground.kind(px, pz)
+			if kind == "building":
+				continue
+			var v := patch.get_noise_2d(px, pz)
+			var r := rng.randf()
+			var it: Dictionary
+			if kind == "road" or kind == "pave":
+				if r > 0.02 + maxf(0.0, v) * 0.16:
+					continue
+				it = low[rng.randi() % low.size()]
+			elif kind == "dirt":
+				if r > 0.18:
+					continue
+				it = low[rng.randi() % low.size()]
+			elif not ground.district.has_point(Vector2(px, pz)):
+				if r > 0.4:
+					continue
+				it = fern if r < 0.12 and fern["ok"] else (high[rng.randi() % high.size()] if v > 0.1 else low[rng.randi() % low.size()])
+			else:
+				if r > 0.86:
+					continue
+				var tall := 0.2 + v * 1.1
+				if YARD.has_point(Vector2(px, pz)):
+					tall -= 0.25
+				it = high[rng.randi() % high.size()] if rng.randf() < tall else (weeds[rng.randi() % weeds.size()] if r < 0.07 else low[rng.randi() % low.size()])
+			if it["ok"]:
+				count += 1
+				Kit.add(it, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.75, 1.45)), Vector3(px, ground.at(px, pz) - 0.03, pz)))
+		z += 0.95
+	print("[world] grass: ", count)
+
+func _trunk_shape(p: Vector2, r: float, h: float) -> void:
+	var col := CollisionShape3D.new()
+	var sh := CylinderShape3D.new()
+	sh.radius = r
+	sh.height = h
+	col.shape = sh
+	col.position = Vector3(p.x, h / 2.0 + ground.at(p.x, p.y), p.y)
+	_body.add_child(col)
+
 
 # ------------------------------------------------------------ the world beyond
 # Segments (pylon steel, wires, pipes) are collected into a few MultiMeshes.
@@ -673,7 +971,6 @@ var _wires: Array[Transform3D] = []
 var _pipes: Array[Transform3D] = []
 var _pipe_supports: Array[Transform3D] = []
 
-## Transform that stretches a unit box/cylinder (along its Y axis) from a to b.
 func _seg(a: Vector3, b: Vector3, t: float) -> Transform3D:
 	var y := b - a
 	var len := y.length()
@@ -701,63 +998,13 @@ func _distant() -> void:
 	_duga(Vector3(-1050, 0, 260))
 	_power_line()
 	_heating_pipes()
-	_street_poles()
 	_flush_segments()
 
-## Chernobyl NPP silhouette, ~700 m south-east of the district.
 func _npp(c: Vector3) -> void:
 	var n := _node(c, rad_to_deg(atan2(-c.x, -c.z)), "ChernobylNPP")
-	var white := Game.flat(Color(0.78, 0.8, 0.82), 0.8)
-	var grey := Game.flat(Color(0.6, 0.62, 0.64), 0.9)
-	var silver := Game.flat(Color(0.82, 0.84, 0.86), 0.35)
-	box(n, Vector3(0, 22, 40), Vector3(430, 44, 52), white, false)                 # turbine hall
-	box(n, Vector3(0, 46, 40), Vector3(430, 4, 46), grey, false)
-	for x in [-170.0, -80.0, 20.0]:                                                # reactor units 1-3
-		box(n, Vector3(x, 36, -28), Vector3(72, 72, 70), grey, false)
-		box(n, Vector3(x, 76, -28), Vector3(40, 10, 40), white, false)
-	# unit 4 under the New Safe Confinement arch
-	var arch := MeshInstance3D.new()
-	var am := CylinderMesh.new()
-	am.top_radius = 105.0
-	am.bottom_radius = 105.0
-	am.height = 165.0
-	am.radial_segments = 48
-	arch.mesh = am
-	arch.material_override = silver
-	arch.rotation_degrees = Vector3(90, 0, 0)
-	arch.position = Vector3(150, -12, -30)
-	n.add_child(arch)
-	box(n, Vector3(150, 30, 52), Vector3(150, 60, 4), grey, false)                 # end wall facing us
-	# ventilation stack: red and white bands inside a steel lattice
-	var sx := 75.0
-	var sz := -30.0
-	var red := Game.flat(Color(0.7, 0.12, 0.1), 0.7)
-	for i in 10:
-		var y0 := 70.0 + i * 9.0
-		var r0 := lerpf(7.5, 4.5, i / 10.0)
-		var mi := cyl(n, Vector3(sx, y0 + 4.5, sz), r0, 9.0, red if i % 2 == 0 else white, false, r0 - 0.3)
-		mi.name = "Stack"
-	for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-		var base := n.transform * Vector3(sx + corner.x * 11, 70, sz + corner.y * 11)
-		var top := n.transform * Vector3(sx + corner.x * 6, 160, sz + corner.y * 6)
-		_steel.append(_seg(base, top, 0.9))
-	for k in 7:
-		var y := 70.0 + k * 15.0
-		var hw := lerpf(11.0, 6.0, (y - 70.0) / 90.0)
-		for e in 4:
-			var a2 := Vector2(-1, -1).rotated(e * PI / 2) * hw
-			var b2 := Vector2(-1, -1).rotated((e + 1) * PI / 2) * hw
-			_steel.append(_seg(n.transform * Vector3(sx + a2.x, y, sz + a2.y), n.transform * Vector3(sx + b2.x, y, sz + b2.y), 0.6))
-	var lamp := Game.flat(Color(1.0, 0.1, 0.05), 0.4, 12.0)
-	for y in [118.0, 160.0]:
-		var s := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 1.6
-		sm.height = 3.2
-		s.mesh = sm
-		s.material_override = lamp
-		s.position = Vector3(sx, y + 1.0, sz + 6.5)
-		n.add_child(s)
+	var it := Kit.item("npp", {"size": 640.0, "axis": "x", "yaw": 90.0, "range": 1000.0, "dirt": 0.5, "moss": 0.0, "sat": 0.7, "bright": 2.2})
+	if it["ok"]:
+		Kit.add(it, Transform3D(n.transform.basis, c + Vector3(0, -4, 0)))
 	# unfinished cooling towers of units 5 and 6
 	var conc := Game.flat(Color(0.66, 0.66, 0.64), 0.95)
 	for x in [330.0, 450.0]:
@@ -768,7 +1015,6 @@ func _npp(c: Vector3) -> void:
 		_steel.append(_seg(n.transform * Vector3(x, 0, -110), n.transform * Vector3(x, 110, -110), 2.0))
 		_steel.append(_seg(n.transform * Vector3(x - 15, 108, -110), n.transform * Vector3(x + 55, 108, -110), 1.4))
 
-## The ferris wheel and a row of Pripyat high-rises far to the north.
 func _pripyat(c: Vector3) -> void:
 	var mats := [m_wall, m_wall2, m_wall3]
 	var spots := [[Vector3(-230, 0, -20), 60.0, 50.5, 0.0], [Vector3(-130, 0, 40), 18.0, 49.5, 10.0], [Vector3(90, 0, 30), 18.0, 49.5, -5.0],
@@ -779,18 +1025,10 @@ func _pripyat(c: Vector3) -> void:
 		var b := _node(c + s[0], s[3], "PripyatBlock")
 		box(b, Vector3(0, s[2] / 2.0, 0), Vector3(s[1], s[2], 16), mats[i % 3], false)
 		_windows(b, s[1], 16, s[2], 0.0, false)
-	var f := Game.load_glb("res://assets/models/ferris.glb")
-	if f:
-		add_child(f)
-		f.position = c + Vector3(20, 0, -40)
-		var bb := Game.local_aabb(f)
-		if bb.size.y > 0.01:
-			var sc := 36.0 / bb.size.y
-			f.scale = Vector3.ONE * sc
-			f.position -= Vector3(bb.get_center().x, bb.position.y, bb.get_center().z) * sc
-		f.rotation_degrees.y = 15
+	var wheel := Kit.item("ferris_src", {"size": 36.0, "range": 1000.0, "dirt": 0.3})
+	if wheel["ok"]:
+		Kit.add(wheel, Transform3D(Basis(Vector3.UP, 0.26), c + Vector3(20, 0, -40)))
 
-## The Duga over-the-horizon radar: a wall of masts, faint in the haze.
 func _duga(c: Vector3) -> void:
 	var yaw := atan2(-c.x, -c.z)
 	var right := Vector3(cos(yaw), 0, -sin(yaw))
@@ -806,7 +1044,6 @@ func _duga(c: Vector3) -> void:
 		var p := c + right * (-length / 2 + (i + 0.5) * length / 20.0)
 		_steel.append(_seg(p - fwd * 60.0, p + Vector3(0, 120, 0), 0.7))
 
-## Steel pylons marching through a cleared corridor south of the district.
 func _power_line() -> void:
 	var z := 150.0
 	var prev_tips: Array = []
@@ -853,7 +1090,6 @@ func _wire(a: Vector3, b: Vector3) -> void:
 		_wires.append(_seg(prev, p, 0.05))
 		prev = p
 
-## Twin insulated heating pipes on low supports, arching over roads.
 func _heating_pipes() -> void:
 	var lo := 1.0
 	var hi := 6.0
@@ -890,28 +1126,6 @@ func _pipe_run(pts: Array, side: Vector3) -> void:
 				cs.position = Vector3(mid.x, (a.y + 0.45) / 2.0, mid.z)
 				_body.add_child(cs)
 
-## Concrete street poles with a sagging wire along the main street.
-func _street_poles() -> void:
-	var prev := Vector3.ZERO
-	var x := -100.0
-	var first := true
-	while x <= ROAD_X - 8.0:
-		var p := Vector3(x, 0, -40.5)
-		_steel.append(_seg(p, p + Vector3(0, 9, 0), 0.3))
-		_steel.append(_seg(p + Vector3(-0.8, 8.6, 0), p + Vector3(0.8, 8.6, 0), 0.12))
-		var top := p + Vector3(0, 8.6, 0)
-		if not first:
-			_wire(prev, top)
-		var cs := CollisionShape3D.new()
-		var sh := BoxShape3D.new()
-		sh.size = Vector3(0.35, 9, 0.35)
-		cs.shape = sh
-		cs.position = p + Vector3(0, 4.5, 0)
-		_body.add_child(cs)
-		prev = top
-		first = false
-		x += 32.0
-
 func _flush_segments() -> void:
 	var unit := BoxMesh.new()
 	unit.size = Vector3.ONE
@@ -922,81 +1136,11 @@ func _flush_segments() -> void:
 	_mm(_pipes, pipe_mesh, Game.flat(Color(0.62, 0.6, 0.55), 0.7))
 	_mm(_pipe_supports, unit, m_concrete)
 
-# ------------------------------------------------------------ trees and bounds
 func _free(p: Vector2, margin := 0.0) -> bool:
 	for r in _blocked:
 		if r.grow(margin).has_point(p):
 			return false
 	return true
-
-## Birches in the yards; a dense mixed forest from the district edge to the
-## end of the world (and well beyond, so the horizon is forest).
-func _forest() -> void:
-	var b_trunk: Array[Transform3D] = []
-	var b_crown: Array[Transform3D] = []
-	var p_trunk: Array[Transform3D] = []
-	var p_crown: Array[Transform3D] = []
-	var district := Rect2(-104, -97, 200, 219)
-	# yard trees
-	var tries := 0
-	while b_trunk.size() < 170 and tries < 6000:
-		tries += 1
-		var p := Vector2(rng.randf_range(district.position.x, district.end.x), rng.randf_range(district.position.y, district.end.y))
-		if _free(p):
-			_birch(p, rng.randf_range(0.8, 1.3), b_trunk, b_crown, true)
-	# forest on a jittered grid
-	var step := 6.5
-	var x := -330.0
-	while x < 330.0:
-		var z := -330.0
-		while z < 330.0:
-			var p := Vector2(x + rng.randf_range(-2.5, 2.5), z + rng.randf_range(-2.5, 2.5))
-			z += step
-			# a ragged forest edge that creeps into the outer yards
-			var wobble := 6.0 + 9.0 * (0.5 + 0.5 * sin(p.x * 0.045 + 1.3) * cos(p.y * 0.06 - 0.4))
-			if district.grow(-wobble).has_point(p) or not _free(p):
-				continue
-			# thin the very edge of the forest so it starts gradually
-			var edge := maxf(maxf(district.position.x - p.x, p.x - district.end.x), maxf(district.position.y - p.y, p.y - district.end.y))
-			if edge < 12.0 and rng.randf() < 0.55:
-				continue
-			var inside := absf(p.x) < HALF + 4 and absf(p.y) < HALF + 4
-			if rng.randf() < 0.62:
-				_pine(p, rng.randf_range(0.8, 1.35), p_trunk, p_crown, inside)
-			else:
-				_birch(p, rng.randf_range(0.8, 1.3), b_trunk, b_crown, inside)
-		x += step
-	_mm(b_trunk, _cyl_mesh(0.1, 0.2, 7.0), Game.flat(Color(0.78, 0.76, 0.7), 0.9))
-	_mm(b_crown, _sphere_mesh(), Game.flat(Color(0.28, 0.33, 0.17), 1.0))
-	_mm(p_trunk, _cyl_mesh(0.12, 0.25, 10.0), Game.flat(Color(0.3, 0.22, 0.16), 0.9))
-	_mm(p_crown, _cyl_mesh(0.0, 1.0, 1.0), Game.flat(Color(0.13, 0.2, 0.12), 1.0))
-	print("[world] trees: %d birches, %d pines" % [b_trunk.size(), p_trunk.size()])
-
-func _birch(p: Vector2, s: float, trunks: Array[Transform3D], crowns: Array[Transform3D], collide: bool) -> void:
-	var lean := Basis(Vector3(rng.randf_range(-1, 1), 0, rng.randf_range(-1, 1)).normalized(), rng.randf_range(0, 0.08))
-	trunks.append(Transform3D(lean.scaled(Vector3(s, s, s)), Vector3(p.x, 3.5 * s, p.y)))
-	for k in 2:
-		var off := Vector3(rng.randf_range(-1, 1), rng.randf_range(4.8, 7.2), rng.randf_range(-1, 1)) * s
-		var cs := Vector3(rng.randf_range(1.5, 2.4), rng.randf_range(1.8, 2.6), rng.randf_range(1.5, 2.4)) * s
-		crowns.append(Transform3D(Basis().scaled(cs), Vector3(p.x, 0, p.y) + off))
-	if collide:
-		_trunk_shape(p, 0.25 * s, 7.0 * s)
-
-func _pine(p: Vector2, s: float, trunks: Array[Transform3D], crowns: Array[Transform3D], collide: bool) -> void:
-	trunks.append(Transform3D(Basis().scaled(Vector3(s, s, s)), Vector3(p.x, 5.0 * s, p.y)))
-	crowns.append(Transform3D(Basis().scaled(Vector3(2.6, 7.0, 2.6) * s), Vector3(p.x, 7.5 * s, p.y)))
-	crowns.append(Transform3D(Basis().scaled(Vector3(1.8, 5.0, 1.8) * s), Vector3(p.x, 11.0 * s, p.y)))
-	if collide:
-		_trunk_shape(p, 0.3 * s, 10.0 * s)
-
-func _trunk_shape(p: Vector2, r: float, h: float) -> void:
-	var col := CollisionShape3D.new()
-	var sh := CylinderShape3D.new()
-	sh.radius = r
-	sh.height = h
-	col.shape = sh
-	col.position = Vector3(p.x, h / 2.0, p.y)
-	_body.add_child(col)
 
 func _cyl_mesh(top: float, bottom: float, h: float) -> CylinderMesh:
 	var m := CylinderMesh.new()
@@ -1007,25 +1151,25 @@ func _cyl_mesh(top: float, bottom: float, h: float) -> CylinderMesh:
 	m.rings = 1
 	return m
 
-func _sphere_mesh() -> SphereMesh:
-	var m := SphereMesh.new()
-	m.radius = 1.0
-	m.height = 2.0
-	m.radial_segments = 10
-	m.rings = 6
-	return m
-
-func _mm(xf: Array[Transform3D], mesh: Mesh, m: Material) -> void:
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = mesh
-	mm.instance_count = xf.size()
-	for i in xf.size():
-		mm.set_instance_transform(i, xf[i])
-	var mi := MultiMeshInstance3D.new()
-	mi.multimesh = mm
-	mi.material_override = m
-	add_child(mi)
+func _mm(xf: Array[Transform3D], mesh: Mesh, m: Material, cell := 0.0) -> void:
+	var groups := {}
+	for x in xf:
+		var k := Vector2i(int(floorf(x.origin.x / cell)), int(floorf(x.origin.z / cell))) if cell > 0.0 else Vector2i.ZERO
+		if not groups.has(k):
+			groups[k] = []
+		groups[k].append(x)
+	for k in groups:
+		var g: Array = groups[k]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh
+		mm.instance_count = g.size()
+		for i in g.size():
+			mm.set_instance_transform(i, g[i])
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.material_override = m
+		add_child(mi)
 
 func _bounds() -> void:
 	for s in [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]:
@@ -1035,3 +1179,4 @@ func _bounds() -> void:
 		cs.shape = sh
 		cs.position = s * (HALF + 1) + Vector3(0, 20, 0)
 		_body.add_child(cs)
+

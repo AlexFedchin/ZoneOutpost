@@ -1,0 +1,362 @@
+{
+ "chainlink": {
+  "uid": "35adb2f2461c4d30bc94e803bb50de50",
+  "title": "Pripyat chainlink fence",
+  "author": "Nicolai Kilstrup",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/pripyat-chainlink-fence-35adb2f2461c4d30bc94e803bb50de50",
+  "faces": 2516
+ },
+ "lightpoles": {
+  "uid": "7166d53851a54d2fb2bdbf2695694e10",
+  "title": "Pripyat light poles",
+  "author": "Nicolai Kilstrup",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/pripyat-light-poles-7166d53851a54d2fb2bdbf2695694e10",
+  "faces": 13936
+ },
+ "firstaid": {
+  "uid": "9be7228c7dfa4ec08e8dbfea5cbd5b39",
+  "title": "First Aid Kit Box first aid",
+  "author": "meipal",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/first-aid-kit-box-first-aid-9be7228c7dfa4ec08e8dbfea5cbd5b39",
+  "faces": 7328
+ },
+ "npp": {
+  "uid": "3e08b24bd2d64f1098c3f2c0ecd7a001",
+  "title": "Chernobyl Nuclear Power Plant",
+  "author": "rosser12345678910",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/chernobyl-nuclear-power-plant-3e08b24bd2d64f1098c3f2c0ecd7a001",
+  "faces": 16197
+ },
+ "zil131": {
+  "uid": "4af3e43c916a4011b3b7e8a8ad897800",
+  "title": "Broken Zil 131 3D model",
+  "author": "Dzikus",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/broken-zil-131-3d-model-4af3e43c916a4011b3b7e8a8ad897800",
+  "faces": 8582
+ },
+ "btr70": {
+  "uid": "140a18e5f1b24569aecf0e6e7bef2b7c",
+  "title": "BTR-70 - USSR",
+  "author": "unhappy_nation",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/btr-70-ussr-140a18e5f1b24569aecf0e6e7bef2b7c",
+  "faces": 11213
+ },
+ "ferris_src": {
+  "uid": "8e2be4f8958246aea77c868b42bdde6b",
+  "title": "Pripyat ferris wheel",
+  "author": "Ya",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/pripyat-ferris-wheel-8e2be4f8958246aea77c868b42bdde6b",
+  "faces": 180974
+ },
+ "voltmeter": {
+  "uid": "3c4dd414c3ee4babad777e0d114d7a01",
+  "title": "Old Rusty Voltmeter",
+  "author": "Coozy",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-rusty-voltmeter-3c4dd414c3ee4babad777e0d114d7a01",
+  "faces": 7550
+ },
+ "busstop2": {
+  "uid": "62a33c1527f3440796c3e1194bebd01d",
+  "title": "Soviet Bus Stop 2",
+  "author": "Beograd Studio",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/soviet-bus-stop-2-62a33c1527f3440796c3e1194bebd01d",
+  "faces": 90
+ },
+ "villagebench": {
+  "uid": "162b888103154d5ebbba57797f29aa19",
+  "title": "PSX Low Poly Old Wooden Village Bench",
+  "author": "Rakalyse",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/psx-low-poly-old-wooden-village-bench-162b888103154d5ebbba57797f29aa19",
+  "faces": 132
+ },
+ "canister": {
+  "uid": "129af32ca91e4d07bdae08dd5db037dd",
+  "title": "Fuel canister",
+  "author": "Vitaliy Kovalchuk",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/fuel-canister-129af32ca91e4d07bdae08dd5db037dd",
+  "faces": 3952
+ },
+ "rustyfence": {
+  "uid": "14d60380bb5d40fdaa0e3e75a626c46f",
+  "title": "Rusty fence near Pripyat",
+  "author": "grs",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/rusty-fence-near-pripyat-14d60380bb5d40fdaa0e3e75a626c46f",
+  "faces": 2030
+ },
+ "energetik": {
+  "uid": "e2647265ab4949cfaef2d021e24cec23",
+  "title": "Pripyat Palace of Culture, \"Energetik\"",
+  "author": "AndrewDW",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/pripyat-palace-of-culture-energetik-e2647265ab4949cfaef2d021e24cec23",
+  "faces": 88962
+ },
+ "claw": {
+  "uid": "059bf1f0b3a2488b90ddc856ec08696f",
+  "title": "ковш смерти-the claw of death",
+  "author": "Флиппи  П",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/the-claw-of-death-059bf1f0b3a2488b90ddc856ec08696f",
+  "faces": 1000522
+ },
+ "playground": {
+  "uid": "fee40d7bf3e24de5b694d7aa3486066a",
+  "title": "Abandoned Playground",
+  "author": "sergeilihandristov",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/abandoned-playground-fee40d7bf3e24de5b694d7aa3486066a",
+  "faces": 2340
+ },
+ "panel9": {
+  "uid": "a3508b75378948669c3155678b87f25b",
+  "title": "Big Soviet Panel House [Lowpoly]",
+  "author": "irmich5546",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/big-soviet-panel-house-lowpoly-a3508b75378948669c3155678b87f25b",
+  "faces": 7814
+ },
+ "panel5": {
+  "uid": "94996e8cf4a8452d91ec1e206b5b4137",
+  "title": "Soviet panel house built in the 1970s",
+  "author": "Unka II",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/soviet-panel-house-built-in-the-1970s-94996e8cf4a8452d91ec1e206b5b4137",
+  "faces": 10068
+ },
+ "treepack": {
+  "uid": "5ff5a51e74324845a4e4905f182dfb2b",
+  "title": "Low Poly Forest Tree Pack",
+  "author": "99.Miles",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/low-poly-forest-tree-pack-5ff5a51e74324845a4e4905f182dfb2b",
+  "faces": 3752
+ },
+ "tallgrass": {
+  "uid": "62618c3260b142cfb7ef499d75a8d21a",
+  "title": "Real Bush",
+  "author": "Marbles studio",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/real-bush-62618c3260b142cfb7ef499d75a8d21a",
+  "faces": 472
+ },
+ "birches": {
+  "uid": "de6263e5400b4a52a795decf84f06575",
+  "title": "Birch trees",
+  "author": "Igor_K.",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/birch-trees-de6263e5400b4a52a795decf84f06575",
+  "faces": 13374
+ },
+ "tower16": {
+  "uid": "75dc0bb868f64b9f920d3b85f307886c",
+  "title": "Soviet Panel House",
+  "author": "mrsanya333",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/soviet-panel-house-75dc0bb868f64b9f920d3b85f307886c",
+  "faces": 6413
+ },
+ "zhiguli": {
+  "uid": "7c3f4bee5d37401d853d2206dc7859fc",
+  "title": "Zhiguli Soviet Cars",
+  "author": "spacelynxcanfly",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/zhiguli-soviet-cars-7c3f4bee5d37401d853d2206dc7859fc",
+  "faces": 4044
+ },
+ "grasspack": {
+  "uid": "422f42f618d342c6958b02613dc57403",
+  "title": "Grass pack (lowpoly, game-ready)",
+  "author": "LOLIPOP",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/grass-pack-lowpoly-game-ready-422f42f618d342c6958b02613dc57403",
+  "faces": 543
+ },
+ "khrush": {
+  "uid": "4c759da8b8914ec4924f68ee9cc3cbd5",
+  "title": "Khrushchevka",
+  "author": "quizzes",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/khrushchevka-4c759da8b8914ec4924f68ee9cc3cbd5",
+  "faces": 2014
+ },
+ "undergrowth": {
+  "uid": "c98b4c1a15aa447a97cb76df127c1c78",
+  "title": "Undergrowth pack (lowpoly, game-ready)",
+  "author": "LOLIPOP",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/undergrowth-pack-lowpoly-game-ready-c98b4c1a15aa447a97cb76df127c1c78",
+  "faces": 842
+ },
+ "wreck1": {
+  "uid": "66ef51a84c9843dda53bf0b4b9020011",
+  "title": "Crashed Abandoned Car - Game Ready",
+  "author": "Rashad Ibrahimli",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/crashed-abandoned-car-game-ready-66ef51a84c9843dda53bf0b4b9020011",
+  "faces": 8334
+ },
+ "bench": {
+  "uid": "ec973b24addb4e738486f4d3fb6d2eb8",
+  "title": "Old Soviet Bench Rework",
+  "author": "MrUnity",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-soviet-bench-rework-ec973b24addb4e738486f4d3fb6d2eb8",
+  "faces": 9788
+ },
+ "fence_old": {
+  "uid": "c6accf3e45e04c5d96e86f6d564de4d5",
+  "title": "Concrete fence (low poly)",
+  "author": "Mikhail Antonov",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/concrete-fence-low-poly-c6accf3e45e04c5d96e86f6d564de4d5",
+  "faces": 2627
+ },
+ "pine": {
+  "uid": "d45218a3fab349e5b1de040f29e7b6f9",
+  "title": "Pine Tree",
+  "author": "evolveduk",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/pine-tree-d45218a3fab349e5b1de040f29e7b6f9",
+  "faces": 5627
+ },
+ "bush": {
+  "uid": "844e6a315757431da97efb5f17383bb5",
+  "title": "bush",
+  "author": "lev26",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/bush-844e6a315757431da97efb5f17383bb5",
+  "faces": 96
+ },
+ "garageblock": {
+  "uid": "a1959927a98e4752bdb01b6e1f7f7d26",
+  "title": "Abandoned Garage Block Rusty Ruined Game-Ready",
+  "author": "olegolegperepelica",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/abandoned-garage-block-rusty-ruined-game-ready-a1959927a98e4752bdb01b6e1f7f7d26",
+  "faces": 8369
+ },
+ "vaz2104": {
+  "uid": "ba563a31b4754a66a5f0e7f893145922",
+  "title": "VAZ-2104 FREE",
+  "author": "sMoKi",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/vaz-2104-free-ba563a31b4754a66a5f0e7f893145922",
+  "faces": 27485
+ },
+ "trolley": {
+  "uid": "ad0b00db23164b13998150433c73fb4f",
+  "title": "trolley ZIU-682G | троллейбус ЗИУ-682Г",
+  "author": "gildermanvladimir089",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/trolley-ziu-682g-682-ad0b00db23164b13998150433c73fb4f",
+  "faces": 2525
+ },
+ "tires": {
+  "uid": "1929673829054c2b8085d743e652acab",
+  "title": "Old Tires - Dirt (Low Poly)",
+  "author": "Berk Gedik",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-tires-dirt-low-poly-1929673829054c2b8085d743e652acab",
+  "faces": 4864
+ },
+ "tower12": {
+  "uid": "4dc0bd374ce840b4a63c62847aed332d",
+  "title": "Soviet Panel House (Свечка)",
+  "author": "onedev46",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/soviet-panel-house-4dc0bd374ce840b4a63c62847aed332d",
+  "faces": 11520
+ },
+ "substation": {
+  "uid": "e490057f56e14d00adca63abdaf459ec",
+  "title": "Transformer Substation",
+  "author": "Ivan-Kanaev",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/transformer-substation-e490057f56e14d00adca63abdaf459ec",
+  "faces": 936
+ },
+ "kiosk": {
+  "uid": "3b85ae768ecd43f394991a1f0027c72c",
+  "title": "Soviet Kiosk – 3D Model",
+  "author": "dimmeyster",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/soviet-kiosk-3d-model-3b85ae768ecd43f394991a1f0027c72c",
+  "faces": 19167
+ },
+ "ammobox": {
+  "uid": "bfaf07922bfe460bbca2a2c97149e88d",
+  "title": "Soviet style ammo box",
+  "author": "Artemis03",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/soviet-style-ammo-box-bfaf07922bfe460bbca2a2c97149e88d",
+  "faces": 812
+ },
+ "tent": {
+  "uid": "979c0784868b4fdeb2b4563f65e0b5b4",
+  "title": "Tent",
+  "author": "VENIKAMEN",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/tent-979c0784868b4fdeb2b4563f65e0b5b4",
+  "faces": 5360
+ },
+ "sandbags": {
+  "uid": "8cda4370170746d393aa311a7c080c50",
+  "title": "Sandbags",
+  "author": "Evan",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/sandbags-8cda4370170746d393aa311a7c080c50",
+  "faces": 5824
+ },
+ "debris": {
+  "uid": "2279242bd91743f8833dfd651e681d59",
+  "title": "Debris Pack Concrete and Props Low poly 3D model",
+  "author": "pranavy94",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/debris-pack-concrete-and-props-low-poly-3d-model-2279242bd91743f8833dfd651e681d59",
+  "faces": 6934
+ },
+ "fern": {
+  "uid": "34fffcb1f90d4bb2a3bd362f38abbe80",
+  "title": "Ferns lowpoly model",
+  "author": "adam127",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/ferns-lowpoly-model-34fffcb1f90d4bb2a3bd362f38abbe80",
+  "faces": 110
+ },
+ "deadtree": {
+  "uid": "33ccce6111604656a4b5709483670ec3",
+  "title": "Dead Tree",
+  "author": "MaX3Dd",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/dead-tree-33ccce6111604656a4b5709483670ec3",
+  "faces": 3252
+ },
+ "pallets": {
+  "uid": "18fbfb830f294b44aa8dff530cc2ea12",
+  "title": "Low Poly | Pallets",
+  "author": "Anna Denisova",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/low-poly-pallets-18fbfb830f294b44aa8dff530cc2ea12",
+  "faces": 1824
+ },
+ "barrels": {
+  "uid": "18860cfaa1054b33a5c99bca9250e8da",
+  "title": "FREE Lowpoly Barrels Set",
+  "author": "Gamefruit",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/free-lowpoly-barrels-set-18860cfaa1054b33a5c99bca9250e8da",
+  "faces": 3848
+ }
+}

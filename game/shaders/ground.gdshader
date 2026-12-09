@@ -1,0 +1,69 @@
+shader_type spatial;
+// Grass, dirt, forest floor, broken asphalt and pavements, mixed from a mask
+// that ground.gd paints. Layers: 0 grass 1 mossy earth 2 leaves 3 dirt 4 asphalt 5 pavement.
+uniform sampler2DArray albedo_arr : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray rough_arr : filter_linear_mipmap, repeat_enable;
+uniform sampler2DArray normal_arr : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D mask : filter_linear, repeat_disable;       // r asphalt, g pavement, b dirt
+uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
+uniform float mask_size = 344.0;
+uniform vec4 district = vec4(-104.0, -97.0, 96.0, 122.0);     // x0 z0 x1 z1
+varying vec3 wpos;
+
+void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+
+void fragment() {
+	vec2 p = wpos.xz;
+	float n0 = texture(noise_tex, p * 0.011).r;
+	float n1 = texture(noise_tex, p * 0.047 + 0.31).r;
+	float n2 = texture(noise_tex, p * 0.31).r;
+	float n3 = texture(noise_tex, p * 1.3 + 0.7).r;
+	vec4 m = texture(mask, p / mask_size + 0.5);
+	float rag = (n2 - 0.5) * 0.34 + (n3 - 0.5) * 0.18;
+	float asph = smoothstep(0.46, 0.54, m.r + rag);
+	float pave = smoothstep(0.46, 0.54, m.g + rag * 0.7) * (1.0 - asph);
+	// thirty years of roots: holes in the surface, grown over
+	float worn = smoothstep(0.60, 0.68, n1 * 0.62 + n2 * 0.38);
+	asph *= 1.0 - worn * 0.95;
+	pave *= 1.0 - smoothstep(0.54, 0.62, n1 * 0.5 + n2 * 0.5) * 0.95;
+	vec2 out2 = max(district.xy - p, p - district.zw);
+	float forest = smoothstep(-14.0, 6.0, max(out2.x, out2.y) + (n1 - 0.5) * 26.0);
+	float dirt = smoothstep(0.42, 0.6, m.b + rag) + smoothstep(0.57, 0.66, n0 * 0.5 + n2 * 0.5) * 0.8 * (1.0 - forest);
+	float edge = smoothstep(0.10, 0.45, max(m.r, m.g)) * (1.0 - asph) * (1.0 - pave);
+	dirt = clamp(dirt + edge * 0.7 * smoothstep(0.35, 0.6, n2), 0.0, 1.0);
+	float w[6];
+	float soft = 1.0 - clamp(asph + pave, 0.0, 1.0);
+	float mossy = smoothstep(0.42, 0.58, n0 * 0.45 + n1 * 0.55);
+	w[4] = asph; w[5] = pave;
+	w[2] = soft * forest * (1.0 - dirt);
+	w[3] = soft * dirt;
+	w[1] = soft * (1.0 - forest) * (1.0 - dirt) * mossy;
+	w[0] = soft * (1.0 - forest) * (1.0 - dirt) * (1.0 - mossy);
+	const float tile[6] = float[](0.42, 0.28, 0.30, 0.33, 0.21, 0.36);
+	const vec3 tint[6] = vec3[](vec3(0.78, 0.80, 0.55), vec3(0.72, 0.70, 0.60), vec3(0.62, 0.56, 0.46), vec3(0.62, 0.58, 0.54), vec3(0.92, 0.90, 0.86), vec3(0.62, 0.61, 0.57));
+	vec2 dx = dFdx(p), dy = dFdy(p);
+	vec4 a = vec4(0.0); vec3 nm = vec3(0.0);
+	for (int i = 0; i < 6; i++) {
+		if (w[i] > 0.01) {
+			vec4 s = textureGrad(albedo_arr, vec3(p * tile[i], float(i)), dx * tile[i], dy * tile[i]);
+			s.rgb *= tint[i];
+			s.a = textureGrad(rough_arr, vec3(p * tile[i], float(i)), dx * tile[i], dy * tile[i]).r;
+			a += s * w[i];
+			nm += textureGrad(normal_arr, vec3(p * tile[i], float(i)), dx * tile[i], dy * tile[i]).rgb * w[i];
+		}
+	}
+	float tot = w[0] + w[1] + w[2] + w[3] + w[4] + w[5];
+	a /= tot; nm /= tot;
+	// large-scale variation so the tiling does not show
+	a.rgb *= 0.72 + 0.5 * n0 * (0.6 + 0.8 * n1);
+	// mud and dust on the hard surfaces, damp patches that catch the sky
+	float hard = asph + pave;
+	a.rgb = mix(a.rgb, vec3(0.13, 0.115, 0.085), hard * smoothstep(0.46, 0.68, n1) * 0.55);
+	float wet = asph * smoothstep(0.36, 0.28, n1 * 0.7 + n0 * 0.3);
+	a.rgb *= 1.0 - wet * 0.45;
+	ALBEDO = a.rgb;
+	ROUGHNESS = mix(a.a, 0.22, wet * 0.8);
+	SPECULAR = 0.35;
+	NORMAL_MAP = nm;
+	NORMAL_MAP_DEPTH = 1.2;
+}
