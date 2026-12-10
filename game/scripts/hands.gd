@@ -133,7 +133,7 @@ func status_page() -> void:
 
 func fill_me(box: Control) -> void:
 	var p = Game.player
-	for r in [["HEALTH", "%d / 100" % int(p.health)], ["RIFLE", "%d / %d rounds" % [p.mag, Game.ammo]], ["MEDKITS", str(Game.medkits)], ["MONEY", "%d RUB" % Game.money],
+	for r in [["HEALTH", "%d / 100" % int(p.health)], ["1  AK RIFLE" + (" <" if p.weapon == "ak" else ""), "%d in it, %d spare" % [p.mag, Game.ammo]], ["2  PM PISTOL" + (" <" if p.weapon == "pm" else ""), "%d in it, %d spare" % [p.pm_mag, Game.pm_ammo]], ["H  MEDKITS", str(Game.medkits)], ["MONEY", "%d RUB" % Game.money],
 			["BARRICADES", "%d %%" % int(100.0 * Game.base_hp / Game.base_hp_max())], ["KILLS", str(Game.total_kills)]]:
 		_row(box, r[0], r[1])
 	_sep(box)
@@ -250,9 +250,9 @@ class StatusPage extends Control:
 		draw_rect(Rect2(40, 450, 640, 28), Color(g, 0.16))
 		draw_rect(Rect2(40, 450, 640 * hp, 28), hc)
 		# ammunition and medkits
-		var am := "--" if p.reloading > 0.0 else str(p.mag)
-		draw_string(f, Vector2(40, 640), am, HORIZONTAL_ALIGNMENT_LEFT, -1, 180, PropUi.AMBER if p.mag <= 6 else g)
-		draw_string(f, Vector2(250, 640), "/%d" % Game.ammo, HORIZONTAL_ALIGNMENT_LEFT, -1, 110, Color(g, 0.7))
+		var am := "--" if p.reloading > 0.0 else str(p.rounds())
+		draw_string(f, Vector2(40, 640), am, HORIZONTAL_ALIGNMENT_LEFT, -1, 180, PropUi.AMBER if p.rounds() <= p.rounds_max() / 4 else g)
+		draw_string(f, Vector2(250, 640), "/%d" % p.spare(), HORIZONTAL_ALIGNMENT_LEFT, -1, 110, Color(g, 0.7))
 		draw_string(f, Vector2(440, 640), "+%d" % Game.medkits, HORIZONTAL_ALIGNMENT_RIGHT, 240, 130, Color(1.0, 0.45, 0.4))
 		draw_line(Vector2(40, 690), Vector2(680, 690), Color(g, 0.4), 4.0)
 		if hands.warning != "":

@@ -41,6 +41,8 @@ var _trade_log: Array[String] = []
 
 var menu: CanvasLayer
 var weather: Weather
+var waves: Waves
+var radar: Radar
 var mood: Mood
 var lens: ShaderMaterial
 var _starting := false
@@ -85,6 +87,10 @@ func _read_args() -> void:
 			_shots_dir = a.substr(2)
 		if a.begins_with("--soundtest="):
 			_shots_dir = "sound:" + a.substr(12)
+		if a.begins_with("--battle="):
+			_shots_dir = "battle:" + a.substr(9)
+		if a.begins_with("--nightsim"):
+			_shots_dir = "nightsim"
 		if a.begins_with("--mapshots="):
 			_shots_dir = "map:" + a.substr(11)
 		if a.begins_with("--menushots="):
@@ -113,6 +119,12 @@ func _start() -> void:
 	weather.lightning.connect(_strike)
 	add_child(weather)
 	mood = Mood.new()
+	add_child(Fx.new())
+	waves = Waves.new()
+	waves.main = self
+	waves.started.connect(_on_wave)
+	waves.beaten.connect(_on_wave_beaten)
+	add_child(waves)
 	world = WorldScript.new()
 	world.name = "World"
 	add_child(world)
@@ -132,6 +144,9 @@ func _start() -> void:
 	player.died.connect(_on_player_died)
 	Game.player = player
 
+	var door: Node3D = load("res://scripts/bunker_door.gd").new()
+	add_child(door)
+	door.global_position = Vector3(-9.35, 0.02, 2)
 	_spawn_npcs()
 	_drift()
 	_sound_sources()
@@ -143,6 +158,7 @@ func _start() -> void:
 	hud = HudScript.new()
 	hud.hands = hands
 	add_child(hud)
+	radar = hud.radar
 	hud.option_chosen.connect(_on_option)
 	_load_dialogue()
 	hud.dialog_closed.connect(_close_dialogue)
@@ -179,6 +195,10 @@ func _start() -> void:
 		_run_perftest()
 	elif _shots_dir.begins_with("sound:"):
 		_run_soundtest(_shots_dir.substr(6))
+	elif _shots_dir.begins_with("battle:"):
+		_run_battle(_shots_dir.substr(7))
+	elif _shots_dir == "nightsim":
+		_run_nightsim()
 	elif _shots_dir.begins_with("map:"):
 		_run_mapshots(_shots_dir.substr(4))
 	elif _views_file != "":
@@ -265,7 +285,7 @@ func save_game() -> void:
 		return      # no saving halfway through an emission or a death
 	var d: Dictionary = Game.save_state()
 	var p: Vector3 = player.global_position
-	d["player"] = {"x": p.x, "y": p.y, "z": p.z, "yaw": player.rotation.y, "hp": player.health, "mag": player.mag}
+	d["player"] = {"x": p.x, "y": p.y, "z": p.z, "yaw": player.rotation.y, "hp": player.health, "mag": player.mag, "pm_mag": player.pm_mag}
 	d["crates"] = world.crates.map(func(c): return {"s": c.searched, "c": c.contents})
 	d["npcs"] = Game.npcs.map(func(n): return {"alive": n.alive, "hp": n.hp})
 	var f := FileAccess.open(menu.SAVE, FileAccess.WRITE)
@@ -283,6 +303,7 @@ func _load_game() -> void:
 		player.rotation.y = p["yaw"]
 		player.health = p["hp"]
 		player.mag = int(p["mag"])
+		player.pm_mag = int(p.get("pm_mag", player.PM_MAG))
 	var cs: Array = d.get("crates", [])
 	for i in mini(cs.size(), world.crates.size()):
 		world.crates[i].searched = cs[i]["s"]
@@ -487,6 +508,8 @@ func _lens() -> void:
 	r.material = lens
 	cl.add_child(r)
 
+var _drifting := []
+
 func _drift() -> void:
 	for e in [[70, Vector2(0.075, 0.05), Color(0.34, 0.25, 0.10), 9.0, 0.9], [160, Vector2(0.013, 0.013), Color(0.8, 0.78, 0.7, 0.5), 7.0, 0.15]]:
 		var p := GPUParticles3D.new()
@@ -530,16 +553,17 @@ func _drift() -> void:
 		p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		p.position = Vector3(0, 3.5, 0)
 		player.add_child(p)
+		_drifting.append(p)
 
 ## Places that make a noise of their own.
 func _sound_sources() -> void:
 	var kiosk := Node3D.new()
 	add_child(kiosk)
-	kiosk.global_position = WorldScript.TRADER + Vector3(-1.8, 0.6, -0.4)
+	kiosk.global_position = WorldScript.TRADER + Vector3(-0.6, 0.6, -1.8)
 	Sfx.source(kiosk, "lp_fridge", -16.0, 1.6)
 	var radio := Node3D.new()
 	add_child(radio)
-	radio.global_position = WorldScript.TRADER + Vector3(1.6, 1.2, 0.4)
+	radio.global_position = WorldScript.TRADER + Vector3(0.4, 1.2, 1.6)
 	Sfx.source(radio, "lp_radio", -22.0, 1.4)
 	for f in world.floodlights:
 		Sfx.source(f, "lp_hum", -18.0, 2.0)
@@ -556,7 +580,7 @@ func _spawn_npcs() -> void:
 	var specs := [
 		["Major Belov", "the outpost's commander, a former army officer in his fifties. Dry, stern and practical, hates wasted ammo, secretly cares about every one of his people. Gives short orders.",
 			WorldScript.CAMP + Vector3(2.6, 0, -2.8), posts[0], "belov", false, "degtyarov", "guard", "Commander"],
-		["Kuzmich", "the outpost's trader, an old, greedy but funny haggler who sits in a rusty shipping container. Calls everyone 'my friend', always thinks in rubles, buys any junk.",
+		["Kuzmich", "the outpost's trader, an old, greedy but funny haggler who keeps his shop in the concrete bunker under the yard and never goes up at night. Calls everyone 'my friend', always thinks in rubles, buys any junk.",
 			WorldScript.TRADER, Vector3.ZERO, "kuzmich", true, "sttrader", "counter", "Trader"],
 		["Grisha 'Lantern'", "a young, talkative stalker, nervous at night, loves rumours and stories about the Zone, looks up to anyone brave.",
 			WorldScript.CAMP + Vector3(-3.2, 0, 2.3), posts[1], "grisha", false, "csky", "warm", "Stalker"],
@@ -601,6 +625,8 @@ func _process(delta: float) -> void:
 	info["tint"] = 0.06 if Game.emission == 2 else 0.0
 	_tick_edge(delta, info)
 	hud.update(player, info)
+	for p in _drifting:
+		p.visible = Game.indoors < 0.5
 
 	# camera shake during the storm
 	if Game.emission == 2:
@@ -662,6 +688,8 @@ func _on_dusk() -> void:
 	Game.log_event("Night fell. Everyone took their positions at the fence.")
 	Sfx.at("dog_howl_far", player.global_position + Vector3(60, 0, -80), 0.0, 30.0)
 	Sfx.ui("sting_night", -10.0)
+	waves.dusk()
+	Blackbox.note("dusk", Blackbox.state())
 	Talk.bark(_npc("Major Belov"), "night has just fallen, mutants will come soon; give Newbie an order where to stand", "Night's here. Positions, everyone. Newbie, watch the north gate.", true)
 
 func _on_dawn() -> void:
@@ -669,6 +697,7 @@ func _on_dawn() -> void:
 		if is_instance_valid(m):
 			m.fleeing = true
 	var pct := int(100.0 * Game.base_hp / Game.base_hp_max())
+	Blackbox.note("dawn", {"kills": Game.kills_tonight, "others": Game.npc_kills_tonight, "state": Blackbox.state()})
 	Game.log_event("Dawn. The mutants retreated. Newbie killed %d of them tonight, the others %d. Barricades at %d%%." % [Game.kills_tonight, Game.npc_kills_tonight, pct])
 	Game.base_hp = minf(Game.base_hp_max(), Game.base_hp + Game.base_hp_max() * 0.3)
 	for c in world.crates:
@@ -730,8 +759,8 @@ func _update_sky(delta: float) -> void:
 	env.volumetric_fog_albedo = Color(1, 1, 1).lerp(Color(0.9, 0.55, 0.5), e)
 	env.volumetric_fog_emission = Color(0.0, 0.0, 0.0)
 	env.ambient_light_energy = lerpf(1.6, 1.0, dayness)
-	# by day the shade is deep; rooms and nights need the bounced light
-	env.sdfgi_energy = lerpf(1.7, 1.4, dayness * (1.0 - Game.indoors))
+	# outdoors by day the shade needs light from the sky
+	env.sdfgi_energy = lerpf(1.7, 1.95, dayness * (1.0 - Game.indoors))
 
 	sun.light_energy = clampf(elev / 10.0, 0.0, 1.0) * 2.4 * (1.0 - e * 0.55) * (1.0 - dull * 0.82)
 	sun.light_color = Color(1.0, 0.95, 0.88).lerp(Color(1.0, 0.62, 0.38), golden).lerp(Color(1.0, 0.6, 0.5), e)
@@ -808,27 +837,22 @@ func _tick_emission(delta: float) -> void:
 
 # ------------------------------------------------------------------ night waves
 func _tick_spawns(delta: float) -> void:
-	if not nav_ready or not Game.is_night():
+	if nav_ready and not _testing():
+		waves.tick(delta)
+
+func _on_wave(n: int, of: int, where: String) -> void:
+	radar.shout("WAVE %d OF %d:  %s" % [n, of, where.to_upper()])
+	Game.log_event("Wave %d of %d tonight came from the %s." % [n, of, where])
+	var bel = _npc("Major Belov")
+	if bel and bel.alive:
+		bel.speak("Contact! They're coming from the %s!" % where, true, true)
+
+func _on_wave_beaten(n: int, of: int) -> void:
+	if not Game.is_night():
 		return
-	var h := Game.minutes / 60.0
-	if h > 4.0 and h < 21.25:
-		return
-	_spawn_cd -= delta * Game.time_scale
-	if _spawn_cd > 0.0:
-		return
-	_spawn_cd = maxf(4.0, 13.0 - Game.day * 2.0)
-	var cap := mini(6 + Game.day * 3, 22)
-	if Game.monsters.size() >= cap:
-		return
-	var origin: Vector3 = world.street_point()
-	var group := randi_range(1, 2 + mini(Game.day, 3))
-	for i in group:
-		var k: String = ["dog", "dog", "tushkano", "tushkano", "snork", "snork", "husk", "husk", "husk"][randi() % 9]
-		if Game.day >= 2 and randf() < 0.12:
-			k = "brute"
-		var pos := origin + Vector3(randf_range(-5, 5), 0.0, randf_range(-5, 5))
-		pos = NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, pos)
-		_spawn_monster(k, pos)
+	Sfx.ui("pda_beep", -8.0)
+	radar.shout("WAVE %d BEATEN" % n if n < of else "THAT WAS THE LAST OF THEM", 5.0)
+	Game.log_event("The outpost beat back wave %d of %d." % [n, of])
 
 func _spawn_monster(k: String, pos: Vector3) -> Node3D:
 	var m := MonsterScript.new()
@@ -852,6 +876,7 @@ func damage_base(d: float, who: String) -> void:
 	if game_over:
 		return
 	Game.base_hp -= d
+	Blackbox.count("base_damage", d)
 	Sfx.fight(8.0)
 	_base_warn_cd -= 1.0
 	if _base_warn_cd <= 0.0:
@@ -867,19 +892,26 @@ func damage_base(d: float, who: String) -> void:
 		hud.big("THE OUTPOST HAS FALLEN\nPress Enter to start over")
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
-func spawn_impact(at: Vector3, normal: Vector3, flesh: bool) -> void:
-	var mi := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.06 if flesh else 0.04
-	sm.height = sm.radius * 2.0
-	mi.mesh = sm
-	mi.material_override = Game.flat(Color(0.5, 0.05, 0.03), 0.6, 0.0) if flesh else Game.flat(Color(1.0, 0.7, 0.35), 0.5, 4.0)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
-	mi.global_position = at + normal * 0.03
-	var tw := mi.create_tween()
-	tw.tween_property(mi, "scale", Vector3.ONE * 0.1, 0.25)
-	tw.tween_callback(mi.queue_free)
+## A bullet strikes something: what you see and hear there.
+func bullet_hit(hit: Dictionary, dir: Vector3) -> void:
+	var at: Vector3 = hit.position
+	if hit.collider.is_in_group("monster"):
+		return                      # it bleeds by itself
+	if hit.collider.is_in_group("npc"):
+		Fx.now.blood(at, dir)
+		return
+	var what := "concrete"
+	var above: float = at.y - world.ground.at(at.x, at.z)
+	if at.y > -1.0 and above < 0.12 and hit.normal.y > 0.5 and world.ground.kind(at.x, at.z) in ["soil", "dirt"]:
+		what = "soil"
+	elif hit.collider in world.crates:
+		what = "wood"
+	elif hit.collider == world._body and above > 0.15:      # cars, barrels, fences, trees
+		what = "metal" if randf() < 0.65 else "wood"
+	Fx.now.impact(what, at, hit.normal)
+	Sfx.at({"soil": "imp_dirt", "wood": "imp_wood", "metal": "imp_metal"}.get(what, "imp_hard"), at, -2.0, 7.0, 0.12)
+	if what != "soil" and randf() < 0.18:
+		Sfx.at("ricochet", at, -5.0, 9.0, 0.1)
 
 # ------------------------------------------------------------------ remarks
 func _npc(n: String):
@@ -1052,6 +1084,7 @@ const UPGRADES := {
 func _trade_rows() -> Array:
 	var rows: Array = []
 	rows.append({"id": "ammo", "text": "30 rounds, 60 RUB", "disabled": Game.money < 60})
+	rows.append({"id": "pm_ammo", "text": "16 pistol rounds, 25 RUB", "disabled": Game.money < 25})
 	rows.append({"id": "medkit", "text": "Medkit, 120 RUB", "disabled": Game.money < 120})
 	var lv := Game.loot_value()
 	rows.append({"id": "sell", "text": ("Sell my junk: %d RUB" % lv) if lv > 0 else "Sell my junk (I have none)", "disabled": lv <= 0})
@@ -1080,12 +1113,18 @@ func _on_trade_toggled(open: bool) -> void:
 		Brain.ask(Talk.system_for(npc), msgs, _npc_reply.bind(npc), "Pleasure doing business, my friend.", true)
 
 func _on_trade(id: String) -> void:
+	Blackbox.note("trade", {"id": id, "money": Game.money})
 	match id:
 		"ammo":
 			Sfx.ui("get_ammo", -6.0)
 			Game.money -= 60
 			Game.ammo += 30
 			_trade_log.append("bought 30 rounds")
+		"pm_ammo":
+			Sfx.ui("get_ammo", -6.0)
+			Game.money -= 25
+			Game.pm_ammo += 16
+			_trade_log.append("bought 16 pistol rounds")
 		"medkit":
 			Sfx.ui("bag_zip", -8.0)
 			Game.money -= 120
@@ -1118,9 +1157,10 @@ func _on_player_died() -> void:
 	hud.big("You blacked out…")
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	await get_tree().create_timer(4.0).timeout
-	var lost := Game.money / 4
+	var lost := Game.money / 10
 	Game.money -= lost
 	player.respawn(WorldScript.BUNKER + Vector3(0, 0.3, 0))
+	player.rotation.y = PI * 0.5      # facing the shop
 	hud.big("")
 	Game.notify.emit("The others dragged you to the bunker. Kuzmich took %d RUB for the bandages." % lost)
 	var v = _npc("Vera")
@@ -1599,6 +1639,167 @@ func _run_soundtest(dir: String) -> void:
 				Game.monsters.erase(m)
 				m.queue_free()
 		print("[sound] ", c[0], " in ", snappedf(Game.indoors, 0.01), " rain ", snappedf(Game.rain, 0.01), " heard ", Sfx.heard, " mutants ", Game.monsters.size(), " layers ", Sfx._layers.keys(), " song ", Sfx._song, "/", Sfx._track_state)
+	get_tree().quit()
+
+## Pictures of weapons, effects and the bunker
+## (python dev/hidden.py --battle=<absolute folder>).
+func _run_battle(dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	Game.test_mode = true
+	started = true
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	while not nav_ready:
+		await get_tree().process_frame
+	Game.emission_at = -1.0
+	var g: Ground = world.ground
+	var only := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--only="):
+			only = a.substr(7)
+	var go := func(hour: float, at: Vector3, look: Vector3) -> void:
+		Game.minutes = hour * 60.0
+		_was_night = Game.is_night()
+		player.health = 100.0
+		_place_player(at, look)
+	var shoot := func(n: int) -> void:
+		for i in n:
+			player.fire_cd = 0.0
+			player.mag = 30
+			player.pm_mag = 8
+			player._fire()
+			await _frames_drawn(5)
+	var clear := func() -> void:
+		for m in Game.monsters:
+			if is_instance_valid(m):
+				m.queue_free()
+		Game.monsters.clear()
+	if only in ["", "gun"]:
+		go.call(11.0, g.on(Vector3(-2, 0, 30), 1.65), g.on(Vector3(-2, 0, 10), 1.6))
+		await _snap(dir, "ak_idle", 90)
+		await shoot.call(12)
+		player.fire_cd = 0.0
+		player._fire()
+		await _snap(dir, "ak_fire", 2)
+		await _snap(dir, "ak_smoke", 25)
+		player.mag = 0
+		player._reload()
+		await _snap(dir, "ak_reload", 60)
+		await get_tree().create_timer(2.5).timeout
+		player.take("pm")
+		await _snap(dir, "pm_idle", 90)
+		player.fire_cd = 0.0
+		player._fire()
+		await _snap(dir, "pm_fire", 2)
+		await _frames_drawn(20)
+		player.pm_mag = 0
+		player._reload()
+		await _snap(dir, "pm_reload", 60)
+		await get_tree().create_timer(2.0).timeout
+		player.take("ak")
+		go.call(11.0, g.on(Vector3(-2, 0, 30), 1.65), g.on(Vector3(-2.2, 0, 29.1), 0.0))
+		await _snap(dir, "legs", 60)
+	if only in ["", "fx"]:
+		go.call(11.0, Vector3(12.0, 1.65, 62), Vector3(12, 1.6, 57))      # the back of block 12
+		await _frames_drawn(60)
+		await shoot.call(8)
+		await _snap(dir, "wall_hit", 4)
+		await _snap(dir, "wall_marks", 60)
+		go.call(11.0, g.on(Vector3(-2, 0, 30), 1.65), g.on(Vector3(-3, 0, 25), 0.0))
+		await _frames_drawn(40)
+		await shoot.call(5)
+		await _snap(dir, "ground_hit", 4)
+		for hour in [11.0, 22.5]:
+			var m := _spawn_monster("husk", g.on(Vector3(-2, 0, 25)))
+			var t2 := _spawn_monster("tushkano", g.on(Vector3(-0.4, 0, 26.5)))
+			m.set_physics_process(false)
+			t2.set_physics_process(false)
+			m.rotation.y = PI
+			t2.rotation.y = PI
+			m.hp = 9999.0
+			go.call(hour, g.on(Vector3(-2, 0, 30), 1.65), g.on(Vector3(-2, 0, 25), 1.2))
+			await _frames_drawn(60)
+			await shoot.call(3)
+			await _snap(dir, "blood_%d" % int(hour), 3)
+			m.hp = 1.0
+			await shoot.call(1)
+			await _snap(dir, "dead_%d" % int(hour), 70)
+			clear.call()
+	if only in ["", "wave"]:
+		go.call(22.0, g.on(Vector3(2, 0, -6), 1.65), g.on(Vector3(2, 0, -30), 2.0))
+		for i in 5:
+			_spawn_monster(["dog", "husk", "snork", "tushkano", "dog"][i], g.on(Vector3(-8 + i * 5, 0, -32 - i * 4)))
+		_spawn_monster("dog", g.on(Vector3(12, 0, 4)))
+		_on_wave(2, 3, "north")
+		player.hurt(4.0, "a test", g.on(Vector3(14, 0, 2)))
+		await _snap(dir, "wave", 50)
+		await get_tree().create_timer(3.0).timeout
+		await _snap(dir, "wave2", 1)
+		clear.call()
+	if only in ["", "bunker"]:
+		for e in [["bunker_out", 11.0, Vector3(-3, 1.65, 6), Vector3(-10, 1.3, 2)], ["bunker_side", 11.0, Vector3(-10, 1.65, 9), Vector3(-14, 0.8, 2)], ["bunker_door", 11.0, Vector3(-7.2, 1.65, 2), Vector3(-12, 0.8, 2)], ["bunker_stairs", 11.0, Vector3(-11.6, 1.3, 2), Vector3(-18, -3.0, 2)],
+				["bunker_room", 11.0, Vector3(-17.6, -2.35, 2.6), Vector3(-25.5, -2.8, 2)], ["bunker_shop", 11.0, Vector3(-22.6, -2.35, 2.2), Vector3(-25.6, -2.6, 2)], ["bunker_back", 11.0, Vector3(-25, -2.35, -1), Vector3(-18, -3, 4)], ["bunker_night", 22.0, Vector3(-2, 1.65, 6), Vector3(-10, 1.3, 2)]]:
+			go.call(e[1], e[2], e[3])
+			await _snap(dir, e[0], 110)
+	if only in ["", "report"]:
+		go.call(11.0, g.on(Vector3(-2, 0, 30), 1.65), g.on(Vector3(8, 0, 44), 1.6))
+		await _frames_drawn(30)
+		var ev := InputEventKey.new()
+		ev.keycode = KEY_F8
+		ev.pressed = true
+		Input.parse_input_event(ev)
+		await _frames_drawn(10)
+		print("[battle] form open: ", Blackbox.open)
+		if Blackbox._text:
+			Blackbox._text.text = "The tree floats"
+		await _snap(dir, "report", 10)
+		ev = InputEventKey.new()
+		ev.keycode = KEY_ENTER
+		ev.pressed = true
+		Input.parse_input_event(ev)
+		await _frames_drawn(10)
+		print("[battle] report saved: ", not Blackbox.open and not get_tree().paused, " in ", Blackbox.dir)
+	print("[battle] done")
+	get_tree().quit()
+
+## A whole night, twice as fast, with you standing at the fire and shooting
+## whatever you can see (run headless with --nightsim; add --logs=<folder> for the log).
+func _run_nightsim() -> void:
+	started = true
+	Sfx.mode = "game"
+	while not nav_ready:
+		await get_tree().process_frame
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--day="):
+			Game.day = int(a.substr(6))
+	var aim := "--noaim" in OS.get_cmdline_user_args()
+	Game.emission_at = -1.0
+	Game.minutes = 20.9 * 60.0
+	_was_night = false
+	player.global_position = world.ground.on(Vector3(4, 0.2, 8))
+	Engine.time_scale = 2.0
+	Engine.max_physics_steps_per_frame = 16
+	waves.started.connect(func(n, of, w): print("[night] %s wave %d/%d %s: %s" % [Game.clock_text(), n, of, w, waves.pack.filter(func(m): return is_instance_valid(m) and not m.dead).map(func(m): return m.kind)]))
+	waves.beaten.connect(func(n, of): print("[night] %s wave %d beaten in %.0f s; me %d hp, %d rounds; %s; base %d" % [Game.clock_text(), n, waves._since, player.health, Game.ammo + player.mag, Game.npcs.map(func(x): return int(x.hp) if x.alive else 0), Game.base_hp]))
+	player.died.connect(func(): print("[night] %s I died" % Game.clock_text()))
+	var cd := 0.0
+	while not (Game.minutes > 5.6 * 60.0 and Game.minutes < 20.0 * 60.0):
+		await get_tree().physics_frame
+		waves.tick(1.0 / 60.0)
+		cd -= 1.0 / 60.0
+		var m = null
+		var bd := 45.0
+		for x in Game.monsters:
+			if is_instance_valid(x) and not x.dead and x.global_position.distance_to(player.global_position) < bd:
+				bd = x.global_position.distance_to(player.global_position)
+				m = x
+		if m and not aim and not player.dead:
+			var to: Vector3 = m.global_position + Vector3(0, 0.6, 0) - player.cam.global_position
+			player.rotation.y = lerp_angle(player.rotation.y, atan2(-to.x, -to.z), 0.06)
+			player.cam.rotation.x = asin(clampf(to.normalized().y, -1.0, 1.0))
+			if cd <= 0.0 and absf(angle_difference(player.rotation.y, atan2(-to.x, -to.z))) < 0.12:
+				cd = 0.3
+				player._fire()
+	print("[night] over: kills %d + %d, deaths see above, stalkers %s" % [Game.kills_tonight, Game.npc_kills_tonight, Game.npcs.map(func(x): return int(x.hp) if x.alive else 0)])
 	get_tree().quit()
 
 func _run_selftest() -> void:

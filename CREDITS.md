@@ -68,6 +68,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Lowpoly Abandoned Soviet Billboard | AspectStudios | CC Attribution | https://sketchfab.com/3d-models/lowpoly-abandoned-soviet-billboard-c8c3a42b415f4444b326372563042046 |
 | Lowpoly Sticks - Free Download | Loïc Norgeot | CC Attribution | https://sketchfab.com/3d-models/lowpoly-sticks-free-download-ca6179af591c417fb4a124f605b6e63d |
 | Lukyanych | AleXey..Evdokimov | CC Attribution | https://sketchfab.com/3d-models/lukyanych-62f1629137dd4cc9871e13a737c23fd7 |
+| Makarov PM FPS animations | Cransh | CC Attribution | https://sketchfab.com/3d-models/makarov-pm-fps-animations-d02ebd58e3cf44acb7af73e3f156be28 |
 | Manhole | Sirenko | CC Attribution | https://sketchfab.com/3d-models/manhole-a657396d68fa43f0ac7da12a6403d59f |
 | Medkit_army | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/medkit-army-98b384895226421a9105d9d663212859 |
 | Medkit_low | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/medkit-low-d7ef295b68684fa39c1477b79879e890 |
@@ -84,6 +85,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | OLD PAINTED WOODEN WINDOWS | Colin.Greenall | CC Attribution | https://sketchfab.com/3d-models/old-painted-wooden-windows-c60a6fe181e1482d96f9412a20c4a390 |
 | Old Paper & Cardboard Boxes | TooManyDemons | CC Attribution | https://sketchfab.com/3d-models/old-paper-cardboard-boxes-72a4804f8a4d4de18e59abb60b81c54f |
 | Old Rusted Bucket v3 | Coozy | CC Attribution | https://sketchfab.com/3d-models/old-rusted-bucket-v3-ca0755cc9e2d4dfd920e51b6ca9e1243 |
+| Old Rusty Shelving Unit Cabinet | jimbogies | CC Attribution | https://sketchfab.com/3d-models/old-rusty-shelving-unit-cabinet-912c22434f424537b62cb5545e4532a7 |
 | Old Soviet Backpack | TwilightFox | CC Attribution | https://sketchfab.com/3d-models/old-soviet-backpack-bb89dfa7ec13478e85645497dfeafdcd |
 | Old Soviet Bench Rework | MrUnity | CC Attribution | https://sketchfab.com/3d-models/old-soviet-bench-rework-ec973b24addb4e738486f4d3fb6d2eb8 |
 | Old Suitcase | Amarveer | CC Attribution | https://sketchfab.com/3d-models/old-suitcase-e5a6bbb4b916430e9440c571d3ab1f93 |
@@ -98,6 +100,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Pine Tree | evolveduk | CC Attribution | https://sketchfab.com/3d-models/pine-tree-d45218a3fab349e5b1de040f29e7b6f9 |
 | Pioneers (lowpoly) | bolarti | CC Attribution | https://sketchfab.com/3d-models/pioneers-lowpoly-bb5cc183830140d58cf3fa4e5d594eea |
 | Pirozhok Scan Retopo (Free Scan) | Renafox | CC Attribution | https://sketchfab.com/3d-models/pirozhok-scan-retopo-free-scan-07bc48134b364d4f8a43d288b3a0282d |
+| PM - Makarov pistol | Wallenstain | CC Attribution | https://sketchfab.com/3d-models/pm-makarov-pistol-4409f432ec474ebfb44944f81c47acd8 |
 | PO-2 concrete fence wall. | Cyril Demetrius | CC Attribution | https://sketchfab.com/3d-models/po-2-concrete-fence-wall-44a71074b609419685d29f7c19100fee |
 | Pripyat chainlink fence | Nicolai Kilstrup | CC Attribution | https://sketchfab.com/3d-models/pripyat-chainlink-fence-35adb2f2461c4d30bc94e803bb50de50 |
 | Pripyat ferris wheel | Ya | CC Attribution | https://sketchfab.com/3d-models/pripyat-ferris-wheel-8e2be4f8958246aea77c868b42bdde6b |
@@ -153,9 +156,10 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | ZOMBIE FROM STALKER | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/zombie-from-stalker-6fe0a04130a5410881b69876b671599e |
 | zombie monster slasher necromorph | wojciechmiedziocha | CC Attribution | https://sketchfab.com/3d-models/zombie-monster-slasher-necromorph-d2f9be4f379a410f8c88745921bde6a0 |
 | Газеты / The Object soviet newspaper props | Vladislav Horiainov | CC Attribution | https://sketchfab.com/3d-models/the-object-soviet-newspaper-props-01334b80dd514487bc00d1b00eba449c |
+| Гермодверь СССР / hermetic door USSR | Slowsky | CC Attribution | https://sketchfab.com/3d-models/hermetic-door-ussr-63656dbcf89141e79a53bc93a69b3b14 |
 | ковш смерти-the claw of death | Флиппи  П | CC Attribution | https://sketchfab.com/3d-models/the-claw-of-death-059bf1f0b3a2488b90ddc856ec08696f |
 
-Most models were simplified or had their textures reduced, and are weathered by a shader. The first-person arms and AK-74M combine work by creationwasteland (rifle), DJMaesen (arms) and ccransh (animation).
+Most models were simplified or had their textures reduced, and are weathered by a shader. The first-person arms and AK-74M combine work by creationwasteland (rifle), DJMaesen (arms) and ccransh (animation). The pistol is animated by Cransh.
 
 ## Textures
 
@@ -165,6 +169,19 @@ Asphalt025C, Asphalt026C, Asphalt031, Bricks060, Bricks070, Concrete035, Concret
 
 | File | Sound | Author | Licence | Link |
 |---|---|---|---|---|
+| pm | Makarov Shoot.wav | coolabc | CC0 | https://freesound.org/people/coolabc/sounds/569174/ |
+| pm_mag_out | PM (Makarov pistol) magazine | Russian_Man | CC0 | https://freesound.org/people/Russian_Man/sounds/871580/ |
+| pm_mag_in | Pistol (magazine reload only) | bolkmar | CC0 | https://freesound.org/people/bolkmar/sounds/455921/ |
+| roar_1 | Monster Roar_1 | mitchanary | CC BY | https://freesound.org/people/mitchanary/sounds/505122/ |
+| roar_2 | Monster Roar_8.mp3 | mitchanary | CC BY | https://freesound.org/people/mitchanary/sounds/505131/ |
+| roar_3 | Monster Roar_11 | mitchanary | CC BY | https://freesound.org/people/mitchanary/sounds/505120/ |
+| roar_4 | Monster Roar_9.mp3 | mitchanary | CC BY | https://freesound.org/people/mitchanary/sounds/505130/ |
+| horde | Zombie Horde.mp3 | thegreatperson | CC0 | https://freesound.org/people/thegreatperson/sounds/210826/ |
+| door_metal | Closing large metal door-002 | AudioPapkin | CC0 | https://freesound.org/people/AudioPapkin/sounds/814977/ |
+| hit_body | Big Zombie Hit 1 | Slave2theLight | CC BY | https://freesound.org/people/Slave2theLight/sounds/157105/ |
+| hit_mark | SFX_Impact_Bullet_Hit_Body_1 | PoundSoundUK | CC BY | https://freesound.org/people/PoundSoundUK/sounds/719198/ |
+| whiz_1 | Real Bullet Flyby Sound | qubodup | CC0 | https://freesound.org/people/qubodup/sounds/855248/ |
+| whiz_2 | Bullet_Flyby_4.wav | kMoon | CC BY | https://freesound.org/people/kMoon/sounds/90784/ |
 | siren | Air raid siren (Prague) | nooly | CC0 | https://freesound.org/people/nooly/sounds/382611/ |
 | amb_ext_wind | abandoned building ext [smoketown] | cyntrix | CC0 | https://freesound.org/people/cyntrix/sounds/686762/ |
 | creature_growls | Creature_growls | maatre | CC0 | https://freesound.org/people/maatre/sounds/735438/ |

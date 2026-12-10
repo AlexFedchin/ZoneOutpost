@@ -10,6 +10,7 @@ uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D tufts : filter_linear, repeat_disable, hint_default_black;
 uniform float mask_size = 344.0;
 uniform vec4 district = vec4(-104.0, -97.0, 96.0, 122.0);     // x0 z0 x1 z1
+uniform vec4 hole = vec4(0.0);      // x0 z0 x1 z1: cut away
 varying vec3 wpos;
 #include "res://shaders/autumn.gdshaderinc"
 
@@ -17,6 +18,7 @@ void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 
 void fragment() {
 	vec2 p = wpos.xz;
+	if (p.x > hole.x && p.x < hole.z && p.y > hole.y && p.y < hole.w) discard;
 	float n0 = texture(noise_tex, p * 0.011).r;
 	float n1 = texture(noise_tex, p * 0.047 + 0.31).r;
 	float n2 = texture(noise_tex, p * 0.31).r;

@@ -35,6 +35,7 @@ const ANKLE := 0.10
 
 var kind := ""
 var pose := "stand"
+var legs_only := false       # your own body, seen from inside the head
 var armed := true            # carries a rifle
 var walk := 0.0              # metres per second
 var look := Vector3.INF      # world point to look at, or INF
@@ -121,6 +122,9 @@ func _ready() -> void:
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		(mi as MeshInstance3D).visibility_range_end = 220.0
+		if legs_only:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.layers = 2
 		for si in mi.mesh.get_surface_count():
 			_dress(mi, si)
 	_fingers()
@@ -453,6 +457,11 @@ func animate(delta: float) -> void:
 			_move("toe" + s, "foot" + s, (_x["foot" + s] as Transform3D).basis)
 		_limb("arm" + s, "fore" + s, "hand" + s, "chest", hand[s], elbow[s])
 		_move("hand" + s, "fore" + s, (_x["fore" + s] as Transform3D).basis)
+	if legs_only:                  # fold everything above the belt away
+		var at := (_x["hips"] as Transform3D) * (_rest["spine"] as Vector3)
+		var gone := Transform3D(Basis.from_scale(Vector3.ONE * 0.001), _back * (at + Vector3(0, -0.06, 0.02)))
+		for j in ["spine", "chest", "neck", "head", "armL", "armR", "foreL", "foreR", "handL", "handR"]:
+			skel.set_bone_global_pose(_id[j], gone)
 	if gun:
 		var gr: Vector3 = (_x["handR"] as Transform3D) * (_rest["handR"] as Vector3)
 		var gl: Vector3 = (_x["handL"] as Transform3D) * (_rest["handL"] as Vector3)

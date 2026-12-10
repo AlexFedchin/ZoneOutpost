@@ -18,6 +18,7 @@
 
 # Generated
 /shots/
+/logs/
 /voice/cache/
 /voice/takes/
 __pycache__/

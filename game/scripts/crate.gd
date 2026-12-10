@@ -16,7 +16,7 @@ func refill(first := false) -> void:
 	for i in n:
 		var r := randf()
 		if r < 0.25:
-			contents.append({"kind": "ammo", "n": randi_range(10, 30)})
+			contents.append({"kind": "ammo", "n": randi_range(10, 30)} if randf() < 0.65 else {"kind": "pm_ammo", "n": randi_range(8, 16)})
 		elif r < 0.37:
 			contents.append({"kind": "medkit", "n": 1})
 		elif r < 0.55:
@@ -41,7 +41,7 @@ func interact(_player) -> void:
 	Sfx.later(0.7, "crate_rummage", -5.0)
 	var wait := 1.5
 	for c in contents:
-		Sfx.later(wait, {"ammo": "get_ammo", "medkit": "bag_zip", "money": "get_money"}.get(c["kind"], "get_item"), -5.0)
+		Sfx.later(wait, {"ammo": "get_ammo", "pm_ammo": "get_ammo", "medkit": "bag_zip", "money": "get_money"}.get(c["kind"], "get_item"), -5.0)
 		wait += 0.55
 	var got: Array[String] = []
 	for c in contents:
@@ -49,6 +49,9 @@ func interact(_player) -> void:
 			"ammo":
 				Game.ammo += int(c["n"])
 				got.append("%d rounds" % c["n"])
+			"pm_ammo":
+				Game.pm_ammo += int(c["n"])
+				got.append("%d pistol rounds" % c["n"])
 			"medkit":
 				Game.medkits += 1
 				got.append("a medkit")
@@ -61,5 +64,6 @@ func interact(_player) -> void:
 				got.append(nm)
 	contents.clear()
 	var txt := ", ".join(got)
+	Blackbox.note("loot", {"where": where, "got": txt})
 	Game.notify.emit("Found: " + txt)
 	Game.log_event("Newbie searched a crate in the %s and found %s." % [where, txt])

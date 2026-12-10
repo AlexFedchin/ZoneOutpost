@@ -75,7 +75,7 @@ func _sub(p: String, from: String) -> void:
 	show_page(p)
 
 func _unhandled_input(e: InputEvent) -> void:
-	if not is_open() or page == "loading":
+	if Blackbox.open or not is_open() or page == "loading":
 		return
 	var tab := e.is_action_pressed("pda") and hands != null and camp == null
 	if not (e.is_action_pressed("ui_cancel") or tab):
@@ -92,7 +92,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		_: resumed.emit()
 
 func _input(e: InputEvent) -> void:
-	if not is_open() or page == "loading":
+	if Blackbox.open or not is_open() or page == "loading":
 		return
 	var used := false
 	if camp:
@@ -157,7 +157,7 @@ func _ink(box: Control, t: String, what: Callable, size := 70) -> Button:
 	return b
 
 # ------------------------------------------------------------ the PDA
-const TABS := [["me", "ME"], ["map", "MAP"], ["log", "LOG"], ["system", "SYSTEM"]]
+const TABS := [["me", "ITEMS"], ["map", "MAP"], ["log", "LOG"], ["system", "SYSTEM"]]
 
 func _screen(root: Control, p: String) -> void:
 	hands.backdrop(root)
@@ -259,14 +259,14 @@ func _slider(box: Control, paper: bool, name: String, now: float, lo: float, hi:
 	box.add_child(s)
 
 func _controls(box: Control, paper: bool) -> void:
-	for r in [["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump"], ["Left mouse", "Shoot"], ["R", "Reload"],
-			["E", "Talk, search, trade"], ["F", "Flashlight"], ["H", "Use a medkit"], ["Tab", "PDA: things, map, log"], ["T (hold)", "Pass the time"], ["V", "Voices on or off"], ["Esc", "Pause"]]:
+	for r in [["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump"], ["Left mouse", "Shoot"], ["R", "Reload"], ["1, 2, wheel", "Rifle, pistol"],
+			["E", "Talk, search, trade"], ["F", "Flashlight"], ["H", "Use a medkit"], ["Tab or I", "PDA: items, map, log"], ["T (hold)", "Pass the time"], ["V", "Voices on or off"], ["F8", "Report a problem"], ["Esc", "Pause"]]:
 		var h := HBoxContainer.new()
 		var k := PropUi.label(r[0], "type" if paper else "mono", 25, PropUi.RED if paper else PropUi.AMBER)
-		k.custom_minimum_size = Vector2(190, 44)
+		k.custom_minimum_size = Vector2(190, 41)
 		k.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		h.add_child(k)
-		h.add_child(PropUi.label(r[1], "hand" if paper else "mono", 38 if paper else 26, PropUi.INK if paper else PropUi.GREEN))
+		h.add_child(PropUi.label(r[1], "hand" if paper else "mono", 34 if paper else 25, PropUi.INK if paper else PropUi.GREEN))
 		box.add_child(h)
 
 ## A pencil ring round the chosen word.

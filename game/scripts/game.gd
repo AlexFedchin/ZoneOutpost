@@ -3,6 +3,8 @@ extends Node
 
 signal event_logged(text: String)
 signal notify(text: String)          # small HUD message
+signal hurt_from(at: Vector3)        # something hit the player from there
+signal hit_marked(kill: bool, head: bool)   # the player hit a mutant
 signal say(speaker: String, text: String, radio: bool)  # subtitle line
 
 const MIN_PER_SEC := 1.5             # game minutes per real second (24 h = 16 min)
@@ -20,6 +22,7 @@ var time_scale := 1.0
 
 var money := 200
 var ammo := 90                     # reserve rounds
+var pm_ammo := 32                  # for the pistol
 var medkits := 1
 var loot := {}                     # item name -> count
 var upg := {"damage": 0, "mag": 0, "armor": 0, "fence": 0}
@@ -68,6 +71,7 @@ func reset() -> void:
 	time_scale = 1.0
 	money = 200
 	ammo = 90
+	pm_ammo = 32
 	medkits = 1
 	loot = {}
 	upg = {"damage": 0, "mag": 0, "armor": 0, "fence": 0}
@@ -93,12 +97,12 @@ func reset() -> void:
 ## Everything worth keeping between sessions.
 func save_state() -> Dictionary:
 	var d := {}
-	for k in ["minutes", "day", "money", "ammo", "medkits", "loot", "upg", "base_hp", "kills_tonight", "npc_kills_tonight", "total_kills", "events", "emission_at"]:
+	for k in ["minutes", "day", "money", "ammo", "pm_ammo", "medkits", "loot", "upg", "base_hp", "kills_tonight", "npc_kills_tonight", "total_kills", "events", "emission_at"]:
 		d[k] = get(k)
 	return d
 
 func load_state(d: Dictionary) -> void:
-	for k in ["minutes", "money", "ammo", "medkits", "base_hp", "emission_at", "day", "kills_tonight", "npc_kills_tonight", "total_kills"]:
+	for k in ["minutes", "money", "ammo", "pm_ammo", "medkits", "base_hp", "emission_at", "day", "kills_tonight", "npc_kills_tonight", "total_kills"]:
 		if d.has(k):
 			set(k, int(d[k]) if typeof(get(k)) == TYPE_INT else float(d[k]))
 	for k in ["loot", "upg"]:
@@ -245,7 +249,7 @@ func _setup_input() -> void:
 		"fwd": KEY_W, "back": KEY_S, "left": KEY_A, "right": KEY_D,
 		"jump": KEY_SPACE, "sprint": KEY_SHIFT, "interact": KEY_E,
 		"reload": KEY_R, "flashlight": KEY_F, "medkit": KEY_H,
-		"fast": KEY_T, "tts": KEY_V, "help": KEY_F1, "pda": KEY_TAB,
+		"fast": KEY_T, "tts": KEY_V, "help": KEY_F1, "pda": KEY_TAB, "weapon1": KEY_1, "weapon2": KEY_2, "weapon_other": KEY_Q,
 	}
 	for a in keys:
 		if not InputMap.has_action(a):
@@ -253,6 +257,13 @@ func _setup_input() -> void:
 			var ev := InputEventKey.new()
 			ev.physical_keycode = keys[a]
 			InputMap.action_add_event(a, ev)
+	var bag := InputEventKey.new()
+	bag.physical_keycode = KEY_I
+	InputMap.action_add_event("pda", bag)
+	for b in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		var w := InputEventMouseButton.new()
+		w.button_index = b
+		InputMap.action_add_event("weapon_other", w)
 	if not InputMap.has_action("fire"):
 		InputMap.add_action("fire")
 		var mb := InputEventMouseButton.new()

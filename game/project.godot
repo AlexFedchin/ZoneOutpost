@@ -19,6 +19,7 @@ Brain="*res://scripts/brain.gd"
 Voice="*res://scripts/voice.gd"
 Settings="*res://scripts/settings.gd"
 Sfx="*res://scripts/sfx.gd"
+Blackbox="*res://scripts/blackbox.gd"
 
 [display]
 

@@ -232,4 +232,12 @@ def main():
     loop("lp_wind", "f:113174", 0.5, 28, -26, af="lowpass=2600"); loop("lp_radio", "f:420888", 0.3, 20, -26, ch=1)      # the Buzzer, 4625 kHz
     loop("geiger_crazy", "f:555926", 1, 38, -22, ch=1)
 
+    # ---- the fight: pistol, hits, the cries of a wave
+    one("pm_1", "f:569174", v=-1.5); one("pm_2", "f:569174", v=-1.5, rate=0.96); one("pm_3", "f:569174", v=-1.5, rate=1.04)
+    one("pm_mag_out", "f:871580"); one("pm_mag_in", "f:455921")
+    for i, f in enumerate(["505122", "505131", "505120", "505130"]): one(f"roar_{i+1}", "f:" + f)
+    one("horde", "f:210826", 0, None, 1.0); one("door_metal", "f:814977", 0, None, 0.8)
+    hits("hit_body", "f:157105", 3, 1.2, 1.0, thresh=-12); hits("hit_mark", "f:719198", 3, 0.4, 0.4)
+    one("whiz_1", "f:855248"); one("whiz_2", "f:90784")
+
 main()

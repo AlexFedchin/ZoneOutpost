@@ -1,0 +1,117 @@
+class_name Radar
+extends Control
+## What you need to know in a fight: a compass with every mutant on it, arcs
+## for the ones behind you and for where you were hit from, and a mark when
+## your own shots land.
+
+const SPAN := 1.45               # radians shown on each side of straight ahead
+const WIDE := 330.0              # half the strip, pixels
+const RED := Color(1.0, 0.26, 0.18)
+var head := ""                   # the wave's name, for a few seconds
+var _head_t := 0.0
+var _hits := []                  # [where from, seconds left]
+var _mark := 0.0
+var _mark_c := Color.WHITE
+var _a := 0.0
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+func _ready() -> void:
+	Game.hurt_from.connect(func(at: Vector3) -> void: _hits.append([at, 1.4]))
+	Game.hit_marked.connect(func(kill: bool, hd: bool) -> void:
+		_mark = 0.34 if kill else 0.16
+		_mark_c = RED if kill else (Color(1, 0.85, 0.35) if hd else Color.WHITE))
+
+func shout(t: String, sec := 7.0) -> void:
+	head = t
+	_head_t = sec
+
+func _process(delta: float) -> void:
+	_head_t -= delta
+	_mark = maxf(0.0, _mark - delta)
+	for h in _hits:
+		h[1] -= delta
+	_hits = _hits.filter(func(h): return h[1] > 0.0)
+	var on := not Game.monsters.is_empty() or Game.is_night() or _head_t > 0.0
+	_a = move_toward(_a, 1.0 if on else 0.55, delta)
+	queue_redraw()
+
+## Angle from where you look to a place: 0 ahead, positive to the right.
+func _turn(p: Vector3) -> float:
+	var pl = Game.player
+	var d: Vector3 = p - pl.global_position
+	return wrapf(atan2(d.x, -d.z) + pl.rotation.y, -PI, PI)
+
+func _x(a: float) -> float:
+	return size.x * 0.5 + clampf(a / SPAN, -1.0, 1.0) * WIDE
+
+func _text(t: String, at: Vector2, px: int, c: Color) -> void:
+	var f := PropUi.font("mono")
+	var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	draw_string_outline(f, at - Vector2(w * 0.5, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 6, Color(0, 0, 0, c.a * 0.8))
+	draw_string(f, at - Vector2(w * 0.5, 0), t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, c)
+
+func _draw() -> void:
+	var pl = Game.player
+	if pl == null or not is_instance_valid(pl) or pl.frozen or pl.dead:
+		return
+	var y := 34.0
+	var mid := size * 0.5
+	# the strip
+	for i in 24:
+		var a := wrapf(i * TAU / 24.0 + pl.rotation.y, -PI, PI)
+		if absf(a) > SPAN:
+			continue
+		var k := _a * (1.0 - pow(absf(a) / SPAN, 3.0))
+		var big := i % 3 == 0
+		var x := _x(a)
+		draw_line(Vector2(x, y), Vector2(x, y + (9.0 if big else 5.0)), Color(0, 0, 0, k * 0.6), 4.0)
+		draw_line(Vector2(x, y), Vector2(x, y + (9.0 if big else 5.0)), Color(0.92, 0.9, 0.82, k * 0.85), 1.6)
+		if big:
+			_text(["N", "NE", "E", "SE", "S", "SW", "W", "NW"][i / 3], Vector2(x, y - 6), 21 if i % 6 == 0 else 15, Color(0.92, 0.9, 0.82, k))
+	draw_line(Vector2(mid.x, y + 12), Vector2(mid.x, y + 18), Color(1, 1, 1, _a), 2.0)
+	# the camp
+	if pl.global_position.distance_to(Game.camp) > 14.0:
+		var cx := _x(_turn(Game.camp))
+		draw_colored_polygon(PackedVector2Array([Vector2(cx - 6, y + 24), Vector2(cx, y + 15), Vector2(cx + 6, y + 24)]), Color(PropUi.AMBER, _a))
+		_text("%d m" % int(pl.global_position.distance_to(Game.camp)), Vector2(cx, y + 40), 13, Color(PropUi.AMBER, _a * 0.9))
+	# the mutants
+	var near := 999.0
+	var near_a := 0.0
+	for m in Game.monsters:
+		if not is_instance_valid(m) or m.dead or m.fleeing:
+			continue
+		var d: float = pl.global_position.distance_to(m.global_position)
+		var a := _turn(m.global_position)
+		if d < near:
+			near = d
+			near_a = a
+		var s := lerpf(8.0, 3.5, clampf(d / 80.0, 0.0, 1.0)) * (1.5 if m.kind == "brute" else 1.0)
+		var c := Color(RED, lerpf(1.0, 0.65, clampf(d / 100.0, 0.0, 1.0)))
+		var x := _x(a)
+		var o := Vector2(x, y + 22.0)
+		if absf(a) > SPAN:            # off the strip: an arrow at its end
+			var g := signf(a)
+			draw_colored_polygon(PackedVector2Array([o + Vector2(g * 14, 0), o + Vector2(0, -7), o + Vector2(0, 7)]), c)
+		else:
+			draw_colored_polygon(PackedVector2Array([o + Vector2(0, -s * 1.3), o + Vector2(s, 0), o + Vector2(0, s * 1.3), o + Vector2(-s, 0)]), c)
+		# close, and out of sight
+		if d < 16.0 and absf(a) > 0.75:
+			var w := lerpf(0.34, 0.12, d / 16.0)
+			draw_arc(mid, 205.0, a - PI * 0.5 - w, a - PI * 0.5 + w, 12, Color(RED, lerpf(0.75, 0.15, d / 16.0)), 5.0, true)
+	if near < 900.0:
+		_text("%d m" % int(near), Vector2(_x(near_a), y + 52), 16, RED)
+	# where it hurt
+	for h in _hits:
+		var a := _turn(h[0]) - PI * 0.5
+		var k := clampf(h[1] / 0.8, 0.0, 1.0)
+		draw_arc(mid, 160.0, a - 0.42, a + 0.42, 20, Color(0.85, 0.05, 0.02, k * 0.85), 16.0, true)
+	# your shots
+	if _mark > 0.0:
+		for i in 4:
+			var v := Vector2.from_angle(PI * 0.25 + i * PI * 0.5)
+			draw_line(mid + v * 8.0, mid + v * 18.0, Color(0, 0, 0, 0.5), 5.0, true)
+			draw_line(mid + v * 8.0, mid + v * 18.0, _mark_c, 2.5, true)
+	if _head_t > 0.0:
+		_text(head, Vector2(mid.x, 128), 30, Color(RED, clampf(_head_t, 0.0, 1.0)))

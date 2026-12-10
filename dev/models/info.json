@@ -1358,5 +1358,37 @@
   "licence": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/outfit-3b0b385532f54254a35d9dd90502c1b3",
   "faces": 2602
+ },
+ "fppm": {
+  "uid": "d02ebd58e3cf44acb7af73e3f156be28",
+  "title": "Makarov PM FPS animations",
+  "author": "Cransh",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/makarov-pm-fps-animations-d02ebd58e3cf44acb7af73e3f156be28",
+  "faces": 18158
+ },
+ "bunkerdoor": {
+  "uid": "63656dbcf89141e79a53bc93a69b3b14",
+  "title": "Гермодверь СССР | hermetic door USSR",
+  "author": "Slowsky",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/hermetic-door-ussr-63656dbcf89141e79a53bc93a69b3b14",
+  "faces": 3046
+ },
+ "shelf": {
+  "uid": "912c22434f424537b62cb5545e4532a7",
+  "title": "Old Rusty Shelving Unit Cabinet",
+  "author": "jimbogies",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-rusty-shelving-unit-cabinet-912c22434f424537b62cb5545e4532a7",
+  "faces": 1140
+ },
+ "pm": {
+  "uid": "4409f432ec474ebfb44944f81c47acd8",
+  "title": "PM - Makarov pistol",
+  "author": "Wallenstain",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/pm-makarov-pistol-4409f432ec474ebfb44944f81c47acd8",
+  "faces": 10149
  }
 }

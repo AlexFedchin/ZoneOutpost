@@ -10,6 +10,7 @@ signal trade_toggled(open: bool)
 
 var hands: Hands
 var cross: Panel
+var radar: Radar
 var prompt: Tape
 var name_tape: Tape
 var role_tape: Tape
@@ -101,6 +102,10 @@ void fragment() {
 	cross.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_place(cross, 0.5, 0.5, -2, -2, 4, 4)
 	root.add_child(cross)
+
+	radar = Radar.new()
+	radar.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(radar)
 
 	prompt = Tape.new(19)
 	root.add_child(prompt)

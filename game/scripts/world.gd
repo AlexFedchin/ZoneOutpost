@@ -13,11 +13,11 @@ const ROAD_X := 110.0       # the highway runs north-south here
 const BASE := 14.0          # rough radius of the camp around the fire
 const CAMP := Vector3(6, 0, 12)                  # the campfire
 const YARD := Rect2(-31.5, -18, 70, 64)          # the barricaded yard (x, z)
-const BUNKER := Vector3(-12, 0, 2)               # heating substation used as the shelter
-const BUNKER_DOOR := Vector3(-6.8, 0, 2)         # just outside its door (faces east)
+const BUNKER := Vector3(-20, -4, 3)              # under the ground: shelter, shop and where you wake up
+const BUNKER_DOOR := Vector3(-8.2, 0, 2)         # just outside its door (faces east)
 const BUNKER_ALONG := Vector3(0, 0, 1)
 const BUNKER_INWARD := Vector3(-1, 0, 0)
-const TRADER := Vector3(10, 0, -11.4)            # behind the kiosk counter
+const TRADER := Vector3(-25.6, -4, 2)            # behind the counter
 const POSTS := [Vector3(-3, 0, -14.5), Vector3(3, 0, -14.5), Vector3(35, 0, -3), Vector3(35, 0, 3)]
 
 var rng := RandomNumberGenerator.new()
@@ -123,9 +123,6 @@ func put_any(list: Array, pos: Vector3, yaw := 0.0, solid := true) -> Vector3:
 
 
 func bake_async() -> void:
-	for s in Game.shelters:
-		if s["label"] == "Kuzmich's kiosk":
-			s["door"] = Vector3(10, 0, -9.6)      # on the customers' side of the counter
 	var nm := NavigationMesh.new()
 	nm.cell_size = 0.3
 	nm.cell_height = 0.25
@@ -135,7 +132,7 @@ func bake_async() -> void:
 	nm.agent_max_slope = 40.0
 	nm.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	nm.geometry_collision_mask = Game.LAYER_WORLD
-	nm.filter_baking_aabb = AABB(Vector3(-HALF, -2, -HALF), Vector3(HALF * 2, 6, HALF * 2))
+	nm.filter_baking_aabb = AABB(Vector3(-HALF, -6, -HALF), Vector3(HALF * 2, 10, HALF * 2))
 	navigation_mesh = nm
 	bake_finished.connect(_on_baked, CONNECT_ONE_SHOT)
 	bake_navigation_mesh(true)
@@ -553,8 +550,8 @@ func _buildings() -> void:
 	building(Vector3(-34, 0, 112), 32.5, 12.0, 17.6, 0, m_wall, "Block 18 (5 floors)", 2, true, [-8.9, 8.9], "panelka")
 	building(Vector3(-41, 0, -86), 16.8, 5.7, 3.0, 0, m_concrete, "Garages (west)", 2, false, [-5.0, 4.0], "garageblock")
 	# in the outpost
-	building(Vector3(10, 0, -10.5), 6, 4, 3.2, 0, m_wall3, "Kuzmich's kiosk", 0, false, [0.0], "kiosk")
-	building(BUNKER, 10, 7, 4.0, 90, brick, "Heating substation (shelter)", 0, false, [0.0], "substation")
+	_blocked.append(Rect2(-19, -1.5, 12, 7))      # the bunker's entrance
+	footprints.append([Vector3(-13.2, 0, 2), Vector2(4.2, 1.8), 0.0])
 
 ## A cross-shaped tower: the rooms are in one arm, the other one is solid.
 func _tower(pos: Vector3, rot: float, label: String, n: int) -> void:
@@ -691,14 +688,8 @@ func _outpost() -> void:
 		put("ammobox", _o(0.55, "x"), p[0] + Vector3(0.9, 0, 0.7), p[1] + 30.0, false)
 	put("villagebench", _o(1.6, "z"), CAMP + Vector3(1, 0, -5.5), 80)
 	put("pallets", _o(3.0, "x"), Vector3(16, 0, 1), 30)
-	_shop()
+	_bunker()
 	_outpost_things()
-	var lamp := OmniLight3D.new()
-	lamp.light_color = Color(1.0, 0.8, 0.5)
-	lamp.light_energy = 1.0
-	lamp.omni_range = 5.0
-	lamp.position = Vector3(10, 2.6, -11)
-	b.add_child(lamp)
 
 	# floodlights bolted onto the yard lamp posts by the gates
 	for spec in [[Vector3(-5, 0, -15.5), Vector3(-8, 0, -45)], [Vector3(5, 0, -15.5), Vector3(8, 0, -45)],
@@ -727,11 +718,155 @@ func _outpost() -> void:
 			_solid(ground.on(p[0], 0.5), Vector3(1.8, 1.0, 0.8), Basis(Vector3.UP, deg_to_rad(p[1])))
 	_blocked.append(Rect2(CAMP.x - 11, CAMP.z - 10, 24, 20))
 
-## Kuzmich's counter, and what he sells.
+## The bunker: a concrete wedge with a steel door in the yard, a flight of
+## stairs, and one big room. Ground.HOLE is cut out of the land for the stairs.
+func _bunker() -> void:
+	var b := _node(Vector3.ZERO, 0, "Bunker")
+	b.set_meta("label", "Bunker")
+	var wall := Game.mat("Concrete042C", 2.4, Color(0.62, 0.61, 0.57))
+	var paint := Game.mat("PaintedPlaster018", 2.5, Color(0.42, 0.46, 0.42))
+	# ---- above ground: the sides fall away to the back, with the stairs
+	for z in [0.85, 3.15]:
+		_wedge(b, [Vector2(-17, -0.4), Vector2(-9.25, -0.4), Vector2(-9.25, 3.0), Vector2(-17, 0.55)], z, 0.3, wall)
+		box(b, Vector3(-13.2, -2.3, z), Vector3(7.7, 4.2, 0.3), wall)
+	box(b, Vector3(-13.0, 1.93, 2), Vector3(8.6, 0.26, 3.1), m_concrete, true, Vector3(0, 0, rad_to_deg(atan2(2.45, 7.75))))      # roof
+	box(b, Vector3(-9.4, 2.66, 2), Vector3(0.5, 0.76, 3.0), wall)                 # over the door
+	box(b, Vector3(-8.95, 3.06, 2), Vector3(1.1, 0.14, 3.1), m_concrete, false)
+	for z in [0.62, 3.38]:                                                       # blast walls either side
+		box(b, Vector3(-8.75, 0.6, z), Vector3(1.5, 1.2, 0.3), wall)
+	box(b, Vector3(-9.6, -0.13, 2), Vector3(2.8, 0.31, 2.0), m_floor)            # doorstep
+	# ---- stairs: a ramp to walk on, steps to look at
+	box(b, Vector3(-14 + 0.083, -2 - 0.125, 2), Vector3(7.25, 0.3, 2.0), m_floor, true, Vector3(0, 0, rad_to_deg(atan2(4.0, 6.0)))).visible = false
+	for i in 20:
+		var top := -0.2 * i - 0.1
+		box(b, Vector3(-11.15 - 0.3 * i, top - 0.25, 2), Vector3(0.32, 0.5, 2.0), m_floor, false)
+	var rail := m_metal
+	for z in [1.06, 2.94]:
+		box(b, Vector3(-14, -1.05, z), Vector3(7.2, 0.05, 0.05), rail, false, Vector3(0, 0, rad_to_deg(atan2(4.0, 6.0))))
+	# ---- the room
+	box(b, Vector3(-22, -4.15, 2), Vector3(10.6, 0.3, 8.6), m_floor)
+	box(b, Vector3(-22, -1.15, 2), Vector3(10.6, 0.3, 8.6), m_concrete)
+	box(b, Vector3(-27.15, -2.65, 2), Vector3(0.3, 3.0, 8.6), wall)
+	for z in [-2.15, 6.15]:
+		box(b, Vector3(-22, -2.65, z), Vector3(10.6, 3.0, 0.3), wall)
+		box(b, Vector3(-22, -3.3, z - signf(z) * 0.155), Vector3(10, 1.4, 0.02), paint, false)
+	for z in [-0.5, 4.5]:
+		box(b, Vector3(-16.85, -2.65, z), Vector3(0.3, 3.0, 3.0), wall)
+	box(b, Vector3(-16.85, -0.6, 2), Vector3(0.3, 1.4, 2.0), wall)
+	box(b, Vector3(-17.0, 0.2, 2), Vector3(0.3, 0.75, 3.0), wall)
+	for x in [-19.5, -24.5]:                                                     # beams
+		box(b, Vector3(x, -1.42, 2), Vector3(0.35, 0.28, 8.0), m_concrete, false)
+	for z in [-1.7, 5.7]:                                                        # pipes
+		for k in 2:
+			var p := cyl(b, Vector3(-22, -1.65 - 0.2 * k, z), 0.07 - 0.02 * k, 10.0, m_rust, false)
+			p.rotation_degrees = Vector3(0, 0, 90)
+	# ---- light
+	for e in [[Vector3(-19.4, -1.75, 2.4), 1.0], [Vector3(-24.2, -1.75, 2.0), 1.25], [Vector3(-14.6, -1.0, 2.0), 0.5]]:
+		var bulb := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.06
+		sm.height = 0.14
+		bulb.mesh = sm
+		bulb.material_override = Game.flat(Color(1.0, 0.82, 0.5), 0.5, 5.0)
+		bulb.position = e[0]
+		b.add_child(bulb)
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.8, 0.52)
+		l.light_energy = 2.2 * float(e[1])
+		l.omni_range = 8.0
+		l.omni_attenuation = 0.9
+		l.shadow_enabled = e[1] > 0.6
+		l.position = (e[0] as Vector3) - Vector3(0, 0.1, 0)
+		b.add_child(l)
+	var out := OmniLight3D.new()                                                 # over the door
+	out.light_color = Color(1.0, 0.75, 0.45)
+	out.light_energy = 1.6
+	out.omni_range = 6.0
+	out.position = Vector3(-8.7, 2.5, 2)
+	b.add_child(out)
+	box(b, Vector3(-9.1, 2.45, 2), Vector3(0.14, 0.1, 0.3), Game.flat(Color(1.0, 0.8, 0.5), 0.5, 4.0), false)
+	# no daylight comes through the ground
+	var probe := ReflectionProbe.new()
+	probe.position = Vector3(-21.7, -2.65, 2)
+	probe.size = Vector3(11, 3.4, 9)
+	probe.interior = true
+	probe.ambient_mode = ReflectionProbe.AMBIENT_COLOR
+	probe.ambient_color = Color(0.9, 0.85, 0.75)
+	probe.ambient_color_energy = 0.10
+	b.add_child(probe)
+	var sign_ := Label3D.new()
+	sign_.text = "УБЕЖИЩЕ №4"
+	sign_.font = load("res://assets/fonts/RobotoCondensed.ttf")
+	sign_.font_size = 64
+	sign_.pixel_size = 0.0042
+	sign_.modulate = Color(0.75, 0.72, 0.62, 0.85)
+	sign_.outline_size = 0
+	sign_.shaded = true
+	sign_.position = Vector3(-9.14, 2.72, 2)
+	sign_.rotation_degrees.y = 90
+	b.add_child(sign_)
+	# ---- a roof over your head
+	var area := Area3D.new()
+	area.name = "Shelter"
+	area.collision_layer = 0
+	area.collision_mask = Game.LAYER_PLAYER | Game.LAYER_NPC
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = Vector3(13.0, 4.0, 8.4)
+	cs.shape = sh
+	area.add_child(cs)
+	area.position = Vector3(-20.5, -2.6, 2)
+	b.add_child(area)
+	area.body_entered.connect(_shelter_in)
+	area.body_exited.connect(_shelter_out)
+	Game.shelters.append({"area": area, "node": b, "door": Vector3(-20, -4, 2), "label": "Bunker"})
+	_shop()
+	# ---- somewhere to wake up
+	var old := {"dirt": 0.6, "moss": 0.0}
+	for e in [["mattress", 1.9, "z", -18.2, 5.0, 4.0, false], ["sleepingbag", 1.9, "z", -19.6, 5.0, -6.0, false], ["backpack", 0.5, "y", -17.6, 3.9, 40.0, false],
+			["lantern", 0.3, "y", -18.9, 4.2, 0.0, false], ["firstaid", 0.36, "x", -20.6, 5.4, 170.0, false], ["bench", 2.1, "z", -22.0, 5.3, 90.0, true],
+			["cratesbarrels", 2.6, "x", -18.6, -1.0, 8.0, true], ["weaponbox", 1.1, "x", -21.5, -1.4, 4.0, true], ["ammobox", 0.55, "x", -20.6, -1.3, 30.0, false], ["gascyl", 1.15, "y", -17.4, 0.2, 0.0, false]]:
+		put(e[0], _o(e[1], e[2], old), Vector3(e[3], -4.0, e[4]), e[5], e[6])
+
+## A wall with a sloping top: its outline (x, y), seen from the south.
+func _wedge(parent: Node3D, outline: Array, z: float, t: float, m: Material) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pts := PackedVector3Array()
+	var tri := func(a: Vector3, b: Vector3, c: Vector3) -> void:
+		for p in [a, c, b]:             # Godot's front faces go clockwise
+			st.add_vertex(p)
+	var n := outline.size()
+	var f := []
+	var k := []
+	for o in outline:
+		f.append(Vector3(o.x, o.y, z + t * 0.5))
+		k.append(Vector3(o.x, o.y, z - t * 0.5))
+	for i in range(1, n - 1):
+		tri.call(f[0], f[i], f[i + 1])
+		tri.call(k[0], k[i + 1], k[i])
+	for i in n:
+		var j := (i + 1) % n
+		tri.call(f[j], f[i], k[i])
+		tri.call(f[j], k[i], k[j])
+	pts.append_array(f)
+	pts.append_array(k)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = m
+	parent.add_child(mi)
+	var cs := CollisionShape3D.new()
+	var sh := ConvexPolygonShape3D.new()
+	sh.points = pts
+	cs.shape = sh
+	_body_for(parent).add_child(cs)
+
+## Kuzmich's counter, and what he sells. In the shop's own space he stands at
+## the back (-Z) and you in front (+Z).
 func _shop() -> void:
-	var t := TRADER
-	var z := t.z + 0.85
-	box(_node(Vector3.ZERO, 0, "Shop"), Vector3(t.x - 0.65, 0.46, z), Vector3(4.2, 0.92, 0.5), m_wood)
+	var xf := Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(-24.5, -4.0, 2.0))
+	box(_node(Vector3.ZERO, 0, "Shop"), xf * Vector3(0, 0.46, 0), Vector3(0.6, 0.92, 4.2), m_wood)
 	var clean := {"dirt": 0.35, "moss": 0.0, "sat": 0.9}
 	#   model, size, axis, x from the middle, z from the counter's middle, turn
 	for e in [["stbread", 0.24, "x", -1.75, 0.05, 20], ["kolbasa", 0.24, "x", -1.35, 0.10, 70], ["conserve", 0.10, "y", -1.05, 0.12, 0],
@@ -739,11 +874,12 @@ func _shop() -> void:
 			["condmilk", 0.085, "y", -0.61, 0.05, 200], ["nonstop", 0.14, "y", -0.45, 0.14, 0], ["nonstop", 0.14, "y", -0.36, 0.08, 120],
 			["stwater", 0.24, "y", 0.62, 0.14, 0], ["stwater", 0.24, "y", 0.74, 0.10, 60], ["bandage", 0.15, "x", 0.95, 0.10, 35], ["bandage", 0.15, "x", 1.02, -0.05, -10],
 			["stmedkit", 0.24, "x", 1.32, 0.05, -15], ["armymedkit", 0.30, "x", 1.75, 0.02, 180]]:
-		put(e[0], _o(e[1], e[2], clean), Vector3(t.x + e[3] - 0.65, 0.92, z + e[4]), e[5], false)
-	var back := t.z - 0.65
-	put("wardrobe", _o(1.9, "y", {"dirt": 0.5, "moss": 0.0}), Vector3(t.x - 2.0, 0.04, back), 0)
-	put("weaponbox", _o(1.1, "x", {"moss": 0.0}), Vector3(t.x + 1.9, 0.04, back), 5)
-	put("vest", _o(0.5, "y", {"dirt": 0.5, "moss": 0.0}), Vector3(t.x + 1.9, 0.42, back), 15, false, Vector3(-0.15, 0, 0))
+		put(e[0], _o(e[1], e[2], clean), xf * Vector3(e[3], 0.92, e[4]), e[5] + 90.0, false)
+	for e in [["shelf", 1.7, "y", -2.6, 0.0, true], ["wardrobe", 1.9, "y", 2.4, 0.0, true], ["weaponbox", 1.1, "x", 3.4, 0.9, true]]:
+		put(e[0], _o(e[1], e[2], {"dirt": 0.5, "moss": 0.0}), xf * Vector3(e[3], 0, -2.05 + float(e[4])), 90.0, e[5])
+	put("ammobox", _o(0.5, "x", clean), xf * Vector3(-2.9, 0.73, -2.05), 100.0, false)
+	put("ammobox", _o(0.5, "x", clean), xf * Vector3(-2.2, 0.73, -2.1), 80.0, false)
+	put("vest", _o(0.5, "y", {"dirt": 0.5, "moss": 0.0}), xf * Vector3(3.4, 0.42, -1.15), 100.0, false, Vector3(-0.15, 0, 0))
 
 func _outpost_things() -> void:
 	put("stall", _o(3.2, "x", {"dirt": 0.6}), Vector3(17.5, 0, -8.5), -20)

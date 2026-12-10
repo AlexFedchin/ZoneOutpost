@@ -8,6 +8,7 @@ const HALF := 172
 const N := HALF * 2 + 1
 const M := HALF * 4
 const PAVE_W := 1.9
+const HOLE := Rect2i(-16, 1, 5, 2)    # the bunker's stairs (x, z; whole metres)
 var h := PackedFloat32Array()
 var mask := PackedByteArray()         # rgb: asphalt, pavement, dirt
 var blocked := PackedByteArray()      # 1 where a building stands (mask grid)
@@ -162,12 +163,29 @@ func build(body: StaticBody3D) -> void:
 			_chunk(cx, cz, mini(cells, N - 1 - cx), mini(cells, N - 1 - cz), m)
 	_outskirts(m)
 	var cs := CollisionShape3D.new()
-	var sh := HeightMapShape3D.new()
-	sh.map_width = N
-	sh.map_depth = N
-	sh.map_data = h
+	# a triangle mesh, because a height map can't have a hole in it
+	var sh := ConcavePolygonShape3D.new()
+	var f := PackedVector3Array()
+	f.resize((N - 1) * (N - 1) * 6)
+	var k := 0
+	for z in N - 1:
+		for x in N - 1:
+			if HOLE.has_point(Vector2i(x - HALF, z - HALF)):
+				continue
+			var i := z * N + x
+			var a := Vector3(x - HALF, h[i], z - HALF)
+			var b := Vector3(x + 1 - HALF, h[i + 1], z - HALF)
+			var c := Vector3(x - HALF, h[i + N], z + 1 - HALF)
+			var d := Vector3(x + 1 - HALF, h[i + N + 1], z + 1 - HALF)
+			f[k] = a; f[k + 1] = b; f[k + 2] = c
+			f[k + 3] = b; f[k + 4] = d; f[k + 5] = c
+			k += 6
+	f.resize(k)
+	sh.set_faces(f)
 	cs.shape = sh
-	body.add_child(cs)
+	var land := StaticBody3D.new()     # on its own: Jolt can't put so big a mesh in with other shapes
+	body.get_parent().add_child(land)
+	land.add_child(cs)
 
 func _chunk(cx: int, cz: int, w: int, d: int, m: Material) -> void:
 	var v := PackedVector3Array()
@@ -262,6 +280,7 @@ func _material() -> ShaderMaterial:
 	m.set_shader_parameter("normal_arr", arr["NormalGL"])
 	m.set_shader_parameter("rough_arr", arr["Roughness"])
 	m.set_shader_parameter("noise_tex", Kit.noise())
+	m.set_shader_parameter("hole", Vector4(HOLE.position.x, HOLE.position.y, HOLE.end.x, HOLE.end.y))
 	m.set_shader_parameter("mask", ImageTexture.create_from_image(Image.create_from_data(M, M, false, Image.FORMAT_RGB8, mask)))
 	m.set_shader_parameter("district", Vector4(district.position.x, district.position.y, district.end.x, district.end.y))
 	return m

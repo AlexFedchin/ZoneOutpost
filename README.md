@@ -147,6 +147,8 @@ These go after `--` on the Godot command line:
 - `--voicetest`: speak a few test lines and print the timings.
 - `--no-autostart`: don't launch llama-server.
 - `--selftest`: run the automated gameplay check.
+- `--nightsim [--day=<n>] [--logs=<folder>]`: play through a night, twice as fast.
+- `--battle=<folder> [--only=gun|fx|wave|bunker|report]`: pictures of the weapons, effects and bunker.
 - `--shots=<folder> --views=<file>`: save screenshots from fixed cameras, with GPU timings (see `dev/views`).
 - `--menushots=<folder>`: save screenshots of the menus and check saving.
 - `--graphics=<0-3>`: graphics preset.

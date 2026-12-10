@@ -21,14 +21,17 @@ var last_outside_base := 0.0
 
 var cam: Camera3D
 var flashlight: SpotLight3D
-var muzzle: OmniLight3D
-var gun: Node3D
-var anim: AnimationPlayer
-const RELOAD := 2.4
+var gun: ViewModel
+var weapon := "ak"           # or "pm"
+var pm_mag := 8
+var legs: Person
+const PM_MAG := 8
+const RELOAD := {"ak": 2.4, "pm": 1.7}
+var _shake := 0.0
+var _empty := false          # the magazine was empty when you began to reload
 var _stride := 0.0
 var _air := 0.0
 var _hurt_snd := 0.0
-var _sway := Vector2.ZERO        # the rifle lags behind the view
 
 func mag_size() -> int:
 	return 30 + 10 * int(Game.upg["mag"])
@@ -66,59 +69,15 @@ func _ready() -> void:
 	flashlight.visible = false
 	cam.add_child(flashlight)
 
-	_make_gun()
-	muzzle = OmniLight3D.new()
-	muzzle.light_color = Color(1.0, 0.75, 0.4)
-	muzzle.light_energy = 0.0
-	muzzle.omni_range = 7.0
-	muzzle.position = Vector3(0.1, -0.08, -1.15)
-	cam.add_child(muzzle)
+	gun = ViewModel.new()
+	cam.add_child(gun)
+	# look down and you have legs
+	legs = Person.make("mercst", "stand", false)
+	legs.legs_only = true
+	legs.position.z = 0.04
+	add_child(legs)
 
 	mag = mag_size()
-
-## Arms and rifle, animated. The model is drawn around a "head camera" bone,
-## so that bone goes where our camera is.
-func _make_gun() -> void:
-	gun = Node3D.new()
-	cam.add_child(gun)
-	var m: Node3D = (load("res://assets/m/fpsak.glb") as PackedScene).instantiate()
-	gun.add_child(m)
-	var sk: Skeleton3D = m.find_children("*", "Skeleton3D", true, false)[0]
-	var rel := m.global_transform.affine_inverse() * sk.global_transform
-	# the model looks along -Y with Z up
-	m.transform = Transform3D(Basis(Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 1, 0)), Vector3(0.02, -0.25, -0.015)) * rel.affine_inverse()
-	for mi in m.find_children("*", "MeshInstance3D", true, false):
-		var g := mi as MeshInstance3D
-		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		g.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
-		g.extra_cull_margin = 2.0
-		for si in g.mesh.get_surface_count():
-			var mt := g.mesh.surface_get_material(si).duplicate() as BaseMaterial3D
-			mt.metallic_specular = 0.35
-			g.set_surface_override_material(si, mt)
-	anim = m.find_children("*", "AnimationPlayer", true, false)[0]
-	anim.playback_default_blend_time = 0.18
-	for n in ["Idle", "Walk", "Run"]:
-		anim.get_animation("Rig|AK_" + n).loop_mode = Animation.LOOP_LINEAR
-	anim.play("Rig|AK_Draw")
-
-func _play(n: String, speed := 1.0, blend := -1.0) -> void:
-	if anim.current_animation != "Rig|AK_" + n or n == "Shot":
-		anim.play("Rig|AK_" + n, blend, speed)
-
-## Which way the hands should be moving now.
-func _animate_hands(moving: float) -> void:
-	var busy := anim.current_animation in ["Rig|AK_Draw", "Rig|AK_Shot"] and anim.is_playing()
-	if reloading > 0.0:
-		_play("Reload" if mag > 0 else "Reload_full", anim.get_animation("Rig|AK_Reload" + ("" if mag > 0 else "_full")).length / RELOAD, 0.15)
-	elif busy:
-		pass
-	elif moving > 5.2 and is_on_floor():
-		_play("Run", 1.0, 0.25)
-	elif moving > 0.6 and is_on_floor():
-		_play("Walk", clampf(moving / WALK, 0.6, 1.3), 0.25)
-	else:
-		_play("Idle", 1.0, 0.3)
 
 func _unhandled_input(e: InputEvent) -> void:
 	if dead or frozen:
@@ -126,7 +85,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		rotate_y(-e.relative.x * SENS * Settings.mouse)
 		cam.rotation.x = clampf(cam.rotation.x - e.relative.y * SENS * Settings.mouse, -1.45, 1.45)
-		_sway = (_sway + Vector2(e.relative.x, e.relative.y) * 0.00022).clamp(Vector2(-0.05, -0.05), Vector2(0.05, 0.05))
+		gun.look(e.relative)
 	elif e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and get_parent().started:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif e.is_action_pressed("flashlight"):
@@ -135,18 +94,49 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("reload"):
 		_reload()
 	elif e.is_action_pressed("medkit"):
-		if Game.medkits > 0 and health < 100.0:
-			Game.medkits -= 1
-			health = minf(100.0, health + 55.0)
-			Game.notify.emit("Medkit used")
-			Sfx.play("medkit_open", -6.0)
-			Sfx.later(0.5, "medkit_tear", -7.0)
-			Sfx.later(1.1, "medkit_rip", -8.0)
-			Sfx.later(1.5, "medkit_pills", -10.0)
+		use_medkit()
+	elif e.is_action_pressed("weapon1"):
+		take("ak")
+	elif e.is_action_pressed("weapon2"):
+		take("pm")
+	elif e.is_action_pressed("weapon_other"):
+		take("pm" if weapon == "ak" else "ak")
 	elif e.is_action_pressed("interact"):
 		var hit := _ray(3.2, Game.LAYER_WORLD | Game.LAYER_NPC)
 		if hit and hit.collider.has_method("interact"):
 			hit.collider.interact(self)
+
+func use_medkit() -> bool:
+	if dead or Game.medkits <= 0 or health >= 100.0:
+		return false
+	Game.medkits -= 1
+	health = minf(100.0, health + 55.0)
+	Blackbox.note("medkit", {"hp": int(health), "left": Game.medkits})
+	Game.notify.emit("Medkit used")
+	Sfx.play("medkit_open", -6.0)
+	Sfx.later(0.5, "medkit_tear", -7.0)
+	Sfx.later(1.1, "medkit_rip", -8.0)
+	Sfx.later(1.5, "medkit_pills", -10.0)
+	return true
+
+func take(w: String) -> void:
+	if w == weapon or dead:
+		return
+	weapon = w
+	reloading = 0.0
+	fire_cd = 0.45
+	gun.swap(w)
+	Sfx.play("cloth", -10.0)
+	Sfx.later(0.2, "ak_handle", -10.0)
+	Blackbox.note("weapon", {"to": w})
+
+## Rounds in the gun you hold, how many fit, and how many you have for it.
+func rounds() -> int:
+	return mag if weapon == "ak" else pm_mag
+func rounds_max() -> int:
+	return mag_size() if weapon == "ak" else PM_MAG
+func spare() -> int:
+	return Game.ammo if weapon == "ak" else Game.pm_ammo
 
 func focus_target() -> Object:
 	var hit := _ray(3.2, Game.LAYER_WORLD | Game.LAYER_NPC)
@@ -185,30 +175,55 @@ func _ray(dist: float, mask: int) -> Dictionary:
 	return get_world_3d().direct_space_state.intersect_ray(q)
 
 func _reload() -> void:
-	if reloading > 0.0 or mag >= mag_size() or Game.ammo <= 0:
+	if reloading > 0.0 or rounds() >= rounds_max():
 		return
-	reloading = RELOAD
+	if spare() <= 0:
+		if rounds() <= 0:
+			_out_of_ammo()
+		return
+	reloading = RELOAD[weapon]
+	_empty = rounds() <= 0
+	Blackbox.note("reload", {"weapon": weapon, "left": rounds(), "spare": spare()})
 	Sfx.play("cloth", -12.0)
+	if weapon == "pm":
+		Sfx.later(0.35, "pm_mag_out", -6.0)
+		Sfx.later(0.95, "pm_mag_in", -5.0)
+		if _empty:
+			Sfx.later(1.35, "bolt", -10.0)
+		return
 	Sfx.later(0.45, "mag_out", -4.0)
 	Sfx.later(1.25, "mag_in", -4.0)
-	if mag <= 0:
+	if _empty:
 		Sfx.later(1.85, "bolt", -4.0)
 	else:
 		Sfx.later(1.95, "ak_handle", -8.0)
+
+## The gun is empty and so are your pockets: take the other one.
+func _out_of_ammo() -> void:
+	var other := "pm" if weapon == "ak" else "ak"
+	var has := Game.pm_ammo + pm_mag if other == "pm" else Game.ammo + mag
+	Blackbox.note("no_ammo", {"weapon": weapon, "other": has})
+	if has > 0:
+		Game.notify.emit("No more rifle rounds. Pistol!" if other == "pm" else "No more pistol rounds. Rifle!")
+		take(other)
+	else:
+		Game.notify.emit("Out of ammunition. Get to Kuzmich in the bunker.")
 
 func _physics_process(delta: float) -> void:
 	hurt_flash = maxf(0.0, hurt_flash - delta)
 	if dead:
 		return
 	fire_cd = maxf(0.0, fire_cd - delta)
-	muzzle.light_energy = maxf(0.0, muzzle.light_energy - delta * 60.0)
 	if reloading > 0.0:
 		reloading -= delta
 		if reloading <= 0.0:
-			var need := mag_size() - mag
-			var take := mini(need, Game.ammo)
-			mag += take
-			Game.ammo -= take
+			var n := mini(rounds_max() - rounds(), spare())
+			if weapon == "ak":
+				mag += n
+				Game.ammo -= n
+			else:
+				pm_mag += n
+				Game.pm_ammo -= n
 
 	var input := Vector2.ZERO
 	if not frozen:
@@ -229,14 +244,16 @@ func _physics_process(delta: float) -> void:
 
 	# weapon sway / bob / recoil
 	var moving := Vector2(velocity.x, velocity.z).length()
-	recoil = lerpf(recoil, 0.0, delta * 12.0)
-	_animate_hands(moving)
-	_sway = _sway.lerp(Vector2.ZERO, delta * 8.0)
-	gun.position = Vector3(_sway.x * 0.5, _sway.y * 0.4, recoil * 0.025)
-	gun.rotation = Vector3(_sway.y + recoil * 0.02, _sway.x, _sway.x * 0.6)
+	gun.animate(delta, moving, is_on_floor(), reloading > 0.0, RELOAD[weapon], _empty if reloading > 0.0 else rounds() <= 0)
+	legs.walk = moving
+	legs.visible = cam.rotation.x < -0.35 and not frozen      # only worth drawing when you look down
+	_shake = lerpf(_shake, 0.0, clampf(delta * 14.0, 0.0, 1.0))
+	cam.rotation.z = sin(Time.get_ticks_msec() * 0.07) * _shake * 0.012
+	cam.fov = 75.0 + _shake * 0.9
 
-	if not frozen and Input.is_action_pressed("fire") and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		_fire()
+	if not frozen and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		if Input.is_action_pressed("fire") if weapon == "ak" else Input.is_action_just_pressed("fire"):
+			_fire()
 
 	# emission damage outside shelters
 	if Game.emission == 2 and shelter <= 0:
@@ -246,34 +263,41 @@ func _physics_process(delta: float) -> void:
 		last_outside_base = Time.get_ticks_msec() / 1000.0
 
 func _fire() -> void:
-	if fire_cd > 0.0 or reloading > 0.0:
+	if fire_cd > 0.0 or reloading > 0.0 or gun.busy():
 		return
-	if mag <= 0:
+	if rounds() <= 0:
 		if Input.is_action_just_pressed("fire"):
 			Sfx.play("dry_fire", -5.0)
-		_reload()
+			_reload()
+		elif weapon == "ak" and spare() > 0:
+			_reload()
 		return
-	mag -= 1
-	fire_cd = 0.1
+	var ak := weapon == "ak"
+	if ak:
+		mag -= 1
+	else:
+		pm_mag -= 1
+	fire_cd = 0.1 if ak else 0.14
 	recoil = 1.0
-	cam.rotation.x = clampf(cam.rotation.x + 0.012, -1.45, 1.45)
-	rotate_y(randf_range(-0.004, 0.004))
-	muzzle.light_energy = 6.0
-	_play("Shot", 1.6, 0.02)
-	anim.seek(0.0)
-	Sfx.play("ak", -10.0, 0.04)
-	Sfx.later(randf_range(0.35, 0.5), "casing", -20.0)
-	var spread := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.008
+	_shake = minf(1.6, _shake + (0.55 if ak else 0.8))
+	cam.rotation.x = clampf(cam.rotation.x + (0.012 if ak else 0.018), -1.45, 1.45)
+	rotate_y(randf_range(-0.005, 0.005))
+	gun.shot(rounds() <= 0)
+	Sfx.play("ak" if ak else "pm", -5.0 if ak else -6.0, 0.04)
+	Sfx.later(randf_range(0.35, 0.5), "casing", -18.0)
+	Blackbox.count("shots" if ak else "pm_shots")
+	var spread := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * ((0.006 + 0.005 * minf(1.0, _shake)) if ak else 0.007)
 	var from := cam.global_position
 	var dirv := (-cam.global_transform.basis.z + cam.global_transform.basis * spread).normalized()
 	var q := PhysicsRayQueryParameters3D.create(from, from + dirv * 200.0,
 		Game.LAYER_WORLD | Game.LAYER_NPC | Game.LAYER_MONSTER, [get_rid()])
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	Fx.now.tracer(gun.muzzle.global_position, hit.position if hit else from + dirv * 200.0, 1.0 if randf() < 0.45 else 0.55)
 	if hit:
-		get_parent().spawn_impact(hit.position, hit.normal, hit.collider.is_in_group("monster"))
-		_impact_sound(hit)
-		if hit.collider.has_method("hit") and hit.collider.is_in_group("monster"):
-			hit.collider.hit(damage_per_shot(), self)
+		get_parent().bullet_hit(hit, dirv)
+		if hit.collider.is_in_group("monster"):
+			Blackbox.count("hits")
+			hit.collider.hit(damage_per_shot() if ak else 26.0, self, hit.position, dirv)
 	get_tree().call_group("monster", "hear_shot", global_position)
 
 ## Feet: a step for every stride, and a thud when you land.
@@ -299,27 +323,13 @@ func _steps(delta: float) -> void:
 		if run and randf() < 0.5:
 			Sfx.play("cloth", -24.0, 0.1)
 
-func _impact_sound(hit: Dictionary) -> void:
-	var at: Vector3 = hit.position
-	if hit.collider.is_in_group("monster"):
-		Sfx.at("imp_flesh", at, 0.0, 6.0)
-		return
-	var w = get_parent().world
-	var low: bool = shelter <= 0 and at.y - w.ground.at(at.x, at.z) < 0.12
-	var what := "imp_hard"
-	if low and w.ground.kind(at.x, at.z) in ["soil", "dirt"]:
-		what = "imp_dirt"
-	elif hit.collider in w.crates:
-		what = "imp_wood"
-	elif not low and randf() < 0.3:
-		what = "imp_metal"
-	Sfx.at(what, at, -4.0, 6.0, 0.12)
-	if what != "imp_dirt" and randf() < 0.14:
-		Sfx.at("ricochet", at, -8.0, 8.0, 0.1)
-
-func hurt(amount: float, by: String) -> void:
+## `from` is where it came from, if from anywhere.
+func hurt(amount: float, by: String, from := Vector3.INF) -> void:
 	if dead:
 		return
+	if from != Vector3.INF:
+		Game.hurt_from.emit(from)
+		_shake = 1.6
 	if _hurt_snd <= (1.1 if amount > 3.0 else 0.0):
 		_hurt_snd = 1.6
 		Sfx.play("hurt" if randf() < 0.5 else "hurtb", -6.0)
@@ -328,9 +338,16 @@ func hurt(amount: float, by: String) -> void:
 	amount *= 1.0 - 0.15 * int(Game.upg["armor"])
 	health -= amount
 	hurt_flash = 0.35
+	if from != Vector3.INF:
+		Blackbox.note("hurt", {"by": by, "n": snappedf(amount, 0.1), "hp": int(health), "dist": snappedf(global_position.distance_to(from), 0.1)})
+	else:
+		Blackbox.count("slow_damage", amount)
 	if health <= 0.0:
 		health = 0.0
 		dead = true
+		var d := Blackbox.state()
+		d["by"] = by
+		Blackbox.note("death", d)
 		Sfx.play("death", -5.0)
 		Sfx.later(0.5, "bodyfall", 0.0)
 		Sfx.ui("sting_death", -6.0)
@@ -345,4 +362,10 @@ func respawn(at: Vector3) -> void:
 	cam.position = Vector3(0, 1.65, 0)
 	cam.rotation = Vector3.ZERO
 	gun.visible = true
+	reloading = 0.0
+	# the others never let you go out with nothing
 	mag = mag_size()
+	pm_mag = PM_MAG
+	Game.ammo = maxi(Game.ammo, 30)
+	Game.pm_ammo = maxi(Game.pm_ammo, 24)
+	Blackbox.note("respawn", Blackbox.state())
