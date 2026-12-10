@@ -37,6 +37,7 @@ var _foe: Node3D = null
 var _look_cd := randf() * 0.3
 var _sidestep := 0.0
 var _side_dir := Vector3.ZERO
+var _shots := 0             # fired since it last reloaded
 var _burst := 0             # rounds left in this burst
 var _barrel: Node3D
 
@@ -110,10 +111,13 @@ func hurt(amount: float, by: String) -> void:
 		Game.notify.emit("%s is dead" % npc_name)
 		Sfx.at("death", global_position + Vector3(0, 1.4, 0), 0.0, 8.0)
 		Sfx.at("bodyfall", global_position, 0.0, 5.0)
+		model.death = ["death-a", "death-b", "death-d"][randi() % 3]
 		model.pose = "dead"
 		model.walk = 0.0
 		model.look = Vector3.INF
-	elif _hurt_cd <= 0.0:
+	else:
+		model.flinch()
+	if alive and _hurt_cd <= 0.0:
 		_hurt_cd = 6.0
 		speak(["Argh! It got me!", "Get it off me!", "I'm hit!"][randi() % 3])
 
@@ -200,6 +204,7 @@ func _physics_process(delta: float) -> void:
 		var m = _foe if is_instance_valid(_foe) and not _foe.dead else null
 		if m:
 			face_dir = m.global_position - global_position
+			model.aim_pitch = clampf(atan2(face_dir.y - 0.6, Vector2(face_dir.x, face_dir.z).length()), -0.7, 0.7)
 			_aim_t = 1.6
 			if _shoot_cd <= 0.0:
 				if _burst <= 0:
@@ -213,10 +218,16 @@ func _physics_process(delta: float) -> void:
 		var yaw := atan2(-face_dir.x, -face_dir.z)
 		rotation.y = lerp_angle(rotation.y, yaw, delta * 6.0)
 	model.walk = Vector2(velocity.x, velocity.z).length()
+	var lv := global_transform.basis.inverse() * velocity
+	model.heading = atan2(-lv.x, -lv.z) if model.walk > 0.15 else 0.0
+	model.talking = talking
 	_stride += model.walk * delta
 	if _stride > (2.0 if run else 1.3) and dp < 26.0:
 		_stride = 0.0
 		Sfx.at(Sfx.surface(global_position, shelter > 0), global_position, -10.0, 2.2, 0.1)
+	if _aim_t > 0.0 and _aim_t <= delta and _shots > 0:      # it's over: a fresh magazine
+		_shots = 0
+		model.act("rifle-reload", {"only": Person.UPPER})
 	_aim_t = maxf(0.0, _aim_t - delta)
 	if not is_trader:
 		model.pose = "aim" if _aim_t > 0.0 else ("stand" if run or model.walk > 0.2 or talking else idle)
@@ -252,6 +263,8 @@ func _shoot(m: Node3D) -> void:
 		if Geometry3D.get_closest_point_to_segment(you, global_position + Vector3(0, 1.45, 0), m.global_position + Vector3(0, 0.75, 0)).distance_to(you) < 0.8:
 			return
 	flash.light_energy = 6.0
+	_shots += 1
+	model.kick()
 	var from := global_position + Vector3(0, 1.45, 0)
 	if _barrel and model.gun.visible:
 		Fx.fire_flash(_barrel, 1.3)

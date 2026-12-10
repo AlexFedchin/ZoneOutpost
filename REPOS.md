@@ -10,7 +10,8 @@ What each repo in `ReposToHelp.txt` is for in this project (checked 2026-12-09).
 | [Claude Code Game Studios](https://github.com/Donchitos/Claude-Code-Game-Studios) 1.3.0 (MIT) | Godot notes only, in `docs/godot-reference` | Looking up Godot 4.5-4.7 API changes |
 | [JoltPhysics](https://github.com/jrouwe/JoltPhysics) | Built into Godot, already on | All physics |
 | [Recast Navigation](https://github.com/recastnavigation/recastnavigation) | Built into Godot, already used | Navmesh that NPCs and mutants walk on |
-| [ozz-animation](https://github.com/guillaumeblanc/ozz-animation) | Not installed | C++ only; Godot's AnimationTree does this job |
+| [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app) (code MIT, animations CC0) | Clips in `game/assets/anim`, baked by `dev/anim` | Animations of everyone in the game |
+| [ozz-animation](https://github.com/guillaumeblanc/ozz-animation) | Not installed | C++ only; `motion.gd` does this job |
 
 ## Notes
 

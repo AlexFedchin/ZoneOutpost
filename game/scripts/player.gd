@@ -278,6 +278,8 @@ func _physics_process(delta: float) -> void:
 	var moving := Vector2(velocity.x, velocity.z).length()
 	gun.animate(delta, moving, is_on_floor(), reloading > 0.0, RELOAD[weapon], _empty if reloading > 0.0 else rounds() <= 0)
 	legs.walk = moving
+	var lv := transform.basis.inverse() * velocity
+	legs.heading = atan2(-lv.x, -lv.z) if moving > 0.15 else 0.0
 	legs.visible = cam.rotation.x < -0.35 and not frozen      # only worth drawing when you look down
 	_shake = lerpf(_shake, 0.0, clampf(delta * 14.0, 0.0, 1.0))
 	cam.rotation.z = sin(Time.get_ticks_msec() * 0.07) * _shake * (0.012 + 0.008 * gun.ads)

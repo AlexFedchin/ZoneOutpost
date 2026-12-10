@@ -1,6 +1,8 @@
 class_name Person
 extends Node3D
-## A stalker's body: any of the rigged models, posed in code. All poses are
+## A stalker's body: any of the rigged models. It moves with recorded clips
+## (Motion), or with poses worked out in code for things the clips don't have,
+## like sitting with a guitar; either one melts into the other. All poses are
 ## written for a 1.8 m person who stands on the origin and faces -Z, so every
 ## model can use every pose, whatever its skeleton looks like.
 
@@ -19,7 +21,7 @@ const MODELS := {
 	"zarya": ["res://assets/m/zarya.glb", "xr", 1.81],
 	"mercst": ["res://assets/m/mercst.glb", "xr", 1.82],
 	"stzombie": ["res://assets/m/stzombie.glb", "xr", 1.82],
-	"snork": ["res://assets/m/snork.glb", "snork", 1.78],
+	"brute": ["res://assets/m/brute.glb", "brute", 1.45],
 	"merc": ["res://assets/models/stalker_clean.glb", "def", 1.82],
 }
 # our joints: hips spine chest neck head, then arm fore hand thigh shin foot toe per side (% = L/R)
@@ -28,10 +30,28 @@ const RIGS := {
 	"def": ["DEF-spine", "DEF-spine.001", "DEF-spine.003", "DEF-spine.004", "DEF-spine.006", "DEF-upper_arm.%", "DEF-forearm.%", "DEF-hand.%", "DEF-thigh.%", "DEF-shin.%", "DEF-foot.%", "DEF-toe.%"],
 	# the bones of S.T.A.L.K.E.R. models ($ = l/r)
 	"xr": ["bip01_pelvis", "bip01_spine", "bip01_spine2|bip01_spine1", "bip01_neck", "bip01_head", "bip01_$_upperarm", "bip01_$_forearm", "bip01_$_hand", "bip01_$_thigh", "bip01_$_calf", "bip01_$_foot", "bip01_$_toe0"],
-	"snork": ["bip01_pelvis", "bip01_spine", "bip01_spine1", "bip01_neck", "bip01_head", "&arm", "bip01_$_forearm", "&hand", "&upleg", "bip01_$_calf", "&foot", "bip01_$_toe0"],
+	"brute": ["Pelvis", "Spine1", "Spine3", "Neck1", "Head", "Arm1.%", "Arm2.%", "Hand.%", "Leg1.%", "Leg2.%", "Leg3.%", "Foot1.%"],
 	"ozk": ["spine1", "spine2", "spine3", "neck", "head", "arm2.%", "arm3.%", "wrist.%", "leg1.%", "leg2.%", "leg3.%", "leg4.%"],
 }
 const ANKLE := 0.10
+const ORDER := ["hips", "spine", "chest", "neck", "head", "armL", "armR", "foreL", "foreR", "handL", "handR", "thighL", "thighR", "shinL", "shinR", "footL", "footR", "toeL", "toeR"]
+const UPPER := ["spine", "chest", "neck", "head", "armL", "armR", "foreL", "foreR", "handL", "handR"]
+# which way each joint points: from where to where
+const AIMS := {"armL": ["armL", "foreL"], "armR": ["armR", "foreR"], "foreL": ["foreL", "handL"], "foreR": ["foreR", "handR"], "handL": ["foreL", "handL"], "handR": ["foreR", "handR"],
+	"thighL": ["thighL", "shinL"], "thighR": ["thighR", "shinR"], "shinL": ["shinL", "footL"], "shinR": ["shinR", "footR"],
+	"footL": ["footL", "toeL", "flat"], "footR": ["footR", "toeR", "flat"], "toeL": ["footL", "toeL", "flat"], "toeR": ["footR", "toeR", "flat"]}
+# recorded movement for a pose: what to do standing still, and the walks to mix,
+# slow to fast. Poses that aren't here are worked out by hand below.
+const CLIPS := {
+	"stand+": [["idle-subtle", "idle-a", "idle-listening"], ["walk-relaxed", "rifle-run"]],      # + with a rifle
+	"stand": [["idle-subtle", "idle-a"], ["walk-relaxed", "jog", "sprint"]],
+	"aim": ["rifle-idle", ["rifle-walk", "rifle-run"]],
+	"guard": [["idle-foldarms", "idle-a", "idle-foldarms", "idle-listening"], ["walk-relaxed", "jog"]],
+	"counter": ["idle-rail", []],
+	"shamble": ["zombie-idle-2", ["zombie-walk", "zombie-run"]],
+	"brute": ["idle-hurt", ["walk-large", "zombie-run"]],
+	"dead": ["idle-subtle", []],
+}
 
 var kind := ""
 var pose := "stand"
@@ -40,7 +60,10 @@ var armed := true            # carries a rifle
 var walk := 0.0              # metres per second
 var look := Vector3.INF      # world point to look at, or INF
 var phase := randf() * 20.0
-var strike := 0.0            # 1 at the start of a blow, for mutants
+var heading := 0.0           # which way it walks, seen from where it faces (0 forward, + left)
+var aim_pitch := 0.0         # how far up it aims
+var talking := false
+var death := ""              # the clip to die with
 var held: Node3D             # what the right hand holds (bottle, stick…)
 var lap: Node3D              # a guitar across the lap
 var skel: Skeleton3D
@@ -52,11 +75,22 @@ var _back := Transform3D()
 var _x := {}                 # joint -> rigid move from rest to pose
 var _g := {}
 var _t := 0.0
-var _step := 0.0
 var _head_yaw := 0.0
 var _head_pitch := 0.0
 var _blend := {}             # smoothed hands and feet
-var _skip := 0
+var _skip := randi() % 3
+var _owed := 0.0
+var _dead := false
+var _carry := 0.0            # how far the hands hold the rifle across the chest
+var _aim := 0.0              # and at the shoulder
+var _kick := 0.0             # recoil
+var _turn_rate := 0.0
+var _tire := 0.0             # until it stands some other way
+var _way := 0
+var _yaw := INF
+var _hd := 0.0               # heading, smoothed
+var motion: Motion
+var test_clip := ""          # dev/anim.gd: play just this
 
 static func make(k: String, p := "stand", with_gun := true) -> Person:
 	var n := Person.new()
@@ -131,6 +165,9 @@ func _ready() -> void:
 	if armed:
 		gun = Person.rifle()
 		add_child(gun)
+	motion = Motion.new()
+	var leg := (_rest["thighL"] as Vector3).distance_to(_rest["shinL"]) + (_rest["shinL"] as Vector3).distance_to(_rest["footL"])
+	motion.setup("human", _rest.duplicate(), AIMS, ANKLE + leg + (_rest["hips"] as Vector3).y - (_rest["thighL"] as Vector3).y)
 	animate(0.0)
 
 func _dress(mi: MeshInstance3D, si: int) -> void:
@@ -206,8 +243,12 @@ static func _arc(a: Vector3, b: Vector3) -> Basis:
 func _move(j: String, parent: String, basis_: Basis, at = null) -> void:
 	var p: Vector3 = at if at != null else (_x[parent] as Transform3D) * (_rest[j] as Vector3)
 	_x[j] = Transform3D(basis_, p - basis_ * (_rest[j] as Vector3))
-	if _id.has(j):
-		skel.set_bone_global_pose(_id[j], _back * (_x[j] as Transform3D) * _to * skel.get_bone_global_rest(_id[j]))
+
+## Put the bones where `_x` says.
+func _write() -> void:
+	for j in ORDER:
+		if _id.has(j) and _x.has(j):
+			skel.set_bone_global_pose(_id[j], _back * (_x[j] as Transform3D) * _to * skel.get_bone_global_rest(_id[j]))
 
 ## Bend a two-part limb so that its end reaches `goal`; the joint points to `pole`.
 func _limb(a: String, b: String, c: String, parent: String, goal: Vector3, pole: Vector3) -> void:
@@ -233,17 +274,139 @@ func _ease(key: String, v: Vector3, k: float) -> Vector3:
 	return _blend[key]
 
 func _process(delta: float) -> void:
+	_owed += delta
 	var cam := get_viewport().get_camera_3d()
 	if cam:
 		var d := cam.global_position.distance_to(global_position)
 		_skip += 1
-		if d > 160.0 or (d > 35.0 and _skip % 3 != 0) or not is_visible_in_tree():
-			_t += delta
+		if d > 160.0 or not is_visible_in_tree() or (d > 35.0 and _skip % 3 != 0) or (d > 18.0 and _skip % 2 != 0):
 			return
-	animate(delta)
+	animate(_owed)
+	_owed = 0.0
+
+## Once, over whatever it is doing (see Motion.act).
+func act(c: String, o := {}) -> void:
+	if not _dead:
+		motion.act(c, o)
+
+## Jerk back from a hit.
+func flinch(head := false, strength := 1.0) -> void:
+	# armed, both hands stay on the rifle
+	act("hit-head" if head else "hit-chest", {"only": ["spine", "chest", "neck", "head"] if armed else (UPPER if walk > 0.3 else []), "in": 0.05, "out": 0.25, "weight": strength})
+
+func kick() -> void:
+	_kick = 1.0
 
 func animate(delta: float) -> void:
 	_t += delta
+	motion.twist = {}
+	var armed_now := armed and pose in ["stand", "aim"]
+	var c: Array = CLIPS.get(pose + ("+" if armed and pose == "stand" else ""), [])
+	if pose == "dead" and not _dead:
+		motion.act(death if death != "" else ["death-b", "death-c", "death-d"][randi() % 3], {"hold": true, "in": 0.12, "rate": 1.15})
+		_dead = true
+		if gun:
+			_drop()
+	# how fast it turns on the spot: feet have to step for that
+	var yaw := global_rotation.y if is_inside_tree() else 0.0
+	if _yaw == INF:
+		_yaw = yaw
+	if delta > 0.0:
+		_turn_rate = lerpf(_turn_rate, absf(wrapf(yaw - _yaw, -PI, PI)) / delta, clampf(delta * 8.0, 0.0, 1.0))
+	_yaw = yaw
+	if test_clip != "":
+		motion.idle(test_clip)
+		motion.t = fposmod(_t, motion.length(test_clip))
+	elif c.is_empty():
+		_by_hand(delta)
+		motion.feed(pose, _x)
+	else:
+		var going := walk > 0.15
+		var gaits: Array = c[1]
+		var h := wrapf(heading, -PI, PI) if going else 0.0
+		var back := absf(h) > 1.75
+		if back:
+			h = wrapf(h - PI, -PI, PI)
+		_hd = lerp_angle(_hd, clampf(h, -1.2, 1.2), clampf(delta * 7.0, 0.0, 1.0))
+		if going and not gaits.is_empty():
+			motion.go(gaits, -walk if back else walk)
+		elif _turn_rate > 1.2 and not gaits.is_empty() and not _dead:
+			motion.go(gaits, minf(0.35 * _turn_rate, 0.9))
+		else:
+			motion.idle("idle-talking" if talking and not armed_now else _pick(c[0], delta))
+		if absf(_hd) > 0.01:             # legs go sideways, shoulders stay
+			motion.twist["hips"] = Quaternion(Vector3.UP, _hd)
+			motion.twist["spine"] = Quaternion(Vector3.UP, -_hd)
+		if not _dead:
+			_gaze(delta)
+	motion.step(delta)
+	if _dead:
+		motion.settle(delta, -0.13 if kind == "brute" else 0.12)
+	for j in motion.x:
+		_x[j] = motion.x[j]
+	# the rifle: across the chest at ease, at the shoulder to shoot
+	var act_now := motion.acting() == "rifle-reload"
+	var k := clampf(delta * 7.0, 0.0, 1.0)
+	_carry = lerpf(_carry, 1.0 if armed_now and pose == "stand" and walk < 2.4 and not act_now else 0.0, k)
+	_aim = lerpf(_aim, 1.0 if armed_now and pose == "aim" and not act_now else 0.0, k)
+	_kick = maxf(0.0, _kick - delta * 9.0)
+	if armed and test_clip == "" and (_carry > 0.01 or _aim > 0.01):
+		_hold()
+	_finish()
+
+## Bring the hands to where the rifle is held.
+func _hold() -> void:
+	var chest: Transform3D = _x["chest"]
+	var neck := (_x["neck"] as Transform3D) * (_rest["neck"] as Vector3)
+	var aim := Basis(Vector3.RIGHT, aim_pitch)
+	var at := {"L": Vector3(-0.14, 1.17, -0.34), "R": Vector3(0.13, 1.06, -0.2)}
+	var shoulder := {"L": Vector3(0.02, -0.13, -0.56), "R": Vector3(0.13, -0.12, -0.26)}
+	var e1 := {"L": Vector3(-0.7, -0.8, 0.3), "R": Vector3(0.9, -0.5, 0.5)}
+	var e2 := {"L": Vector3(-0.5, -1, 0), "R": Vector3(0.9, -0.6, 0)}
+	for s in ["L", "R"]:
+		var from: Vector3 = (_x["hand" + s] as Transform3D) * (_rest["hand" + s] as Vector3)
+		var mid: Vector3 = (_x["fore" + s] as Transform3D) * (_rest["fore" + s] as Vector3)
+		var top: Vector3 = (_x["arm" + s] as Transform3D) * (_rest["arm" + s] as Vector3)
+		var goal := from.lerp(chest * (at[s] as Vector3), _carry)
+		goal = goal.lerp(neck + aim * ((shoulder[s] as Vector3) + Vector3(0, _kick * 0.012, _kick * 0.035)), _aim)
+		var pole := (mid - (top + from) * 0.5).normalized()
+		pole = pole.lerp((e1[s] as Vector3).normalized(), _carry).lerp((e2[s] as Vector3).normalized(), _aim)
+		_limb("arm" + s, "fore" + s, "hand" + s, "chest", goal, pole)
+		_move("hand" + s, "fore" + s, (_x["fore" + s] as Transform3D).basis)
+
+## Look at something, or just about, with the head and a bit of the back.
+func _gaze(delta: float) -> void:
+	var t := _t + phase
+	var g := Vector2(sin(t * 0.31) * 0.35 + sin(t * 0.13) * 0.3, sin(t * 0.23) * 0.08) if pose in ["stand", "guard", "counter"] else Vector2.ZERO
+	if look != Vector3.INF:
+		var l := global_transform.affine_inverse() * look - Vector3(0, 1.55, 0)
+		g = Vector2(clampf(atan2(-l.x, -l.z), -1.15, 1.15), clampf(atan2(l.y, Vector2(l.x, l.z).length()), -0.5, 0.5))
+	_head_yaw = lerpf(_head_yaw, g.x, clampf(delta * 3.5, 0.0, 1.0))
+	_head_pitch = lerpf(_head_pitch, g.y, clampf(delta * 3.5, 0.0, 1.0))
+	motion.twist["chest"] = Quaternion(Vector3.UP, _head_yaw * 0.2)
+	motion.twist["neck"] = Quaternion.from_euler(Vector3(_head_pitch * 0.4, _head_yaw * 0.3, 0))
+	motion.twist["head"] = Quaternion.from_euler(Vector3(_head_pitch * 0.6, _head_yaw * 0.4, 0))
+
+## One of several ways to stand; another one every so often.
+func _pick(from: Variant, delta: float) -> String:
+	if from is String:
+		return from
+	_tire -= delta
+	if _tire <= 0.0:
+		_tire = randf_range(7.0, 16.0)
+		_way = randi()
+	return from[_way % from.size()]
+
+## Let go of the rifle.
+func _drop() -> void:
+	var g := gun
+	gun = null
+	var tw := create_tween().set_parallel()
+	tw.tween_property(g, "position", Vector3(g.position.x + 0.35, 0.06, g.position.z - 0.25), 0.45).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(g, "quaternion", Quaternion.from_euler(Vector3(0.05, 0.9, 1.5)), 0.45)
+
+## Poses worked out in code, into `_x`.
+func _by_hand(delta: float) -> void:
 	var t := _t + phase
 	var breath := sin(t * 1.5)
 	var sway := sin(t * 0.43) * 0.6 + sin(t * 0.71 + 2.0) * 0.4
@@ -260,49 +423,6 @@ func animate(delta: float) -> void:
 	var elbow := {"L": Vector3(-0.6, 0.0, 1), "R": Vector3(0.6, 0.0, 1)}
 	var gaze := Vector2(sin(t * 0.31) * 0.35 + sin(t * 0.13) * 0.3, sin(t * 0.23) * 0.08)
 	match pose:
-		"stand", "aim":
-			if armed:
-				hand["R"] = Vector3(0.13, 1.06 + breath * 0.006, -0.2)
-				hand["L"] = Vector3(-0.14, 1.17 + breath * 0.006, -0.34)
-				elbow = {"L": Vector3(-0.7, -0.8, 0.3), "R": Vector3(0.9, -0.5, 0.5)}
-			if pose == "aim":
-				hand["R"] = Vector3(0.13, 1.38, -0.26)
-				hand["L"] = Vector3(0.02, 1.38, -0.56)
-				elbow = {"L": Vector3(-0.5, -1, 0), "R": Vector3(0.9, -0.6, 0)}
-				spine += Vector3(0.1, 0, 0)
-				hip.y -= 0.05
-				foot = {"L": Vector3(-0.13, ANKLE, -0.22), "R": Vector3(0.17, ANKLE, 0.2)}
-				gaze = Vector2.ZERO
-		"guard":                       # thumbs in the belt, looking about
-			hand = {"L": Vector3(-0.2, 1.0, -0.14), "R": Vector3(0.2, 1.0, -0.14)}
-			elbow = {"L": Vector3(-1, 0, 0.5), "R": Vector3(1, 0, 0.5)}
-		"shamble":                     # the walking dead: bent, one arm reaching
-			hip_rot.x = 0.20
-			hip.y -= 0.07
-			spine = Vector3(0.36 + breath * 0.04, sway * 0.16, 0.12 + sway * 0.07)
-			head = Vector3(-0.2, sway * 0.4, 0.34)
-			hand = {"L": Vector3(-0.24, 1.02 + sin(t * 1.9) * 0.05, -0.52), "R": Vector3(0.33, 0.72 + sin(t * 1.3) * 0.04, -0.24)}
-			elbow = {"L": Vector3(-0.8, -0.8, 0.2), "R": Vector3(0.9, -0.1, 0.6)}
-			hand["L"] = (hand["L"] as Vector3).lerp(Vector3(0.06, 1.18, -0.78), strike)
-			hand["R"] = (hand["R"] as Vector3).lerp(Vector3(-0.02, 1.3, -0.74), strike)
-			spine.x += strike * 0.3
-		"crawl":                       # a snork, on all fours
-			hip = Vector3(sway * 0.03, 0.50 + breath * 0.012, 0.28)
-			hip_rot = Vector3(1.12, 0, sway * 0.05)
-			spine = Vector3(0.12 + breath * 0.03, sway * 0.06, 0)
-			head = Vector3(-0.95, sway * 0.2, sway * 0.25)
-			foot = {"L": Vector3(-0.24, ANKLE, 0.2), "R": Vector3(0.24, ANKLE, 0.32)}
-			knee = {"L": Vector3(-0.8, 0.5, -1), "R": Vector3(0.8, 0.5, -1)}
-			hand = {"L": Vector3(-0.3, 0.06, -0.5), "R": Vector3(0.3, 0.06, -0.42)}
-			elbow = {"L": Vector3(-0.8, 0.2, 0.5), "R": Vector3(0.8, 0.2, 0.5)}
-			hip += Vector3(0, 0.26, -0.25) * strike
-			hip_rot.x -= 0.5 * strike
-			hand["L"] = (hand["L"] as Vector3).lerp(Vector3(-0.15, 1.05, -0.9), strike)
-			hand["R"] = (hand["R"] as Vector3).lerp(Vector3(0.15, 1.0, -0.95), strike)
-		"counter":                     # leaning on a shop counter
-			hip_rot.x = 0.22
-			hip.z = 0.16
-			hand = {"L": Vector3(-0.25, 1.02, -0.36), "R": Vector3(0.25, 1.02, -0.36)}
 		"warm":                        # on foot, hands to the fire
 			var rub := sin(t * 5.0) * 0.02 * clampf(sin(t * 0.5) * 3.0, 0.0, 1.0)
 			spine.x += 0.12
@@ -379,52 +499,8 @@ func animate(delta: float) -> void:
 			elbow = {"L": Vector3(-1, 0, 0.1), "R": Vector3(1, 0, 0.1)}
 			head = Vector3(0.1, 0.35, 0)
 			gaze = Vector2.ZERO
-		"dead":
-			hip = Vector3(0, 0.14, 0)
-			hip_rot = Vector3(1.48, 0.2, 0.1)
-			spine = Vector3.ZERO
-			foot = {"L": Vector3(-0.2, 0.08, 0.84), "R": Vector3(0.14, 0.08, 0.8)}
-			knee = {"L": Vector3(-0.4, -1, 0), "R": Vector3(0.6, -1, 0)}
-			foot_pitch = {"L": 1.2, "R": 1.2}
-			hand = {"L": Vector3(-0.5, 0.06, -0.75), "R": Vector3(0.36, 0.06, -0.2)}
-			elbow = {"L": Vector3(-1, 0, 0), "R": Vector3(1, 0, 0)}
-			head = Vector3(0, 0.8, 0)
-			gaze = Vector2.ZERO
-	# walking and running
-	var go := clampf(walk / 1.2, 0.0, 1.0)
-	if go > 0.02 and pose in ["stand", "aim", "guard", "shamble", "crawl"]:
-		var run := clampf((walk - 1.8) / 2.2, 0.0, 1.0)
-		var stride := lerpf(0.62, 1.15, run)
-		_step += delta * walk / stride
-		for s in ["L", "R"]:
-			var p := fposmod(_step * 0.5 + (0.0 if s == "L" else 0.5), 1.0)
-			var duty := lerpf(0.58, 0.42, run)
-			var z: float
-			var lift := 0.0
-			if p < duty:
-				z = lerpf(-0.5, 0.5, p / duty)
-			else:
-				var q := (p - duty) / (1.0 - duty)
-				z = lerpf(0.5, -0.5, smoothstep(0.0, 1.0, q))
-				lift = sin(q * PI) * lerpf(0.13, 0.3, run)
-				foot_pitch[s] = (0.7 - q * 1.1) * go
-			foot[s] = (foot[s] as Vector3).lerp(Vector3(-0.1 if s == "L" else 0.1, ANKLE + lift, z * stride), go)
-		if pose == "crawl":            # hands and feet gallop in turn
-			for s in ["L", "R"]:
-				var q2 := sin((_step + (0.0 if s == "L" else 1.0)) * PI)
-				hand[s] += Vector3(0, maxf(0.0, -q2) * 0.14, q2 * 0.24) * go
-		hip.y += (-0.05 - 0.05 * run + absf(sin(_step * PI)) * 0.035) * go
-		hip_rot.x += (0.05 + run * 0.16) * go
-		hip_rot.y = sin(_step * PI) * 0.1 * go
-		spine.y = -sin(_step * PI) * 0.13 * go
-		if not armed and not pose in ["shamble", "crawl"]:
-			for s in ["L", "R"]:
-				hand[s] += Vector3(0, 0.05, sin(_step * PI) * 0.22 * (1.0 if s == "L" else -1.0)) * go
 	for s in ["L", "R"]:
-		if walk < 0.05:
-			foot[s] = _ease("f" + s, foot[s], k)
-		else:
-			_blend["f" + s] = foot[s]
+		foot[s] = _ease("f" + s, foot[s], k)
 		hand[s] = _ease("h" + s, hand[s], k if pose != "guitar" else 1.0)
 	hip = _ease("hip", hip, k)
 	hip_rot = _ease("hr", hip_rot, k)
@@ -432,7 +508,7 @@ func animate(delta: float) -> void:
 	head = _ease("hd", head, k)
 
 	# look at something (the player, the fire) with the head and a bit of the back
-	if look != Vector3.INF and not pose in ["sleep", "dead"]:
+	if look != Vector3.INF and pose != "sleep":
 		var l := global_transform.affine_inverse() * look - Vector3(0, hip.y + 0.6, hip.z)
 		gaze = Vector2(clampf(atan2(-l.x, -l.z), -1.15, 1.15), clampf(atan2(l.y, Vector2(l.x, l.z).length()), -0.5, 0.5))
 	_head_yaw = lerpf(_head_yaw, gaze.x, clampf(delta * 3.5, 0.0, 1.0))
@@ -457,6 +533,9 @@ func animate(delta: float) -> void:
 			_move("toe" + s, "foot" + s, (_x["foot" + s] as Transform3D).basis)
 		_limb("arm" + s, "fore" + s, "hand" + s, "chest", hand[s], elbow[s])
 		_move("hand" + s, "fore" + s, (_x["fore" + s] as Transform3D).basis)
+
+func _finish() -> void:
+	_write()
 	if legs_only:                  # fold everything above the belt away
 		var at := (_x["hips"] as Transform3D) * (_rest["spine"] as Vector3)
 		var gone := Transform3D(Basis.from_scale(Vector3.ONE * 0.001), _back * (at + Vector3(0, -0.06, 0.02)))

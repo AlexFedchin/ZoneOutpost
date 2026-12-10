@@ -10,6 +10,8 @@ const KINDS := {
 	"brute": {"hp": 520.0, "speed": 2.7, "dmg": 34.0, "reward": 300, "label": "a brute", "size": 1.6, "reach": 2.7, "push": 0.6, "wind": 0.75},
 }
 const HEAD := {"husk": 1.42, "brute": 2.2, "snork": 0.95}      # shots above this count double
+# its attack: the clip, and when in it the blow lands
+const BLOW := {"dog": ["bite", 0.26], "tushkano": ["bite", 0.26], "snork": ["bite", 0.26], "husk": ["zombie-scratch", 0.5], "brute": ["two-handed-overhead-slam", 0.55]}
 const GAP := 0.95                # nothing stands closer to you than this
 
 var kind := "husk"
@@ -25,8 +27,7 @@ var shelter := 0
 
 var agent: NavigationAgent3D
 var body: Node3D
-var person: Person             # the rigged ones
-var _modelled := false
+var rig: Node3D                # a Person or a Beast
 var _stride := 0.0
 var _leap := 3.0
 var _hit_snd := 0.0
@@ -39,7 +40,6 @@ var _spot := Vector3(randf_range(-2, 2), 0, randf_range(-2, 2))      # its own p
 var _attack_cd := 0.0
 var _phase := randf() * TAU
 var _growl_cd := randf_range(3.0, 10.0)
-var _mat: StandardMaterial3D
 var _push := Vector3.ZERO        # thrown back by a bullet
 var _stagger := 0.0
 var _wind := 0.0                 # drawing back for a blow
@@ -69,47 +69,20 @@ func _ready() -> void:
 	collision_layer = Game.LAYER_MONSTER
 	collision_mask = Game.LAYER_WORLD
 	var s: float = KINDS[kind]["size"]
-	_mat = StandardMaterial3D.new()
-	_mat.albedo_color = Color(0.32, 0.24, 0.22) if kind != "dog" else Color(0.28, 0.22, 0.18)
-	_mat.roughness = 0.75
 	body = Node3D.new()
 	add_child(body)
-	# the Sketchfab model, at the size it has before `body` is scaled
-	if kind in ["husk", "snork"]:
-		person = Person.make("snork" if kind == "snork" else "stzombie", "crawl" if kind == "snork" else "shamble", false)
-		_modelled = true
-		body.add_child(person)
-	elif kind == "tushkano":
-		_modelled = true
-		_tushkano()
-	var spec: Array = {"tushkano": ["", "z", 1.0], "snork": ["", "y", 1.0], "dog": ["zombiedog", "z", 2.0], "husk": ["zombie", "y", 1.85], "brute": ["brute", "y", 1.45]}[kind]
-	var it: Dictionary = {"ok": true, "parts": []} if _modelled else Kit.item(spec[0], {"size": spec[2], "axis": spec[1], "yaw": 180.0, "moss": 0.0, "dirt": 0.7, "sat": 0.75, "bright": 0.8})
-	_modelled = it["ok"]
-	for p in it["parts"]:
-		var mi := MeshInstance3D.new()
-		mi.mesh = p[0]
-		mi.transform = p[1]
-		body.add_child(mi)
+	match kind:
+		"husk": rig = Person.make("stzombie", "shamble", false)
+		"brute": rig = Person.make("brute", "brute", false)
+		_: rig = Beast.make(kind)
+	body.add_child(rig)
 	var cs := CollisionShape3D.new()
 	if kind in ["dog", "tushkano"]:
-		_part(Vector3(0, 0.55, 0), Vector3(0.45, 0.45, 1.2))
-		_part(Vector3(0, 0.75, -0.75), Vector3(0.35, 0.35, 0.5))
-		for x in [-0.15, 0.15]:
-			_part(Vector3(x, 0.25, -0.45), Vector3(0.1, 0.5, 0.1))
-			_part(Vector3(x, 0.25, 0.45), Vector3(0.1, 0.5, 0.1))
-		_eyes(Vector3(0, 0.8, -1.0), 0.09)
 		var sh := BoxShape3D.new()
 		sh.size = Vector3(0.6, 0.9, 1.6)
 		cs.shape = sh
 		cs.position.y = 0.45
 	else:
-		_part(Vector3(0, 1.1, 0.1), Vector3(0.6, 0.9, 0.4), Vector3(25, 0, 0))      # hunched torso
-		_part(Vector3(0, 1.55, -0.25), Vector3(0.32, 0.36, 0.34))                    # head
-		_part(Vector3(-0.42, 1.0, -0.25), Vector3(0.14, 0.95, 0.14), Vector3(-30, 0, 8))   # long arms
-		_part(Vector3(0.42, 1.0, -0.25), Vector3(0.14, 0.95, 0.14), Vector3(-30, 0, -8))
-		_part(Vector3(-0.17, 0.4, 0.15), Vector3(0.18, 0.8, 0.18))
-		_part(Vector3(0.17, 0.4, 0.15), Vector3(0.18, 0.8, 0.18))
-		_eyes(Vector3(0, 1.58, -0.43), 0.1)
 		var cap := CapsuleShape3D.new()
 		cap.radius = 0.4
 		cap.height = 1.8
@@ -124,59 +97,6 @@ func _ready() -> void:
 	agent.target_desired_distance = 1.2
 	agent.radius = 0.5
 	add_child(agent)
-
-func _part(p: Vector3, size: Vector3, rot := Vector3.ZERO) -> void:
-	if _modelled:
-		return
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = size
-	mi.mesh = bm
-	mi.material_override = _mat
-	mi.position = p
-	mi.rotation_degrees = rot
-	body.add_child(mi)
-
-func _eyes(p: Vector3, r: float) -> void:
-	if _modelled:
-		return
-	var em := Game.flat(Color(1.0, 0.25, 0.1), 0.3, 6.0)
-	for x in [-1, 1]:
-		var mi := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = r * 0.5
-		sm.height = r
-		mi.mesh = sm
-		mi.material_override = em
-		mi.position = p + Vector3(x * r * 1.1, 0, 0)
-		body.add_child(mi)
-
-## A jumping rat-thing, from a skinned model in its rest pose.
-func _tushkano() -> void:
-	var n: Node3D = (load("res://assets/m/tushkano.glb") as PackedScene).instantiate()
-	for a in n.find_children("*", "AnimationPlayer", true, false):
-		a.get_parent().remove_child(a)
-		a.free()
-	body.add_child(n)
-	var sk: Skeleton3D = n.find_children("*", "Skeleton3D", true, false)[0]
-	# stand it up by its bones: pelvis to head is forwards, feet are down
-	var bone := func(part: String) -> Vector3:
-		for i in sk.get_bone_count():
-			if sk.get_bone_name(i).contains(part):
-				return n.transform.affine_inverse() * (body.global_transform.affine_inverse() * sk.global_transform * sk.get_bone_global_rest(i).origin)
-		return Vector3.ZERO
-	var hips: Vector3 = bone.call("pelvis")
-	var foot: Vector3 = (bone.call("l_foot") + bone.call("r_foot")) * 0.5
-	var head: Vector3 = bone.call("head")
-	var up := Vector3.UP
-	var fwd := (head - hips).slide(up).normalized()
-	if fwd.length() < 0.5:
-		fwd = Vector3.FORWARD
-	var k := 0.78 / maxf(0.01, head.y - foot.y)
-	var turn := Basis(Quaternion(fwd, Vector3.FORWARD))
-	n.transform = Transform3D(turn.scaled(Vector3.ONE * k), -(turn * foot) * k + Vector3(0, 0.05, 0))
-	for mi in n.find_children("*", "MeshInstance3D", true, false):
-		mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 
 func hear_shot(_at: Vector3) -> void:
 	pass
@@ -203,6 +123,8 @@ func hit(amount: float, by: Node, at := Vector3.INF, dir := Vector3.ZERO) -> voi
 		var tw := create_tween()
 		tw.tween_property(body, "rotation:z", randf_range(0.12, 0.3) * (1.0 if randf() < 0.5 else -1.0) * minf(1.0, float(d["push"]) / 3.0), 0.05)
 		tw.tween_property(body, "rotation:z", 0.0, 0.22)
+		if hp > 0.0 and rig is Person:
+			rig.flinch(head, 0.5 if kind == "brute" else 1.0)
 	if hp > 0.0 and _hit_snd <= 0.0:
 		_hit_snd = 0.4
 		_voice("pain", 5.0)
@@ -248,12 +170,13 @@ func _die(by: Node, dir := Vector3.ZERO) -> void:
 	Fx.now.pool(fall, {"brute": 2.0, "tushkano": 0.6}.get(kind, 1.2))
 	create_tween().tween_property(self, "global_position", fall, 0.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	var tw := create_tween()
-	if person:
-		person.walk = 0.0
-		person.pose = "dead"
-		tw.tween_interval(0.35)
+	rig.walk = 0.0
+	rig.look = Vector3.INF
+	if rig is Person:
+		rig.pose = "dead"
 	else:
-		tw.tween_property(body, "rotation:z", PI / 2, 0.35)
+		rig.die()
+	tw.tween_interval(1.0)
 	tw.tween_property(body, "position:y", -0.3, 1.5).set_delay(3.0)
 	tw.tween_callback(queue_free)
 
@@ -342,8 +265,6 @@ func _physics_process(delta: float) -> void:
 		if _wind <= 0.0:
 			_attack_cd = 0.5
 			_rest = 0.55
-			body.position.z = -0.35
-			create_tween().tween_property(body, "position:z", 0.0, 0.25)
 			if at_you and dist_goal < reach + 0.45:
 				_bite()
 	elif _rest > 0.0:
@@ -354,18 +275,13 @@ func _physics_process(delta: float) -> void:
 		if _attack_cd <= 0.0:
 			_wind = d["wind"]
 			_voice("attack", 4.0)
-			if person:
-				person.strike = 0.0
-				var tw := create_tween()
-				tw.tween_property(person, "strike", 1.0, _wind)
-				tw.tween_property(person, "strike", 0.0, 0.5)
-			else:
-				create_tween().tween_property(body, "position:z", 0.25, _wind)
+			_swing(_wind)
 	elif not fleeing and target == null and dist_goal < 4.0:
 		velocity = still
 		if _attack_cd <= 0.0:
 			_attack_cd = 1.4
 			_voice("attack", 0.0)
+			_swing(0.35)
 			Sfx.at(["barricade", "imp_wood", "imp_metal"][randi() % 3], global_position, 0.0, 12.0)
 			get_parent().damage_base(dmg * 0.6, label)
 	else:
@@ -401,6 +317,8 @@ func _physics_process(delta: float) -> void:
 			_bitten = false
 			velocity = to.normalized() * minf(dist_goal * 1.5, 8.0) + Vector3(0, 4.2, 0)
 			_voice("attack", 4.0)
+			# airborne for 0.7 s: the middle of the clip
+			rig.act("jump", {"from": 0.32, "to": 1.9, "rate": 1.45, "in": 0.1, "flat": true})
 	# keep clear of the player's feet, and of one another
 	var shove := _push
 	var pl := Game.player
@@ -441,12 +359,19 @@ func _physics_process(delta: float) -> void:
 				Sfx.at("thump", global_position, -6.0, 7.0, 0.1, 0.8)
 			else:
 				Sfx.at(Sfx.surface(global_position, false), global_position, -5.0, 3.5, 0.1, 0.9)
-		if person == null:
-			_phase += delta * flat.length() * 2.2
-			body.position.y = absf(sin(_phase)) * (0.08 if kind != "tushkano" else 0.3)
-			body.rotation.x = sin(_phase * 0.5) * 0.06
-	if person:
-		person.walk = flat.length()
+	rig.walk = 0.0 if _leaping else flat.length()
+	if rig.walk > 0.6 and rig.motion.acting() == BLOW[kind][0]:
+		rig.motion.stop_act()           # off after its prey
+	rig.look = target.global_position + Vector3(0, 1.3, 0) if at_you else Vector3.INF
+
+## Strike, so that the blow lands after `wind` seconds.
+func _swing(wind: float) -> void:
+	rig.act(BLOW[kind][0], {"rate": float(BLOW[kind][1]) / wind, "in": minf(0.15, wind * 0.4)})
+	if rig is Beast:                        # crouch back, and lunge
+		var tw := create_tween()
+		tw.tween_property(rig, "position:z", 0.22, wind * 0.75).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(rig, "position:z", -0.45, wind * 0.25).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		tw.tween_property(rig, "position:z", 0.0, 0.4).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
 
 func _bite() -> void:
 	if target == null or not is_instance_valid(target) or not target.has_method("hurt"):

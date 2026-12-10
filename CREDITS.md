@@ -154,12 +154,15 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Zil 130 | javanilga | CC Attribution | https://sketchfab.com/3d-models/zil-130-f0eb399e57a249a7b7dd4058c64cf7b5 |
 | Zombie dog | onmioji | CC Attribution | https://sketchfab.com/3d-models/zombie-dog-cc21abf81871413682327552b9b3c366 |
 | ZOMBIE FROM STALKER | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/zombie-from-stalker-6fe0a04130a5410881b69876b671599e |
-| zombie monster slasher necromorph | wojciechmiedziocha | CC Attribution | https://sketchfab.com/3d-models/zombie-monster-slasher-necromorph-d2f9be4f379a410f8c88745921bde6a0 |
 | Газеты / The Object soviet newspaper props | Vladislav Horiainov | CC Attribution | https://sketchfab.com/3d-models/the-object-soviet-newspaper-props-01334b80dd514487bc00d1b00eba449c |
 | Гермодверь СССР / hermetic door USSR | Slowsky | CC Attribution | https://sketchfab.com/3d-models/hermetic-door-ussr-63656dbcf89141e79a53bc93a69b3b14 |
 | ковш смерти-the claw of death | Флиппи  П | CC Attribution | https://sketchfab.com/3d-models/the-claw-of-death-059bf1f0b3a2488b90ddc856ec08696f |
 
 Most models were simplified or had their textures reduced, and are weathered by a shader. The first-person arms and AK-74M combine work by creationwasteland (rifle), DJMaesen (arms) and ccransh (animation). The pistol is animated by Cransh.
+
+## Animations
+
+[Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app) by Scott Petrovic and contributors, including Quaternius (CC0).
 
 ## Textures
 

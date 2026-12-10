@@ -1,0 +1,75 @@
+# The clips the game plays: set, Mesh2Motion clip name, flags.
+#   loop   repeats        loco   a walk or run: repeats, speed measured from the planted foot
+#   still  keep it on the spot
+human rifle-idle loop
+human rifle-walk loco
+human rifle-run loco
+human rifle-fire
+human rifle-reload
+human idle-subtle loop
+human idle-a loop
+human idle-foldarms loop
+human idle-talking loop
+human idle-listening loop
+human idle-hurt loop
+human idle-rail loop
+human idle-shakeoff
+human walk loco
+human walk-relaxed loco
+human walk-large loco
+human walk-injured loco
+human walk-cautious loco
+human jog loco
+human sprint loco
+human sitting-idle loop
+human sitting-talking loop
+human sit-ground-idle loop
+human sleeping loop
+human guitar-playing loop
+human hit-chest
+human hit-head
+human hit-knockback
+human death-a
+human death-b
+human death-c
+human death-d
+human zombie-idle loop
+human zombie-idle-2 loop
+human zombie-walk loco
+human zombie-walk-2 loco
+human zombie-walk-3 loco
+human zombie-run loco
+human zombie-scratch
+human zombie-yell
+human zombie-rise
+human drunk-walk loco
+human crawl loco
+human jump-attack
+human jump-air loop
+human attack-ground-pound
+human two-handed-overhead-slam
+human two-handed-horizontal-swing
+human turn-left-90
+human turn-right-90
+human angry loop
+human tired-hunched loop
+human fighting-idle loop
+human consume
+human insult
+human polearm-run loco
+fox idle loop
+fox idle-alert loop
+fox walk loco
+fox trot loco
+fox run loco
+fox sneak loco
+fox bite
+fox bark
+fox howl
+fox jump
+fox fall loop
+fox death
+fox sit
+fox shake-off
+fox scratch-ear
+fox sleep

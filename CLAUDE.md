@@ -50,6 +50,13 @@ Rules:
 ## The player's logs
 - The game records every session in `logs/`, and F8 in the game saves a report (screenshot, state, the user's words) in `logs/reports/`. When the user mentions a report, a problem in the game or the difficulty, run `python dev/logs.py` first.
 
+## Animations
+- Clips come from Mesh2Motion (CC0): 250 for people, 20 for four-legged animals. No account or manual download needed.
+- To use another clip: add its name to `dev/anim/clips.txt`, run `python dev/anim/fetch.py` (downloads once, then bakes into `game/assets/anim/`), and play it with `motion.idle()`, `go()` or `act()` (`motion.gd`). Names are in `tools/anim/human` and `tools/anim/fox`.
+- People, husks and brutes are `Person`; dogs, snorks and tushkanos are `Beast`. A new model needs only its bone names in `RIGS`/`KINDS`.
+- Look at clips on our models: `python dev/hidden.py engine:res://dev/anim.tscn --out=<folder> --do=bandit:rifle-idle,dog:run`.
+- Film the mutants and stalkers in action: `python dev/anim/film.py <folder>`.
+
 ## Adding models
 1. Add a name and Sketchfab uid to `dev/models/models.txt`.
 2. `python dev/models/fetch.py`, then `python dev/models/process.py`, then `play.ps1 -ImportOnly`. Sketchfab allows about 15 downloads every few minutes.

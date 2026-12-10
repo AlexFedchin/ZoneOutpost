@@ -1,0 +1,143 @@
+extends Node3D
+## The real mutants and stalkers acting out short scenes, to film (see dev/anim/film.py).
+##   --take=<name>   which one
+const Mon := preload("res://scripts/monster.gd")
+const Npc := preload("res://scripts/npc.gd")
+
+class Prey extends CharacterBody3D:
+	var dead := false
+	var health := 100.0
+	func hurt(_a, _b = "", _c = null) -> void: pass
+
+var cam: Camera3D
+var watch: Node3D
+var off := Vector3(4.2, 1.5, 0)
+var prey: Prey
+var take := ""
+
+func on_player_kill(_m) -> void: pass
+func damage_base(_d, _w) -> void: pass
+func bullet_hit(_h, _d) -> void: pass
+
+func _ready() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--take="): take = a.substr(7)
+	seed(7)
+	var we := WorldEnvironment.new(); var e := Environment.new()
+	e.background_mode = Environment.BG_COLOR; e.background_color = Color(0.30, 0.33, 0.36)
+	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(0.75, 0.82, 0.9); e.ambient_light_energy = 0.75
+	e.fog_enabled = true; e.fog_light_color = e.background_color; e.fog_density = 0.02; e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	we.environment = e; add_child(we)
+	var sun := DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-48, 130, 0); sun.light_color = Color(1, 0.93, 0.82); sun.light_energy = 1.5; sun.shadow_enabled = true; add_child(sun)
+	var g := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(120, 120); g.mesh = pm; add_child(g)
+	g.material_override = Game.mat("Asphalt026C", 3.0)
+	var fl := StaticBody3D.new(); fl.collision_layer = Game.LAYER_WORLD; var cs := CollisionShape3D.new(); cs.shape = WorldBoundaryShape3D.new(); fl.add_child(cs); add_child(fl)
+	var nr := NavigationRegion3D.new(); var nm := NavigationMesh.new()
+	nm.vertices = PackedVector3Array([Vector3(-50, 0, -50), Vector3(-50, 0, 50), Vector3(50, 0, 50), Vector3(50, 0, -50)]); nm.add_polygon(PackedInt32Array([0, 1, 2, 3]))
+	nr.navigation_mesh = nm; add_child(nr)
+	var fx = load("res://scripts/fx.gd").new(); add_child(fx); Fx.now = fx
+	cam = Camera3D.new(); cam.fov = 32; add_child(cam); cam.current = true
+	prey = Prey.new(); prey.collision_layer = 0; add_child(prey)
+	Game.player = prey; Game.monsters.clear(); Game.npcs.clear()
+	Game.camp = Vector3(0, 0, 0)
+	await wait(0.3)
+	if take.begins_with("m_"): await _mutant(take.substr(2))
+	elif take == "guard": await _guard()
+	elif take == "fight": await _fight()
+	elif take == "dies": await _dies()
+	elif take == "walk": await _walk()
+	elif take == "turn": await _turn()
+	elif take == "cost":            # what 20 of them cost the processor
+		for k in ["zarya", "stzombie", "dog"]:
+			var l := []
+			for i in 20:
+				var p: Node3D = Beast.make(k) if k == "dog" else Person.make(k, "stand" if k == "zarya" else "shamble", k == "zarya")
+				p.set_process(false); add_child(p); p.walk = 2.0; l.append(p)
+			var t0 := Time.get_ticks_usec()
+			for f in 60:
+				for p in l: p.animate(1.0 / 60.0)
+			print("[cost] %s %.0f us each" % [k, (Time.get_ticks_usec() - t0) / 1200.0])
+	get_tree().quit()
+
+func wait(s: float) -> void:
+	for i in int(s * 60): await get_tree().physics_frame
+
+func _process(_d: float) -> void:
+	if watch and is_instance_valid(watch) and watch.is_inside_tree():
+		var c: Vector3 = watch.global_position + Vector3(0, 0.9, 0)
+		cam.position = cam.position.lerp(c + off, 0.35) if cam.position != Vector3.ZERO else c + off
+		cam.look_at(Vector3(cam.position.x - off.x, c.y - 0.1, cam.position.z - off.z))
+
+func _mutant(k: String) -> void:
+	prey.global_position = Vector3(0, 0, 0)
+	var m: CharacterBody3D = Mon.new(); m.setup(k); add_child(m)
+	m.global_position = Vector3(0, 0.1, 10.0); Game.monsters.append(m)
+	watch = m
+	off = {"brute": Vector3(8.2, 1.4, -2.6), "tushkano": Vector3(4.0, 0.7, -1.2), "dog": Vector3(5.2, 0.9, -1.6)}.get(k, Vector3(5.4, 0.9, -1.8))
+	await wait(6.2)
+	prey.global_position = Vector3(1.5, 0, -5)
+	await wait(1.2)
+	for i in 2:
+		m.hit(m.hp * 0.2, null, m.global_position + Vector3(0, 1.0, -0.2), Vector3(0, 0, 1))
+		await wait(0.7)
+	await wait(0.6)
+	m.hit(9999, null, m.global_position + Vector3(0, 1.0, -0.2), Vector3(0, 0, 1))
+	await wait(2.6)
+
+func _man(body: String, at: Vector3) -> CharacterBody3D:
+	prey.global_position = Vector3(40, 0, 40)
+	var n: CharacterBody3D = Npc.new(); n.setup("Test", "", at, at, at, body); add_child(n); Game.npcs.append(n)
+	n._wander = 999.0
+	return n
+
+func _guard() -> void:
+	var n := _man("csky", Vector3(0, 0, 5)); n.idle = "guard"; watch = n; off = Vector3(3.6, 0.6, -1.5)
+	await wait(2.0)
+	n.home = Vector3(0, 0, -1)
+	await wait(4.8)
+	n.talking = true; prey.global_position = Vector3(2.2, 0, -2.0)
+	await wait(2.5)
+	n.talking = false; n.home = Vector3(0, 0, 5)
+	await wait(2.0)
+	Game.minutes = 23 * 60.0; n.post = Vector3(0, 0, 14); prey.global_position = Vector3(40, 0, 40)
+	await wait(2.8)
+
+func _fight() -> void:
+	var n := _man("degtyarov", Vector3(0, 0, 0)); watch = n; off = Vector3(3.4, 0.6, -2.2)
+	await wait(1.2)
+	var m: CharacterBody3D = Mon.new(); m.setup("husk"); add_child(m); m.global_position = Vector3(0.5, 0.1, -15); Game.monsters.append(m); m.hp = 60.0
+	await wait(2.5)
+	n.hurt(5, "a husk")
+	await wait(1.2)
+	if is_instance_valid(m): m.hit(9999, null)
+	Game.monsters.clear()
+	await wait(3.2)
+
+func _dies() -> void:
+	var n := _man("bandit", Vector3(0, 0, 0)); watch = n; off = Vector3(4.2, 0.7, -2.5)
+	n.home = Vector3(0, 0, -6)
+	await wait(1.6)
+	n.hurt(20, "a brute")
+	await wait(0.8)
+	n.hurt(9999, "a brute")
+	await wait(3.4)
+
+func _walk() -> void:
+	var p := Person.make("zarya", "stand", false); p.rotation.y = 0; add_child(p); watch = p; off = Vector3(3.8, 0.4, -0.6)
+	for i in 600:
+		var s := i / 60.0
+		var v := 0.0
+		if s > 1.0: v = minf((s - 1.0) * 1.1, 5.0)
+		if s > 7.0: v = maxf(0.0, 5.0 - (s - 7.0) * 3.5)
+		p.walk = v; p.position.z -= v / 60.0
+		await get_tree().physics_frame
+
+func _turn() -> void:
+	var p := Person.make("lesnik", "aim", true); add_child(p); watch = p; off = Vector3(2.2, 0.8, -3.4)
+	for i in 540:
+		var s := i / 60.0
+		var ang := floorf(s / 1.5) * PI / 3.0        # walk in every direction, aiming one way
+		if "heading" in p: p.set("heading", wrapf(ang, -PI, PI))
+		p.walk = 1.3
+		p.position += Vector3(-sin(ang), 0, -cos(ang)) * 1.3 / 60.0
+		await get_tree().physics_frame
