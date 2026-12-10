@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cmis2vtb7ja4"
-path="res://.godot/imported/brezhnev.glb-1a7bfdadcbfc0867dbf75f417d8264dd.scn"
+uid="uid://crjf8oxs8xopx"
+path="res://.godot/imported/factory.glb-ee19840f03f2becb37aac8023cbccc9d.scn"
 
 [deps]
 
-source_file="res://assets/m/brezhnev.glb"
-dest_files=["res://.godot/imported/brezhnev.glb-1a7bfdadcbfc0867dbf75f417d8264dd.scn"]
+source_file="res://assets/m/factory.glb"
+dest_files=["res://.godot/imported/factory.glb-ee19840f03f2becb37aac8023cbccc9d.scn"]
 
 [params]
 

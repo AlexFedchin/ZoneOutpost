@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://ctcx0rdkforoa"
-path="res://.godot/imported/khrush.glb-187b7301ba55cd0406878c5de8a281ec.scn"
+uid="uid://dcijoaovbc6qc"
+path="res://.godot/imported/brick9.glb-5cd7654c8ad06d91612f00fb64e3099b.scn"
 
 [deps]
 
-source_file="res://assets/m/khrush.glb"
-dest_files=["res://.godot/imported/khrush.glb-187b7301ba55cd0406878c5de8a281ec.scn"]
+source_file="res://assets/m/brick9.glb"
+dest_files=["res://.godot/imported/brick9.glb-5cd7654c8ad06d91612f00fb64e3099b.scn"]
 
 [params]
 

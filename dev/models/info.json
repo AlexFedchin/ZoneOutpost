@@ -119,22 +119,6 @@
   "url": "https://sketchfab.com/3d-models/abandoned-playground-fee40d7bf3e24de5b694d7aa3486066a",
   "faces": 2340
  },
- "panel9": {
-  "uid": "a3508b75378948669c3155678b87f25b",
-  "title": "Big Soviet Panel House [Lowpoly]",
-  "author": "irmich5546",
-  "licence": "CC Attribution",
-  "url": "https://sketchfab.com/3d-models/big-soviet-panel-house-lowpoly-a3508b75378948669c3155678b87f25b",
-  "faces": 7814
- },
- "panel5": {
-  "uid": "94996e8cf4a8452d91ec1e206b5b4137",
-  "title": "Soviet panel house built in the 1970s",
-  "author": "Unka II",
-  "licence": "CC Attribution",
-  "url": "https://sketchfab.com/3d-models/soviet-panel-house-built-in-the-1970s-94996e8cf4a8452d91ec1e206b5b4137",
-  "faces": 10068
- },
  "treepack": {
   "uid": "5ff5a51e74324845a4e4905f182dfb2b",
   "title": "Low Poly Forest Tree Pack",
@@ -182,14 +166,6 @@
   "licence": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/grass-pack-lowpoly-game-ready-422f42f618d342c6958b02613dc57403",
   "faces": 543
- },
- "khrush": {
-  "uid": "4c759da8b8914ec4924f68ee9cc3cbd5",
-  "title": "Khrushchevka",
-  "author": "quizzes",
-  "licence": "CC Attribution",
-  "url": "https://sketchfab.com/3d-models/khrushchevka-4c759da8b8914ec4924f68ee9cc3cbd5",
-  "faces": 2014
  },
  "undergrowth": {
   "uid": "c98b4c1a15aa447a97cb76df127c1c78",
@@ -527,22 +503,6 @@
   "url": "https://sketchfab.com/3d-models/industrial-utility-building-game-ready-2b6d0e1a63dd4f23b48a5c2fa62b71fe",
   "faces": 13588
  },
- "panel8k": {
-  "uid": "05229ac1d1f94e6c8cacaad91110c602",
-  "title": "LOW POLY - SOVIET  APARTMENT BUILDING 8K",
-  "author": "Colin.Greenall",
-  "licence": "CC Attribution",
-  "url": "https://sketchfab.com/3d-models/low-poly-soviet-apartment-building-8k-05229ac1d1f94e6c8cacaad91110c602",
-  "faces": 10392
- },
- "brick5": {
-  "uid": "3468ccfd9e35495fb377f7c6d67518ae",
-  "title": "5 storey residential building",
-  "author": "bean(alwayshasbean)",
-  "licence": "CC Attribution",
-  "url": "https://sketchfab.com/3d-models/5-storey-residential-building-3468ccfd9e35495fb377f7c6d67518ae",
-  "faces": 518
- },
  "wreck4": {
   "uid": "efc4dfe2c7284a64bc9281eb4f61d402",
   "title": "Destroyed Car 03 / Backrooms Car (Gameready ver)",
@@ -839,14 +799,6 @@
   "url": "https://sketchfab.com/3d-models/stump-in-the-meadow-3-e5317637f57d48b6ba0668cc7c074498",
   "faces": 18196
  },
- "school": {
-  "uid": "827d4a94d9494a1e822bd362d71de7fc",
-  "title": "Soviet School – 3D Model",
-  "author": "dimmeyster",
-  "licence": "CC Attribution",
-  "url": "https://sketchfab.com/3d-models/soviet-school-3d-model-827d4a94d9494a1e822bd362d71de7fc",
-  "faces": 22191
- },
  "fpsak": {
   "uid": "94be8385c402474cacd39bc096c6ca14",
   "title": "FPS AK-74m animations",
@@ -974,14 +926,6 @@
   "licence": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/detailed-12-storey-panel-apartment-building-cb7064bec48845fea62a830b2c692fb1",
   "faces": 3443
- },
- "brezhnev": {
-  "uid": "6449c71152c1451387094058571bc9f5",
-  "title": "Brezhnev House (Brezhnevka) Russian Panel House",
-  "author": "apolllo6",
-  "licence": "CC Attribution",
-  "url": "https://sketchfab.com/3d-models/brezhnev-house-brezhnevka-russian-panel-house-6449c71152c1451387094058571bc9f5",
-  "faces": 24228
  },
  "panelblock": {
   "uid": "54501c691e25441ca2894f3c15227a1b",
@@ -1150,5 +1094,45 @@
   "licence": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/pile-of-construction-waste-3d-scan-8k-pbr-dd40f5b267f84146ad7ec912cf12fbe8",
   "faces": 8742
+ },
+ "brick9": {
+  "uid": "33a2b2901adc4b38ab83021b0837cd10",
+  "title": "nine-story building of the post soviet",
+  "author": "vladySLAVE",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/nine-story-building-of-the-post-soviet-33a2b2901adc4b38ab83021b0837cd10",
+  "faces": 228585
+ },
+ "panelka": {
+  "uid": "cf04e55cfd6f4d37a722fd952eb85174",
+  "title": "Panelka",
+  "author": "thrd.dim",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/panelka-cf04e55cfd6f4d37a722fd952eb85174",
+  "faces": 33541
+ },
+ "panelapt": {
+  "uid": "0e81d3364afe42388376f7001dc94519",
+  "title": "Brutalist Building Apartment",
+  "author": "SnowziN2",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/brutalist-building-apartment-0e81d3364afe42388376f7001dc94519",
+  "faces": 12182
+ },
+ "oldbrick": {
+  "uid": "971199f091f84129b780f0ed89088416",
+  "title": "Old Brick Building",
+  "author": "Frid.blend",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-brick-building-971199f091f84129b780f0ed89088416",
+  "faces": 16842
+ },
+ "factory": {
+  "uid": "0dafa7aaadfd4666bb4a32776c84b14e",
+  "title": "Old Industrial Building",
+  "author": "Hrvoje Wächter",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-industrial-building-0dafa7aaadfd4666bb4a32776c84b14e",
+  "faces": 67127
  }
-}
+}

@@ -10,7 +10,6 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Asset | Author | Licence | Link |
 |---|---|---|---|
 | Stalker (Mercenary) | KpecT18 | CC Attribution | https://sketchfab.com/3d-models/stalker-mercenary-4d1c5aa051aa4914b973596e576577af |
-| 5 storey residential building | bean(alwayshasbean) | CC Attribution | https://sketchfab.com/3d-models/5-storey-residential-building-3468ccfd9e35495fb377f7c6d67518ae |
 | Abandoned bench | sergeilihandristov | CC Attribution | https://sketchfab.com/3d-models/abandoned-bench-2b5952628ebf4ea1aed610448481c4a2 |
 | Abandoned Carousel | sergeilihandristov | CC Attribution | https://sketchfab.com/3d-models/abandoned-carousel-f472e10e4ed54bd5a0871da3ec753fcc |
 | Abandoned children's slide | sergeilihandristov | CC Attribution | https://sketchfab.com/3d-models/abandoned-childrens-slide-11de2b21ec264c0a814ac024c45ab425 |
@@ -19,10 +18,9 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Abandoned Playground | sergeilihandristov | CC Attribution | https://sketchfab.com/3d-models/abandoned-playground-fee40d7bf3e24de5b694d7aa3486066a |
 | antiradiation suit - ozk | sanyaork | CC Attribution | https://sketchfab.com/3d-models/antiradiation-suit-ozk-2e815542505d48d8be91e9f7dbebfd0a |
 | Barrels | katykate | CC Attribution | https://sketchfab.com/3d-models/barrels-dd939d6e5f5d478ead53622ddaa120c7 |
-| Big Soviet Panel House [Lowpoly] | irmich5546 | CC Attribution | https://sketchfab.com/3d-models/big-soviet-panel-house-lowpoly-a3508b75378948669c3155678b87f25b |
 | Birch trees | Igor_K. | CC Attribution | https://sketchfab.com/3d-models/birch-trees-de6263e5400b4a52a795decf84f06575 |
-| Brezhnev House (Brezhnevka) Russian Panel House | apolllo6 | CC Attribution | https://sketchfab.com/3d-models/brezhnev-house-brezhnevka-russian-panel-house-6449c71152c1451387094058571bc9f5 |
 | Broken Zil 131 3D model | Dzikus | CC Attribution | https://sketchfab.com/3d-models/broken-zil-131-3d-model-4af3e43c916a4011b3b7e8a8ad897800 |
+| Brutalist Building Apartment | SnowziN2 | CC Attribution | https://sketchfab.com/3d-models/brutalist-building-apartment-0e81d3364afe42388376f7001dc94519 |
 | BTR-70 - USSR | unhappy_nation | CC Attribution | https://sketchfab.com/3d-models/btr-70-ussr-140a18e5f1b24569aecf0e6e7bef2b7c |
 | bush | lev26 | CC Attribution | https://sketchfab.com/3d-models/bush-844e6a315757431da97efb5f17383bb5 |
 | Campfire | Mandrake | CC Attribution | https://sketchfab.com/3d-models/campfire-1f6834effb514d4c8a0fd34accb88251 |
@@ -49,11 +47,9 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Grass pack (lowpoly, game-ready) | LOLIPOP | CC Attribution | https://sketchfab.com/3d-models/grass-pack-lowpoly-game-ready-422f42f618d342c6958b02613dc57403 |
 | Ivy | Daniel Gryningstjerna | CC Attribution | https://sketchfab.com/3d-models/ivy-d8991bd2a8c84e96b15a721a833bd4c3 |
 | Jersey Barrier | bilgehan.korkmaz | CC Attribution | https://sketchfab.com/3d-models/jersey-barrier-0c5443577a07489694fa295d01478388 |
-| Khrushchevka | quizzes | CC Attribution | https://sketchfab.com/3d-models/khrushchevka-4c759da8b8914ec4924f68ee9cc3cbd5 |
 | LAZ-699 Soviet Bus | spacelynxcanfly | CC Attribution | https://sketchfab.com/3d-models/laz-699-soviet-bus-5ce9ec9d67fd4160b0dcf1edf5c15452 |
 | Lenin Statue | spacelynxcanfly | CC Attribution | https://sketchfab.com/3d-models/lenin-statue-6f3183e077cd4a059493287f7b481741 |
 | Low Poly - Power Pole | tadeus | CC Attribution | https://sketchfab.com/3d-models/low-poly-power-pole-2b0d1feb52474d808ae6999c81d42e89 |
-| LOW POLY - SOVIET  APARTMENT BUILDING 8K | Colin.Greenall | CC Attribution | https://sketchfab.com/3d-models/low-poly-soviet-apartment-building-8k-05229ac1d1f94e6c8cacaad91110c602 |
 | Low Poly Dirty Plastic Bottle - Game Ready | -Arthur- | CC Attribution | https://sketchfab.com/3d-models/low-poly-dirty-plastic-bottle-game-ready-8c86a495c46c4b30b0ea42a61b417d05 |
 | Low Poly Forest Tree Pack | 99.Miles | CC Attribution | https://sketchfab.com/3d-models/low-poly-forest-tree-pack-5ff5a51e74324845a4e4905f182dfb2b |
 | Low Poly Pedal Moskvich | Apollo_3d | CC Attribution | https://sketchfab.com/3d-models/low-poly-pedal-moskvich-5d112e752a174a849c6383821b63f2a4 |
@@ -63,10 +59,13 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Lukyanych | AleXey..Evdokimov | CC Attribution | https://sketchfab.com/3d-models/lukyanych-62f1629137dd4cc9871e13a737c23fd7 |
 | Manhole | Sirenko | CC Attribution | https://sketchfab.com/3d-models/manhole-a657396d68fa43f0ac7da12a6403d59f |
 | Moskvitch (low poly) | pinokio21 | CC Attribution | https://sketchfab.com/3d-models/moskvitch-low-poly-34d6c2c308d24d6c849b1ce604dba409 |
+| nine-story building of the post soviet | vladySLAVE | CC Attribution | https://sketchfab.com/3d-models/nine-story-building-of-the-post-soviet-33a2b2901adc4b38ab83021b0837cd10 |
 | Old Acoustic Guitar | Raphael Escamilla | CC Attribution | https://sketchfab.com/3d-models/old-acoustic-guitar-a1ad2734fdf14d0b90e90aea8a6c1dad |
 | old bicycle | atemporall | CC Attribution | https://sketchfab.com/3d-models/old-bicycle-5d9170998e244ea3b621d3aae23dc7e7 |
+| Old Brick Building | Frid.blend | CC Attribution | https://sketchfab.com/3d-models/old-brick-building-971199f091f84129b780f0ed89088416 |
 | Old Broken Chair | LuckyMan2337 | CC Attribution | https://sketchfab.com/3d-models/old-broken-chair-8a7677fcc52e4f12ab4cb3dfb46d71e7 |
 | Old dirty mattress | KIFIR | CC Attribution | https://sketchfab.com/3d-models/old-dirty-mattress-e914df64a021484a91613b38c28ee538 |
+| Old Industrial Building | Hrvoje Wächter | CC Attribution | https://sketchfab.com/3d-models/old-industrial-building-0dafa7aaadfd4666bb4a32776c84b14e |
 | OLD PAINTED WOODEN WINDOWS | Colin.Greenall | CC Attribution | https://sketchfab.com/3d-models/old-painted-wooden-windows-c60a6fe181e1482d96f9412a20c4a390 |
 | Old Paper & Cardboard Boxes | TooManyDemons | CC Attribution | https://sketchfab.com/3d-models/old-paper-cardboard-boxes-72a4804f8a4d4de18e59abb60b81c54f |
 | Old Rusted Bucket v3 | Coozy | CC Attribution | https://sketchfab.com/3d-models/old-rusted-bucket-v3-ca0755cc9e2d4dfd920e51b6ca9e1243 |
@@ -76,6 +75,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Old Tires - Dirt (Low Poly) | Berk Gedik | CC Attribution | https://sketchfab.com/3d-models/old-tires-dirt-low-poly-1929673829054c2b8085d743e652acab |
 | Old TV Gorizont 204 | valentin321 | CC Attribution | https://sketchfab.com/3d-models/old-tv-gorizont-204-dad0337f7acb41dda779cc953219b635 |
 | Old, dirty, stacked tires, PBR textures [free] | ZiemniaQ | CC Attribution | https://sketchfab.com/3d-models/old-dirty-stacked-tires-pbr-textures-free-f9d64bd1fdde49fe8571f83f59114663 |
+| Panelka | thrd.dim | CC Attribution | https://sketchfab.com/3d-models/panelka-cf04e55cfd6f4d37a722fd952eb85174 |
 | Pile of construction waste [3D SCAN; 8K; PBR] | MrUnity | CC Attribution | https://sketchfab.com/3d-models/pile-of-construction-waste-3d-scan-8k-pbr-dd40f5b267f84146ad7ec912cf12fbe8 |
 | Pile of Trash and Garbage - 3 Piece Set | Sunbox Games | CC Attribution | https://sketchfab.com/3d-models/pile-of-trash-and-garbage-3-piece-set-a441c0d002bc49a59237f8003b5a7eb8 |
 | Pile_garbage | Exact | CC Attribution | https://sketchfab.com/3d-models/pile-garbage-0ebf97e900fc4a43874c9aa867545a6f |
@@ -103,8 +103,6 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Soviet Kiosk – 3D Model | dimmeyster | CC Attribution | https://sketchfab.com/3d-models/soviet-kiosk-3d-model-3b85ae768ecd43f394991a1f0027c72c |
 | Soviet Panel House | mrsanya333 | CC Attribution | https://sketchfab.com/3d-models/soviet-panel-house-75dc0bb868f64b9f920d3b85f307886c |
 | Soviet Panel House (Ussr) | onedev46 | CC Attribution | https://sketchfab.com/3d-models/soviet-panel-house-ussr-e57038e4d70b449599e5948d31c97a63 |
-| Soviet panel house built in the 1970s | Unka II | CC Attribution | https://sketchfab.com/3d-models/soviet-panel-house-built-in-the-1970s-94996e8cf4a8452d91ec1e206b5b4137 |
-| Soviet School – 3D Model | dimmeyster | CC Attribution | https://sketchfab.com/3d-models/soviet-school-3d-model-827d4a94d9494a1e822bd362d71de7fc |
 | Soviet style ammo box | Artemis03 | CC Attribution | https://sketchfab.com/3d-models/soviet-style-ammo-box-bfaf07922bfe460bbca2a2c97149e88d |
 | Stalker Gray | AleXey..Evdokimov | CC Attribution | https://sketchfab.com/3d-models/stalker-gray-93d010216dad4f67b98f7078ce3bc1bd |
 | Stalker Viktor | AleXey..Evdokimov | CC Attribution | https://sketchfab.com/3d-models/stalker-viktor-2776cd34d07540b8929334915cc27c6c |

@@ -18,7 +18,7 @@ uniform float sat = 0.8;
 uniform float bright = 1.0;
 #ifdef FACADE
 uniform mat4 to_local;
-uniform float side = 0.0;           // keep only this half of the model (0 = all)
+uniform vec4 clip = vec4(-999.0, 999.0, -999.0, 999.0);   // keep only this part of the model: x from, to, y from, to
 uniform vec3 inner = vec3(0.0);     // half width, height, half depth of the rooms
 uniform vec4 doors = vec4(999.0);   // x of up to four entrances on the +Z side
 #endif
@@ -46,9 +46,9 @@ void vertex() {
 
 void fragment() {
 #ifdef FACADE
-	if (side * lp.x < 0.0) discard;
+	if (lp.x < clip.x || lp.x > clip.y || lp.y < clip.z || lp.y > clip.w) discard;
 	if (abs(lp.x) < inner.x && lp.y < inner.y && abs(lp.z) < inner.z) discard;
-	if (lp.z > inner.z - 1.0 && lp.z < inner.z + 1.6 && lp.y < 2.5) {
+	if (lp.z > inner.z - 1.0 && lp.z < inner.z + 2.0 && lp.y < 2.5) {
 		vec4 dd = abs(doors - vec4(lp.x));
 		if (min(min(dd.x, dd.y), min(dd.z, dd.w)) < 1.3) discard;
 	}

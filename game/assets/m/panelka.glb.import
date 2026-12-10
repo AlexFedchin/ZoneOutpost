@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bc43kfgt77npn"
-path="res://.godot/imported/school.glb-3a3f4fbbd421b0cb8e087f410b0970bc.scn"
+uid="uid://cou76488ylvle"
+path="res://.godot/imported/panelka.glb-183dcda1f737651182eed33a1ea088b6.scn"
 
 [deps]
 
-source_file="res://assets/m/school.glb"
-dest_files=["res://.godot/imported/school.glb-3a3f4fbbd421b0cb8e087f410b0970bc.scn"]
+source_file="res://assets/m/panelka.glb"
+dest_files=["res://.godot/imported/panelka.glb-183dcda1f737651182eed33a1ea088b6.scn"]
 
 [params]
 

@@ -245,7 +245,9 @@ func building(pos: Vector3, w: float, d: float, h: float, rot_y: float, wall: Ma
 		n_crates := 2, windows := true, doors: Array = [0.0], look := "") -> Node3D:
 	var b := _node(pos, rot_y, label)
 	b.set_meta("label", label)
-	var t := 0.35
+	# models with real windows: the plain walls stand back behind the glass
+	var skin := 0.5 if Kit.has(look) and FACADES.get(look, {}).has("s") else 0.0
+	var t := 0.35 + skin
 	var ih := 3.3 if h > 4.0 else h - 0.3
 	var dw := 2.6
 	var dh := 2.5
@@ -257,9 +259,9 @@ func building(pos: Vector3, w: float, d: float, h: float, rot_y: float, wall: Ma
 	_blocked.append(Rect2(Vector2(minf(a.x, c.x), minf(a.z, c.z)) - Vector2(3, 3), Vector2(absf(a.x - c.x), absf(a.z - c.z)) + Vector2(6, 6)))
 
 	box(b, Vector3(0, 0.02, 0), Vector3(w, 0.04, d), m_floor)
-	box(b, Vector3(0, ih / 2, -d / 2 + t / 2), Vector3(w, ih, t), wall)
-	box(b, Vector3(-w / 2 + t / 2, ih / 2, 0), Vector3(t, ih, d - 2 * t), wall)
-	box(b, Vector3(w / 2 - t / 2, ih / 2, 0), Vector3(t, ih, d - 2 * t), wall)
+	_stand_back(box(b, Vector3(0, ih / 2, -d / 2 + t / 2), Vector3(w, ih, t), wall), Vector3(skin, 0, skin), Vector3.BACK)
+	_stand_back(box(b, Vector3(-w / 2 + t / 2, ih / 2, 0), Vector3(t, ih, d - 2 * t), wall), Vector3(skin, 0, 0), Vector3.RIGHT)
+	_stand_back(box(b, Vector3(w / 2 - t / 2, ih / 2, 0), Vector3(t, ih, d - 2 * t), wall), Vector3(skin, 0, 0), Vector3.LEFT)
 	# front wall, split around each entrance
 	var ds: Array = doors.duplicate()
 	ds.sort()
@@ -267,14 +269,20 @@ func building(pos: Vector3, w: float, d: float, h: float, rot_y: float, wall: Ma
 	for dx in ds:
 		var seg: float = (dx - dw / 2) - x0
 		if seg > 0.05:
-			box(b, Vector3(x0 + seg / 2, ih / 2, d / 2 - t / 2), Vector3(seg, ih, t), wall)
-		box(b, Vector3(dx, (dh + ih) / 2, d / 2 - t / 2), Vector3(dw, ih - dh, t), wall)
+			_stand_back(box(b, Vector3(x0 + seg / 2, ih / 2, d / 2 - t / 2), Vector3(seg, ih, t), wall), Vector3(0, 0, skin), Vector3.FORWARD)
+		_stand_back(box(b, Vector3(dx, (dh + ih) / 2, d / 2 - t / 2), Vector3(dw, ih - dh, t), wall), Vector3(0, 0, skin), Vector3.FORWARD)
+		if skin > 0.0:          # the sides and top of the opening
+			for sx in [-1.0, 1.0]:
+				box(b, Vector3(dx + sx * (dw / 2 + 0.08), dh / 2, d / 2 - skin / 2), Vector3(0.16, dh, skin - 0.02), m_concrete, false)
+			box(b, Vector3(dx, dh + 0.08, d / 2 - skin / 2), Vector3(dw + 0.32, 0.16, skin - 0.02), m_concrete, false)
 		box(b, Vector3(dx, dh + 0.25, d / 2 + 0.8), Vector3(dw + 1.6, 0.2, 1.6), m_concrete, false)   # canopy
 		x0 = dx + dw / 2
 	if w / 2 - x0 > 0.05:
-		box(b, Vector3((x0 + w / 2) / 2, ih / 2, d / 2 - t / 2), Vector3(w / 2 - x0, ih, t), wall)
-	if dressed and h <= ih + 0.4:
-		_hide_outside(b, w, d, ih)
+		_stand_back(box(b, Vector3((x0 + w / 2) / 2, ih / 2, d / 2 - t / 2), Vector3(w / 2 - x0, ih, t), wall), Vector3(0, 0, skin), Vector3.FORWARD)
+	if dressed:
+		box(b, Vector3(0, ih + 0.05, 0), Vector3(w - 2 * t + 0.1, 0.1, d - 2 * t + 0.1), m_concrete, false)   # ceiling
+	if dressed and (h <= ih + 0.4 or (FACADES[look].has("s") and not FACADES[look].has("canopy"))):
+		_hide_outside(b, d)
 	if h > ih + 0.2:
 		box(b, Vector3(0, ih + (h - ih) / 2, 0), Vector3(w, h - ih, d), wall).visible = not dressed   # upper floors (solid)
 	else:
@@ -318,6 +326,11 @@ func building(pos: Vector3, w: float, d: float, h: float, rot_y: float, wall: Ma
 		_crate(b, Vector3(x, 0.42, z), label)
 	return b
 
+## Shrink what is seen of a wall towards the inside; its collision stays.
+func _stand_back(mi: MeshInstance3D, by: Vector3, inward: Vector3) -> void:
+	(mi.mesh as BoxMesh).size -= by
+	mi.position += inward * by * 0.5
+
 ## Old wooden windows, five to a strip, along the walls of plain buildings.
 func _windows(b: Node3D, w: float, d: float, h: float, ih: float, _balconies := false) -> void:
 	var it := Kit.item("windows", {"size": 7.6, "axis": "x", "range": 260.0, "dirt": 1.0, "bright": 0.6, "moss": 0.2})
@@ -335,24 +348,25 @@ func _windows(b: Node3D, w: float, d: float, h: float, ih: float, _balconies := 
 				Kit.add(it, b.global_transform * Transform3D(bs, p))
 		y += 3.1 if y > ih else ih - 0.2
 
-## Sketchfab facades. For a roof `roof` metres up the model is `full` metres tall
-## and its walls are `half` metres either side of the middle and `len` metres
-## along; `shift` centres the walls and `yaw` turns the entrances to +Z.
+## Sketchfab facades, measured with dev/ortho.gd. In the model's own units, after
+## turning it by `yaw` (entrances to +Z): its walls stand at x and z (from, to),
+## `roof` is its height, and its `floors` storeys are `floor` tall, the first one
+## starting at `base`. `s` is the metres per unit. From these `_floors_of` builds
+## blocks of any height and length:
+## "cut" models are shortened in the middle, others are squeezed to fit;
+## "canopy" models have no porch of their own.
 ## "fit" models are stretched to the building; "tile" ones are repeated along it.
 const FACADES := {
-	"panel9": {"roof": 24.0, "full": 28.5, "half": 6.2, "len": 44.9, "yaw": -90.0, "dirt": 1.0, "sat": 0.75, "bright": 0.66},
-	"panel5": {"roof": 16.0, "full": 17.0, "half": 6.0, "len": 59.0, "yaw": -90.0, "shift": 1.0, "dirt": 1.0, "sat": 0.6, "bright": 0.72},
-	"khrush": {"roof": 16.0, "full": 17.5, "half": 6.2, "len": 17.2, "yaw": -90.0, "dirt": 0.8, "sat": 0.7, "bright": 1.5},
-	"khrush2": {"roof": 16.0, "full": 21.6, "half": 5.95, "len": 19.1, "yaw": -90.0, "shift": 0.32, "dirt": 0.9, "sat": 0.75, "bright": 0.95},
-	"panel12": {"pick": "LOD0", "scale": 1.15, "roof": 34.75, "wall": 4.62, "len": 27.0, "yaw": 0.0, "dirt": 0.85, "sat": 0.75, "bright": 0.62},
-	"brezhnev": {"roof": 16.8, "full": 19.39, "half": 6.62, "len": 19.85, "yaw": -90.0, "dirt": 0.9, "sat": 0.75, "bright": 0.7},
-	"brick5": {"roof": 16.0, "full": 17.8, "half": 6.05, "len": 15.1, "yaw": 180.0, "shift": 0.35, "dirt": 1.0, "sat": 0.65, "bright": 0.72},
-	"panel8k": {"roof": 20.0, "full": 22.7, "half": 6.1, "len": 16.3, "yaw": -90.0, "dirt": 1.0, "sat": 0.7, "bright": 0.72},
+	"khrush2": {"s": 1.481, "x": Vector2(-13, 13), "z": Vector2(-8, 0), "base": 0.6, "floor": 2.0, "floors": 5, "roof": 10.8, "cut": true, "canopy": true, "yaw": -90.0, "dirt": 0.9, "sat": 0.75, "bright": 1.1},
+	"panelapt": {"s": 1.25, "x": Vector2(0, 23.4), "z": Vector2(-9.36, 0), "base": 0.77, "floor": 2.34, "floors": 5, "roof": 13.3, "cut": true, "yaw": 0.0, "dirt": 0.9, "sat": 0.8, "bright": 1.05},
+	"panelka": {"s": 0.93, "x": Vector2(-27.6, 65.3), "z": Vector2(-12.93, 0), "ground": 0.4, "base": 1.91, "floor": 3.19, "floors": 5, "roof": 19.3, "cut": true, "yaw": -90.0, "dirt": 0.9, "sat": 0.6, "bright": 1.25},
+	"brick9": {"s": 1.0, "x": Vector2(-19.21, 3.61), "z": Vector2(-12.43, -1.2), "base": 0.0, "floor": 3.0, "floors": 9, "roof": 31.0, "yaw": -90.0, "dirt": 0.8, "sat": 0.85, "bright": 1.2},
+	"oldbrick": {"s": 1.15, "x": Vector2(-7.25, 7.3), "z": Vector2(-7.25, 7.25), "base": -0.33, "floor": 3.5, "floors": 2, "roof": 7.0, "yaw": 0.0, "dirt": 0.6, "sat": 0.8, "bright": 0.95},
+	"factory": {"s": 0.00593, "x": Vector2(-925, 2465), "z": Vector2(-470, 633), "ground": -684.0, "base": -684.0, "floor": 1517.0, "floors": 1, "roof": 832.0, "canopy": true, "yaw": 90.0, "dirt": 0.8, "sat": 0.7, "bright": 1.1},
 	"tower16": {"roof": 33.0, "full": 38.0, "half": 11.0, "len": 11.6, "yaw": 0.0, "dirt": 0.9, "sat": 0.75, "bright": 0.95},
 	"garageblock": {"roof": 3.0, "full": 3.0, "half": 3.0, "len": 8.3, "yaw": -90.0, "shift": 0.9, "dirt": 0.5, "sat": 0.9, "bright": 1.0, "tile": true},
 	"kiosk": {"fit": true, "wx": 0.55, "wz": 0.275, "yaw": 0.0, "dirt": 0.9, "sat": 0.7, "bright": 0.85},
 	"substation": {"fit": true, "wx": 0.57, "wz": 0.56, "yaw": 180.0, "shift": 0.03, "dirt": 1.0, "sat": 0.6, "bright": 0.7},
-	"school": {"fit": true, "wx": 1.005, "wz": 0.268, "yaw": 0.0, "plane": 0.0, "depth": 0.53, "bury": 0.071, "porch": 0.38, "dirt": 0.95, "sat": 0.7, "bright": 0.62},
 }
 
 func _facade(b: Node3D, w: float, d: float, h: float, look: String, doors: Array) -> bool:
@@ -363,64 +377,36 @@ func _facade(b: Node3D, w: float, d: float, h: float, look: String, doors: Array
 	var parts := []
 	Kit._collect(root, Transform3D(), "", f, parts)
 	var pre := Basis(Vector3.UP, deg_to_rad(f["yaw"]))
-	if f.has("porch"):
-		for i in parts.size():
-			parts[i][0] = _shallow(parts[i][0], f["porch"])
-	var bb := AABB()
-	for i in parts.size():
-		var pb := Kit.bounds(parts[i][0], Transform3D(pre, Vector3.ZERO) * (parts[i][1] as Transform3D))
-		bb = pb if i == 0 else bb.merge(pb)
-	var c := bb.get_center()
-	var sc := Vector3.ONE
-	var shift := 0.0
-	var copies := [[0.0, 0.0]]          # [which half to keep, x]
-	var drop := -0.05
-	var sc_z := 0.0
-	if f.has("fit"):
-		var tall := bb.size.y * (1.0 - float(f.get("bury", 0.0)))
-		sc = Vector3((w + 0.15) / (2.0 * float(f["wx"]) * tall), (h + 0.5) / tall, (d + 0.15) / (2.0 * float(f["wz"]) * tall))
-		shift = float(f.get("shift", 0.0)) * tall * sc.z
-		if f.has("plane"):
-			shift = (c.z - float(f["plane"]) + float(f["depth"]) * 0.5) * sc.z
-		drop = -bb.size.y * float(f.get("bury", 0.0)) * sc.y - 0.02
+	# copies of the model: [placement, the part of it to show (see clip in the shader)]
+	var copies: Array
+	if f.has("s"):
+		copies = _floors_of(f, w, d, h)
 	else:
-		var k: float = h / float(f["roof"])          # taller copies of the same model
-		var s: float = float(f.get("full", 1.0)) * k / bb.size.y
-		if f.has("scale"):      # a taller block: its lower floors stay underground
-			s = f["scale"]
-			k = s
-			sc_z = (d / 2.0 + 0.12) / float(f["wall"])
-			drop = h - float(f["roof"]) * s
-		var half_len: float = float(f["len"]) * k
-		sc = Vector3(s, s, sc_z if sc_z > 0.0 else s)
-		shift = float(f.get("shift", 0.0)) * k
-		if f.has("tile"):
-			var n := maxi(1, roundi(w / (2.0 * half_len)))
-			sc.x = s * (w + 0.2) / (n * 2.0 * half_len)
-			copies.clear()
-			for i in n:
-				copies.append([0.0, (i + 0.5) * w / n - w / 2.0])
-		elif look != "tower16":
-			if w < half_len * 1.8:      # shorten it: keep both ends, meet in the middle
-				copies = [[-1.0, -(w / 2.0 + 0.1 - half_len)], [1.0, w / 2.0 + 0.1 - half_len]]
-			else:
-				sc.x = s * (w + 0.2) / (2.0 * half_len)
+		copies = _whole(f, w, d, h, parts, pre)
 	var dv := Vector4(999, 999, 999, 999)
 	for i in mini(4, doors.size()):
 		dv[i] = doors[i]
 	var opts := {"dirt": f["dirt"], "sat": f["sat"], "bright": float(f["bright"]) * rng.randf_range(0.9, 1.08), "moss": 0.8}
 	for cp in copies:
-		var xf := Transform3D(Basis.from_scale(sc) * pre, Vector3(-c.x * sc.x + cp[1], -bb.position.y * sc.y + drop, -c.z * sc.z + shift))
 		for p in parts:
 			var mi := MeshInstance3D.new()
 			mi.mesh = p[0]
-			mi.transform = xf * (p[1] as Transform3D)
+			mi.transform = (cp[0] as Transform3D) * Transform3D(pre, Vector3.ZERO) * (p[1] as Transform3D)
+			var box_: AABB = mi.transform * mi.get_aabb()
+			var clip: Vector4 = cp[1]
+			if box_.end.x < clip.x or box_.position.x > clip.y or box_.end.y < clip.z or box_.position.y > clip.w:
+				mi.free()
+				continue
 			b.add_child(mi)
 			for si in mi.mesh.get_surface_count():
 				var m: ShaderMaterial = Kit.weather(mi.mesh.surface_get_material(si), opts, true)
+				var src := mi.mesh.surface_get_material(si) as BaseMaterial3D
+				if src and src.albedo_texture == null:
+					m.set_shader_parameter("moss", 0.0)      # none on the glass
 				m.set_shader_parameter("to_local", b.global_transform.affine_inverse())
-				m.set_shader_parameter("side", cp[0])
-				m.set_shader_parameter("inner", Vector3(w / 2.0 - 0.3, minf(3.25, h - 0.35), d / 2.0 - 0.3))
+				m.set_shader_parameter("clip", clip)
+				var back := 0.75 if f.has("s") else 0.3
+				m.set_shader_parameter("inner", Vector3(w / 2.0 - back, minf(3.25, h - 0.35), d / 2.0 - back))
 				m.set_shader_parameter("doors", dv)
 				mi.set_surface_override_material(si, m)
 	root.free()
@@ -428,18 +414,84 @@ func _facade(b: Node3D, w: float, d: float, h: float, look: String, doors: Array
 		_ivy(b, w, d, h)
 	return true
 
-## Everything in front of a model's facade (z > 0), squeezed towards the wall.
-func _shallow(mesh: Mesh, k: float) -> Mesh:
-	var out := ArrayMesh.new()
-	for s in mesh.get_surface_count():
-		var a := mesh.surface_get_arrays(s)
-		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-		for i in v.size():
-			if v[i].z > 0.02:
-				v[i].z = 0.02 + (v[i].z - 0.02) * k
-		a[Mesh.ARRAY_VERTEX] = v
-		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-		out.surface_set_material(s, mesh.surface_get_material(s))
+## Copies of a model that make a block of this size: sections side by side, each
+## shortened by taking its two ends, with storeys repeated or left out.
+func _floors_of(f: Dictionary, w: float, d: float, h: float) -> Array:
+	var s: float = f["s"]
+	var mx: Vector2 = f["x"]
+	var mz: Vector2 = f["z"]
+	var ground_: float = f.get("ground", 0.0)
+	var fl: float = f["floor"] * s
+	var base: float = (float(f["base"]) - ground_) * s
+	var n0: int = f["floors"]
+	var n := maxi(1, n0 + roundi((h - (float(f["roof"]) - ground_) * s) / fl))
+	# [storeys up, show from y, to y]
+	var rows := []
+	if n == n0:
+		rows = [[0, -999.0, 999.0]]
+	elif n < n0:
+		rows = [[0, -999.0, base + n * fl], [n - n0, base + n * fl, 999.0]]
+	else:                        # all but the top storey, the middle ones again, the top
+		var y := n0 - 1
+		rows = [[0, -999.0, base + y * fl]]
+		while y < n - 1:
+			var take := mini(n0 - 2, n - 1 - y)
+			rows.append([y - 1, base + y * fl, base + (y + take) * fl])
+			y += take
+		rows.append([n - n0, base + y * fl, 999.0])
+	var full := (mx.y - mx.x) * s
+	var parts_n := maxi(1, roundi(w / full) if not f.has("cut") else ceili(w / full - 0.15))
+	var ws := (w + 0.1) / parts_n
+	var sz := (d + 0.1) / (mz.y - mz.x)
+	var out := []
+	for i in parts_n:
+		var mid := (i + 0.5) * ws - ws * parts_n / 2.0
+		# [show from x, to x, the model's middle, stretch]
+		var cols := [[-999.0, 999.0, mid, ws / full]]
+		if f.has("cut") and ws < full * 0.97:
+			var off := (full - ws) / 2.0
+			cols = [[-999.0, mid, mid + off, 1.0], [mid, 999.0, mid - off, 1.0]]
+		for c in cols:
+			var sc := Vector3(s * float(c[3]), s, sz)
+			for r in rows:
+				var at := Vector3(float(c[2]) - (mx.x + mx.y) * 0.5 * sc.x, r[0] * fl - ground_ * s - 0.05, -(mz.x + mz.y) * 0.5 * sz)
+				# a shortened section shows nothing past the neighbour it meets
+				var from: float = maxf(c[0], mid - ws / 2.0 if i > 0 else -999.0)
+				var to: float = minf(c[1], mid + ws / 2.0 if i < parts_n - 1 else 999.0)
+				out.append([Transform3D(Basis.from_scale(sc), at), Vector4(from, to, r[1], r[2])])
+	return out
+
+## A whole model fitted to the building, or repeated along it.
+func _whole(f: Dictionary, w: float, d: float, h: float, parts: Array, pre: Basis) -> Array:
+	var bb := AABB()
+	for i in parts.size():
+		var pb := Kit.bounds(parts[i][0], Transform3D(pre, Vector3.ZERO) * (parts[i][1] as Transform3D))
+		bb = pb if i == 0 else bb.merge(pb)
+	var c := bb.get_center()
+	var sc := Vector3.ONE
+	var shift := 0.0
+	var xs := [0.0]
+	var drop := -0.05
+	if f.has("fit"):
+		var tall := bb.size.y
+		sc = Vector3((w + 0.15) / (2.0 * float(f["wx"]) * tall), (h + 0.5) / tall, (d + 0.15) / (2.0 * float(f["wz"]) * tall))
+		shift = float(f.get("shift", 0.0)) * tall * sc.z
+		drop = -0.02
+	else:
+		var k: float = h / float(f["roof"])          # taller copies of the same model
+		var s: float = float(f["full"]) * k / bb.size.y
+		sc = Vector3(s, s, s)
+		shift = float(f.get("shift", 0.0)) * k
+		if f.has("tile"):
+			var half_len: float = float(f["len"]) * k
+			var n := maxi(1, roundi(w / (2.0 * half_len)))
+			sc.x = s * (w + 0.2) / (n * 2.0 * half_len)
+			xs.clear()
+			for i in n:
+				xs.append((i + 0.5) * w / n - w / 2.0)
+	var out := []
+	for x in xs:
+		out.append([Transform3D(Basis.from_scale(sc), Vector3(-c.x * sc.x + x, -bb.position.y * sc.y + drop, -c.z * sc.z + shift)), Vector4(-999, 999, -999, 999)])
 	return out
 
 ## Creepers hanging down the walls.
@@ -451,7 +503,7 @@ func _ivy(b: Node3D, w: float, d: float, h: float) -> void:
 		var loc := Transform3D(Basis(Vector3.UP, 0.0 if front > 0.0 else PI), Vector3(rng.randf_range(-w / 2 + 2, w / 2 - 2), rng.randf_range(0.5, maxf(1.0, h * 0.45 - size)), front * (d / 2.0 + 0.2)))
 		Kit.add(it, b.global_transform * loc)
 
-func _hide_outside(b: Node3D, w: float, d: float, ih: float) -> void:
+func _hide_outside(b: Node3D, d: float) -> void:
 	for c in b.get_children():
 		# canopies would stick out of the model
 		if c is MeshInstance3D and c.mesh is BoxMesh and c.position.y > 2.6 and c.position.z > d / 2.0:
@@ -469,33 +521,33 @@ func _occluder(b: Node3D, w: float, d: float, h: float) -> void:
 
 func _buildings() -> void:
 	#        centre                  w   d    h   rot  wall  label  crates  windows  doors  model
-	building(Vector3(-55, 0, -61), 58, 12.1, 24, 0, m_wall, "Block 2 (9 floors)", 3, true, [-18.0, 0.0, 18.0], "panel12")
-	building(Vector3(4, 0, -66), 46, 14.5, 28.8, 4, m_wall3, "Block 4 (9 floors)", 3, true, [-14.0, 0.0, 14.0], "panel12")
+	building(Vector3(-55, 0, -61), 58.5, 11.7, 28.3, 0, m_wall, "Block 2 (9 floors)", 3, true, [-21.9, -7.3, 7.3, 21.9], "panelapt")
+	building(Vector3(4, 0, -66), 45.6, 11.4, 31, 4, m_wall3, "Block 4 (9 floors)", 3, true, [-11.4, 11.4], "brick9")
 	_tower(Vector3(59, 0, -66), -18, "Tower (12 floors)", 3)
-	building(Vector3(-90, 0, -2), 40, 11.7, 16, 90, m_wall2, "Khrushchyovka (5 floors)", 3, true, [-10.0, 10.0], "panel5")
-	building(Vector3(-38, 0, 6), 44, 12.1, 24, 90, m_wall, "Block 6 (9 floors)", 3, true, [-12.0, 12.0], "panel12")
-	building(Vector3(44, 0, -22), 36, 10.8, 16, 0, m_wall3, "Block 8 (5 floors)", 2, true, [-9.0, 9.0], "khrush2")
-	building(Vector3(45, 0, 33), 38, 14.5, 28.8, -90, m_wall2, "Block 10 (9 floors)", 3, true, [-10.0, 10.0], "panel12")
-	building(Vector3(8, 0, 52), 46, 12.1, 24, 180, m_wall, "Block 12 (9 floors)", 3, true, [-14.0, 0.0, 14.0], "panel12")
-	building(Vector3(-79, 0, 73), 30, 11.8, 16, 165, m_wall3, "Block 14 (5 floors)", 2, true, [-10.0, 10.0], "brezhnev")
-	building(Vector3(-10, 0, 84), 50, 12.1, 24, 178, m_wall2, "Block 16 (9 floors)", 3, true, [-15.0, 0.0, 15.0], "panel12")
+	building(Vector3(-90, 0, -2), 41.6, 12.0, 17.6, 90, m_wall2, "Khrushchyovka (5 floors)", 3, true, [-13.4, 13.4], "panelka")
+	building(Vector3(-38, 0, 6), 41.6, 12.0, 29.4, 90, m_wall, "Block 6 (9 floors)", 3, true, [-13.4, 13.4], "panelka")
+	building(Vector3(44, 0, -22), 38.5, 11.8, 16, 0, m_wall3, "Block 8 (5 floors)", 2, true, [-8.9, 8.9], "khrush2")
+	building(Vector3(45, 0, 33), 38.5, 11.8, 27.8, -90, m_wall2, "Block 10 (9 floors)", 3, true, [-8.9, 8.9], "khrush2")
+	building(Vector3(8, 0, 52), 46.8, 11.7, 28.3, 180, m_wall, "Block 12 (9 floors)", 3, true, [-16.1, -7.3, 7.3, 16.1], "panelapt")
+	building(Vector3(-79, 0, 73), 32.5, 12.0, 17.6, 165, m_wall3, "Block 14 (5 floors)", 2, true, [-8.9, 8.9], "panelka")
+	building(Vector3(-10, 0, 84), 47.6, 12.0, 29.4, 178, m_wall2, "Block 16 (9 floors)", 3, true, [-16.4, 16.4], "panelka")
 	_tower(Vector3(49, 0, 82), 12, "Tower 2 (12 floors)", 2)
-	building(Vector3(-83, 0, 42), 34, 11, 10.5, 90, m_wall3, "School No. 2", 4, true, [0.0], "school")
-	building(Vector3(-76, 0, 14), 12, 12, 7.0, 90, m_wall3, "School gym", 1, true)
-	building(Vector3(-71, 0, -18), 24, 8.4, 8.0, 30, m_wall2, "Kindergarten", 3, true, [0.0], "school")
-	building(Vector3(82, 0, -53), 24, 14, 5.0, -90, m_wall3, "Grocery store", 3, false)
+	building(Vector3(-83, 0, 42), 29.25, 11, 10.8, 90, m_wall3, "School No. 2", 4, true, [-7.3, 7.3], "panelapt")
+	building(Vector3(-76, 0, 14), 12, 12, 8, 90, m_wall3, "School gym", 1, true, [0.0], "oldbrick")
+	building(Vector3(-71, 0, -18), 23.4, 9, 7.8, 30, m_wall2, "Kindergarten", 3, true, [-4.4, 4.4], "panelapt")
+	building(Vector3(82, 0, -53), 24, 14, 4.0, -90, m_wall3, "Grocery store", 3, true, [-6.0, 6.0], "oldbrick")
 	var brick := Game.mat("Bricks070", 2.2, Color(0.5, 0.4, 0.36))
-	building(Vector3(83, 0, 32), 18, 12, 9.0, -90, brick, "Boiler house", 2, true)
+	building(Vector3(81, 0, 32), 20.1, 8.4, 9, -90, brick, "Boiler house", 2, true, [0.0], "factory")
 	cyl(self, Vector3(92, 23, 41), 1.6, 46.0, brick, true, 1.0)   # chimney
 	building(Vector3(-10, 0, -86), 33.4, 5.7, 3.0, 0, m_concrete, "Garages (north)", 3, false, [-12.0, -4.5, 4.5, 12.0], "garageblock")
 	building(Vector3(23, 0, -6), 6, 5, 4.2, 0, brick, "Transformer substation", 1, false, [0.0], "substation")
 	building(Vector3(80, 0, -26), 8, 6, 3.4, -90, m_wall3, "Kiosk", 1, false, [0.0], "kiosk")
-	building(Vector3(90, 0, 88), 14, 10, 4.0, -90, m_concrete, "Bus depot office", 2, false)
-	building(Vector3(-95, 0, -63), 30, 10.8, 16, 90, m_wall3, "Block 1 (5 floors)", 2, true, [-8.0, 8.0], "khrush2")
-	building(Vector3(37, 0, -53), 20, 11.8, 16, 90, m_wall2, "Block 3 (5 floors)", 2, true, [0.0], "brezhnev")
-	building(Vector3(84, 0, 0), 30, 12.1, 24, -90, m_wall, "Block 11 (9 floors)", 3, true, [-8.0, 8.0], "panel12")
-	building(Vector3(84, 0, 62), 32, 9.8, 20, -90, m_wall3, "Block 13 (5 floors)", 2, true, [-8.0, 8.0], "panel8k")
-	building(Vector3(-34, 0, 112), 34, 12.1, 16, 0, m_wall, "Block 18 (5 floors)", 2, true, [-9.0, 9.0], "khrush")
+	building(Vector3(90, 0, 88), 14, 10, 4.0, -90, m_concrete, "Bus depot office", 2, true, [0.0], "oldbrick")
+	building(Vector3(-95, 0, -63), 29.6, 11.8, 16, 90, m_wall3, "Block 1 (5 floors)", 2, true, [-8.9, 8.9], "khrush2")
+	building(Vector3(37, 0, -53), 23.4, 11.7, 16.6, 90, m_wall2, "Block 3 (5 floors)", 2, true, [-4.4, 4.4], "panelapt")
+	building(Vector3(84, 0, 0), 29.25, 11.7, 28.3, -90, m_wall, "Block 11 (9 floors)", 3, true, [-7.3, 7.3], "panelapt")
+	building(Vector3(84, 0, 62), 29.25, 11.7, 16.6, -90, m_wall3, "Block 13 (5 floors)", 2, true, [-7.3, 7.3], "panelapt")
+	building(Vector3(-34, 0, 112), 32.5, 12.0, 17.6, 0, m_wall, "Block 18 (5 floors)", 2, true, [-8.9, 8.9], "panelka")
 	building(Vector3(-41, 0, -86), 16.8, 5.7, 3.0, 0, m_concrete, "Garages (west)", 2, false, [-5.0, 4.0], "garageblock")
 	# in the outpost
 	building(Vector3(10, 0, -10.5), 6, 4, 3.2, 0, m_wall3, "Kuzmich's kiosk", 0, false, [0.0], "kiosk")

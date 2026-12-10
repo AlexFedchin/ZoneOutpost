@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://5oqb46nddxcf"
-path="res://.godot/imported/panel5.glb-e3b93afd1587fad4e358137aa3050d20.scn"
+uid="uid://ncckeluuwr0"
+path="res://.godot/imported/oldbrick.glb-8ca9107980342af5c4f2892f06d0314e.scn"
 
 [deps]
 
-source_file="res://assets/m/panel5.glb"
-dest_files=["res://.godot/imported/panel5.glb-e3b93afd1587fad4e358137aa3050d20.scn"]
+source_file="res://assets/m/oldbrick.glb"
+dest_files=["res://.godot/imported/oldbrick.glb-8ca9107980342af5c4f2892f06d0314e.scn"]
 
 [params]
 

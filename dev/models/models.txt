@@ -15,15 +15,12 @@ energetik e2647265ab4949cfaef2d021e24cec23
 claw 059bf1f0b3a2488b90ddc856ec08696f
 playground fee40d7bf3e24de5b694d7aa3486066a
 # most important first: the download limit is tight
-panel9 a3508b75378948669c3155678b87f25b
-panel5 94996e8cf4a8452d91ec1e206b5b4137
 treepack 5ff5a51e74324845a4e4905f182dfb2b
 tallgrass 62618c3260b142cfb7ef499d75a8d21a
 birches de6263e5400b4a52a795decf84f06575
 tower16 75dc0bb868f64b9f920d3b85f307886c
 zhiguli 7c3f4bee5d37401d853d2206dc7859fc
 grasspack 422f42f618d342c6958b02613dc57403
-khrush 4c759da8b8914ec4924f68ee9cc3cbd5
 undergrowth c98b4c1a15aa447a97cb76df127c1c78
 wreck1 66ef51a84c9843dda53bf0b4b9020011
 bench ec973b24addb4e738486f4d3fb6d2eb8
@@ -66,8 +63,6 @@ carousel f472e10e4ed54bd5a0871da3ec753fcc
 slide 11de2b21ec264c0a814ac024c45ab425
 pylon 2b0d1feb52474d808ae6999c81d42e89
 utility 2b6d0e1a63dd4f23b48a5c2fa62b71fe
-panel8k 05229ac1d1f94e6c8cacaad91110c602
-brick5 3468ccfd9e35495fb377f7c6d67518ae
 wreck4 efc4dfe2c7284a64bc9281eb4f61d402
 pirozhok 07bc48134b364d4f8a43d288b3a0282d
 uaz452 4f45aa2e9180437b9687b3d567069ca9
@@ -106,10 +101,8 @@ grassstalk 6367d6fa23ca4db3baffd69eecbbfda5
 sticks ca6179af591c417fb4a124f605b6e63d
 fallentree 3d8930670b894259af120816c851f448
 stump e5317637f57d48b6ba0668cc7c074498
-school 827d4a94d9494a1e822bd362d71de7fc
 # people, hands and things for the campfire, notebook and PDA update
 panel12 cb7064bec48845fea62a830b2c692fb1
-brezhnev 6449c71152c1451387094058571bc9f5
 panelblock 54501c691e25441ca2894f3c15227a1b
 pda 1cff27a8222340fb83228e02ac4b6c6d
 journal f2b8fa6d38d546d9acf9fe6d4037a57a
@@ -143,3 +136,9 @@ pedalcar 5d112e752a174a849c6383821b63f2a4
 bicycle 5d9170998e244ea3b621d3aae23dc7e7
 suitcase e5a6bbb4b916430e9440c571d3ab1f93
 rubble1 dd40f5b267f84146ad7ec912cf12fbe8
+# houses with modelled windows and balconies (floors are stacked in world.gd)
+panelapt 0e81d3364afe42388376f7001dc94519
+panelka cf04e55cfd6f4d37a722fd952eb85174
+brick9 33a2b2901adc4b38ab83021b0837cd10
+oldbrick 971199f091f84129b780f0ed89088416
+factory 0dafa7aaadfd4666bb4a32776c84b14e
