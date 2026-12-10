@@ -219,7 +219,6 @@ func _settings(box: Control, paper: bool) -> void:
 	_choice(box, paper, "Graphics", Settings.PRESETS, Settings.graphics, func(i: int) -> void: Settings.graphics = i)
 	_choice(box, paper, "Screen", ["Window", "Full screen"], 1 if Settings.fullscreen else 0, func(i: int) -> void: Settings.fullscreen = i == 1)
 	_choice(box, paper, "Improvised lines", ["Text only", "Voiced"], 1 if Settings.voices else 0, func(i: int) -> void: Settings.voices = i == 1)
-	_choice(box, paper, "Aim for me", ["Off", "Right mouse", "Shooting too"], Settings.aim, func(i: int) -> void: Settings.aim = i)
 	_slider(box, paper, "Volume", Settings.volume, 0.0, 1.0, func(v: float) -> void: Settings.volume = v)
 	_slider(box, paper, "Music", Settings.music, 0.0, 1.0, func(v: float) -> void: Settings.music = v)
 	_slider(box, paper, "Mouse speed", Settings.mouse, 0.3, 2.5, func(v: float) -> void: Settings.mouse = v)

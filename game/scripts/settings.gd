@@ -9,7 +9,6 @@ var fullscreen := false
 var volume := 1.0
 var music := 0.8
 var mouse := 1.0
-var aim := 1                  # aim for me: 0 never, 1 on the right mouse button, 2 also while shooting
 var voices := false           # live voices: off, they do not fit next to the game on an 8 GB card
 
 func _ready() -> void:
@@ -20,7 +19,6 @@ func _ready() -> void:
 		volume = c.get_value("s", "volume", volume)
 		music = c.get_value("s", "music", music)
 		mouse = c.get_value("s", "mouse", mouse)
-		aim = clampi(c.get_value("s", "aim", aim), 0, 2)
 		voices = c.get_value("s", "voices", voices)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--graphics="):
@@ -32,7 +30,7 @@ func _ready() -> void:
 func apply_and_save() -> void:
 	apply()
 	var c := ConfigFile.new()
-	for k in ["graphics", "fullscreen", "volume", "music", "mouse", "aim", "voices"]:
+	for k in ["graphics", "fullscreen", "volume", "music", "mouse", "voices"]:
 		c.set_value("s", k, get(k))
 	c.save(FILE)
 

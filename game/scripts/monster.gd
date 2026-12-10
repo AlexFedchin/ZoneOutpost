@@ -10,7 +10,6 @@ const KINDS := {
 	"brute": {"hp": 520.0, "speed": 2.7, "dmg": 34.0, "reward": 300, "label": "a brute", "size": 1.6, "reach": 2.7, "push": 0.6, "wind": 0.75},
 }
 const HEAD := {"husk": 1.42, "brute": 2.2, "snork": 0.95}      # shots above this count double
-const CHEST := {"dog": 0.42, "husk": 1.1, "snork": 0.6, "tushkano": 0.28, "brute": 1.7}      # where the aim goes
 const GAP := 0.95                # nothing stands closer to you than this
 
 var kind := "husk"
@@ -38,7 +37,6 @@ var _spot := Vector3(randf_range(-2, 2), 0, randf_range(-2, 2))      # its own p
 var _attack_cd := 0.0
 var _phase := randf() * TAU
 var _growl_cd := randf_range(3.0, 10.0)
-var _flash := 0.0
 var _mat: StandardMaterial3D
 var _push := Vector3.ZERO        # thrown back by a bullet
 var _stagger := 0.0
@@ -53,8 +51,6 @@ var _detour_dir := Vector3.ZERO
 var _bitten := false             # this leap has already hurt somebody
 var _apart := Vector3.ZERO       # away from the others
 var _apart_cd := randf() * 0.2
-var _meshes: Array = []
-static var _red: StandardMaterial3D
 
 func setup(k: String) -> void:
 	kind = k
@@ -120,12 +116,6 @@ func _ready() -> void:
 	cs.scale = Vector3.ONE * (s if kind != "tushkano" else 0.62)
 	add_child(cs)
 
-	_meshes = body.find_children("*", "MeshInstance3D", true, false)
-	if _red == null:
-		_red = StandardMaterial3D.new()
-		_red.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_red.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_red.albedo_color = Color(0.6, 0.06, 0.03, 0.26)
 	agent = NavigationAgent3D.new()
 	agent.path_desired_distance = 1.0
 	agent.target_desired_distance = 1.2
@@ -185,9 +175,6 @@ func _tushkano() -> void:
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
 		mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 
-func chest(k := 1.0) -> Vector3:
-	return global_position + Vector3(0, CHEST[kind] * k, 0)
-
 func hear_shot(_at: Vector3) -> void:
 	pass
 
@@ -198,7 +185,6 @@ func hit(amount: float, by: Node, at := Vector3.INF, dir := Vector3.ZERO) -> voi
 	if head:
 		amount *= 2.0
 	hp -= amount
-	_show_hit(true)
 	var d: Dictionary = KINDS[kind]
 	if at != Vector3.INF:
 		var mine := by == Game.player
@@ -225,11 +211,6 @@ func hit(amount: float, by: Node, at := Vector3.INF, dir := Vector3.ZERO) -> voi
 	if hp <= 0.0:
 		_die(by, dir)
 
-func _show_hit(on: bool) -> void:
-	_flash = 0.07 if on else 0.0
-	for m in _meshes:
-		m.material_overlay = _red if on else null
-
 ## This kind's growl, shout, yelp or last breath.
 func _voice(what: String, db: float, size := 9.0) -> void:
 	var who := "rat" if kind == "tushkano" else kind
@@ -239,7 +220,6 @@ func _voice(what: String, db: float, size := 9.0) -> void:
 
 func _die(by: Node, dir := Vector3.ZERO) -> void:
 	dead = true
-	_show_hit(false)
 	Fx.now.pool(global_position, 1.1 if kind != "brute" else 2.0)
 	_voice("die", 6.0)
 	Sfx.at("bodyfall", global_position, 0.0 if kind != "tushkano" else -12.0, 6.0, 0.1, 0.8 if kind == "brute" else 1.0)
@@ -292,10 +272,6 @@ func _physics_process(delta: float) -> void:
 	_attack_cd -= delta
 	_retarget -= delta
 	_growl_cd -= delta
-	if _flash > 0.0:
-		_flash -= delta
-		if _flash <= 0.0:
-			_show_hit(false)
 	_hit_snd = maxf(0.0, _hit_snd - delta)
 	_leap -= delta
 	if _growl_cd <= 0.0:

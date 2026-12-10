@@ -39,13 +39,8 @@ var _pull := 0.0             # to which side the gun climbs just now
 var last_dir := Vector3.ZERO # where the last bullet went
 const BLOOM := {"ak": 0.0045, "pm": 0.008}
 const BLOOM_MAX := 0.04
-var aim_at: Node3D           # the mutant the aim is on
-var _aim_lost := 0.0
 const AIM_WALK := 2.1
 const AIM_FOV := 48.0
-const AIM_FAR := 80.0
-const AIM_CONE := 0.9        # radians from where you look, when you are only shooting
-const AIM_NEAR := 8.0        # closer than this, any direction
 
 func mag_size() -> int:
 	return 30 + 10 * int(Game.upg["mag"])
@@ -223,38 +218,13 @@ func _out_of_ammo() -> void:
 	else:
 		Game.notify.emit("Out of ammunition. Get to Kuzmich in the bunker.")
 
-## "Aim for me": turns you towards a mutant and stays on it until it is dead.
+## Recoil turns the view.
 func _process(delta: float) -> void:
 	_since += delta
 	if not dead:
 		rotate_y(_kick.x * delta)
 		cam.rotation.x = clampf(cam.rotation.x + _kick.y * delta, -1.45, 1.45)
 	_kick *= exp(-14.0 * delta)
-	var on := Settings.aim > 0 and not dead and not frozen and (Input.is_action_pressed("aim")
-		or (Settings.aim == 2 and Input.is_action_pressed("fire")))
-	if not on:
-		aim_at = null
-		return
-	if not _aimable(aim_at):
-		aim_at = _find_target()
-		_aim_lost = 0.0
-	elif _clear_to(aim_at):
-		_aim_lost = 0.0
-	else:
-		_aim_lost += delta
-		if _aim_lost > 0.3:
-			aim_at = _find_target()
-			_aim_lost = 0.0
-	if aim_at == null:
-		return
-	var at := _aim_point(aim_at)
-	if at == Vector3.INF:
-		at = aim_at.chest()
-	var d: Vector3 = at - cam.global_position
-	# it does not hold the gun down for you
-	var k := 1.0 - exp(-(5.0 if _since < 0.25 else 16.0) * delta)
-	rotation.y = lerp_angle(rotation.y, atan2(-d.x, -d.z), k)
-	cam.rotation.x = clampf(lerpf(cam.rotation.x, atan2(d.y, Vector2(d.x, d.z).length()), k), -1.45, 1.45)
 
 ## How far off a bullet can go, radians. Nothing when you look down the sights.
 func error() -> float:
@@ -265,39 +235,6 @@ func error() -> float:
 	if not is_on_floor():
 		e += 0.025
 	return (e + _bloom) * (1.0 - gun.ads)
-
-func _aimable(m) -> bool:
-	return is_instance_valid(m) and not m.dead and not m.fleeing and cam.global_position.distance_to(m.chest()) < AIM_FAR
-
-## Nothing in the way, a friend included.
-func _clear_to(m: Node3D) -> bool:
-	return _aim_point(m) != Vector3.INF
-
-## The chest, or above it if that is behind something.
-func _aim_point(m: Node3D) -> Vector3:
-	for k in [1.0, 1.5]:
-		var at: Vector3 = m.chest(k)
-		var q := PhysicsRayQueryParameters3D.create(cam.global_position, at, Game.LAYER_WORLD | Game.LAYER_NPC, [get_rid()])
-		if get_world_3d().direct_space_state.intersect_ray(q).is_empty():
-			return at
-	return Vector3.INF
-
-## The one nearest to where you look, close ones first.
-func _find_target() -> Node3D:
-	var best: Node3D = null
-	var best_s := INF
-	var wide := Input.is_action_pressed("aim")      # asked for: look all round
-	for m in Game.monsters:
-		if not _aimable(m):
-			continue
-		var to: Vector3 = m.chest() - cam.global_position
-		var d := to.length()
-		var a := (-cam.global_transform.basis.z).angle_to(to)
-		var s := a + d * 0.03 - (2.5 if d < AIM_NEAR else 0.0)
-		if (wide or a < AIM_CONE or d < AIM_NEAR) and s < best_s and _clear_to(m):
-			best = m
-			best_s = s
-	return best
 
 func _physics_process(delta: float) -> void:
 	hurt_flash = maxf(0.0, hurt_flash - delta)
@@ -322,7 +259,7 @@ func _physics_process(delta: float) -> void:
 		input = Input.get_vector("left", "right", "fwd", "back")
 	gun.aim = Input.is_action_pressed("aim") and not frozen
 	# no running with the gun at your eye. While you reload it is not there
-	var aiming := reloading <= 0.0 and (gun.aim or is_instance_valid(aim_at))
+	var aiming := reloading <= 0.0 and gun.aim
 	var sprint := Input.is_action_pressed("sprint") and input.y < 0.0 and not aiming
 	var speed := SPRINT if sprint else (AIM_WALK if aiming else WALK)
 	var dir := (transform.basis * Vector3(input.x, 0, input.y)).normalized()
@@ -367,7 +304,7 @@ func _fire() -> void:
 		elif weapon == "ak" and spare() > 0:
 			_reload()
 		return
-	if is_instance_valid(aim_at):
+	if gun.ads > 0.5:
 		Blackbox.count("aimed_shots")
 	var ak := weapon == "ak"
 	if ak:

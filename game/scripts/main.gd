@@ -1700,14 +1700,13 @@ func _run_battle(dir: String) -> void:
 		await _snap(dir, "legs", 60)
 	if only in ["", "aim"]:
 		go.call(11.0, g.on(Vector3(-2, 0, 30), 1.65), g.on(Vector3(-2, 0, 10), 1.6))
-		var marks := []
+
 		for k in [["husk", Vector3(-8, 0, 18)], ["dog", Vector3(0, 0, 26)], ["tushkano", Vector3(-1, 0, 34)], ["snork", Vector3(-5, 0, 26)], ["brute", Vector3(-7, 0, 23)]]:
 			var m := _spawn_monster(k[0], g.on(k[1]))
 			m.set_physics_process(false)
-			marks.append(m)
+
 		await _frames_drawn(30)
 		await _snap(dir, "aim_off", 2)
-		Settings.aim = 0
 		Input.action_press("aim")
 		for w in ["ak", "pm"]:
 			player.take(w)
@@ -1770,19 +1769,6 @@ func _run_battle(dir: String) -> void:
 			print("[battle] %s: top speed with sprint %.1f, lag %.3f, swings past %.3f, rests at %.4f" % [word, top, most, back, player.gun.lag.x])
 		go.call(11.0, g.on(Vector3(-2, 0, 30), 1.65), g.on(Vector3(-2, 0, 10), 1.6))
 		await _frames_drawn(60)
-		Settings.aim = 1
-		Input.action_press("aim")
-		await _snap(dir, "aim_on", 40)
-		var shots := 0
-		while player.aim_at and shots < 200:
-			await shoot.call(1)
-			shots += 1
-			if shots == 4:
-				await _snap(dir, "aim_shoot", 1)
-		Input.action_release("aim")
-		await _frames_drawn(2)
-		var left := marks.filter(func(m): return is_instance_valid(m) and not m.dead)
-		print("[battle] aim: %d shots, %d of 5 left, let go: %s" % [shots, left.size(), player.aim_at == null], " ", left.map(func(m): return "%s clear:%s" % [m.kind, player._clear_to(m)]))
 		clear.call()
 	if only in ["", "fx"]:
 		go.call(11.0, Vector3(12.0, 1.65, 62), Vector3(12, 1.6, 57))      # the back of block 12
