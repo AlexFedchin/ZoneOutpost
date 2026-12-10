@@ -180,6 +180,10 @@ Asphalt025C, Asphalt026C, Asphalt031, Bricks060, Bricks070, Concrete035, Concret
 | door_metal | Closing large metal door-002 | AudioPapkin | CC0 | https://freesound.org/people/AudioPapkin/sounds/814977/ |
 | hit_body | Big Zombie Hit 1 | Slave2theLight | CC BY | https://freesound.org/people/Slave2theLight/sounds/157105/ |
 | hit_mark | SFX_Impact_Bullet_Hit_Body_1 | PoundSoundUK | CC BY | https://freesound.org/people/PoundSoundUK/sounds/719198/ |
+| hit_head | Headshot sound | MadPanCake | CC0 | https://freesound.org/people/MadPanCake/sounds/660769/ |
+| head_gore | Headshot.wav | Pablobd | CC0 | https://freesound.org/people/Pablobd/sounds/511194/ |
+| gun_up | Levantamiento_De_Armas_s.wav | Samusasi | CC0 | https://freesound.org/people/Samusasi/sounds/364470/ |
+| gun_down | Mover_El_Arma_Rapidamente_s.wav | Samusasi | CC0 | https://freesound.org/people/Samusasi/sounds/364476/ |
 | whiz_1 | Real Bullet Flyby Sound | qubodup | CC0 | https://freesound.org/people/qubodup/sounds/855248/ |
 | whiz_2 | Bullet_Flyby_4.wav | kMoon | CC BY | https://freesound.org/people/kMoon/sounds/90784/ |
 | siren | Air raid siren (Prague) | nooly | CC0 | https://freesound.org/people/nooly/sounds/382611/ |

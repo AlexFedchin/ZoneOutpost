@@ -11,6 +11,11 @@ var _pools := {}
 var _turn := {}
 var _marks: Array[Decal] = []
 var _mark_turn := 0
+const STAINS := 300
+const BLOOD := {"splat": 4, "spray": 4, "drip": 4, "pool": 2, "drops": 3}
+var _stains: Array[Decal] = []
+var _stain_turn := 0
+var _blood := {}                  # kind -> [[colour, normal, orm], ...]
 var _tex := {}
 var _tracers: Array[MeshInstance3D] = []
 var _tracer_mat: StandardMaterial3D
@@ -79,9 +84,14 @@ func _ready() -> void:
 		m.visible = false
 		add_child(m)
 		_tracers.append(m)
-	for k in ["hole", "dent", "crater", "splat"]:
+	for k in BLOOD:
+		_blood[k] = []
+		for i in BLOOD[k]:
+			var f := "res://assets/blood/%s_%d" % [k, i + 1]
+			_blood[k].append([load(f + ".png"), load(f + "_n.png"), load(f + "_orm.png")])
+	for k in ["hole", "dent", "crater"]:
 		var l := []
-		for i in (4 if k == "splat" else 2):
+		for i in 2:
 			l.append(_paint(k, i))
 		_tex[k] = l
 
@@ -183,19 +193,10 @@ static func _up_to(n: Vector3) -> Basis:
 
 # ------------------------------------------------------------ marks
 func _paint(kind: String, seed_: int) -> Texture2D:
-	var rnd := RandomNumberGenerator.new()
-	rnd.seed = hash(kind) + seed_
 	var n := FastNoiseLite.new()
 	n.seed = seed_ + 3
 	n.frequency = 0.05
 	n.fractal_octaves = 3
-	var blobs := []
-	if kind == "splat":
-		for i in 26:
-			var a := rnd.randf() * TAU
-			var r := pow(rnd.randf(), 0.7) * 0.85
-			blobs.append([Vector2.from_angle(a) * r, rnd.randf_range(0.02, 0.12) * (1.3 - r)])
-		blobs.append([Vector2.ZERO, 0.34])
 	var N := 128
 	var img := Image.create_empty(N, N, false, Image.FORMAT_RGBA8)
 	for y in N:
@@ -204,26 +205,18 @@ func _paint(kind: String, seed_: int) -> Texture2D:
 			var v := n.get_noise_2d(x, y)
 			var fine := n.get_noise_2d(x * 3.0 + 400.0, y * 3.0)
 			var c := Color(0, 0, 0, 0)
-			if kind == "splat":
-				var d := 1.0
-				for b in blobs:
-					d = minf(d, p.distance_to(b[0]) - float(b[1]))
-				var a := smoothstep(0.05, -0.02, d + v * 0.08)
-				c = Color(0.13, 0.006, 0.005).lerp(Color(0.05, 0.003, 0.003), clampf(0.5 + fine, 0, 1))
-				c.a = a * 0.92 * smoothstep(1.0, 0.85, p.length())
-			else:
-				var ang := sin(p.angle() * 5.0 + seed_ * 2.0) * 0.05 + sin(p.angle() * 11.0 + seed_) * 0.03
-				var r := p.length() + v * 0.22 + ang
-				var hole := smoothstep(0.24, 0.17, r)
-				var rim := smoothstep({"hole": 0.72, "dent": 0.42, "crater": 0.85}[kind], 0.3, r)
-				var rc: Color = {"hole": Color(0.46, 0.44, 0.41), "dent": Color(0.6, 0.58, 0.54), "crater": Color(0.09, 0.07, 0.05)}[kind]
-				rc = rc.lightened(clampf(fine * 0.5, 0.0, 0.3)).darkened(clampf(-fine * 0.6, 0.0, 0.4))
-				c = rc.lerp(Color(0.012, 0.011, 0.01), hole)
-				c.a = maxf(hole, rim * 0.85)
-				# soot round it
-				var soot := smoothstep(1.0, 0.3, p.length()) * 0.28
-				if soot > c.a:
-					c = Color(0.02, 0.02, 0.02, soot)
+			var ang := sin(p.angle() * 5.0 + seed_ * 2.0) * 0.05 + sin(p.angle() * 11.0 + seed_) * 0.03
+			var r := p.length() + v * 0.22 + ang
+			var hole := smoothstep(0.24, 0.17, r)
+			var rim := smoothstep({"hole": 0.72, "dent": 0.42, "crater": 0.85}[kind], 0.3, r)
+			var rc: Color = {"hole": Color(0.46, 0.44, 0.41), "dent": Color(0.6, 0.58, 0.54), "crater": Color(0.09, 0.07, 0.05)}[kind]
+			rc = rc.lightened(clampf(fine * 0.5, 0.0, 0.3)).darkened(clampf(-fine * 0.6, 0.0, 0.4))
+			c = rc.lerp(Color(0.012, 0.011, 0.01), hole)
+			c.a = maxf(hole, rim * 0.85)
+			# soot round it
+			var soot := smoothstep(1.0, 0.3, p.length()) * 0.28
+			if soot > c.a:
+				c = Color(0.02, 0.02, 0.02, soot)
 			img.set_pixel(x, y, c)
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
@@ -278,17 +271,97 @@ func blood(at: Vector3, dir: Vector3, hard := false) -> void:
 	burst("gore", at, -dir * 0.4 + Vector3.UP * 0.5)
 	if hard:
 		burst("gore", at, dir + Vector3.UP * 0.25)
-	# it ends up on whatever is behind, or on the ground
+	# it ends up on whatever is behind, and all over the ground
 	var sp := get_world_3d().direct_space_state
-	for e in [dir * 3.0, (dir * 0.6 + Vector3.DOWN) * 3.0]:
-		var hit := sp.intersect_ray(PhysicsRayQueryParameters3D.create(at, at + e, Game.LAYER_WORLD))
-		if hit and (e.y < -1.0 or randf() < 0.7):
-			mark("splat", hit.position, hit.normal, randf_range(0.35, 0.75) * (1.5 if hard else 1.0), 0.4)
+	dir = dir.normalized()
+	for n in (13 if hard else 8):
+		var way := dir + Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * 0.32
+		if n > 0:
+			way += Vector3.DOWN * randf_range(0.15, 1.6)
+		way = way.normalized() * 5.5
+		var hit := sp.intersect_ray(PhysicsRayQueryParameters3D.create(at, at + way, Game.LAYER_WORLD))
+		if hit:
+			var d := at.distance_to(hit.position)
+			var k := randf_range(1.15, 1.9) * (1.3 if hard else 1.0)
+			get_tree().create_timer(d / 9.0, false).timeout.connect(_land.bind(hit.position, hit.normal, way.normalized(), k))
 
-func pool(at: Vector3, size: float) -> void:
-	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP, at + Vector3.DOWN * 2.0, Game.LAYER_WORLD))
+## Blood comes down on something.
+func _land(at: Vector3, n: Vector3, way: Vector3, k: float) -> void:
+	if n.y < 0.55 and n.y > -0.55:
+		if randf() < 0.6:
+			stain("drip", at, n, Vector2(0.9, 1.15) * k, Vector3.DOWN, 0.27)
+		else:
+			stain("splat", at, n, Vector2(0.9, 0.9) * k, Vector3.DOWN)
+	elif absf(way.y) < 0.75 and randf() < 0.6:
+		stain("spray", at, n, Vector2(0.75, 1.3) * k, way, 0.3)
+	else:
+		stain("splat" if randf() < 0.65 else "drops", at, n, Vector2(0.8, 0.8) * k, way)
+
+## One stain, w by l metres. `flow` is which way it runs along the surface, and
+## `from` how far down it its middle is. Where there is blood already, it spreads.
+func stain(kind: String, at: Vector3, normal: Vector3, size: Vector2, flow: Vector3, from := 0.0) -> Decal:
+	var ground := normal.y > 0.55
+	for o in _stains:
+		if o.global_position.distance_squared_to(at) < 0.05 and o.global_basis.y.dot(normal) > 0.7 and o.get_meta("grown", 0) < 4:
+			o.set_meta("grown", o.get_meta("grown", 0) + 1)
+			create_tween().tween_property(o, "size", o.size * Vector3(1.14, 1.0, 1.14), 0.25)
+			return o
+	var z := flow.slide(normal)
+	z = z.normalized() if z.length() > 0.05 else normal.cross(Vector3.RIGHT if absf(normal.x) < 0.8 else Vector3.BACK).normalized()
+	if kind != "drip":
+		z = z.rotated(normal, randf_range(-0.25, 0.25) if kind == "spray" else randf() * TAU)
+	var d: Decal
+	if _stains.size() < STAINS:
+		d = Decal.new()
+		d.cull_mask = 1               # not on people, or on what you hold
+		d.distance_fade_enabled = true
+		d.distance_fade_begin = 50.0
+		d.distance_fade_length = 12.0
+		d.upper_fade = 0.3
+		d.lower_fade = 0.3
+		add_child(d)
+		_stains.append(d)
+	else:
+		d = _stains[_stain_turn]
+		_stain_turn = (_stain_turn + 1) % STAINS
+	if d.has_meta("tw") and (d.get_meta("tw") as Tween).is_valid():
+		(d.get_meta("tw") as Tween).kill()
+	d.set_meta("grown", 0)
+	var t: Array = _blood[kind].pick_random()
+	d.texture_albedo = t[0]
+	d.texture_normal = t[1]
+	d.texture_orm = t[2]
+	d.normal_fade = 0.0 if ground else 0.3          # the grass gets it too
+	d.size = Vector3(size.x, 0.7 if ground else 0.4, size.y)
+	d.modulate = Color.WHITE
+	d.global_transform = Transform3D(Basis(normal.cross(z), normal, z), at + z * size.y * from)
+	# it dries
+	var tw := create_tween()
+	d.set_meta("tw", tw)
+	tw.tween_property(d, "modulate", Color(0.6, 0.5, 0.48), 60.0).set_delay(15.0)
+	return d
+
+func _down(at: Vector3) -> Dictionary:
+	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP, at + Vector3.DOWN * 2.5, Game.LAYER_WORLD))
+
+## Drops under something that bleeds as it goes.
+func drip(at: Vector3) -> void:
+	var hit := _down(at)
 	if hit:
-		mark("splat", hit.position, hit.normal, size, 0.5)
+		stain("drops", hit.position, hit.normal, Vector2.ONE * randf_range(0.45, 0.75), Vector3.FORWARD)
+
+## What spreads under a dead one, with more thrown about it.
+func pool(at: Vector3, size: float) -> void:
+	for i in 5:
+		var h := _down(at + Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU) * size * randf_range(0.4, 0.9))
+		if h:
+			stain("splat", h.position, h.normal, Vector2.ONE * size * randf_range(0.35, 0.65), Vector3.FORWARD)
+	await get_tree().create_timer(0.8, false).timeout
+	var hit := _down(at)
+	if hit:
+		var d := stain("pool", hit.position, hit.normal, Vector2.ONE * size * 0.35, Vector3.FORWARD)
+		d.set_meta("grown", 4)
+		create_tween().tween_property(d, "size", Vector3(size * 1.5, 0.7, size * 1.5), 5.0).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 
 ## A streak of light from the barrel to where the bullet ends.
 func tracer(from: Vector3, to: Vector3, bright := 1.0) -> void:

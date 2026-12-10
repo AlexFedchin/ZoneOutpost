@@ -1796,6 +1796,74 @@ func _run_battle(dir: String) -> void:
 			await shoot.call(1)
 			await _snap(dir, "dead_%d" % int(hour), 70)
 			clear.call()
+	if only in ["", "blood"]:
+		var blood := [["wall", Vector3(12, 0, 58.6), Vector3(12.0, 1.65, 62.5), "husk"], ["grass", g.on(Vector3(-2, 0, 25)), g.on(Vector3(-2, 0, 30), 1.65), "husk"], ["yard", g.on(Vector3(2, 0, -6)), g.on(Vector3(2, 0, -1), 1.65), "brute"]]
+		# and the best lit wall that can be found
+		go.call(11.0, g.on(Vector3(-2, 0, 30), 1.65), Vector3.ZERO)
+		await _frames_drawn(30)
+		var lights := get_tree().root.find_children("*", "DirectionalLight3D", true, false)
+		var to_sun: Vector3 = lights[0].global_basis.z
+		var sp := player.get_world_3d().direct_space_state
+		var score := 0.0
+		for x in range(-90, 91, 6):
+			for z in range(-90, 91, 6):
+				var from := g.on(Vector3(x, 0, z), 1.3)
+				for dr in [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK]:
+					var ray := sp.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + dr * 4.5, Game.LAYER_WORLD))
+					if ray.is_empty() or from.distance_to(ray.position) < 3.5 or ray.normal.dot(to_sun) < score:
+						continue
+					var lit := sp.intersect_ray(PhysicsRayQueryParameters3D.create(ray.position + ray.normal * 0.1, ray.position + to_sun * 60.0, Game.LAYER_WORLD)).is_empty()
+					var flat := true
+					for off in [Vector3(0, 1.4, 0), dr.cross(Vector3.UP) * 1.3, dr.cross(Vector3.UP) * -1.3]:
+						var r2 := sp.intersect_ray(PhysicsRayQueryParameters3D.create(from + off, from + off + dr * 5.0, Game.LAYER_WORLD))
+						if r2.is_empty() or absf(from.distance_to(ray.position) - (from + off).distance_to(r2.position)) > 0.15:
+							flat = false
+					if lit and flat:
+						score = ray.normal.dot(to_sun)
+						var foot: Vector3 = ray.position + ray.normal * 0.9
+						blood[0] = ["sun", g.on(Vector3(foot.x, 0, foot.z)), g.on(Vector3(from.x, 0, from.z), 1.65), "husk"]
+		print("[battle] wall ", blood[0], " ", score)
+		for b in blood:
+			go.call(11.0, b[2], b[1] + Vector3(0, 1.1, 0))
+			await _frames_drawn(60)
+			seed(5)
+			var m := _spawn_monster(b[3], b[1])
+			m.set_physics_process(false)
+			m.look_at(Vector3(b[2].x, m.global_position.y, b[2].z))
+			m.hp = 9999.0
+			for i in 7:
+				player.fire_cd = 0.0
+				player.mag = 30
+				player._kick = Vector2.ZERO
+				_place_player(b[2], b[1] + Vector3(0, 1.1, 0))
+				player._fire()
+				await get_tree().create_timer(0.12).timeout
+			await _snap(dir, "bl_%s_hit" % b[0], 40)
+			m.hp = 1.0
+			_place_player(b[2], b[1] + Vector3(0, 1.1, 0))
+			player.fire_cd = 0.0
+			player._fire()
+			await get_tree().create_timer(6.0).timeout
+			_place_player(b[2], b[1] + Vector3(0, 0.3, 0))
+			await _snap(dir, "bl_%s_dead" % b[0], 30)
+			clear.call()
+		var h := _spawn_monster("husk", g.on(Vector3(-2, 0, 25)))
+		h.set_physics_process(false)
+		h.hit(34.0, player, h.global_position + Vector3(0, 1.6, 0), Vector3.FORWARD)
+		Input.action_press("aim")
+		await get_tree().create_timer(0.6).timeout
+		Input.action_release("aim")
+		await get_tree().create_timer(0.6).timeout
+		for k in ["hit_head", "head_gore", "gun_up", "gun_down"]:
+			print("[battle] heard ", k, " ", Sfx.heard.get(k, 0))
+		clear.call()
+		# one that walks off bleeding
+		var w := _spawn_monster("husk", g.on(Vector3(-6, 0, 25)))
+		w.hp *= 0.4
+		go.call(11.0, g.on(Vector3(-2, 0, 31), 1.65), g.on(Vector3(-4, 0, 26), 0.3))
+		await get_tree().create_timer(3.0).timeout
+		await _snap(dir, "bl_trail", 2)
+		clear.call()
 	if only in ["", "wave"]:
 		go.call(22.0, g.on(Vector3(2, 0, -6), 1.65), g.on(Vector3(2, 0, -30), 2.0))
 		for i in 5:

@@ -30,6 +30,8 @@ var _modelled := false
 var _stride := 0.0
 var _leap := 3.0
 var _hit_snd := 0.0
+var _bled := Vector3.INF          # where it last dripped
+var _whole := 1.0               # its health when unhurt
 var _retarget := randf() * 0.6
 var _repath := randf() * 0.5     # seconds until the route is worked out again (it is expensive)
 var _goal := Vector3.INF         # where the present route leads
@@ -56,6 +58,7 @@ func setup(k: String) -> void:
 	kind = k
 	var d: Dictionary = KINDS[k]
 	hp = d["hp"] * (1.0 + 0.12 * (Game.day - 1))
+	_whole = hp
 	speed = d["speed"]
 	dmg = d["dmg"]
 	reward = d["reward"]
@@ -190,6 +193,8 @@ func hit(amount: float, by: Node, at := Vector3.INF, dir := Vector3.ZERO) -> voi
 		var mine := by == Game.player
 		Fx.now.blood(at, dir, head or hp <= 0.0)
 		Sfx.at("hit_body" if randf() < 0.6 else "imp_flesh", at, 2.0 if mine else -4.0, 9.0, 0.1)
+		if head:
+			Sfx.at("head_gore", at, 3.0 if mine else -3.0, 12.0, 0.05)
 		dir.y = 0.0
 		_push = dir.normalized() * float(d["push"]) * clampf(amount / 34.0, 0.4, 2.0)
 		if kind != "brute":
@@ -205,7 +210,10 @@ func hit(amount: float, by: Node, at := Vector3.INF, dir := Vector3.ZERO) -> voi
 		Sfx.fight()
 		target = by
 		Game.hit_marked.emit(hp <= 0.0, head)
-		Sfx.ui("hit_mark", -15.0 if hp > 0.0 else -10.0)
+		if head:
+			Sfx.ui("hit_head", -9.0)
+		else:
+			Sfx.ui("hit_mark", -15.0 if hp > 0.0 else -10.0)
 		if head:
 			Blackbox.count("headshots")
 	if hp <= 0.0:
@@ -220,7 +228,6 @@ func _voice(what: String, db: float, size := 9.0) -> void:
 
 func _die(by: Node, dir := Vector3.ZERO) -> void:
 	dead = true
-	Fx.now.pool(global_position, 1.1 if kind != "brute" else 2.0)
 	_voice("die", 6.0)
 	Sfx.at("bodyfall", global_position, 0.0 if kind != "tushkano" else -12.0, 6.0, 0.1, 0.8 if kind == "brute" else 1.0)
 	remove_from_group("monster")
@@ -238,6 +245,7 @@ func _die(by: Node, dir := Vector3.ZERO) -> void:
 	var fall := global_position + dir.normalized() * minf(1.2, float(KINDS[kind]["push"]) * 0.22)
 	if fall.y > -1.0 and "world" in get_parent():
 		fall.y = minf(fall.y, get_parent().world.ground.at(fall.x, fall.z) + 0.02) if fall.y < 3.0 else fall.y
+	Fx.now.pool(fall, {"brute": 2.0, "tushkano": 0.6}.get(kind, 1.2))
 	create_tween().tween_property(self, "global_position", fall, 0.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	var tw := create_tween()
 	if person:
@@ -273,6 +281,9 @@ func _physics_process(delta: float) -> void:
 	_retarget -= delta
 	_growl_cd -= delta
 	_hit_snd = maxf(0.0, _hit_snd - delta)
+	if hp < _whole * 0.65 and is_on_floor() and (_bled == Vector3.INF or _bled.distance_to(global_position) > 1.1):
+		_bled = global_position
+		Fx.now.drip(global_position)
 	_leap -= delta
 	if _growl_cd <= 0.0:
 		_growl_cd = randf_range(6.0, 14.0) if target == null else randf_range(2.0, 4.5)

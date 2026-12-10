@@ -35,6 +35,7 @@ var _look := Vector2.INF           # where you looked a frame ago
 var _walk := 0.0                   # 0 standing, 1 walking, more when running
 var _bob := 0.0
 var aim := false                   # wants to look down the sights
+var _raised := false
 var ads := 0.0                     # 1 = looking down them
 var _hip := Transform3D()          # where it is when you are not
 var _sights := {}                  # weapon -> [rear, front, up], on its bone or gun
@@ -384,7 +385,13 @@ func animate(delta: float, moving: float, floor: bool, reloading: bool, reload_t
 		pos += Vector3(sin(_bob * 1.4) * 0.02, -0.06 + absf(cos(_bob * 1.4)) * 0.02, 0.02)
 		rot.x -= 0.25
 	_hip = Transform3D(Basis.from_euler(rot), pos)
-	ads = move_toward(ads, 1.0 if aim and not reloading and _want == weapon and _lower < 0.2 else 0.0, delta * 5.5)
+	var up := aim and not reloading and _want == weapon and _lower < 0.2
+	if up != _raised:
+		_raised = up
+		if not reloading and _want == weapon:      # those have sounds of their own
+			Sfx.play("gun_up" if up else "gun_down", -17.0 if up else -19.0, 0.05)
+			Sfx.play("cloth", -24.0, 0.1)
+	ads = move_toward(ads, 1.0 if up else 0.0, delta * 5.5)
 
 ## The gun's sights seen from here: rear sight at the origin, front sight down -Z.
 func _sight_line() -> Transform3D:

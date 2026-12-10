@@ -238,6 +238,10 @@ def main():
     for i, f in enumerate(["505122", "505131", "505120", "505130"]): one(f"roar_{i+1}", "f:" + f)
     one("horde", "f:210826", 0, None, 1.0); one("door_metal", "f:814977", 0, None, 0.8)
     hits("hit_body", "f:157105", 3, 1.2, 1.0, thresh=-12); hits("hit_mark", "f:719198", 3, 0.4, 0.4)
+    for i, r in enumerate([1.0, 0.94, 1.06]):      # a headshot: the crack, and what it does
+        one(f"hit_head_{i+1}", "f:660769", rate=r, out=0.1); one(f"head_gore_{i+1}", "f:511194", 0.03, 0.8, 0.3, rate=r, af="highpass=f=60")
+    for i, r in enumerate([1.0, 0.93]):            # the gun comes up to the eye, and down again
+        one(f"gun_up_{i+1}", "f:364470", 0.08, 0.34, 0.12, rate=r, v=-6, af="highpass=f=140"); one(f"gun_down_{i+1}", "f:364476", 0.16, 0.3, 0.12, rate=r, v=-6, af="highpass=f=110")
     one("whiz_1", "f:855248"); one("whiz_2", "f:90784")
 
 main()
