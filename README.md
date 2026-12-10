@@ -21,7 +21,7 @@
   - A high-voltage line runs through a cleared corridor south of the district.
   - Heating pipes leave the boiler house, arch over the lane and the highway, and run on into the forest.
   - Concrete poles carry wires along the main street.
-- **Shelter and loot:** every building's ground floor can be entered and used as cover. There are 63 loot crates.
+- **Shelter and loot:** every building's ground floor can be entered and used as cover. Blocks of flats have stairwells and furnished apartments (29 stand open), and the school, gym, kindergarten, shop, boiler house and the rest have rooms of their own (`interiors.gd`). Furniture and crates can be searched.
 - **At night:** mutants come out of the forest and along the highway.
 
 

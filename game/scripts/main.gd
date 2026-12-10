@@ -1962,6 +1962,14 @@ func _run_selftest() -> void:
 		if path.is_empty() or Vector2(path[-1].x - sh["door"].x, path[-1].z - sh["door"].z).length() > 1.5:
 			cut.append(sh["label"])
 	print("[test] shelters that can't be reached: ", cut)
+	# and into every open room?
+	var shut: Array[String] = []
+	for sp in world.interiors.spots:
+		var at: Vector3 = sp[0]
+		var path := NavigationServer3D.map_get_path(map, Game.camp, at, true)
+		if path.is_empty() or Vector2(path[-1].x - at.x, path[-1].z - at.z).length() > 0.9:
+			shut.append(sp[1])
+	print("[test] open flats: %d, rooms: %d, rooms that can't be reached: %s" % [world.interiors.flats, world.interiors.spots.size(), shut])
 	# looting
 	for c in world.crates.slice(0, 4):
 		c.interact(player)
@@ -2057,6 +2065,8 @@ func _run_views() -> void:
 	Game.emission_at = -1.0
 	while not nav_ready:
 		await get_tree().process_frame
+	for sp in world.interiors.spots:
+		print("[spot] %s %s" % [sp[1], (sp[0] as Vector3).snapped(Vector3.ONE * 0.1)])
 	var cam := Camera3D.new()
 	cam.far = 4000.0
 	add_child(cam)
@@ -2085,6 +2095,15 @@ func _run_views() -> void:
 		player.health = 100.0
 		player.gun.visible = false
 		player.global_position = Vector3(at[0], float(at[1]) - 1.6, at[2])     # so that the place is felt as if you stood there
+		hud.visible = v.has("hud")
+		if v.has("hud"):
+			player.rotation.y = atan2(float(at[0]) - float(v["look"][0]), float(at[2]) - float(v["look"][2]))
+			radar.visible = true
+		if v.has("torch"):
+			player.flashlight.visible = true
+			player.cam.look_at(Vector3(v["look"][0], v["look"][1], v["look"][2]))
+		else:
+			player.flashlight.visible = false
 		if v.has("people"):                # everyone in a row, facing the camera
 			for k in Game.npcs.size():
 				var q = Game.npcs[k]

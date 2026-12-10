@@ -34,6 +34,11 @@ static func item(name: String, opts := {}) -> Dictionary:
 	if found.is_empty():
 		root.free()
 		return it
+	if opts.has("cz"):             # several copies side by side in one model: those between two z
+		var cut: Vector2 = opts["cz"]
+		found = found.filter(func(e: Array) -> bool:
+			var mid: float = ((e[1] as Transform3D) * (e[0] as Mesh).get_aabb()).get_center().z
+			return mid > cut.x and mid < cut.y)
 	var pre := Basis.from_euler(Vector3(opts.get("rot", Vector3.ZERO)) * PI / 180.0)
 	pre = Basis(Vector3.UP, deg_to_rad(opts.get("yaw", 0.0))) * pre
 	var bb := AABB()

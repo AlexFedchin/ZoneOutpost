@@ -1,0 +1,110 @@
+class_name Minimap
+extends Control
+## The round map in the top left corner: what is around you, the way you face
+## up. It zooms in indoors, where it shows the rooms, and in the bunker.
+
+const R := 104.0                 # pixels
+const FAR := 52.0                # metres from the middle to the rim, outdoors
+const NEAR := 17.0               # and indoors
+const GREEN := Color(0.42, 0.85, 0.56)
+var map: Texture2D               # of the whole place (hands.gd)
+var _span := FAR
+var _rim := PackedVector2Array()
+var _c := Vector2(R + 6, R + 6)
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	custom_minimum_size = Vector2.ONE * (R + 6) * 2.0
+	size = custom_minimum_size
+	for i in 56:
+		_rim.append(Vector2.from_angle(TAU * i / 56.0) * R)
+
+func _process(delta: float) -> void:
+	_span = lerpf(_span, NEAR if Game.player and Game.player.shelter > 0 else FAR, clampf(delta * 4.0, 0.0, 1.0))
+	queue_redraw()
+
+func _draw() -> void:
+	var pl = Game.player
+	if pl == null or not is_instance_valid(pl) or pl.frozen or pl.dead:
+		return
+	var me := Vector2(pl.global_position.x, pl.global_position.z)
+	var turn: float = pl.rotation.y
+	var k := R / _span
+	var to := func(x: float, z: float) -> Vector2:      # world to the disc
+		return (Vector2(x, z) - me).rotated(turn) * k
+	var under: bool = pl.global_position.y < -2.0
+	draw_set_transform(_c)
+	draw_circle(Vector2.ZERO, R + 5.0, Color(0, 0, 0, 0.55), true, -1.0, true)
+	draw_colored_polygon(_rim, Color(0.02, 0.045, 0.03, 0.92))
+	if not under and map:
+		var uv := PackedVector2Array()
+		for p in _rim:
+			uv.append((me + p.rotated(-turn) / k + Vector2.ONE * Ground.HALF) / (Ground.HALF * 2.0))
+		draw_colored_polygon(_rim, Color(1, 1, 1, 0.85), uv, map)
+	var world = get_tree().current_scene.get("world")
+	if world and not under:
+		for f in world.footprints:
+			var c: Vector3 = f[0]
+			var h: Vector2 = f[1]
+			if Vector2(c.x, c.z).distance_to(me) > _span + h.length():
+				continue
+			var bs := Basis(Vector3.UP, f[2])
+			var poly := PackedVector2Array()
+			for e in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				var q: Vector3 = c + bs * Vector3(h.x * e.x, 0, h.y * e.y)
+				poly.append(to.call(q.x, q.z))
+			for part in Geometry2D.intersect_polygons(poly, _rim):
+				draw_colored_polygon(part, Color(0.13, 0.28, 0.19) if _span < 30.0 else Color(0.22, 0.46, 0.30))
+				part.append(part[0])
+				draw_polyline(part, Color(GREEN, 0.55), 1.5, true)
+	if _span < 34.0:                                     # the rooms
+		var a := clampf((34.0 - _span) / 10.0, 0.0, 1.0)
+		if under:
+			for q in Interiors.under:
+				var poly := PackedVector2Array([to.call(q.position.x, q.position.y), to.call(q.end.x, q.position.y), to.call(q.end.x, q.end.y), to.call(q.position.x, q.end.y)])
+				for part in Geometry2D.intersect_polygons(poly, _rim):
+					draw_colored_polygon(part, Color(0.13, 0.28, 0.19))
+					part.append(part[0])
+					draw_polyline(part, Color(GREEN, 0.7), 1.5, true)
+		else:
+			for w in Interiors.walls:
+				if (w[0] as Vector2).distance_squared_to(me) > 1600.0:
+					continue
+				for part in Geometry2D.intersect_polyline_with_polygon(PackedVector2Array([to.call(w[0].x, w[0].y), to.call(w[1].x, w[1].y)]), _rim):
+					draw_polyline(part, Color(GREEN, 0.8 * a), 2.0, true)
+	# where you look
+	draw_colored_polygon(PackedVector2Array([Vector2.ZERO, Vector2.from_angle(-PI / 2 - 0.55) * R * 0.62, Vector2.from_angle(-PI / 2 + 0.55) * R * 0.62]), Color(GREEN, 0.07))
+	# people, mutants, the camp
+	var camp: Vector2 = to.call(Game.camp.x, Game.camp.z)
+	var away := camp.length() > R - 8.0
+	camp = camp.limit_length(R - 8.0)
+	draw_colored_polygon(PackedVector2Array([camp + Vector2(0, -7), camp + Vector2(6, 5), camp + Vector2(-6, 5)]), Color(PropUi.AMBER, 0.7 if away else 1.0))
+	for n in Game.npcs:
+		if n.alive and (n.global_position.y < -2.0) == under:
+			var q: Vector2 = to.call(n.global_position.x, n.global_position.z)
+			if q.length() < R - 5.0:
+				draw_circle(q, 4.5, Color(0, 0, 0, 0.6), true, -1.0, true)
+				draw_circle(q, 3.2, PropUi.AMBER, true, -1.0, true)
+	for m in Game.monsters:
+		if is_instance_valid(m) and not m.dead and not m.fleeing:
+			var q: Vector2 = to.call(m.global_position.x, m.global_position.z)
+			if q.length() < R * 1.6:
+				var big := 1.4 if m.kind == "brute" else 1.0
+				q = q.limit_length(R - 4.0)
+				draw_circle(q, 5.0 * big, Color(0, 0, 0, 0.6), true, -1.0, true)
+				draw_circle(q, 3.6 * big, Radar.RED, true, -1.0, true)
+	# you
+	draw_colored_polygon(PackedVector2Array([Vector2(0, -10.5), Vector2(8, 8.5), Vector2(0, 4.5), Vector2(-8, 8.5)]), Color(0, 0, 0, 0.7))
+	draw_colored_polygon(PackedVector2Array([Vector2(0, -8), Vector2(5.5, 6), Vector2(0, 3), Vector2(-5.5, 6)]), Color(0.96, 0.95, 0.88))
+	# the rim
+	draw_arc(Vector2.ZERO, R + 1.0, 0, TAU, 72, Color(0.05, 0.06, 0.05), 6.0, true)
+	draw_arc(Vector2.ZERO, R + 1.0, 0, TAU, 72, Color(GREEN, 0.45), 1.5, true)
+	var f := PropUi.font("mono")
+	for i in 4:
+		var p := Vector2(0, -1).rotated(turn + i * PI / 2.0)
+		if i == 0:
+			var at := p * (R - 13.0)
+			draw_string_outline(f, at + Vector2(-5, 6), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Color(0, 0, 0, 0.8))
+			draw_string(f, at + Vector2(-5, 6), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.95, 0.92, 0.82))
+		else:
+			draw_line(p * (R - 7.0), p * R, Color(GREEN, 0.7), 2.0, true)

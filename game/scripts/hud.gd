@@ -11,6 +11,7 @@ signal trade_toggled(open: bool)
 var hands: Hands
 var cross: Panel
 var radar: Radar
+var minimap: Minimap
 var prompt: Tape
 var name_tape: Tape
 var role_tape: Tape
@@ -106,6 +107,9 @@ void fragment() {
 	radar = Radar.new()
 	radar.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(radar)
+	minimap = Minimap.new()
+	minimap.position = Vector2(18, 18)
+	root.add_child(minimap)
 
 	prompt = Tape.new(19)
 	root.add_child(prompt)
@@ -125,7 +129,7 @@ void fragment() {
 	_outline(center, 10)
 
 	notes = VBoxContainer.new()
-	notes.position = Vector2(28, 26)
+	notes.position = Vector2(28, 250)
 	notes.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	notes.add_theme_constant_override("separation", 7)
 	root.add_child(notes)
@@ -171,6 +175,7 @@ func update(p, info: Dictionary) -> void:
 	tint.color.a = info.get("tint", 0.0)
 	warn.text = info.get("warn", "")
 	if hands:
+		minimap.map = hands._map
 		hands.warning = info.get("pda", "")
 	cross.visible = false        # the crosshair is drawn in radar.gd
 	# a name appears only for the person you look at, close up

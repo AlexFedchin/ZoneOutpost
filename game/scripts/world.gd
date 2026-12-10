@@ -24,6 +24,7 @@ var rng := RandomNumberGenerator.new()
 var floodlights: Array[SpotLight3D] = []
 var fire: Fire
 var crates: Array = []
+var interiors: Interiors
 var _body: StaticBody3D    # shared static body for loose props
 var ground: Ground
 var streets: Array = []      # [from, to, width, kind]
@@ -56,6 +57,9 @@ func build() -> void:
 	_body.name = "Props"
 	add_child(_body)
 	Kit.reset()
+	interiors = Interiors.new()
+	interiors.world = self
+	add_child(interiors)
 
 	await _stage(0.05, "Asking the way to Pripyat")
 	_streets()
@@ -124,9 +128,9 @@ func put_any(list: Array, pos: Vector3, yaw := 0.0, solid := true) -> Vector3:
 
 func bake_async() -> void:
 	var nm := NavigationMesh.new()
-	nm.cell_size = 0.3
+	nm.cell_size = 0.2
 	nm.cell_height = 0.25
-	nm.agent_radius = 0.45
+	nm.agent_radius = 0.4
 	nm.agent_height = 1.75
 	nm.agent_max_climb = 0.5
 	nm.agent_max_slope = 40.0
@@ -218,28 +222,6 @@ func _node(pos: Vector3, rot_y: float, n: String) -> Node3D:
 	b.rotation_degrees.y = rot_y
 	return b
 
-func _crate(parent: Node3D, pos: Vector3, where: String) -> void:
-	var c := StaticBody3D.new()
-	c.set_script(CrateScript)
-	c.collision_layer = Game.LAYER_WORLD
-	parent.add_child(c)
-	c.position = pos
-	c.rotation_degrees.y = rng.randf_range(-20, 20)
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(1.0, 0.8, 0.7)
-	mi.mesh = bm
-	mi.material_override = m_wood
-	c.add_child(mi)
-	var cs := CollisionShape3D.new()
-	var sh := BoxShape3D.new()
-	sh.size = bm.size
-	cs.shape = sh
-	c.add_child(cs)
-	c.where = where
-	c.refill(true)
-	crates.append(c)
-
 # ------------------------------------------------------------ buildings
 func building(pos: Vector3, w: float, d: float, h: float, rot_y: float, wall: Material, label: String,
 		n_crates := 2, windows := true, doors: Array = [0.0], look := "") -> Node3D:
@@ -290,18 +272,6 @@ func building(pos: Vector3, w: float, d: float, h: float, rot_y: float, wall: Ma
 	if not dressed:
 		box(b, Vector3(0, h + 0.4, 0), Vector3(w + 0.1, 0.8, d + 0.1), m_concrete, false)  # parapet band
 
-	# inner partitions every ~12 m, each with a doorway in the middle
-	var rooms := maxi(1, int(round(w / 12.0)))
-	for i in range(1, rooms):
-		var x := -w / 2 + w * i / rooms
-		for dx in ds:
-			if absf(x - dx) < dw / 2 + 0.6:      # not right behind a front door
-				x = dx + dw / 2 + 1.2
-		var half := (d - 2 * t - 2.2) / 2.0
-		if half > 0.3:
-			box(b, Vector3(x, ih / 2, -d / 2 + t + half / 2), Vector3(0.2, ih, half), wall)
-			box(b, Vector3(x, ih / 2, d / 2 - t - half / 2), Vector3(0.2, ih, half), wall)
-
 	if windows and not dressed:
 		_windows(b, w, d, h, ih, h > 12.0)
 
@@ -320,10 +290,12 @@ func building(pos: Vector3, w: float, d: float, h: float, rot_y: float, wall: Ma
 	area.body_exited.connect(_shelter_out)
 	Game.shelters.append({"area": area, "node": b, "door": b.transform * Vector3(ds[0], 0, d / 2 - 2.5), "label": label})
 
-	for i in n_crates:
-		var x := rng.randf_range(-w / 2 + 1.5, w / 2 - 1.5)
-		var z := -d / 2 + t + 0.6 if rng.randf() < 0.6 else rng.randf_range(-d / 2 + 1.5, d / 2 - 2.5)
-		_crate(b, Vector3(x, 0.42, z), label)
+	for i in n_crates:          # (keeps the rest of the map as it was: it comes from the same dice)
+		rng.randf_range(0.0, 1.0)
+		if rng.randf() >= 0.6:
+			rng.randf_range(0.0, 1.0)
+		rng.randf_range(0.0, 1.0)
+	interiors.furnish(b, w, d, h, t, ih, doors, label)
 	return b
 
 ## Shrink what is seen of a wall towards the inside; its collision stays.
@@ -724,7 +696,6 @@ func _bunker() -> void:
 	var b := _node(Vector3.ZERO, 0, "Bunker")
 	b.set_meta("label", "Bunker")
 	var wall := Game.mat("Concrete042C", 2.4, Color(0.62, 0.61, 0.57))
-	var paint := Game.mat("PaintedPlaster018", 2.5, Color(0.42, 0.46, 0.42))
 	# ---- above ground: the sides fall away to the back, with the stairs
 	for z in [0.85, 3.15]:
 		_wedge(b, [Vector2(-17, -0.4), Vector2(-9.25, -0.4), Vector2(-9.25, 3.0), Vector2(-17, 0.55)], z, 0.3, wall)
@@ -747,9 +718,20 @@ func _bunker() -> void:
 	box(b, Vector3(-22, -4.15, 2), Vector3(10.6, 0.3, 8.6), m_floor)
 	box(b, Vector3(-22, -1.15, 2), Vector3(10.6, 0.3, 8.6), m_concrete)
 	box(b, Vector3(-27.15, -2.65, 2), Vector3(0.3, 3.0, 8.6), wall)
-	for z in [-2.15, 6.15]:
-		box(b, Vector3(-22, -2.65, z), Vector3(10.6, 3.0, 0.3), wall)
-		box(b, Vector3(-22, -3.3, z - signf(z) * 0.155), Vector3(10, 1.4, 0.02), paint, false)
+	for z in [-2.15, 6.15]:                     # with a doorway at x = -22.4
+		box(b, Vector3(-25.3, -2.65, z), Vector3(4.0, 3.0, 0.3), wall)
+		box(b, Vector3(-19.1, -2.65, z), Vector3(4.8, 3.0, 0.3), wall)
+		box(b, Vector3(-22.4, -1.5, z), Vector3(1.8, 0.75, 0.3), wall)
+	var north := Rect2(-27.2, -7.4, 7.4, 5.1)
+	var south := Rect2(-26.0, 6.3, 6.4, 4.3)
+	for q in [north, south]:
+		var m: Vector2 = q.get_center()
+		box(b, Vector3(m.x, -4.15, m.y), Vector3(q.size.x + 0.4, 0.3, q.size.y + 0.4), m_floor)
+		box(b, Vector3(m.x, -1.15, m.y), Vector3(q.size.x + 0.4, 0.3, q.size.y + 0.4), m_concrete)
+		for x in [q.position.x - 0.12, q.end.x + 0.12]:
+			box(b, Vector3(x, -2.65, m.y), Vector3(0.3, 3.0, q.size.y + 0.4), wall)
+		box(b, Vector3(m.x, -2.65, q.position.y - 0.12 if q == north else q.end.y + 0.12), Vector3(q.size.x + 0.4, 3.0, 0.3), wall)
+	interiors.bunker(b, Rect2(-27, -2, 10, 8), north, south, Vector2(-17, 2))
 	for z in [-0.5, 4.5]:
 		box(b, Vector3(-16.85, -2.65, z), Vector3(0.3, 3.0, 3.0), wall)
 	box(b, Vector3(-16.85, -0.6, 2), Vector3(0.3, 1.4, 2.0), wall)
@@ -761,7 +743,7 @@ func _bunker() -> void:
 			var p := cyl(b, Vector3(-22, -1.65 - 0.2 * k, z), 0.07 - 0.02 * k, 10.0, m_rust, false)
 			p.rotation_degrees = Vector3(0, 0, 90)
 	# ---- light
-	for e in [[Vector3(-19.4, -1.75, 2.4), 1.0], [Vector3(-24.2, -1.75, 2.0), 1.25], [Vector3(-14.6, -1.0, 2.0), 0.5]]:
+	for e in [[Vector3(-19.4, -1.75, 2.4), 1.0], [Vector3(-24.2, -1.75, 2.0), 1.25], [Vector3(-14.6, -1.0, 2.0), 0.5], [Vector3(-23.4, -1.6, -4.9), 1.0], [Vector3(-22.6, -1.6, 8.5), 0.9]]:
 		var bulb := MeshInstance3D.new()
 		var sm := SphereMesh.new()
 		sm.radius = 0.06
@@ -787,8 +769,8 @@ func _bunker() -> void:
 	box(b, Vector3(-9.1, 2.45, 2), Vector3(0.14, 0.1, 0.3), Game.flat(Color(1.0, 0.8, 0.5), 0.5, 4.0), false)
 	# no daylight comes through the ground
 	var probe := ReflectionProbe.new()
-	probe.position = Vector3(-21.7, -2.65, 2)
-	probe.size = Vector3(11, 3.4, 9)
+	probe.position = Vector3(-21.7, -2.65, 1.6)
+	probe.size = Vector3(11.4, 3.4, 18.6)
 	probe.interior = true
 	probe.ambient_mode = ReflectionProbe.AMBIENT_COLOR
 	probe.ambient_color = Color(0.9, 0.85, 0.75)
@@ -816,17 +798,19 @@ func _bunker() -> void:
 	cs.shape = sh
 	area.add_child(cs)
 	area.position = Vector3(-20.5, -2.6, 2)
+	for q in [north, south]:
+		var more := CollisionShape3D.new()
+		var ms := BoxShape3D.new()
+		ms.size = Vector3(q.size.x, 4.0, q.size.y + 1.0)
+		more.shape = ms
+		more.position = Vector3(q.get_center().x + 20.5, 0, q.get_center().y - 2.0)
+		area.add_child(more)
 	b.add_child(area)
 	area.body_entered.connect(_shelter_in)
 	area.body_exited.connect(_shelter_out)
 	Game.shelters.append({"area": area, "node": b, "door": Vector3(-20, -4, 2), "label": "Bunker"})
 	_shop()
-	# ---- somewhere to wake up
-	var old := {"dirt": 0.6, "moss": 0.0}
-	for e in [["mattress", 1.9, "z", -18.2, 5.0, 4.0, false], ["sleepingbag", 1.9, "z", -19.6, 5.0, -6.0, false], ["backpack", 0.5, "y", -17.6, 3.9, 40.0, false],
-			["lantern", 0.3, "y", -18.9, 4.2, 0.0, false], ["firstaid", 0.36, "x", -20.6, 5.4, 170.0, false], ["bench", 2.1, "z", -22.0, 5.3, 90.0, true],
-			["cratesbarrels", 2.6, "x", -18.6, -1.0, 8.0, true], ["weaponbox", 1.1, "x", -21.5, -1.4, 4.0, true], ["ammobox", 0.55, "x", -20.6, -1.3, 30.0, false], ["gascyl", 1.15, "y", -17.4, 0.2, 0.0, false]]:
-		put(e[0], _o(e[1], e[2], old), Vector3(e[3], -4.0, e[4]), e[5], e[6])
+	put("lantern", _o(0.3, "y", {"moss": 0.0}), Vector3(-19.6, -4.0, 5.0), 0, false)
 
 ## A wall with a sloping top: its outline (x, y), seen from the south.
 func _wedge(parent: Node3D, outline: Array, z: float, t: float, m: Material) -> void:

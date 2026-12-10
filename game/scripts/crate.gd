@@ -1,6 +1,8 @@
 extends StaticBody3D
-## A loot crate inside a building. Press E to search it; refills some mornings.
+## A loot crate inside a building, or a piece of furniture to go through.
+## Press E to search it; refills some mornings.
 
+var what := "crate"
 var where := ""
 var contents: Array = []     # [{"kind": "item"/"money"/"ammo"/"medkit", ...}]
 var searched := false
@@ -12,7 +14,7 @@ func refill(first := false) -> void:
 		return
 	searched = false
 	contents.clear()
-	var n := randi_range(1, 3)
+	var n := randi_range(1, 3) if what == "crate" else randi_range(0, 2)     # people went through the furniture before you
 	for i in n:
 		var r := randf()
 		if r < 0.25:
@@ -29,7 +31,7 @@ func refill(first := false) -> void:
 			contents.append({"kind": "item", "name": pick})
 
 func prompt() -> String:
-	return "Searched" if searched else "Search crate"
+	return "Searched" if searched else "Search the " + what
 
 func interact(_player) -> void:
 	if searched:
@@ -43,6 +45,9 @@ func interact(_player) -> void:
 	for c in contents:
 		Sfx.later(wait, {"ammo": "get_ammo", "pm_ammo": "get_ammo", "medkit": "bag_zip", "money": "get_money"}.get(c["kind"], "get_item"), -5.0)
 		wait += 0.55
+	if contents.is_empty():
+		Game.notify.emit("Nothing left in here.")
+		return
 	var got: Array[String] = []
 	for c in contents:
 		match c["kind"]:
@@ -66,4 +71,4 @@ func interact(_player) -> void:
 	var txt := ", ".join(got)
 	Blackbox.note("loot", {"where": where, "got": txt})
 	Game.notify.emit("Found: " + txt)
-	Game.log_event("Newbie searched a crate in the %s and found %s." % [where, txt])
+	Game.log_event("Newbie searched a %s in the %s and found %s." % [what, where, txt])

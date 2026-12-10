@@ -18,6 +18,7 @@ TEX = {"panel12": 2048, "fpsak": 2048, "fppm": 2048, "pm": 2048,
 PACKS = set("""lightpoles treepack tallgrass birches zhiguli grasspack undergrowth fence_old vegpack garages debris
 panel12 pallets barrels barrels2 streetlights sandbags cratesbarrels tires drygrass foliage ivy trash barrier sticks panelpair stacks playground
 viktor gray lukyanych ozk insurgent fpsak fppm pm bunkerdoor conifers forestpack journal clipboard lantern campfire utensils cans bottles newspapers paper trashbags
+shoppack furnpack gymprops desklamps tools posters posters2 fireshield potbelly gasstove boiler workbench bath nodrink globe hermdoor
 degtyarov sttrader csky stsuit ecolog snork stzombie tushkano lesnik bandit zarya mercst""".split())
 only = sys.argv[1:]
 OUT.mkdir(parents=True, exist_ok=True)

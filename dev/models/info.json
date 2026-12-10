@@ -1390,5 +1390,597 @@
   "licence": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/pm-makarov-pistol-4409f432ec474ebfb44944f81c47acd8",
   "faces": 10149
+ },
+ "gasstove": {
+  "uid": "0958b0ab4e2344cc847e14355f196512",
+  "title": "Old Soviet Gas Stove",
+  "author": "shaqsh",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-soviet-gas-stove-0958b0ab4e2344cc847e14355f196512",
+  "faces": 6009
+ },
+ "fridge": {
+  "uid": "fa72a23139bd4f59a2cd1354e7fbf075",
+  "title": "Old Soviet Fridge \"MINSK 12E\"",
+  "author": "Turbo",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-soviet-fridge-minsk-12e-fa72a23139bd4f59a2cd1354e7fbf075",
+  "faces": 6741
+ },
+ "furnpack": {
+  "uid": "6888ffe47ea4447ebffc6745a2a8296f",
+  "title": "Soviet Furniture Pack (LowPoly)",
+  "author": "damir CGI",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/soviet-furniture-pack-lowpoly-6888ffe47ea4447ebffc6745a2a8296f",
+  "faces": 6625
+ },
+ "kitchencab": {
+  "uid": "154bb3f924b64cdd935f2e196fa8a1e8",
+  "title": "Soviet Vintage Kitchen Cabinet (PBR Lowpoly)",
+  "author": "Vitalii.Sandula",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/soviet-vintage-kitchen-cabinet-pbr-lowpoly-154bb3f924b64cdd935f2e196fa8a1e8",
+  "faces": 2704
+ },
+ "sofa": {
+  "uid": "1fad5a06682c4c3b84059233f12923f1",
+  "title": "Советский диван | USSR Sofa",
+  "author": "Vladislav Horiainov",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/ussr-sofa-1fad5a06682c4c3b84059233f12923f1",
+  "faces": 780
+ },
+ "sofa2": {
+  "uid": "15df13d15d9b43ad98ed02bb39d1e7a7",
+  "title": "Soviet sofa",
+  "author": "BlinFriend",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/soviet-sofa-15df13d15d9b43ad98ed02bb39d1e7a7",
+  "faces": 896
+ },
+ "sovbed": {
+  "uid": "098ec57b5c8748a78c6bedb9d4b414de",
+  "title": "Soviet Bed",
+  "author": "ToKyOjE",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/soviet-bed-098ec57b5c8748a78c6bedb9d4b414de",
+  "faces": 8858
+ },
+ "bath": {
+  "uid": "22aae6ce90824172ba9b9e44225107a8",
+  "title": "Old Bath (Старая ванна)",
+  "author": "Tekila_",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-bath-22aae6ce90824172ba9b9e44225107a8",
+  "faces": 2070
+ },
+ "toilet": {
+  "uid": "6ac515a1c4154db18b5b4bd0b46d6405",
+  "title": "Game Ready - Dirty Old Toilet",
+  "author": "Allan-Jay Branscombe",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/game-ready-dirty-old-toilet-6ac515a1c4154db18b5b4bd0b46d6405",
+  "faces": 7646
+ },
+ "sideboard": {
+  "uid": "27974684f94e4755a863e9984cb4266b",
+  "title": "Old soviet sideboard",
+  "author": "dashkilya",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-soviet-sideboard-27974684f94e4755a863e9984cb4266b",
+  "faces": 11360
+ },
+ "bookcase": {
+  "uid": "032b4d1dac2f4f1aabb32aed4d362d4b",
+  "title": "Old soviet boockshelf",
+  "author": "dashkilya",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-soviet-boockshelf-032b4d1dac2f4f1aabb32aed4d362d4b",
+  "faces": 1322
+ },
+ "oldwardrobe": {
+  "uid": "f9dd8aa0dd684049911352fa5864ce0c",
+  "title": "Soviet Old Wardrobe",
+  "author": "Skilletik",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/soviet-old-wardrobe-f9dd8aa0dd684049911352fa5864ce0c",
+  "faces": 1476
+ },
+ "tvstand": {
+  "uid": "9e1fc1a8f6f64995bcfab5e0ca17f6ea",
+  "title": "Soviet Old Table",
+  "author": "Skilletik",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/soviet-old-table-9e1fc1a8f6f64995bcfab5e0ca17f6ea",
+  "faces": 736
+ },
+ "sovchair": {
+  "uid": "92ce37374bc64229a3caef78e54a5fac",
+  "title": "Soviet Old Chair",
+  "author": "Skilletik",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/soviet-old-chair-92ce37374bc64229a3caef78e54a5fac",
+  "faces": 824
+ },
+ "mailbox": {
+  "uid": "557fd20b30484805b78d5f5de0407c8a",
+  "title": "Soviet Mailbox – 3D Model",
+  "author": "dimmeyster",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/soviet-mailbox-3d-model-557fd20b30484805b78d5f5de0407c8a",
+  "faces": 14158
+ },
+ "steeldoor": {
+  "uid": "ad33c57cfcd047bea0853d47a7d44f62",
+  "title": "Metal door with intercom || Gameready PBR",
+  "author": "ebuchij animeshnik",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/metal-door-with-intercom-gameready-pbr-ad33c57cfcd047bea0853d47a7d44f62",
+  "faces": 2508
+ },
+ "drawers": {
+  "uid": "970c7ae445b641829453a8fe8527870a",
+  "title": "Soviet Chest Of Drawers || Gameready PBR",
+  "author": "ebuchij animeshnik",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/soviet-chest-of-drawers-gameready-pbr-970c7ae445b641829453a8fe8527870a",
+  "faces": 2688
+ },
+ "sovtable": {
+  "uid": "6097e8347ee74a2393bc4dd3d16015cd",
+  "title": "Old soviet table || Gameready PBR",
+  "author": "ebuchij animeshnik",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-soviet-table-gameready-pbr-6097e8347ee74a2393bc4dd3d16015cd",
+  "faces": 1320
+ },
+ "lenincarpet": {
+  "uid": "3c90f607735348e98399dc4a2afbfd90",
+  "title": "Carpet \"Lenin\"",
+  "author": "BronzeSmurf",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/carpet-lenin-3c90f607735348e98399dc4a2afbfd90",
+  "faces": 2
+ },
+ "sovphone": {
+  "uid": "6e9cbf3bce264ad79cdbf7b0e32ee63a",
+  "title": "Old Soviet Telephone",
+  "author": "Ruslan Maer",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-soviet-telephone-6e9cbf3bce264ad79cdbf7b0e32ee63a",
+  "faces": 10226
+ },
+ "radiator": {
+  "uid": "7d4d8077bc524dbeb11a28ca09badf57",
+  "title": "Vintage Cast Iron Radiator 3D Model",
+  "author": "Ati",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/vintage-cast-iron-radiator-3d-model-7d4d8077bc524dbeb11a28ca09badf57",
+  "faces": 10000
+ },
+ "wooddoor": {
+  "uid": "0b1053411bdb4af1b5a78a28887217aa",
+  "title": "Old wooden door",
+  "author": "Sousinho",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-wooden-door-0b1053411bdb4af1b5a78a28887217aa",
+  "faces": 986
+ },
+ "desklamps": {
+  "uid": "1a061fa15edc4c0babd7079681594281",
+  "title": "Soviet Abandoned Lamps (Game Ready Props)",
+  "author": "olegolegperepelica",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/soviet-abandoned-lamps-game-ready-props-1a061fa15edc4c0babd7079681594281",
+  "faces": 3468
+ },
+ "quartz": {
+  "uid": "c4bd6f3748b04a8da7c81be5733f9c77",
+  "title": "Soviet Radio Quartz - 404",
+  "author": "Royd45",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/soviet-radio-quartz-404-c4bd6f3748b04a8da7c81be5733f9c77",
+  "faces": 1644
+ },
+ "elpanel": {
+  "uid": "ca585234602c407ba1e81ece175a7f7d",
+  "title": "Electrical Panel",
+  "author": "na_rassvetah",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/electrical-panel-ca585234602c407ba1e81ece175a7f7d",
+  "faces": 4216
+ },
+ "schooldesk": {
+  "uid": "7887c57f8e86477ca0d1dce8d2b87f56",
+  "title": "Russian school desk",
+  "author": "Neerofler",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/russian-school-desk-7887c57f8e86477ca0d1dce8d2b87f56",
+  "faces": 496
+ },
+ "schoolchair": {
+  "uid": "c4ca26b28b5f4bedb09c2fe16038b2f6",
+  "title": "School Chair Used",
+  "author": "Francesco Coldesina",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/school-chair-used-c4ca26b28b5f4bedb09c2fe16038b2f6",
+  "faces": 17321
+ },
+ "blackboard": {
+  "uid": "34e922aab07a47df9f6032a8ac700cfd",
+  "title": "Blackboard",
+  "author": "barism09",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/blackboard-34e922aab07a47df9f6032a8ac700cfd",
+  "faces": 1050
+ },
+ "globe": {
+  "uid": "5ae174f9d26f40b99eebe3427153438f",
+  "title": "Vintage globe",
+  "author": "AnnaBelle Fibonacci",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/vintage-globe-5ae174f9d26f40b99eebe3427153438f",
+  "faces": 2368
+ },
+ "gymprops": {
+  "uid": "4bd89c4f43374912b9421b2b127108b4",
+  "title": "Gym Props. Mat and push-up equipment",
+  "author": "draakon_4d",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/gym-props-mat-and-push-up-equipment-4bd89c4f43374912b9421b2b127108b4",
+  "faces": 10436
+ },
+ "hoop": {
+  "uid": "a30a5de53a6748c39cbd2923946b5993",
+  "title": "Basketball Hoop Panel",
+  "author": "Nimrod Assaf",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/basketball-hoop-panel-a30a5de53a6748c39cbd2923946b5993",
+  "faces": 6052
+ },
+ "crib": {
+  "uid": "b945651a5fa841b7aef4ea4da81fcc39",
+  "title": "Old Baby Crib",
+  "author": "Rukas",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-baby-crib-b945651a5fa841b7aef4ea4da81fcc39",
+  "faces": 4186
+ },
+ "teddy": {
+  "uid": "f7f6c575184e4b95b43f2e5fd9cebe4c",
+  "title": "Teddy Bear",
+  "author": "Schmoldt5000",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/teddy-bear-f7f6c575184e4b95b43f2e5fd9cebe4c",
+  "faces": 3544
+ },
+ "gp5": {
+  "uid": "d46e51606d4447f3b2127b3386799460",
+  "title": "GP-5 gas mask",
+  "author": "Mirai",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/gp-5-gas-mask-d46e51606d4447f3b2127b3386799460",
+  "faces": 7329
+ },
+ "shoppack": {
+  "uid": "8a7a854f35f74cf6aae9000d3a9c6ea4",
+  "title": "Post-Soviet Shop Asset Pack",
+  "author": "Dawid",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/post-soviet-shop-asset-pack-8a7a854f35f74cf6aae9000d3a9c6ea4",
+  "faces": 17122
+ },
+ "dispfridge": {
+  "uid": "02db5309fbb24c3888841b483c85f485",
+  "title": "Retro Display Fridge",
+  "author": "Coozy",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/retro-display-fridge-02db5309fbb24c3888841b483c85f485",
+  "faces": 1492
+ },
+ "cart": {
+  "uid": "b96f896453b240ae804d0399f1faf027",
+  "title": "Shopping Cart",
+  "author": "AdrianXY",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/shopping-cart-b96f896453b240ae804d0399f1faf027",
+  "faces": 2220
+ },
+ "boiler": {
+  "uid": "376cab2e7b9c4434b047e5d2b7a77116",
+  "title": "old boiler",
+  "author": "lulaa",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-boiler-376cab2e7b9c4434b047e5d2b7a77116",
+  "faces": 8628
+ },
+ "boiler2": {
+  "uid": "82d77b2f4fe346f3b662929d763f1cdc",
+  "title": "Old Industrial Boiler",
+  "author": "CatgirlNotLive",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-industrial-boiler-82d77b2f4fe346f3b662929d763f1cdc",
+  "faces": 1778
+ },
+ "motor": {
+  "uid": "f1234b63306c44aeb32fbbe0661275f9",
+  "title": "Electric Motor",
+  "author": "Scarecrow_original",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/electric-motor-f1234b63306c44aeb32fbbe0661275f9",
+  "faces": 14511
+ },
+ "workbench": {
+  "uid": "9634d6a81a494925a909512c8048f446",
+  "title": "Workbench",
+  "author": "JJ Chalupnik",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/workbench-9634d6a81a494925a909512c8048f446",
+  "faces": 8335
+ },
+ "tools": {
+  "uid": "9b5b474257fd4a789353556bf8134b14",
+  "title": "Tools Pack",
+  "author": "MadeByYeshe",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/tools-pack-9b5b474257fd4a789353556bf8134b14",
+  "faces": 6408
+ },
+ "toolbox": {
+  "uid": "5037b5bea4bf4bd7bf53d581d478bd90",
+  "title": "Industrial Toolbox",
+  "author": "LuddePudde",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/industrial-toolbox-5037b5bea4bf4bd7bf53d581d478bd90",
+  "faces": 4572
+ },
+ "switchgear": {
+  "uid": "9ad62dc3bd694bf880be78e43530008e",
+  "title": "Industrial Switchgear",
+  "author": "MADMOVIESINC",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/industrial-switchgear-9ad62dc3bd694bf880be78e43530008e",
+  "faces": 9996
+ },
+ "elcab": {
+  "uid": "e25417f2da1e4308ba4fcd3eda740b33",
+  "title": "Electrical cabinet",
+  "author": "pinokio21",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/electrical-cabinet-e25417f2da1e4308ba4fcd3eda740b33",
+  "faces": 124
+ },
+ "officedesk": {
+  "uid": "0606394d21a24ef2891903cad678493c",
+  "title": "Old Office Desk",
+  "author": "Hugo Hesseling",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-office-desk-0606394d21a24ef2891903cad678493c",
+  "faces": 9594
+ },
+ "filing": {
+  "uid": "89729ff6718840d6a10e5ea20d6904ce",
+  "title": "Old Filing Cabinet",
+  "author": "Mik Santos",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-filing-cabinet-89729ff6718840d6a10e5ea20d6904ce",
+  "faces": 3642
+ },
+ "sovcomp": {
+  "uid": "28ee3f2e9135494db1d9ae958bf3264c",
+  "title": "Soviet Computer",
+  "author": "Jacob Smith",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/soviet-computer-28ee3f2e9135494db1d9ae958bf3264c",
+  "faces": 4046
+ },
+ "posters": {
+  "uid": "49a80251d7e543289b1deb656b15017a",
+  "title": "Poster from Soviet Union",
+  "author": "PotatoWit",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/poster-from-soviet-union-49a80251d7e543289b1deb656b15017a",
+  "faces": 982
+ },
+ "nodrink": {
+  "uid": "baed0522b0b046cca0837a8f159b9de0",
+  "title": "No Drink [Soviet poster] #1",
+  "author": "Vector",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/no-drink-soviet-poster-1-baed0522b0b046cca0837a8f159b9de0",
+  "faces": 1026
+ },
+ "locker": {
+  "uid": "4543aa4f542c46c3945c22568423cade",
+  "title": "Rusty Industrial Wardrobe",
+  "author": "Nikoleta.Zhecheva",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/rusty-industrial-wardrobe-4543aa4f542c46c3945c22568423cade",
+  "faces": 1323
+ },
+ "bunkbed": {
+  "uid": "8b2a538ab53a4dc3816c8ca78e43ce5e",
+  "title": "bunk bed",
+  "author": "Coconut",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/bunk-bed-8b2a538ab53a4dc3816c8ca78e43ce5e",
+  "faces": 1456
+ },
+ "r354": {
+  "uid": "01ab414d998341bcb19d3065ed560ce9",
+  "title": "Soviet Radio Station | R-354 (Game-ready)",
+  "author": "Webster3D",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/soviet-radio-station-r-354-game-ready-01ab414d998341bcb19d3065ed560ce9",
+  "faces": 9717
+ },
+ "generator": {
+  "uid": "4cb081e6c3b3401b82a856a0b4c05e2c",
+  "title": "Rusted Generator",
+  "author": "Sousinho",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/rusted-generator-4cb081e6c3b3401b82a856a0b4c05e2c",
+  "faces": 5638
+ },
+ "switchboard": {
+  "uid": "951f4260374f4928ac7c5d9e73b49e74",
+  "title": "Old Electrical Switchboard",
+  "author": "3DWALKABOUT",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-electrical-switchboard-951f4260374f4928ac7c5d9e73b49e74",
+  "faces": 348
+ },
+ "jbox": {
+  "uid": "fe37bff7b3fa45a7960b7defa30b3f3e",
+  "title": "Old Soviet Electrical Junction Box (220V)",
+  "author": "uliana",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-soviet-electrical-junction-box-220v-fe37bff7b3fa45a7960b7defa30b3f3e",
+  "faces": 1712
+ },
+ "potbelly": {
+  "uid": "0383f31d095846e49772edd5fb7e1fb6",
+  "title": "Potbelly stove",
+  "author": "Qwert Models",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/potbelly-stove-0383f31d095846e49772edd5fb7e1fb6",
+  "faces": 6050
+ },
+ "gp5hose": {
+  "uid": "e7e4b068a7f54e14aa0dd7a41ad292a8",
+  "title": "GP-5 Gask Mask Kit",
+  "author": "Kane Griffiths",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/gp-5-gask-mask-kit-e7e4b068a7f54e14aa0dd7a41ad292a8",
+  "faces": 1578
+ },
+ "gunrack": {
+  "uid": "394e6e2958e04c3bbc8bc7c305e48f4c",
+  "title": "Gun Rack",
+  "author": "Javier_Fernandez",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/gun-rack-394e6e2958e04c3bbc8bc7c305e48f4c",
+  "faces": 1396
+ },
+ "hermdoor": {
+  "uid": "95f6f7d8904f4a719eabff7d38e022ee",
+  "title": "Hermetic protective door | LastLine game",
+  "author": "Vladislav Horiainov",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/hermetic-protective-door-lastline-game-95f6f7d8904f4a719eabff7d38e022ee",
+  "faces": 8204
+ },
+ "medcab": {
+  "uid": "1acbdf5ac43c49e8aad25390e548d0e2",
+  "title": "Military Medical Cabinet",
+  "author": "RquesT",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/military-medical-cabinet-1acbdf5ac43c49e8aad25390e548d0e2",
+  "faces": 680
+ },
+ "notice": {
+  "uid": "3dc81b6579e346ee8bfc73d5c287d1ec",
+  "title": "Warn Notice Board",
+  "author": "cjmitchell",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/warn-notice-board-3dc81b6579e346ee8bfc73d5c287d1ec",
+  "faces": 282
+ },
+ "sovdesk": {
+  "uid": "e62fc13877da467899551fe4504d14a4",
+  "title": "Soviet Table",
+  "author": "Vladislav Horiainov",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/soviet-table-e62fc13877da467899551fe4504d14a4",
+  "faces": 462
+ },
+ "stool": {
+  "uid": "9cc06f257c5a4031b618000aa91e342b",
+  "title": "Stool USSR (табуретка СССР)",
+  "author": "VVMGames",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/stool-ussr-9cc06f257c5a4031b618000aa91e342b",
+  "faces": 2080
+ },
+ "jar": {
+  "uid": "dc8ea337322f4170855c6162b5c2ffdf",
+  "title": "Preservatives Jam Jar",
+  "author": "m31odyr",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/preservatives-jam-jar-dc8ea337322f4170855c6162b5c2ffdf",
+  "faces": 320
+ },
+ "mug": {
+  "uid": "15418a900807467495ea46f574effd20",
+  "title": "Soviet Enamel Mug",
+  "author": "Rusty-exe",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/soviet-enamel-mug-15418a900807467495ea46f574effd20",
+  "faces": 3824
+ },
+ "ashtray": {
+  "uid": "cfa29904d91d4f9fac534f4b06f6a3c8",
+  "title": "Ashtray",
+  "author": "TriQMakar",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/ashtray-cfa29904d91d4f9fac534f4b06f6a3c8",
+  "faces": 896
+ },
+ "ta57": {
+  "uid": "035a08e0817943a6bef02f4eb9bd9684",
+  "title": "ta-57 field phone",
+  "author": "kuszoid",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/ta-57-field-phone-035a08e0817943a6bef02f4eb9bd9684",
+  "faces": 17022
+ },
+ "fireshield": {
+  "uid": "735ebb534f55408ba4cc32ed5f904f53",
+  "title": "Fire shield | The Object",
+  "author": "Vladislav Horiainov",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/fire-shield-the-object-735ebb534f55408ba4cc32ed5f904f53",
+  "faces": 3258
+ },
+ "safe": {
+  "uid": "e690a32635544f6b8c72ab84ec9bf831",
+  "title": "Safe for documents | The Object",
+  "author": "Vladislav Horiainov",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/safe-for-documents-the-object-e690a32635544f6b8c72ab84ec9bf831",
+  "faces": 3380
+ },
+ "armchair": {
+  "uid": "2940f09e319a44d3bab3b4793346e811",
+  "title": "Кресло СССР | USSR",
+  "author": "Vladislav Horiainov",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/ussr-2940f09e319a44d3bab3b4793346e811",
+  "faces": 920
+ },
+ "ammocrate": {
+  "uid": "2dccd0a321944925b80d1c783a9a031e",
+  "title": "Ящик снарядный | LasLine game",
+  "author": "Vladislav Horiainov",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/lasline-game-2dccd0a321944925b80d1c783a9a031e",
+  "faces": 142
+ },
+ "posters2": {
+  "uid": "76dd48689b964da4bea8041b54a86e09",
+  "title": "Soviet Posters",
+  "author": "BUBUK",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/soviet-posters-76dd48689b964da4bea8041b54a86e09",
+  "faces": 30
+ },
+ "pump": {
+  "uid": "02c4a208dd6a4f75b2c5ea9912dfcc87",
+  "title": "Водяная помпа | The Object props",
+  "author": "Vladislav Horiainov",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/the-object-props-02c4a208dd6a4f75b2c5ea9912dfcc87",
+  "faces": 12740
  }
 }

@@ -33,6 +33,7 @@ const RIGS := {
 	"brute": ["Pelvis", "Spine1", "Spine3", "Neck1", "Head", "Arm1.%", "Arm2.%", "Hand.%", "Leg1.%", "Leg2.%", "Leg3.%", "Foot1.%"],
 	"ozk": ["spine1", "spine2", "spine3", "neck", "head", "arm2.%", "arm3.%", "wrist.%", "leg1.%", "leg2.%", "leg3.%", "leg4.%"],
 }
+const HOLDING := ["stand", "aim", "guard"]      # poses with the rifle in both hands; in others it hangs on the back
 const ANKLE := 0.10
 const ORDER := ["hips", "spine", "chest", "neck", "head", "armL", "armR", "foreL", "foreR", "handL", "handR", "thighL", "thighR", "shinL", "shinR", "footL", "footR", "toeL", "toeR"]
 const UPPER := ["spine", "chest", "neck", "head", "armL", "armR", "foreL", "foreR", "handL", "handR"]
@@ -83,8 +84,12 @@ var _blend := {}             # smoothed hands and feet
 var _skip := randi() % 3
 var _owed := 0.0
 var _dead := false
-var _carry := 0.0            # how far the hands hold the rifle across the chest
-var _aim := 0.0              # and at the shoulder
+var _grip := -1.0            # 1: the rifle is in the hands, 0: slung across the back
+var _run := 0.0              # how far it is held as when running
+var _aim := 0.0              # as when shooting
+var _mag := 0.0              # as when reloading
+var _hands := {}             # side -> how the hand lies at rest (Basis: across the knuckles, palm, fingers)
+var grip_error := 0.0        # how far a hand is from its place on the rifle
 var _kick := 0.0             # recoil
 var _turn_rate := 0.0
 var _tire := 0.0             # until it stands some other way
@@ -210,23 +215,63 @@ static func rifle() -> Node3D:
 	src.free()
 	return n
 
-## Curl the fingers once: they follow the hand.
+## Curl the fingers once, they follow the hand: round a rifle, or just relaxed.
+## Also find out which way the hand lies.
 func _fingers() -> void:
 	for s in ["L", "R"]:
 		if not _id.has("hand" + s):
 			continue
-		var fwd: Vector3 = (_rest["hand" + s] - _rest["fore" + s]).normalized()
-		var palm := Vector3.DOWN if absf(fwd.y) < 0.5 else Vector3(1.0 if s == "L" else -1.0, 0, 0)
-		var axis := (_back.basis * fwd.cross(palm)).normalized()
+		var wrist: Vector3 = _rest["hand" + s]
+		var found := []            # [bone, is it a thumb]
 		for i in skel.get_bone_count():
 			var n := skel.get_bone_name(i).to_lower()
-			if n.contains("thumb") or n.contains("finger0") or n.contains("big") or not (n.contains("finger") or n.contains("pointer") or n.contains("middle") or n.contains("noname") or n.contains("little") or n.contains("f_index") or n.contains("f_ring") or n.contains("f_pinky")):
+			if n.contains("scalecomp") or n.contains("_end") or n.contains("nub") or not _under(i, s):
 				continue
-			if n.contains("scalecomp") or not _under(i, s):
+			if n.contains("thumb") or n.contains("finger0") or n.contains("big"):
+				found.append([i, true])
+			elif n.contains("finger") or n.contains("pointer") or n.contains("middle") or n.contains("noname") or n.contains("little") or n.contains("f_index") or n.contains("f_ring") or n.contains("f_pinky"):
+				found.append([i, false])
+		var roots := []            # where each finger starts, index first
+		var thumb := Vector3.INF
+		for e in found:
+			var up := skel.get_bone_parent(e[0])
+			var first := true
+			for o in found:
+				var q := up
+				while q >= 0:
+					first = first and q != o[0]
+					q = skel.get_bone_parent(q)
+			var at: Vector3 = _to * skel.get_bone_global_rest(e[0]).origin
+			if first and e[1] and thumb == Vector3.INF:
+				thumb = at
+			elif first and not e[1]:
+				roots.append(at)
+		var fwd: Vector3 = (wrist - _rest["fore" + s]).normalized()
+		var across := Vector3.FORWARD
+		if not roots.is_empty():
+			var mid := Vector3.ZERO
+			for r in roots:
+				mid += r / roots.size()
+			fwd = (mid - wrist).normalized()
+			if roots.size() > 1:
+				across = (roots[0] as Vector3) - roots[-1]
+			elif thumb != Vector3.INF:
+				across = thumb - wrist
+		across = (across - fwd * across.dot(fwd)).normalized()
+		var palm := across.cross(fwd) if s == "R" else fwd.cross(across)
+		_hands[s] = Basis(across, palm, fwd)
+		var axis := (_back.basis * fwd.cross(palm)).normalized()
+		for e in found:
+			if e[1]:
 				continue
-			var gq := skel.get_bone_global_rest(i).basis.orthonormalized()
+			var at: Vector3 = _to * skel.get_bone_global_rest(e[0]).origin
+			var index: bool = not roots.is_empty() and at.distance_to(roots[0]) < 0.012 or skel.get_bone_name(e[0]).to_lower().contains("index") or skel.get_bone_name(e[0]).to_lower().contains("pointer")
+			var bend := 0.62
+			if armed:
+				bend = (0.45 if index else 0.95) if s == "R" else 1.0
+			var gq := skel.get_bone_global_rest(e[0]).basis.orthonormalized()
 			var local := (gq.inverse() * axis).normalized()
-			skel.set_bone_pose_rotation(i, skel.get_bone_rest(i).basis.get_rotation_quaternion() * Quaternion(local, 0.62))
+			skel.set_bone_pose_rotation(e[0], skel.get_bone_rest(e[0]).basis.get_rotation_quaternion() * Quaternion(local, bend))
 
 func _under(i: int, s: String) -> bool:
 	var stop := [_id["hand" + s], _id["fore" + s]]
@@ -306,8 +351,8 @@ func kick() -> void:
 func animate(delta: float) -> void:
 	_t += delta
 	motion.twist = {}
-	var armed_now := armed and pose in ["stand", "aim"]
-	var c: Array = CLIPS.get(pose + ("+" if armed and pose == "stand" else ""), [])
+	var armed_now := armed and pose in HOLDING
+	var c: Array = CLIPS.get("stand+" if armed_now and pose != "aim" else pose, [])
 	if pose == "dead" and not _dead:
 		motion.act(death if death != "" else ["death-b", "death-c", "death-d"][randi() % 3], {"hold": true, "in": 0.12, "rate": 1.15})
 		_dead = true
@@ -352,34 +397,94 @@ func animate(delta: float) -> void:
 	for j in motion.x:
 		_x[j] = motion.x[j]
 	# the rifle: across the chest at ease, at the shoulder to shoot
-	var act_now := motion.acting() == "rifle-reload"
 	var k := clampf(delta * 7.0, 0.0, 1.0)
-	_carry = lerpf(_carry, 1.0 if armed_now and pose == "stand" and walk < 2.4 and not act_now else 0.0, k)
-	_aim = lerpf(_aim, 1.0 if armed_now and pose == "aim" and not act_now else 0.0, k)
+	var mag := motion.acting() == "rifle-reload"
+	var w := 1.0 if armed_now else 0.0
+	_grip = w if _grip < 0.0 or delta <= 0.0 else move_toward(_grip, w, delta * 2.2)
+	_run = lerpf(_run, 1.0 if walk > 2.4 else 0.0, k)
+	_aim = lerpf(_aim, 1.0 if pose == "aim" and not mag else 0.0, k)
+	_mag = lerpf(_mag, 1.0 if mag else 0.0, k)
 	_kick = maxf(0.0, _kick - delta * 9.0)
-	if armed and test_clip == "" and (_carry > 0.01 or _aim > 0.01):
+	if gun and test_clip == "":
 		_hold()
 	_finish()
 
-## Bring the hands to where the rifle is held.
+# on the rifle: the right wrist behind the pistol grip, the left one under the
+# handguard. Bases: across the knuckles (to the forefinger), palm, fingers.
+const GRIP_R := Vector3(0.022, 0.028, 0.085)
+const GRIP_L := Vector3(-0.052, 0.045, -0.315)
+
+static func _hand_basis(fwd: Vector3, across: Vector3, side: String) -> Basis:
+	fwd = fwd.normalized()
+	across = (across - fwd * across.dot(fwd)).normalized()
+	return Basis(across, across.cross(fwd) if side == "R" else fwd.cross(across), fwd)
+
+## The rifle lying at `at` with its barrel along `dir` and its top towards `up`.
+static func _lay(at: Vector3, dir: Vector3, up := Vector3.UP) -> Transform3D:
+	return Transform3D(Basis.looking_at(dir, up), at)
+
+## Place the rifle, then bring both hands to it: always, whatever the body does.
 func _hold() -> void:
 	var chest: Transform3D = _x["chest"]
-	var neck := (_x["neck"] as Transform3D) * (_rest["neck"] as Vector3)
-	var aim := Basis(Vector3.RIGHT, aim_pitch)
-	var at := {"L": Vector3(-0.14, 1.17, -0.34), "R": Vector3(0.13, 1.06, -0.2)}
-	var shoulder := {"L": Vector3(0.02, -0.13, -0.56), "R": Vector3(0.13, -0.12, -0.26)}
-	var e1 := {"L": Vector3(-0.7, -0.8, 0.3), "R": Vector3(0.9, -0.5, 0.5)}
-	var e2 := {"L": Vector3(-0.5, -1, 0), "R": Vector3(0.9, -0.6, 0)}
-	for s in ["L", "R"]:
-		var from: Vector3 = (_x["hand" + s] as Transform3D) * (_rest["hand" + s] as Vector3)
-		var mid: Vector3 = (_x["fore" + s] as Transform3D) * (_rest["fore" + s] as Vector3)
-		var top: Vector3 = (_x["arm" + s] as Transform3D) * (_rest["arm" + s] as Vector3)
-		var goal := from.lerp(chest * (at[s] as Vector3), _carry)
-		goal = goal.lerp(neck + aim * ((shoulder[s] as Vector3) + Vector3(0, _kick * 0.012, _kick * 0.035)), _aim)
-		var pole := (mid - (top + from) * 0.5).normalized()
-		pole = pole.lerp((e1[s] as Vector3).normalized(), _carry).lerp((e2[s] as Vector3).normalized(), _aim)
+	var mid: Vector3 = (_rest["armL"] + _rest["armR"]) * 0.5         # between the shoulders
+	var body := chest * mid
+	var step := sin(motion._cycle * TAU) * clampf(walk / 4.0, 0.0, 1.0)
+	var ease_ := chest * _lay(mid + Vector3(0.15, -0.30 + step * 0.008, -0.17), Vector3(-0.8, -0.30 + step * 0.03, -0.5))
+	var port := chest * _lay(mid + Vector3(0.13, -0.33, -0.21 + step * 0.015), Vector3(-0.62, 0.42 + step * 0.06, -0.5))
+	# at the shoulder: upright and level whatever the chest does
+	var sh := (_x["armR"] as Transform3D) * (_rest["armR"] as Vector3)
+	var level := Basis(Vector3.UP, 0.06) * Basis(Vector3.RIGHT, aim_pitch + _kick * 0.03)
+	var aim := Transform3D(level, Vector3(lerpf(sh.x, body.x, 0.45), maxf(sh.y, body.y) - 0.015, sh.z) + level * Vector3(0, 0, -0.275 + _kick * 0.035))
+	var swap := chest * _lay(mid + Vector3(0.12, -0.24, -0.23), Vector3(-0.25, 0.32, -0.9), Vector3(-0.35, 1, 0))
+	var g := ease_.interpolate_with(port, _run).interpolate_with(aim, _aim).interpolate_with(swap, _mag)
+	if _grip < 0.999:            # slung across the back, muzzle up
+		var slung := chest * _lay(mid + Vector3(-0.13, -0.40, 0.2), Vector3(0.45, 0.89, 0.06), Vector3(-0.89, 0.45, 0))
+		g = slung.interpolate_with(g, smoothstep(0.0, 1.0, _grip))
+	gun.transform = g
+	grip_error = 0.0
+	var hold := smoothstep(0.35, 1.0, _grip)
+	if hold <= 0.0:
+		return
+	for s in ["R", "L"]:
+		var arm: Vector3 = (_x["arm" + s] as Transform3D) * (_rest["arm" + s] as Vector3)
+		var reach := (_rest["fore" + s] as Vector3).distance_to(_rest["arm" + s]) + (_rest["hand" + s] as Vector3).distance_to(_rest["fore" + s]) - 0.012
+		var at := GRIP_R
+		var b := _hand_basis(Vector3(-0.12, -0.16, -1), Vector3.UP, "R")
+		if s == "L":
+			at = GRIP_L
+			b = _hand_basis(Vector3(0.72, 0.28, -0.6), Vector3.FORWARD, "L")
+			for i in 8:          # short arms hold it further back
+				if (g * at).distance_to(arm) <= reach:
+					break
+				at.z += 0.02
+		var goal := g * at
+		var turn := g.basis * b
+		if s == "L" and mag_phase() >= 0.0:      # to the magazine, to the belt, back again
+			var u := mag_phase()
+			var to_mag := g * Vector3(-0.06, -0.07, -0.16)
+			var belt := (_x["hips"] as Transform3D) * ((_rest["hips"] as Vector3) + Vector3(-0.2, 0.06, -0.14))
+			goal = goal.lerp(to_mag, smoothstep(0.08, 0.2, u)).lerp(belt, smoothstep(0.27, 0.4, u)).lerp(to_mag, smoothstep(0.5, 0.62, u)).lerp(goal, smoothstep(0.72, 0.88, u))
+		var pole := chest.basis * (Vector3(0.55, -0.85, 0.25) if s == "R" else Vector3(-0.6, -0.8, 0.0)).lerp(Vector3(0.75, -0.6, 0.1) if s == "R" else Vector3(-0.35, -1.0, 0.0), _aim)
+		if hold < 1.0:
+			goal = ((_x["hand" + s] as Transform3D) * (_rest["hand" + s] as Vector3)).lerp(goal, hold)
 		_limb("arm" + s, "fore" + s, "hand" + s, "chest", goal, pole)
-		_move("hand" + s, "fore" + s, (_x["fore" + s] as Transform3D).basis)
+		var fore: Basis = (_x["fore" + s] as Transform3D).basis
+		var hand := turn * (_hands[s] as Basis).inverse()
+		if hold < 1.0:
+			hand = Basis(fore.get_rotation_quaternion().slerp(hand.get_rotation_quaternion(), hold))
+		# the forearm turns half as far as the wrist
+		var q := (hand * fore.inverse()).get_rotation_quaternion()
+		var axis := ((_x["fore" + s] as Transform3D) * (_rest["hand" + s] as Vector3) - (_x["fore" + s] as Transform3D) * (_rest["fore" + s] as Vector3)).normalized()
+		var along := Vector3(q.x, q.y, q.z).dot(axis)
+		var twist := Quaternion(axis.x * along, axis.y * along, axis.z * along, q.w)
+		if twist.length_squared() > 0.0001:
+			_move("fore" + s, "arm" + s, Basis(Quaternion.IDENTITY.slerp(twist.normalized(), 0.5)) * fore)
+		_move("hand" + s, "fore" + s, hand)
+		grip_error = maxf(grip_error, ((_x["hand" + s] as Transform3D) * (_rest["hand" + s] as Vector3)).distance_to(goal))
+
+## How far it is with reloading (0 to 1), or -1.
+func mag_phase() -> float:
+	return clampf(float(motion._act["t"]) / float(motion._act["to"]), 0.0, 1.0) if motion.acting() == "rifle-reload" else -1.0
 
 ## Look at something, or just about, with the head and a bit of the back.
 func _gaze(delta: float) -> void:
@@ -609,12 +714,7 @@ func _finish() -> void:
 		for j in ["spine", "chest", "neck", "head", "armL", "armR", "foreL", "foreR", "handL", "handR"]:
 			skel.set_bone_global_pose(_id[j], gone)
 	if gun:
-		var gr: Vector3 = (_x["handR"] as Transform3D) * (_rest["handR"] as Vector3)
-		var gl: Vector3 = (_x["handL"] as Transform3D) * (_rest["handL"] as Vector3)
-		var tip := (gl - gr).normalized()
-		gr += tip * 0.06 + (_x["foreR"] as Transform3D).basis * ((_rest["handR"] - _rest["foreR"]) as Vector3).normalized() * 0.07
-		gun.visible = pose in ["stand", "aim"]
-		gun.transform = Transform3D(Basis.looking_at(tip + Vector3(0, 0.02, 0), Vector3.UP), gr)
+		gun.visible = not pose in ["recline", "sleep", "ground"]
 	if held:
 		held.transform = Transform3D((_x["handR"] as Transform3D).basis, (_x["handR"] as Transform3D) * (_rest["handR"] as Vector3) + (_x["foreR"] as Transform3D).basis * ((_rest["handR"] - _rest["foreR"]) as Vector3).normalized() * 0.08) * held.get_meta("grip", Transform3D())
 
