@@ -313,6 +313,7 @@ func _make_player(npc: Node3D, radio: bool) -> Node:
 		add_child(r)
 		return r
 	var p := AudioStreamPlayer3D.new()
+	p.bus = "World"
 	p.unit_size = 7.0
 	p.max_distance = 70.0
 	p.volume_db = 4.0

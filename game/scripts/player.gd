@@ -25,7 +25,9 @@ var muzzle: OmniLight3D
 var gun: Node3D
 var anim: AnimationPlayer
 const RELOAD := 2.4
-var shot_player: AudioStreamPlayer
+var _stride := 0.0
+var _air := 0.0
+var _hurt_snd := 0.0
 var _sway := Vector2.ZERO        # the rifle lags behind the view
 
 func mag_size() -> int:
@@ -72,11 +74,6 @@ func _ready() -> void:
 	muzzle.position = Vector3(0.1, -0.08, -1.15)
 	cam.add_child(muzzle)
 
-	shot_player = AudioStreamPlayer.new()
-	shot_player.stream = Game.gunshot()
-	shot_player.volume_db = -4.0
-	shot_player.max_polyphony = 4
-	add_child(shot_player)
 	mag = mag_size()
 
 ## Arms and rifle, animated. The model is drawn around a "head camera" bone,
@@ -134,6 +131,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif e.is_action_pressed("flashlight"):
 		flashlight.visible = not flashlight.visible
+		Sfx.play("torch", -8.0)
 	elif e.is_action_pressed("reload"):
 		_reload()
 	elif e.is_action_pressed("medkit"):
@@ -141,6 +139,10 @@ func _unhandled_input(e: InputEvent) -> void:
 			Game.medkits -= 1
 			health = minf(100.0, health + 55.0)
 			Game.notify.emit("Medkit used")
+			Sfx.play("medkit_open", -6.0)
+			Sfx.later(0.5, "medkit_tear", -7.0)
+			Sfx.later(1.1, "medkit_rip", -8.0)
+			Sfx.later(1.5, "medkit_pills", -10.0)
 	elif e.is_action_pressed("interact"):
 		var hit := _ray(3.2, Game.LAYER_WORLD | Game.LAYER_NPC)
 		if hit and hit.collider.has_method("interact"):
@@ -162,6 +164,8 @@ func person_ahead() -> Node3D:
 ## Shot: the knees go, you pitch forward and end up on your side on the ground.
 func fall(from: Vector3) -> void:
 	hurt_flash = 0.35
+	Sfx.play("death", -5.0)
+	Sfx.later(0.6, "bodyfall", 0.0)
 	gun.visible = false
 	var tw := create_tween().set_parallel()
 	tw.tween_property(cam, "position:y", 1.15, 0.28).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -184,6 +188,13 @@ func _reload() -> void:
 	if reloading > 0.0 or mag >= mag_size() or Game.ammo <= 0:
 		return
 	reloading = RELOAD
+	Sfx.play("cloth", -12.0)
+	Sfx.later(0.45, "mag_out", -4.0)
+	Sfx.later(1.25, "mag_in", -4.0)
+	if mag <= 0:
+		Sfx.later(1.85, "bolt", -4.0)
+	else:
+		Sfx.later(1.95, "ak_handle", -8.0)
 
 func _physics_process(delta: float) -> void:
 	hurt_flash = maxf(0.0, hurt_flash - delta)
@@ -212,7 +223,9 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= 12.0 * delta
 	elif Input.is_action_just_pressed("jump") and not frozen:
 		velocity.y = JUMP
+		Sfx.play("cloth", -10.0)
 	move_and_slide()
+	_steps(delta)
 
 	# weapon sway / bob / recoil
 	var moving := Vector2(velocity.x, velocity.z).length()
@@ -236,6 +249,8 @@ func _fire() -> void:
 	if fire_cd > 0.0 or reloading > 0.0:
 		return
 	if mag <= 0:
+		if Input.is_action_just_pressed("fire"):
+			Sfx.play("dry_fire", -5.0)
 		_reload()
 		return
 	mag -= 1
@@ -246,8 +261,8 @@ func _fire() -> void:
 	muzzle.light_energy = 6.0
 	_play("Shot", 1.6, 0.02)
 	anim.seek(0.0)
-	shot_player.pitch_scale = randf_range(0.92, 1.08)
-	shot_player.play()
+	Sfx.play("ak", -3.0, 0.04)
+	Sfx.later(randf_range(0.35, 0.5), "casing", -20.0)
 	var spread := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.008
 	var from := cam.global_position
 	var dirv := (-cam.global_transform.basis.z + cam.global_transform.basis * spread).normalized()
@@ -256,19 +271,69 @@ func _fire() -> void:
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	if hit:
 		get_parent().spawn_impact(hit.position, hit.normal, hit.collider.is_in_group("monster"))
+		_impact_sound(hit)
 		if hit.collider.has_method("hit") and hit.collider.is_in_group("monster"):
 			hit.collider.hit(damage_per_shot(), self)
 	get_tree().call_group("monster", "hear_shot", global_position)
 
+## Feet: a step for every stride, and a thud when you land.
+func _steps(delta: float) -> void:
+	_hurt_snd = maxf(0.0, _hurt_snd - delta)
+	if not is_on_floor():
+		_air += delta
+		return
+	var what := ""
+	if _air > 0.3:
+		Sfx.play("land", -11.0 + minf(_air, 1.2) * 6.0)
+		_stride = 10.0
+	_air = 0.0
+	var v := Vector2(velocity.x, velocity.z).length()
+	_stride += v * delta
+	var run := v > 5.4
+	if v > 0.8 and _stride > (2.35 if run else 1.75):
+		_stride = 0.0
+		what = Sfx.surface(global_position, shelter > 0)
+		Sfx.play(what, (-9.0 if run else -14.0) - (3.0 if what == "step_concrete" else 0.0), 0.08)
+		if what != "step_mud" and Game.wet > 0.5 and shelter <= 0:
+			Sfx.play("step_mud", -24.0, 0.15)      # the water in it
+		if run and randf() < 0.5:
+			Sfx.play("cloth", -24.0, 0.1)
+
+func _impact_sound(hit: Dictionary) -> void:
+	var at: Vector3 = hit.position
+	if hit.collider.is_in_group("monster"):
+		Sfx.at("imp_flesh", at, 0.0, 6.0)
+		return
+	var w = get_parent().world
+	var low: bool = shelter <= 0 and at.y - w.ground.at(at.x, at.z) < 0.12
+	var what := "imp_hard"
+	if low and w.ground.kind(at.x, at.z) in ["soil", "dirt"]:
+		what = "imp_dirt"
+	elif hit.collider in w.crates:
+		what = "imp_wood"
+	elif not low and randf() < 0.3:
+		what = "imp_metal"
+	Sfx.at(what, at, -4.0, 6.0, 0.12)
+	if what != "imp_dirt" and randf() < 0.14:
+		Sfx.at("ricochet", at, -8.0, 8.0, 0.1)
+
 func hurt(amount: float, by: String) -> void:
 	if dead:
 		return
+	if amount > 3.0 or _hurt_snd <= 0.0:
+		_hurt_snd = 1.6
+		Sfx.play("hurt" if randf() < 0.5 else "hurtb", -6.0)
+		if amount > 3.0:
+			Sfx.play("claw", -5.0)
 	amount *= 1.0 - 0.15 * int(Game.upg["armor"])
 	health -= amount
 	hurt_flash = 0.35
 	if health <= 0.0:
 		health = 0.0
 		dead = true
+		Sfx.play("death", -5.0)
+		Sfx.later(0.5, "bodyfall", 0.0)
+		Sfx.ui("sting_death", -6.0)
 		Game.log_event("Newbie was killed by %s and dragged back to the bunker by the others." % by)
 		died.emit()
 

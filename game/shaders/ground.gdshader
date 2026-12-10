@@ -5,6 +5,7 @@ uniform sampler2DArray albedo_arr : source_color, filter_linear_mipmap_anisotrop
 uniform sampler2DArray rough_arr : filter_linear_mipmap, repeat_enable;
 uniform sampler2DArray normal_arr : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D mask : filter_linear, repeat_disable;       // r asphalt, g pavement, b dirt
+global uniform float zone_wet;
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D tufts : filter_linear, repeat_disable, hint_default_black;
 uniform float mask_size = 344.0;
@@ -75,9 +76,15 @@ void fragment() {
 	float hard = asph + pave;
 	a.rgb = mix(a.rgb, vec3(0.13, 0.115, 0.085), hard * smoothstep(0.46, 0.68, n1) * 0.55);
 	float wet = asph * smoothstep(0.36, 0.28, n1 * 0.7 + n0 * 0.3);
+	// rain: everything soaks, and puddles stand in the hollows
+	float pool = (hard + soil * 0.5) * smoothstep(0.50, 0.40, n1 * 0.6 + n0 * 0.4) * zone_wet;
+	a.rgb *= 1.0 - zone_wet * 0.32;
+	a.a = mix(a.a, a.a * 0.55, zone_wet * hard);
+	wet = max(wet, pool);
+	nm = mix(nm, vec3(0.5, 0.5, 1.0), pool * 0.85);
 	a.rgb *= 1.0 - wet * 0.45;
 	ALBEDO = a.rgb;
-	ROUGHNESS = mix(a.a, 0.22, wet * 0.8);
+	ROUGHNESS = mix(mix(a.a, 0.22, wet * 0.8), 0.06, pool * 0.8);
 	SPECULAR = 0.35;
 	NORMAL_MAP = nm;
 	NORMAL_MAP_DEPTH = 1.2;

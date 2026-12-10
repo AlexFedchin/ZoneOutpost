@@ -1134,5 +1134,229 @@
   "licence": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/old-industrial-building-0dafa7aaadfd4666bb4a32776c84b14e",
   "faces": 67127
+ },
+ "degtyarov": {
+  "uid": "d6f2e5dbf65843b483fa7d0748b74b1c",
+  "title": "Degtyarov",
+  "author": "3dmodelsst",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/degtyarov-d6f2e5dbf65843b483fa7d0748b74b1c",
+  "faces": 6328
+ },
+ "sttrader": {
+  "uid": "c0cb9478efcf41f485ab7967e5c73b1b",
+  "title": "TRADER FROM TRUE STALKER",
+  "author": "3dmodelsst",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/trader-from-true-stalker-c0cb9478efcf41f485ab7967e5c73b1b",
+  "faces": 6194
+ },
+ "csky": {
+  "uid": "f4ea82df0240419fb431b6c07bc4b7a8",
+  "title": "BATTLER OF CLEAR SKY FROM STALKER",
+  "author": "3dmodelsst",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/battler-of-clear-sky-from-stalker-f4ea82df0240419fb431b6c07bc4b7a8",
+  "faces": 8188
+ },
+ "stsuit": {
+  "uid": "dee96dabf19d4d008600e26f86387cd9",
+  "title": "Stalker",
+  "author": "3dmodelsst",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/stalker-dee96dabf19d4d008600e26f86387cd9",
+  "faces": 23414
+ },
+ "ecolog": {
+  "uid": "5fa579d6ab0b4e949061d40617dda763",
+  "title": "Ecolog",
+  "author": "3dmodelsst",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/ecolog-5fa579d6ab0b4e949061d40617dda763",
+  "faces": 30749
+ },
+ "snork": {
+  "uid": "75aa225d944d465aaece2fd050dd401e",
+  "title": "Snork from STALKER",
+  "author": "3dmodelsst",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/snork-from-stalker-75aa225d944d465aaece2fd050dd401e",
+  "faces": 28496
+ },
+ "stzombie": {
+  "uid": "6fe0a04130a5410881b69876b671599e",
+  "title": "ZOMBIE FROM STALKER",
+  "author": "3dmodelsst",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/zombie-from-stalker-6fe0a04130a5410881b69876b671599e",
+  "faces": 1806
+ },
+ "tushkano": {
+  "uid": "dd96fa0b93a14927ac404718c45fda8b",
+  "title": "Tushkano",
+  "author": "3dmodelsst",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/tushkano-dd96fa0b93a14927ac404718c45fda8b",
+  "faces": 2428
+ },
+ "lesnik": {
+  "uid": "b85f50bab0984850a0d90e2dd15ae776",
+  "title": "LESNIK FROM STALKER",
+  "author": "3dmodelsst",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/lesnik-from-stalker-b85f50bab0984850a0d90e2dd15ae776",
+  "faces": 7874
+ },
+ "bandit": {
+  "uid": "a128f6501d4d4df898ac212dc7718280",
+  "title": "Bandit from STALKER",
+  "author": "3dmodelsst",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/bandit-from-stalker-a128f6501d4d4df898ac212dc7718280",
+  "faces": 14149
+ },
+ "zarya": {
+  "uid": "eb09d342305e4ed3a014ab4a65c16774",
+  "title": "ZARYA FROM STALKER",
+  "author": "3dmodelsst",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/zarya-from-stalker-eb09d342305e4ed3a014ab4a65c16774",
+  "faces": 4092
+ },
+ "mercst": {
+  "uid": "f0bebbaf0a9a4307a3c96bce776d2c99",
+  "title": "Merc",
+  "author": "3dmodelsst",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/merc-f0bebbaf0a9a4307a3c96bce776d2c99",
+  "faces": 4866
+ },
+ "stmedkit": {
+  "uid": "d7ef295b68684fa39c1477b79879e890",
+  "title": "Medkit_low",
+  "author": "3dmodelsst",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/medkit-low-d7ef295b68684fa39c1477b79879e890",
+  "faces": 1946
+ },
+ "armymedkit": {
+  "uid": "98b384895226421a9105d9d663212859",
+  "title": "Medkit_army",
+  "author": "3dmodelsst",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/medkit-army-98b384895226421a9105d9d663212859",
+  "faces": 3983
+ },
+ "bandage": {
+  "uid": "bfb14c8d6fba4bba82bc70b5fd1ae2d9",
+  "title": "Bandage",
+  "author": "3dmodelsst",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/bandage-bfb14c8d6fba4bba82bc70b5fd1ae2d9",
+  "faces": 684
+ },
+ "stbread": {
+  "uid": "131fadb7e5e0417598f203a0f5b96ffd",
+  "title": "Bread",
+  "author": "3dmodelsst",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/bread-131fadb7e5e0417598f203a0f5b96ffd",
+  "faces": 1474
+ },
+ "kolbasa": {
+  "uid": "8da25e47933c46b7924658fabc759c31",
+  "title": "Kolbasa",
+  "author": "3dmodelsst",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/kolbasa-8da25e47933c46b7924658fabc759c31",
+  "faces": 786
+ },
+ "conserve": {
+  "uid": "e55622db71af482cb943c71bd5be811b",
+  "title": "Conserve",
+  "author": "3dmodelsst",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/conserve-e55622db71af482cb943c71bd5be811b",
+  "faces": 380
+ },
+ "condmilk": {
+  "uid": "1667f977023746f29c2c90b16248c31a",
+  "title": "Condensed_milk",
+  "author": "3dmodelsst",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/condensed-milk-1667f977023746f29c2c90b16248c31a",
+  "faces": 380
+ },
+ "nonstop": {
+  "uid": "2dc10c297a9643ae8643528bd36ff815",
+  "title": "NonStop",
+  "author": "3dmodelsst",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/nonstop-2dc10c297a9643ae8643528bd36ff815",
+  "faces": 817
+ },
+ "stwater": {
+  "uid": "934e5df46d044f51bcd95654e5fb9864",
+  "title": "Water",
+  "author": "3dmodelsst",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/water-934e5df46d044f51bcd95654e5fb9864",
+  "faces": 2504
+ },
+ "guitarst": {
+  "uid": "81398be2af8a4c81827c35d76dea2015",
+  "title": "Guitar",
+  "author": "3dmodelsst",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/guitar-81398be2af8a4c81827c35d76dea2015",
+  "faces": 1370
+ },
+ "wardrobe": {
+  "uid": "3918571bf271407eb4c35d19e9815328",
+  "title": "WARDROBE FROM STALKER",
+  "author": "3dmodelsst",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/wardrobe-from-stalker-3918571bf271407eb4c35d19e9815328",
+  "faces": 416
+ },
+ "stall": {
+  "uid": "b2a65a57967a4b34976aba5deed93245",
+  "title": "Stoyanka from STALKER",
+  "author": "3dmodelsst",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/stoyanka-from-stalker-b2a65a57967a4b34976aba5deed93245",
+  "faces": 1279
+ },
+ "outhouse": {
+  "uid": "3ad61515a3454df6ad716157d9f61c1c",
+  "title": "Toilet from STALKER",
+  "author": "3dmodelsst",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/toilet-from-stalker-3ad61515a3454df6ad716157d9f61c1c",
+  "faces": 886
+ },
+ "gascyl": {
+  "uid": "93d3538c3098440491655d9fbe7c4318",
+  "title": "Balon",
+  "author": "3dmodelsst",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/balon-93d3538c3098440491655d9fbe7c4318",
+  "faces": 594
+ },
+ "strat": {
+  "uid": "fee815223685461ebbbabab10753b6e8",
+  "title": "Rat",
+  "author": "3dmodelsst",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/rat-fee815223685461ebbbabab10753b6e8",
+  "faces": 298
+ },
+ "vest": {
+  "uid": "3b0b385532f54254a35d9dd90502c1b3",
+  "title": "Outfit",
+  "author": "3dmodelsst",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/outfit-3b0b385532f54254a35d9dd90502c1b3",
+  "faces": 2602
  }
-}
+}

@@ -283,6 +283,7 @@ func _dialog_page() -> void:
 func add_line(who: String, t: String, mine := false) -> void:
 	if _log == null or not is_instance_valid(_log):
 		return
+	Sfx.ui("pencil", -20.0)
 	_log.append_text("[color=%s]%s[/color] %s\n" % ["#3a4f35" if mine else "#8c1f15", "-" if mine else who.split(" ")[-1].replace("'", "") + ":", t])
 
 ## Show the player's reply options. `items`: [{"text", "dim"}]

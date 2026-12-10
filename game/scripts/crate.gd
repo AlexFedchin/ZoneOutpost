@@ -33,9 +33,16 @@ func prompt() -> String:
 
 func interact(_player) -> void:
 	if searched:
+		Sfx.at("crate_empty", global_position, -2.0, 3.0)
 		Game.notify.emit("Empty.")
 		return
 	searched = true
+	Sfx.at("crate_open", global_position, 0.0, 3.0)
+	Sfx.later(0.7, "crate_rummage", -5.0)
+	var wait := 1.5
+	for c in contents:
+		Sfx.later(wait, {"ammo": "get_ammo", "medkit": "bag_zip", "money": "get_money"}.get(c["kind"], "get_item"), -5.0)
+		wait += 0.55
 	var got: Array[String] = []
 	for c in contents:
 		match c["kind"]:

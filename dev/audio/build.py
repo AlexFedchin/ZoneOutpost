@@ -1,0 +1,208 @@
+"""Cut the raw recordings in tools/audio into the game's sounds (game/assets/sfx/*.ogg).
+
+    python dev/audio/build.py [name-filter]
+
+Needs ffmpeg and numpy. Raw sources (not in git):
+  s:<part of file name>  tools/audio/sonniss   Sonniss GDC 2026 bundle (the user's library)
+  f:<id>                 tools/audio/fsd       Freesound recordings, from the FSD50K dataset
+"""
+import pathlib, subprocess, sys
+import numpy as np
+from survey import load
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+RAW, OUT = ROOT / "tools/audio", ROOT / "game/assets/sfx"
+SR = 48000
+ONLY = sys.argv[1] if len(sys.argv) > 1 else ""
+_cache = {}
+
+def src(s, ch=1):
+    k = (s, ch)
+    if k not in _cache:
+        kind, pat = s.split(":", 1)
+        fs = [RAW / "fsd" / (pat + ".wav")] if kind == "f" else sorted((RAW / "sonniss").glob(f"*{pat}*"))
+        if not fs or not fs[0].exists():
+            raise SystemExit("no source for " + s)
+        _cache[k] = load(fs[0], SR, ch)
+    return _cache[k]
+
+def db(v): return 10 ** (v / 20)
+def fade(x, a, b):
+    a, b = min(len(x), int(a * SR)), min(len(x), int(b * SR))
+    x = x.copy()
+    if a: x[:a] *= np.linspace(0, 1, a)[:, None]
+    if b: x[-b:] *= (np.linspace(1, 0, b) ** 1.5)[:, None]
+    return x
+def peak(x, v=-2.0): return x * db(v) / max(1e-6, np.abs(x).max())
+def speed(x, r):
+    n = int(len(x) / r); i = np.linspace(0, len(x) - 1.001, n); j = i.astype(int); f = (i - j)[:, None]
+    return x[j] * (1 - f) + x[j + 1] * f
+
+def save(name, x, q=4, af=""):
+    p = OUT / (name + ".ogg")
+    a = ["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", str(x.shape[1]), "-i", "-"]
+    if af: a += ["-af", af]
+    subprocess.run(a + ["-ar", "44100", "-c:a", "libvorbis", "-q:a", str(q), str(p)], input=x.astype(np.float32).tobytes(), check=True)
+    print(f"{name:24} {len(x)/SR:6.2f}s {p.stat().st_size//1024:5} KB")
+
+def one(name, s, t0=0.0, dur=None, out=0.15, rate=1.0, v=-2.0, af="", ch=1):
+    """One cut. t0/dur in seconds."""
+    if ONLY not in name: return
+    x = src(s, ch)[int(t0 * SR):]
+    if dur: x = x[:int(dur * SR)]
+    save(name, peak(fade(speed(x, rate) if rate != 1 else x, 0.004, out), v), af=af)
+
+def hits(name, s, n, length=0.45, gap=0.3, t=(0, 1e9), skip=0, v=-2.0, af="", thresh=-20, pre=0.012):
+    """n separate hits (steps, taps, calls) out of one recording: the ones of most typical loudness."""
+    if ONLY not in name: return
+    x = src(s)[int(t[0] * SR):int(min(t[1] * SR, 1e12))]
+    w = int(SR * 0.004)
+    e = np.abs(x[:len(x) // w * w, 0]).reshape(-1, w).max(1)
+    d = 20 * np.log10(e + 1e-6)
+    on, last = [], -1e9
+    for i in range(len(d)):
+        a = d[max(0, i - 15):i]
+        if d[i] > d.max() + thresh and (len(a) == 0 or d[i] - a.min() > 9) and (i - last) * w > gap * SR:
+            on.append(i * w); last = i
+    cut = []
+    for k, o in enumerate(on):
+        end = min(o + int(length * SR), on[k + 1] - int(0.02 * SR) if k + 1 < len(on) else len(x))
+        c = x[max(0, o - int(pre * SR)):end]
+        if len(c) > 0.04 * SR: cut.append(c)
+    cut = cut[skip:]
+    med = np.median([np.abs(c).max() for c in cut])
+    cut = sorted(cut, key=lambda c: abs(np.log(np.abs(c).max() / med)))[:n]
+    if len(cut) < n: print("  !", name, "only", len(cut), "of", n)
+    for k, c in enumerate(cut):
+        save(f"{name}_{k+1}", peak(fade(c, 0.003, min(0.12, len(c) / SR * 0.5)), v), af=af)
+
+def loop(name, s, t0, dur, rms=-24.0, xf=3.0, ch=2, q=3, af=""):
+    """A seamless loop: the end is cross-faded (equal power) into the start."""
+    if ONLY not in name: return
+    x = src(s, ch)[int(t0 * SR):]
+    if af:
+        r = subprocess.run(["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", str(ch), "-i", "-", "-af", af, "-f", "f32le", "-"], input=x.astype(np.float32).tobytes(), capture_output=True)
+        x = np.frombuffer(r.stdout, np.float32).reshape(-1, ch)
+    n, f = int(dur * SR), int(xf * SR)
+    n = min(n, len(x) - f)
+    y = x[:n].copy()
+    t = np.linspace(0, np.pi / 2, f)[:, None]
+    y[:f] = x[:f] * np.sin(t) + x[n:n + f] * np.cos(t)
+    y *= db(rms) / np.sqrt((y ** 2).mean())
+    # soft ceiling, so that raising a quiet recording can't clip
+    y = np.tanh(y / 0.9) * 0.9
+    save(name, y, q)
+
+def mix(name, parts, dur, v=-1.5, out=0.4, drive=1.0):
+    """Layers: (source, t0, gain dB, speed, delay s)."""
+    if ONLY not in name: return
+    y = np.zeros((int(dur * SR), 1))
+    for s, t0, g, r, at in parts:
+        x = speed(src(s)[int(t0 * SR):int((t0 + dur * r + 0.1) * SR)], r)
+        x = x / max(1e-6, np.abs(x).max()) * db(g)
+        o = int(at * SR); m = min(len(x), len(y) - o)
+        y[o:o + m] += x[:m]
+    y = np.tanh(y * drive)
+    save(name, peak(fade(y, 0.001, out), v), q=5)
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    # ---- rifle: layered from field recordings of real rifles
+    R = ["f:432366", "f:410260", "f:410261", "f:410262", "f:399065"]
+    mix("ak_1", [(R[0], 0.075, 0, 0.94, 0), (R[2], 0.09, -4, 0.97, 0)], 1.7, drive=1.8)
+    mix("ak_2", [(R[0], 0.075, 0, 0.97, 0), (R[3], 0.07, -5, 0.92, 0)], 1.7, drive=1.8)
+    mix("ak_3", [(R[0], 0.075, 0, 0.91, 0), (R[1], 0.0, -5, 1.0, 0)], 1.7, drive=1.8)
+    mix("npc_shot_1", [(R[2], 0.09, 0, 0.94, 0), (R[0], 0.075, -6, 1.0, 0)], 2.2, drive=1.4)
+    mix("npc_shot_2", [(R[3], 0.07, 0, 0.96, 0), (R[0], 0.075, -6, 0.95, 0)], 2.2, drive=1.4)
+    one("shot_far_1", "f:387477", 0.22, 2.7, 1.0)
+    one("shot_far_2", "f:431828", 1.42, 2.7, 1.0)
+    one("dry_fire", "f:159704", 3.0, 0.5, 0.2)
+    hits("ak_handle", "f:351778", 6, 0.6, 0.25)
+    one("mag_out", "s:MECHLtch_Click_Deep", 0, 0.4)
+    hits("mag_in", "s:OBJLug_Suitcase_Being_Locked", 3, 0.5, 0.35)
+    hits("bolt", "f:333999", 3, 0.45, 0.35, t=(7, 22))
+    for i, f in enumerate(["158993", "158997", "159003", "159004", "159007"]): one(f"casing_{i+1}", "f:" + f, 0.06, 1.2, 0.3, v=-6)
+    for i, f in enumerate(["96635", "96630", "96636"]): one(f"ricochet_{i+1}", "f:" + f, 0, 1.4, 0.4)
+    hits("imp_hard", "s:GOREMisc_Concrete", 1, 0.4, 0.2)
+    hits("imp_dirt", "f:204026", 3, 0.4, 0.3)
+    hits("imp_metal", "s:METLImpt_Metal_Bangs", 4, 0.7, 0.6, t=(0, 60))
+    hits("imp_wood", "s:WOODImpt_Wooden_Hit", 3, 0.6, 0.6)
+    one("imp_flesh_1", "f:423106", 0, 0.6); one("imp_flesh_2", "s:WOODImpt_Hit_Blood"); one("imp_flesh_3", "f:400174", 0.05, 0.5)
+    # ---- footsteps
+    hits("step_gravel", "f:398778", 8, 0.42, 0.28)
+    hits("step_concrete", "f:72030", 8, 0.4, 0.4)
+    hits("step_grass", "f:335176", 8, 0.36, 0.28)
+    hits("step_wood", "f:405112", 5, 0.45, 0.5)
+    hits("step_mud", "f:30934", 4, 0.5, 0.4)
+    hits("step_metal", "f:39473", 6, 0.5, 0.4)
+    one("land", "f:422751"); one("bodyfall_1", "f:346692", 0.4); one("bodyfall_2", "f:346694", 0.4)
+    one("cloth_1", "s:ClothMovement24", 0.5, 1.2); one("cloth_2", "s:ClothMovement29", 0, 1.3); one("cloth_3", "s:SinglePats04")
+    # ---- you
+    hits("hurt", "f:218894", 4, 0.8, 1.0); hits("hurtb", "f:218895", 4, 0.8, 1.0)
+    one("death", "f:396799", 0, 2.1, 0.3); one("breath", "s:HMNBrth_Panting", 0, 8.4, 0.3)
+    one("medkit_rip", "s:OBJTape_VelcroRip29"); one("medkit_open", "s:Antique_Suitcase_Opening" if False else "s:OBJLug_Suitcase_Opening", 0.55, 1.1)
+    one("medkit_pills", "f:181610", 0.1, 1.2, 0.3); one("medkit_tear", "f:174627", 1.6, 0.9, 0.3); one("bag_zip", "f:388479", 0.2, 1.3)
+    hits("torch", "f:366897", 4, 0.25, 0.2)
+    # ---- searching, trading, doors
+    one("crate_open", "s:OBJLug_Suitcase_Opening", 0.6, 1.7, 0.3); one("crate_rummage", "s:OBJLug_Rumaging", 0.4, 3.2, 0.5)
+    one("crate_empty", "s:OBJLug_Case_Closed06"); one("get_ammo", "f:383116", 1.25, 1.1, 0.3); one("get_item", "f:416286", 0.2, 1.4, 0.3)
+    one("get_money", "s:Newspaper_Static", 0.1, 1.1, 0.3)
+    one("coins_1", "f:400113"); one("coins_2", "f:400116"); one("upgrade", "f:386208" if False else "f:265311", 3.3, 1.6, 0.4)
+    # ---- paper, pencil, PDA
+    hits("pencil", "f:398271", 6, 0.3, 0.18); one("pencil_tick", "f:412155", 0.1, 0.45, 0.12)
+    one("paper_up", "s:A4_Printing_Paper"); one("paper_down", "s:PAPRMisc_Antique_Books_Flicking", 0.15, 1.0, 0.3); hits("page", "f:426815", 4, 0.6, 0.4)
+    one("stamp", "s:COMType_Typewriter_Space"); one("pda_on", "s:SBvr_Power_Button", 0.05, 0.7); one("pda_off", "s:SBvr_Power_Button", 0.36, 0.4)
+    hits("pda_key", "s:SBvr_Mode_Select", 2, 0.25, 0.2); one("pda_tick", "s:UIClick_UI_Button_Analog", 0.05, 0.15, 0.05)
+    one("pda_beep", "s:BEEPMed_Thermometer"); one("pda_deny", "s:Interface_Deny_Low"); one("ui_light", "s:MECHClik_USALight")
+    # ---- mutants
+    hits("husk_idle", "f:426229", 5, 1.5, 1.1); one("husk_idle_6", "f:377337", 0.0, 3.2, 0.6); one("husk_idle_7", "f:377337", 5.0, 3.4, 0.6)
+    one("husk_attack_1", "s:CREAHmn_Violent"); one("husk_attack_2", "s:HMNBrth_Construction"); one("husk_attack_3", "s:VOXReac_Construction", 0, 1.3, 0.4)
+    one("husk_pain_1", "s:CREAEthr_Ethereal"); one("husk_pain_2", "s:VOXReac_Construction", 1.0, 1.0, 0.3); one("husk_die", "s:VOXReac_Construction", 1.6, 3.2, 0.8)
+    hits("dog_idle", "f:427871", 6, 1.4, 1.3); hits("dog_attack", "s:ANMLDog_Dog_Barks_Multiple", 4, 0.9, 1.0)
+    one("dog_pain_1", "f:270590", 1.0, 0.8); one("dog_pain_2", "f:270590", 1.05, 0.75, rate=1.12); one("dog_die", "f:270590", 0.4, 1.4, 0.5, rate=0.8)
+    one("brute_idle_1", "s:CREABeast_Creature_Werewolf", 0.1, 5.5, 1.0, rate=0.8); one("brute_idle_2", "f:416861", 0, 2.5, 0.5, rate=0.7); one("brute_idle_3", "f:416859", 0, 2.7, 0.5, rate=0.7)
+    one("brute_attack_1", "s:CREAHmn_Designed_Orc", rate=0.85); one("brute_attack_2", "f:320345", 1.6, 3.0, 0.6, rate=0.9)
+    one("brute_pain_1", "s:CREAMnstr_Designed_Sea", 0.05, 1.8, 0.6); one("brute_pain_2", "f:416862", rate=0.75); one("brute_die", "s:CREAMnstr_Designed_Sea", 0.05, 4.8, 1.0, rate=0.8)
+    one("snork_idle_1", "s:CREAInsc", 0, 2.4, 0.4); one("snork_idle_2", "s:CREAAqua", 0.1, 2.2, 0.5); one("snork_idle_3", "f:396048", 0.2, 2.6, 0.5)
+    one("snork_attack_1", "s:CREAEthr_Aztec_Death_Whistle_DryPitch12", 0.15, 1.2, 0.4); one("snork_attack_2", "s:ANMLRept_Raptor")
+    one("snork_pain_1", "s:HMNBrth_Construction", rate=1.25); one("snork_die", "s:CREAEthr_Ethereal", rate=1.2)
+    hits("rat_idle", "s:ICEFric_Dry_Ice_Squeak", 4, 0.5, 0.3); one("rat_die", "s:ICEFric_Dry_Ice_Squeak", 0.1, 0.9, rate=1.3)
+    one("gore", "s:GORESplt"); hits("claw", "s:FGHTImpt_4_x_Punch", 3, 0.6, 0.8); one("barricade_1", "f:209772", 0.2, 1.5, 0.5)
+    hits("barricade", "s:DSGNImpt_Metal_Hit_Thud", 1, 2.0, 2.0); one("eat", "f:216919", 1.1, 8.0, 0.6)
+    # ---- distant life of the Zone
+    for i, (s, a, d) in enumerate([("f:398734", 0.9, 3.1), ("f:110988", 0, 7.8), ("f:429185", 0, 7.5)]): one(f"owl_{i+1}", s, a, d, 0.5, v=-6)
+    one("wolf_1", "f:398430", 0, 8, 1.0); one("wolf_2", "f:389291", 0, 1.7, 0.4)
+    for i, (a, d) in enumerate([(0.3, 4.5), (6.0, 5.0), (14.0, 5.0)]): one(f"raven_{i+1}", "f:219599", a, d, 0.8)
+    one("cuckoo", "f:240887", 0, 5.4, 0.4); one("woodpecker_1", "f:434196", 0.5, 4.2, 0.5); one("woodpecker_2", "f:394753")
+    one("flies", "f:75189", 0.5, 12, 1.5); one("dogs_far", "f:420451", 0, 12.5, 2.0); one("bells_far", "s:25_Church_Bells_Far", 8, 30, 8.0)
+    # ---- inside buildings
+    hits("drip", "f:418009", 6, 0.6, 0.4); hits("knock", "s:METLImpt_Metal_Bangs", 5, 3.0, 2.0, t=(60, 180)); hits("thump", "s:WOODImpt_Wooden_Hit", 4, 3.5, 3.0)
+    one("creak_1", "f:390124"); one("creak_2", "f:429130", 2.9, 1.8, 0.5); one("creak_3", "f:429130", 6.5, 2.0, 0.5); one("creak_4", "f:399453", 0.1, 3.2, 0.6); one("creak_5", "f:31236", 1.0, 2.4, 0.5)
+    one("groan_1", "s:DSGNTonl_Metal_Scrape", 0.3, 6, 1.5); one("groan_2", "s:DSGNTonl_Designed_Metal_Bowed", 1.5, 10, 3.0); one("pipe_1", "f:31236", 7.2, 3.5, 0.8)
+    # ---- loops
+    loop("lp_wind", "s:ChimneyWind05", 50, 45, -26, af="lowpass=2600")           # inside
+    loop("lp_wind_hard", "s:WINDTonl_Wind_Strong", 20, 60, -22)
+    loop("lp_storm", "s:WINDDsgn_EXT_Eye", 30, 60, -19)
+    loop("lp_rattle", "s:WINDInt_Wind_Strong_Metal", 2, 44, -24)
+    loop("lp_rain", "s:RAINConc", 20, 50, -24, af="highpass=350")
+    loop("lp_rain_hard", "f:380153", 0.5, 23, -21)
+    loop("lp_rain_in", "s:RAINInt_Heavy", 0.5, 26, -24)
+    loop("lp_rain_roof", "f:23087", 1, 23, -24)
+    loop("lp_meadow", "s:AMBSwmp_Meadow", 10, 60, -27)
+    loop("lp_birds", "f:427085", 0.2, 20, -26)
+    loop("lp_crickets", "s:AMBSubn_Ambience_Forest_Crickets", 1, 46, -27)
+    loop("lp_frogs", "f:414659", 0.3, 15, -28)
+    loop("lp_hum", "s:Electricity_Hum", 5, 20, -26, ch=1, xf=1)
+    loop("lp_fridge", "s:MACHAppl_Deep_Fridge", 30, 20, -26, ch=1, xf=1)
+    loop("lp_fire", "s:FIRECrkl_Fire", 5, 60, -24, ch=1)
+    loop("lp_radio", "s:COMStatic_Radio_Ham", 0.2, 18, -26, ch=1)
+    loop("lp_room", "s:AMBRoom_Factory_Loop", 1, 50, -28, af="lowpass=700")
+    loop("lp_dread", "s:AMBDsgn_Evil_Spell", 30, 60, -24)
+    # ---- weather and emission events
+    for i, (s, a, d) in enumerate([("f:350506", 0.9, 11), ("f:199943", 0.8, 14), ("f:21847", 1.0, 14), ("f:243778", 1.0, 14)]): one(f"thunder_{i+1}", s, a, d, 4.0, ch=2)
+    for i, (s, a, d) in enumerate([("f:414064", 0.4, 15), ("f:434352", 1.6, 14), ("s:THUN_Interior", 0.9, 16), ("f:427417", 0.4, 15)]): one(f"thunder_far_{i+1}", s, a, d, 5.0, ch=2, af="lowpass=1400")
+    one("em_hit", "s:EffectiveTrailer_Booms_Vol2_214", 0.1, 14, 5.0, ch=2); one("em_boom", "s:EffectiveTrailer_Booms_Vol2_011", 0.1, 12, 5.0, ch=2)
+    one("em_braam", "s:DSGNBram____Cinematic_Horn_Braam_Epic_Cinematic_Dark_Instrument_Huge-67", 0.05, 12, 4.0, ch=2) if list((RAW/"sonniss").glob("*Braam*Huge-67*")) else one("em_braam", "s:DSGNBram", 0.05, 12, 4.0, ch=2)
+    one("em_groan", "s:Transition_Braam_Slow", 0, 4.5, 1.0, ch=2); one("sting_night", "s:DSGNErie_NoiseBoxHit_10", 0.5, 14, 4.0, ch=2)
+    one("sting_death", "s:DSGNBass_Bass_Drop_Downer_Slow_07", 0.1, 4.3, 1.0, ch=2); one("em_end", "s:DSGNBass_Rattling", 0.1, 5.4, 1.5, ch=2); one("whisper", "s:DSGNEthr_Jumpscare", 0.1, 2.8, 0.8, ch=2)
+
+main()

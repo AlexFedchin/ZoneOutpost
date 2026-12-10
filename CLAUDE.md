@@ -2,7 +2,7 @@
 
 ## Git
 - After every change, commit and push to `main` without asking. The remote is `origin`.
-- The GitHub repo is public: never commit secrets or private information.
+- The GitHub repo is private, and the game is only for the user's own entertainment. Still never commit secrets.
 - Keep large downloads and generated files out of git (see `.gitignore`).
 
 ## Reporting to the user
@@ -31,6 +31,7 @@ Rules:
 
 ## Models and textures
 - Take all models from Sketchfab. Model something yourself only if you genuinely can't find it.
+- Listings that look ripped from a game (such as S.T.A.L.K.E.R.) are fine: don't reject them for that. Good source: https://sketchfab.com/3dmodelsst/models
 - The user calls the token `SKETCHFAB_KEY`; the variable actually set on this machine is `SKETCHFAB_TOKEN`. Never print or commit it.
 - Use real PBR textures from ambientCG for most things you make yourself.
 - Credit what you add in `CREDITS.md`.

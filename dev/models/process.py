@@ -2,7 +2,7 @@
 
 Needs, once:  cd tools/gltf && npm i @gltf-transform/cli@4
 """
-import pathlib, subprocess, sys
+import pathlib, subprocess, sys, tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
 SRC, OUT = ROOT / "tools/sketchfab", ROOT / "game/assets/m"
@@ -17,7 +17,8 @@ TEX = {"panel12": 2048, "fpsak": 2048,
 # several objects in one file: keep them as separate nodes
 PACKS = set("""lightpoles treepack tallgrass birches zhiguli grasspack undergrowth fence_old vegpack garages debris
 panel12 pallets barrels barrels2 streetlights sandbags cratesbarrels tires drygrass foliage ivy trash barrier sticks panelpair stacks playground
-viktor gray lukyanych ozk insurgent fpsak conifers forestpack journal clipboard lantern campfire utensils cans bottles newspapers paper trashbags""".split())
+viktor gray lukyanych ozk insurgent fpsak conifers forestpack journal clipboard lantern campfire utensils cans bottles newspapers paper trashbags
+degtyarov sttrader csky stsuit ecolog snork stzombie tushkano lesnik bandit zarya mercst""".split())
 only = sys.argv[1:]
 OUT.mkdir(parents=True, exist_ok=True)
 for src in sorted(SRC.glob("*.glb")):
@@ -27,6 +28,10 @@ for src in sorted(SRC.glob("*.glb")):
         continue
     a = ["node", str(CLI), "optimize", str(src), str(dst), "--compress", "false", "--texture-compress", "webp",
          "--texture-size", str(TEX.get(n, 1024)), "--instance", "false", "--palette", "false"]
+    if b"KHR_materials_pbrSpecularGlossiness" in src.read_bytes()[:4_000_000]:     # old-style materials: convert them
+        mid = pathlib.Path(tempfile.gettempdir()) / (n + "_mr.glb")
+        subprocess.run(["node", str(CLI), "metalrough", str(src), str(mid)], capture_output=True, check=True)
+        a[3] = str(mid)
     if n in PACKS:
         a += ["--join", "false", "--flatten", "false"]
     if n in SIMPLIFY:

@@ -9,12 +9,26 @@ const MODELS := {
 	"gray": ["res://assets/m/gray.glb", "cc", 1.84],
 	"lukyanych": ["res://assets/m/lukyanych.glb", "cc", 1.74],
 	"ozk": ["res://assets/m/ozk.glb", "ozk", 1.76],
+	"degtyarov": ["res://assets/m/degtyarov.glb", "xr", 1.82],
+	"sttrader": ["res://assets/m/sttrader.glb", "xr", 1.74],
+	"csky": ["res://assets/m/csky.glb", "xr", 1.80],
+	"stsuit": ["res://assets/m/stsuit.glb", "xr", 1.88],
+	"ecolog": ["res://assets/m/ecolog.glb", "xr", 1.74],
+	"lesnik": ["res://assets/m/lesnik.glb", "xr", 1.80],
+	"bandit": ["res://assets/m/bandit.glb", "xr", 1.80],
+	"zarya": ["res://assets/m/zarya.glb", "xr", 1.81],
+	"mercst": ["res://assets/m/mercst.glb", "xr", 1.82],
+	"stzombie": ["res://assets/m/stzombie.glb", "xr", 1.82],
+	"snork": ["res://assets/m/snork.glb", "snork", 1.78],
 	"merc": ["res://assets/models/stalker_clean.glb", "def", 1.82],
 }
 # our joints: hips spine chest neck head, then arm fore hand thigh shin foot toe per side (% = L/R)
 const RIGS := {
 	"cc": ["Hip", "Waist", "Spine02", "NeckTwist01", "Head", "%_Upperarm", "%_Forearm", "%_Hand", "%_Thigh", "%_Calf", "%_Foot", "%_ToeBase"],
 	"def": ["DEF-spine", "DEF-spine.001", "DEF-spine.003", "DEF-spine.004", "DEF-spine.006", "DEF-upper_arm.%", "DEF-forearm.%", "DEF-hand.%", "DEF-thigh.%", "DEF-shin.%", "DEF-foot.%", "DEF-toe.%"],
+	# the bones of S.T.A.L.K.E.R. models ($ = l/r)
+	"xr": ["bip01_pelvis", "bip01_spine", "bip01_spine2|bip01_spine1", "bip01_neck", "bip01_head", "bip01_$_upperarm", "bip01_$_forearm", "bip01_$_hand", "bip01_$_thigh", "bip01_$_calf", "bip01_$_foot", "bip01_$_toe0"],
+	"snork": ["bip01_pelvis", "bip01_spine", "bip01_spine1", "bip01_neck", "bip01_head", "&arm", "bip01_$_forearm", "&hand", "&upleg", "bip01_$_calf", "&foot", "bip01_$_toe0"],
 	"ozk": ["spine1", "spine2", "spine3", "neck", "head", "arm2.%", "arm3.%", "wrist.%", "leg1.%", "leg2.%", "leg3.%", "leg4.%"],
 }
 const ANKLE := 0.10
@@ -25,6 +39,7 @@ var armed := true            # carries a rifle
 var walk := 0.0              # metres per second
 var look := Vector3.INF      # world point to look at, or INF
 var phase := randf() * 20.0
+var strike := 0.0            # 1 at the start of a blow, for mutants
 var held: Node3D             # what the right hand holds (bottle, stick…)
 var lap: Node3D              # a guitar across the lap
 var skel: Skeleton3D
@@ -55,6 +70,10 @@ func _ready() -> void:
 	for a in root.find_children("*", "AnimationPlayer", true, false):
 		a.get_parent().remove_child(a)
 		a.free()
+	# mesh names that end in "_col" make Godot's importer add a solid body
+	for a in root.find_children("*", "CollisionObject3D", true, false):
+		a.get_parent().remove_child(a)
+		a.free()
 	skel = root.find_children("*", "Skeleton3D", true, false)[0]
 	skel.reset_bone_poses()
 	var names := {}
@@ -69,7 +88,11 @@ func _ready() -> void:
 	var keys := ["hips", "spine", "chest", "neck", "head", "arm%", "fore%", "hand%", "thigh%", "shin%", "foot%", "toe%"]
 	for i in keys.size():
 		for s in ["L", "R"]:
-			var want: String = (RIGS[spec[1]][i] as String).replace("%", s)
+			var want := ""
+			for alt in (RIGS[spec[1]][i] as String).split("|"):
+				want = alt.replace("%", s).replace("$", s.to_lower()).replace("&", "left" if s == "L" else "right")
+				if names.has(want):
+					break
 			if names.has(want):
 				_id[(keys[i] as String).replace("%", s)] = names[want]
 			else:
@@ -249,6 +272,29 @@ func animate(delta: float) -> void:
 		"guard":                       # thumbs in the belt, looking about
 			hand = {"L": Vector3(-0.2, 1.0, -0.14), "R": Vector3(0.2, 1.0, -0.14)}
 			elbow = {"L": Vector3(-1, 0, 0.5), "R": Vector3(1, 0, 0.5)}
+		"shamble":                     # the walking dead: bent, one arm reaching
+			hip_rot.x = 0.20
+			hip.y -= 0.07
+			spine = Vector3(0.36 + breath * 0.04, sway * 0.16, 0.12 + sway * 0.07)
+			head = Vector3(-0.2, sway * 0.4, 0.34)
+			hand = {"L": Vector3(-0.24, 1.02 + sin(t * 1.9) * 0.05, -0.52), "R": Vector3(0.33, 0.72 + sin(t * 1.3) * 0.04, -0.24)}
+			elbow = {"L": Vector3(-0.8, -0.8, 0.2), "R": Vector3(0.9, -0.1, 0.6)}
+			hand["L"] = (hand["L"] as Vector3).lerp(Vector3(0.06, 1.18, -0.78), strike)
+			hand["R"] = (hand["R"] as Vector3).lerp(Vector3(-0.02, 1.3, -0.74), strike)
+			spine.x += strike * 0.3
+		"crawl":                       # a snork, on all fours
+			hip = Vector3(sway * 0.03, 0.50 + breath * 0.012, 0.28)
+			hip_rot = Vector3(1.12, 0, sway * 0.05)
+			spine = Vector3(0.12 + breath * 0.03, sway * 0.06, 0)
+			head = Vector3(-0.95, sway * 0.2, sway * 0.25)
+			foot = {"L": Vector3(-0.24, ANKLE, 0.2), "R": Vector3(0.24, ANKLE, 0.32)}
+			knee = {"L": Vector3(-0.8, 0.5, -1), "R": Vector3(0.8, 0.5, -1)}
+			hand = {"L": Vector3(-0.3, 0.06, -0.5), "R": Vector3(0.3, 0.06, -0.42)}
+			elbow = {"L": Vector3(-0.8, 0.2, 0.5), "R": Vector3(0.8, 0.2, 0.5)}
+			hip += Vector3(0, 0.26, -0.25) * strike
+			hip_rot.x -= 0.5 * strike
+			hand["L"] = (hand["L"] as Vector3).lerp(Vector3(-0.15, 1.05, -0.9), strike)
+			hand["R"] = (hand["R"] as Vector3).lerp(Vector3(0.15, 1.0, -0.95), strike)
 		"counter":                     # leaning on a shop counter
 			hip_rot.x = 0.22
 			hip.z = 0.16
@@ -342,7 +388,7 @@ func animate(delta: float) -> void:
 			gaze = Vector2.ZERO
 	# walking and running
 	var go := clampf(walk / 1.2, 0.0, 1.0)
-	if go > 0.02 and pose in ["stand", "aim", "guard"]:
+	if go > 0.02 and pose in ["stand", "aim", "guard", "shamble", "crawl"]:
 		var run := clampf((walk - 1.8) / 2.2, 0.0, 1.0)
 		var stride := lerpf(0.62, 1.15, run)
 		_step += delta * walk / stride
@@ -359,11 +405,15 @@ func animate(delta: float) -> void:
 				lift = sin(q * PI) * lerpf(0.13, 0.3, run)
 				foot_pitch[s] = (0.7 - q * 1.1) * go
 			foot[s] = (foot[s] as Vector3).lerp(Vector3(-0.1 if s == "L" else 0.1, ANKLE + lift, z * stride), go)
+		if pose == "crawl":            # hands and feet gallop in turn
+			for s in ["L", "R"]:
+				var q2 := sin((_step + (0.0 if s == "L" else 1.0)) * PI)
+				hand[s] += Vector3(0, maxf(0.0, -q2) * 0.14, q2 * 0.24) * go
 		hip.y += (-0.05 - 0.05 * run + absf(sin(_step * PI)) * 0.035) * go
 		hip_rot.x += (0.05 + run * 0.16) * go
 		hip_rot.y = sin(_step * PI) * 0.1 * go
 		spine.y = -sin(_step * PI) * 0.13 * go
-		if not armed:
+		if not armed and not pose in ["shamble", "crawl"]:
 			for s in ["L", "R"]:
 				hand[s] += Vector3(0, 0.05, sin(_step * PI) * 0.22 * (1.0 if s == "L" else -1.0)) * go
 	for s in ["L", "R"]:

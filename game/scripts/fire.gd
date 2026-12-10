@@ -59,6 +59,7 @@ func _ready() -> void:
 	add_child(hz)
 	_sparks()
 	_smoke()
+	Sfx.source(self, "lp_fire", 2.0, 3.0 * size, Vector3(0, 0.4, 0))
 	light = OmniLight3D.new()
 	light.light_color = Color(1.0, 0.63, 0.33)
 	light.omni_range = 15.0 * size

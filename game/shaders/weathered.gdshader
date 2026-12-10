@@ -9,6 +9,7 @@ uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, re
 uniform sampler2D rough_tex : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform sampler2D rust_tex : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
+global uniform float zone_wet;
 uniform float rough = 1.0;
 uniform float metal = 0.0;
 uniform float rust = 0.0;
@@ -88,6 +89,8 @@ void fragment() {
 #endif
 	ALBEDO = c;
 	ROUGHNESS = mix(max(r, 0.35), 1.0, up * moss);
+	ALBEDO *= 1.0 - zone_wet * 0.28;
+	ROUGHNESS *= 1.0 - zone_wet * 0.35;
 	METALLIC = metal * (1.0 - dirt * 0.6);
 	SPECULAR = 0.35;
 	NORMAL_MAP = texture(normal_tex, UV).rgb;

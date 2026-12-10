@@ -1,0 +1,76 @@
+class_name Mood
+extends RefCounted
+## How the picture is graded, by place, hour and weather. Values drift towards
+## the current mix, so your eyes take a moment to get used to a dark stairwell,
+## and daylight dazzles when you come out.
+
+#                 exposure sat  contr vign  grain  aberr  shadows tint              lights tint
+const LOOKS := {
+	"day":      [1.00, 0.95, 1.06, 0.40, 0.024, 0.0, Color(0.96, 1.00, 1.03), Color(1.04, 1.00, 0.94)],
+	"dusk":     [1.05, 1.00, 1.08, 0.48, 0.030, 0.2, Color(0.90, 0.95, 1.10), Color(1.12, 1.00, 0.84)],
+	"night":    [1.25, 0.62, 1.10, 0.62, 0.055, 0.4, Color(0.84, 0.95, 1.16), Color(1.00, 1.00, 1.02)],
+	"forest":   [1.04, 0.82, 1.07, 0.55, 0.030, 0.1, Color(0.90, 1.03, 0.96), Color(0.99, 1.04, 0.90)],
+	"rain":     [1.22, 0.60, 1.00, 0.50, 0.034, 0.2, Color(0.93, 1.00, 1.08), Color(0.95, 1.00, 1.05)],
+	"indoors":  [1.45, 0.66, 1.10, 0.72, 0.050, 0.5, Color(0.92, 1.04, 0.95), Color(1.06, 1.02, 0.86)],
+	"indoors_night": [1.6, 0.45, 1.12, 0.85, 0.080, 0.8, Color(0.86, 1.00, 1.06), Color(1.02, 1.00, 0.94)],
+	"fire":     [1.05, 1.06, 1.06, 0.60, 0.040, 0.1, Color(0.98, 0.94, 1.02), Color(1.14, 1.00, 0.80)],
+	"warning":  [0.96, 0.72, 1.14, 0.60, 0.050, 0.8, Color(1.04, 0.95, 0.96), Color(1.08, 0.98, 0.84)],
+	"emission": [1.35, 0.80, 1.12, 0.75, 0.090, 2.6, Color(1.06, 0.92, 0.94), Color(1.12, 0.96, 0.86)],
+	"shelter":  [1.35, 0.50, 1.14, 0.90, 0.090, 1.2, Color(1.08, 0.92, 0.90), Color(1.10, 0.96, 0.86)],
+}
+var v := {}
+var fill: OmniLight3D             # what your eyes make out in a dark room
+
+func _mix(a: Array, b: Array, k: float) -> Array:
+	var out := []
+	for i in a.size():
+		out.append(lerp(a[i], b[i], clampf(k, 0.0, 1.0)))
+	return out
+
+func _target(dayness: float, golden: float, player: Node3D) -> Array:
+	var t: Array = _mix(LOOKS["night"], LOOKS["day"], dayness)
+	t = _mix(t, LOOKS["dusk"], golden * 0.9)
+	t = _mix(t, LOOKS["forest"], Game.forest * 0.8 * dayness)
+	t = _mix(t, LOOKS["rain"], maxf(Game.rain, Game.mist * 0.6) * (0.4 + 0.6 * dayness))
+	var camp := 1.0 - smoothstep(4.0, 11.0, player.global_position.distance_to(Game.camp))
+	t = _mix(t, LOOKS["fire"], camp * (1.0 - dayness) * 0.9)
+	t = _mix(t, _mix(LOOKS["indoors_night"], LOOKS["indoors"], dayness), Game.indoors)
+	if Game.emission == 1:
+		t = _mix(t, LOOKS["warning"], clampf(Game.emission_t / 60.0, 0.0, 1.0))
+	elif Game.emission == 2:
+		t = _mix(LOOKS["emission"], LOOKS["shelter"], Game.indoors)
+	return t
+
+func apply(delta: float, env: Environment, lens: ShaderMaterial, player: Node3D, dayness: float, golden: float) -> void:
+	var t := _target(dayness, golden, player)
+	if v.is_empty() or delta <= 0.0:
+		v["now"] = t
+	# exposure is slower than colour: eyes
+	var fast := _mix(v["now"], t, delta * 1.8)
+	fast[0] = lerpf(v["now"][0], t[0], clampf(delta * (1.6 if t[0] < v["now"][0] else 0.7), 0.0, 1.0))
+	v["now"] = fast
+	var n: Array = fast
+	var low := clampf((45.0 - player.health) / 45.0, 0.0, 1.0)
+	env.tonemap_exposure = 1.12 * n[0]
+	env.adjustment_saturation = n[1] * (1.0 - low * 0.65)
+	env.adjustment_contrast = n[2] + low * 0.08
+	env.glow_bloom = 0.05 + 0.05 * Game.mist + (0.06 if Game.emission == 2 else 0.0)
+	lens.set_shader_parameter("vignette", n[3] + low * 0.2)
+	lens.set_shader_parameter("grain", n[4])
+	lens.set_shader_parameter("aberration", n[5] + low * 1.5 + player.hurt_flash * 8.0 + Game.edge)
+	lens.set_shader_parameter("shadows", Vector3(n[6].r, n[6].g, n[6].b))
+	lens.set_shader_parameter("lights", Vector3(n[7].r, n[7].g, n[7].b))
+	lens.set_shader_parameter("drops", Game.rain * (1.0 - Game.indoors))
+	lens.set_shader_parameter("noise_burst", Game.edge * 0.5 + (0.35 * (1.0 - Game.indoors) if Game.emission == 2 else 0.0))
+	if fill == null:
+		fill = OmniLight3D.new()
+		fill.omni_range = 17.0
+		fill.omni_attenuation = 0.6
+		fill.light_specular = 0.0
+		fill.light_volumetric_fog_energy = 0.0
+		fill.light_color = Color(0.86, 0.95, 1.0)
+		fill.position.y = 1.9
+		player.add_child(fill)
+	fill.visible = Game.indoors > 0.02
+	fill.light_energy = Game.indoors * lerpf(0.12, 1.35, dayness) * (0.5 if Game.emission == 2 else 1.0)
+	fill.light_color = Color(0.86, 0.95, 1.0) if Game.emission != 2 else Color(1.0, 0.42, 0.32)

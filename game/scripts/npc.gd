@@ -31,6 +31,7 @@ var role := ""              # shown under the name
 var _hurt_cd := 0.0
 var _stuck_t := 0.0
 var _last_pos := Vector3.ZERO
+var _stride := 0.0
 var _sidestep := 0.0
 var _side_dir := Vector3.ZERO
 
@@ -99,6 +100,8 @@ func hurt(amount: float, by: String) -> void:
 		collision_layer = 0
 		Game.log_event("%s was killed by %s. The outpost lost a friend." % [npc_name, by])
 		Game.notify.emit("%s is dead" % npc_name)
+		Sfx.at("death", global_position + Vector3(0, 1.4, 0), 0.0, 8.0)
+		Sfx.at("bodyfall", global_position, 0.0, 5.0)
 		model.pose = "dead"
 		model.walk = 0.0
 		model.look = Vector3.INF
@@ -196,6 +199,10 @@ func _physics_process(delta: float) -> void:
 		var yaw := atan2(-face_dir.x, -face_dir.z)
 		rotation.y = lerp_angle(rotation.y, yaw, delta * 6.0)
 	model.walk = Vector2(velocity.x, velocity.z).length()
+	_stride += model.walk * delta
+	if _stride > (2.0 if run else 1.3) and dp < 26.0:
+		_stride = 0.0
+		Sfx.at(Sfx.surface(global_position, shelter > 0), global_position, -10.0, 2.2, 0.1)
 	_aim_t = maxf(0.0, _aim_t - delta)
 	if not is_trader:
 		model.pose = "aim" if _aim_t > 0.0 else ("stand" if run or model.walk > 0.2 or talking else idle)
@@ -222,6 +229,6 @@ func _closest_monster(r: float) -> Node3D:
 
 func _shoot(m: Node3D) -> void:
 	flash.light_energy = 5.0
-	Game.play3d(get_parent(), global_position + Vector3(0, 1.4, 0), Game.gunshot(), -3.0, randf_range(0.85, 1.0))
+	Sfx.at("npc_shot", global_position + Vector3(0, 1.4, 0), 0.0, 22.0, 0.06)
 	if randf() < 0.3:
 		m.hit(14.0, self)

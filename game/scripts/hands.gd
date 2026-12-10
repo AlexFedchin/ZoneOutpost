@@ -72,6 +72,18 @@ func _place(k: String) -> Transform3D:
 	return Transform3D(Basis.from_euler(Vector3(-0.9, -0.3, -0.2)), Vector3(0.16, -0.60, -0.58))
 
 func raise(what: String) -> void:
+	if what != _up:
+		if what == "pda":
+			Sfx.ui("cloth", -14.0)
+			Sfx.ui("pda_on", -12.0)
+		elif what == "board":
+			Sfx.ui("cloth", -16.0)
+			Sfx.ui("paper_up", -8.0)
+		elif _up == "pda":
+			Sfx.ui("pda_off", -12.0)
+			Sfx.ui("cloth", -16.0)
+		else:
+			Sfx.ui("paper_down", -10.0)
 	_up = what
 
 func up() -> String:

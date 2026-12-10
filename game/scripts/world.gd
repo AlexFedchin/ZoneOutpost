@@ -551,6 +551,7 @@ func _buildings() -> void:
 	building(Vector3(-41, 0, -86), 16.8, 5.7, 3.0, 0, m_concrete, "Garages (west)", 2, false, [-5.0, 4.0], "garageblock")
 	# in the outpost
 	building(Vector3(10, 0, -10.5), 6, 4, 3.2, 0, m_wall3, "Kuzmich's kiosk", 0, false, [0.0], "kiosk")
+	Game.shelters[-1]["door"] = Vector3(10, 0, -9.6)      # on the customers' side of the counter
 	building(BUNKER, 10, 7, 4.0, 90, brick, "Heating substation (shelter)", 0, false, [0.0], "substation")
 
 ## A cross-shaped tower: the rooms are in one arm, the other one is solid.
@@ -688,6 +689,8 @@ func _outpost() -> void:
 		put("ammobox", _o(0.55, "x"), p[0] + Vector3(0.9, 0, 0.7), p[1] + 30.0, false)
 	put("villagebench", _o(1.6, "z"), CAMP + Vector3(1, 0, -5.5), 80)
 	put("pallets", _o(3.0, "x"), Vector3(16, 0, 1), 30)
+	_shop()
+	_outpost_things()
 	var lamp := OmniLight3D.new()
 	lamp.light_color = Color(1.0, 0.8, 0.5)
 	lamp.light_energy = 1.0
@@ -721,6 +724,31 @@ func _outpost() -> void:
 		if put("sandbags", _o(5.0, "x"), p[0], p[1]) == Vector3.ZERO:
 			_solid(ground.on(p[0], 0.5), Vector3(1.8, 1.0, 0.8), Basis(Vector3.UP, deg_to_rad(p[1])))
 	_blocked.append(Rect2(CAMP.x - 11, CAMP.z - 10, 24, 20))
+
+## Kuzmich's counter, and what he sells.
+func _shop() -> void:
+	var t := TRADER
+	var z := t.z + 0.85
+	box(_node(Vector3.ZERO, 0, "Shop"), Vector3(t.x - 0.65, 0.46, z), Vector3(4.2, 0.92, 0.5), m_wood)
+	var clean := {"dirt": 0.35, "moss": 0.0, "sat": 0.9}
+	#   model, size, axis, x from the middle, z from the counter's middle, turn
+	for e in [["stbread", 0.24, "x", -1.75, 0.05, 20], ["kolbasa", 0.24, "x", -1.35, 0.10, 70], ["conserve", 0.10, "y", -1.05, 0.12, 0],
+			["conserve", 0.10, "y", -0.92, 0.06, 40], ["conserve", 0.10, "y", -0.99, -0.06, 80], ["condmilk", 0.085, "y", -0.72, 0.1, 10],
+			["condmilk", 0.085, "y", -0.61, 0.05, 200], ["nonstop", 0.14, "y", -0.45, 0.14, 0], ["nonstop", 0.14, "y", -0.36, 0.08, 120],
+			["stwater", 0.24, "y", 0.62, 0.14, 0], ["stwater", 0.24, "y", 0.74, 0.10, 60], ["bandage", 0.15, "x", 0.95, 0.10, 35], ["bandage", 0.15, "x", 1.02, -0.05, -10],
+			["stmedkit", 0.24, "x", 1.32, 0.05, -15], ["armymedkit", 0.30, "x", 1.75, 0.02, 180]]:
+		put(e[0], _o(e[1], e[2], clean), Vector3(t.x + e[3] - 0.65, 0.92, z + e[4]), e[5], false)
+	var back := t.z - 0.65
+	put("wardrobe", _o(1.9, "y", {"dirt": 0.5, "moss": 0.0}), Vector3(t.x - 2.0, 0.04, back), 0)
+	put("weaponbox", _o(1.1, "x", {"moss": 0.0}), Vector3(t.x + 1.9, 0.04, back), 5)
+	put("vest", _o(0.5, "y", {"dirt": 0.5, "moss": 0.0}), Vector3(t.x + 1.9, 0.42, back), 15, false, Vector3(-0.15, 0, 0))
+
+func _outpost_things() -> void:
+	put("stall", _o(3.2, "x", {"dirt": 0.6}), Vector3(17.5, 0, -8.5), -20)
+	put("outhouse", _o(2.5, "y", {"dirt": 0.7}), Vector3(-25, 0, 24), 90)
+	for e in [[Vector3(13.6, 0, -7.6), 0.0], [Vector3(13.9, 0, -7.3), 120.0], [Vector3(-8.2, 0, 5.6), 40.0]]:
+		put("gascyl", _o(1.15, "y"), e[0], e[1])
+	put("stbread", _o(0.3, "x", {"moss": 0.0}), Vector3(CAMP.x + 1.0, ground.at(CAMP.x + 1.0, CAMP.z - 5.5) + 0.46, CAMP.z - 5.5), 30, false)
 
 ## A wall of junk from a to b (x, z), leaving the given gaps (distances along it).
 func _barricade(a: Vector2, b: Vector2, gaps: Array) -> void:

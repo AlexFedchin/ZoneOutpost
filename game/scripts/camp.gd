@@ -194,13 +194,13 @@ func _prop(model: String, o: Dictionary) -> Node3D:
 
 func _stalkers() -> void:
 	var f := FIRE
-	var a := _person("gray", "guitar", f.x - 0.75, f.z - 1.82)
+	var a := _person("bandit", "guitar", f.x - 0.75, f.z - 1.82)
 	var gt := _prop("guitar", _o(1.02, "y", {"dirt": 0.35, "moss": 0.0}))
 	# across the lap: neck to the left hand, strings towards the fire
 	gt.transform = Transform3D(Basis(Vector3(0, 0, 1), PI * 0.5 - 0.34) * Basis(Vector3(0, 1, 0), PI), Vector3(0.30, 0.70, -0.245))
 	a.add_child(gt)
-	_person("viktor", "sit", f.x + 1.22, f.z - 1.62)
-	var d := _person("lukyanych", "drink", f.x - 1.62, f.z - 0.72)
+	_person("degtyarov", "sit", f.x + 1.22, f.z - 1.62)
+	var d := _person("sttrader", "drink", f.x - 1.62, f.z - 0.72)
 	var bt := _prop("vodka", _o(0.26, "y", {"dirt": 0.1, "moss": 0.0}))
 	bt.position = Vector3(0, -0.1, 0)
 	var grip := Node3D.new()
@@ -208,9 +208,9 @@ func _stalkers() -> void:
 	grip.set_meta("grip", Transform3D(Basis(Vector3.RIGHT, 0.0), Vector3.ZERO))
 	d.add_child(grip)
 	d.held = grip
-	var m := _person("merc", "recline", f.x + 1.2, f.z + 0.72)
+	var m := _person("lesnik", "recline", f.x + 1.2, f.z + 0.72)
 	m.rotation.y += 0.1
-	_person("ozk", "warm", f.x + 2.0, f.z - 0.75)
+	_person("zarya", "warm", f.x + 2.0, f.z - 0.75)
 	# rifles left within reach
 	for e in [[f.x - 2.25, f.z - 0.75, 1.25, 0.3], [f.x + 0.95, f.z - 2.15, 1.2, -0.2]]:
 		var r := Person.rifle()

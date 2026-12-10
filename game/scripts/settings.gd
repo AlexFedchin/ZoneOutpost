@@ -7,6 +7,7 @@ const PRESETS := ["Low", "Medium", "High", "Ultra"]
 var graphics := 2
 var fullscreen := false
 var volume := 1.0
+var music := 0.8
 var mouse := 1.0
 var voices := false           # live voices: off, they do not fit next to the game on an 8 GB card
 
@@ -16,6 +17,7 @@ func _ready() -> void:
 		graphics = clampi(c.get_value("s", "graphics", graphics), 0, 3)
 		fullscreen = c.get_value("s", "fullscreen", fullscreen)
 		volume = c.get_value("s", "volume", volume)
+		music = c.get_value("s", "music", music)
 		mouse = c.get_value("s", "mouse", mouse)
 		voices = c.get_value("s", "voices", voices)
 	for a in OS.get_cmdline_user_args():
@@ -28,11 +30,12 @@ func _ready() -> void:
 func apply_and_save() -> void:
 	apply()
 	var c := ConfigFile.new()
-	for k in ["graphics", "fullscreen", "volume", "mouse", "voices"]:
+	for k in ["graphics", "fullscreen", "volume", "music", "mouse", "voices"]:
 		c.set_value("s", k, get(k))
 	c.save(FILE)
 
 func apply() -> void:
+	Sfx.apply_volumes()
 	Voice.set_live(voices)
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume, 0.0001)))
 	var want := DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED

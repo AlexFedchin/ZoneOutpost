@@ -18,7 +18,6 @@ var env: Environment
 var sky_mat: ShaderMaterial
 var sun: DirectionalLight3D
 var moon: DirectionalLight3D
-var wind: AudioStreamPlayer
 var drone: AudioStreamPlayer
 var siren: AudioStreamPlayer
 
@@ -28,7 +27,6 @@ var game_over := false
 var _was_night := false
 var _spawn_cd := 5.0
 var _bark_cd := 0.0
-var _ambient_cd := 8.0
 var _lightning := 0.0
 var _lightning_cd := 1.0
 var _base_warn_cd := 0.0
@@ -42,6 +40,9 @@ var _dialog_npc = null
 var _trade_log: Array[String] = []
 
 var menu: CanvasLayer
+var weather: Weather
+var mood: Mood
+var lens: ShaderMaterial
 var _starting := false
 var _deserting := 0         # 0 no, 1 warned, 2 shot
 var _shots_dir := ""
@@ -91,6 +92,7 @@ func _read_args() -> void:
 ## The night camp with the main menu. Nothing of the city is loaded yet.
 func _open_camp() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Sfx.mode = "menu"
 	var c: Node3D = load("res://camp.tscn").instantiate()
 	add_child(c)
 	menu.camp = c
@@ -102,6 +104,11 @@ func _open_camp() -> void:
 func _start() -> void:
 	_environment()
 	_lens()
+	weather = Weather.new()
+	weather.fixed = _testing()
+	weather.lightning.connect(_strike)
+	add_child(weather)
+	mood = Mood.new()
 	world = WorldScript.new()
 	world.name = "World"
 	add_child(world)
@@ -123,6 +130,7 @@ func _start() -> void:
 
 	_spawn_npcs()
 	_drift()
+	_sound_sources()
 
 	hands = Hands.new()
 	add_child(hands)
@@ -137,10 +145,10 @@ func _start() -> void:
 	hud.trade_pressed.connect(_on_trade)
 	hud.trade_toggled.connect(_on_trade_toggled)
 
-	wind = _loop("amb_ext_wind", -10.0)
 	drone = _loop("low_rumble", -80.0)
 	siren = AudioStreamPlayer.new()
-	siren.stream = Game.snd("siren")
+	siren.bus = "Ambience"
+	siren.stream = Sfx.stream("siren")
 	siren.volume_db = -4.0
 	add_child(siren)
 
@@ -148,6 +156,8 @@ func _start() -> void:
 	_was_night = Game.is_night()
 	Game.log_event("Newbie arrived at the outpost this morning, a fresh face in the Zone.")
 	_update_sky(0.0)
+	if _testing():
+		Sfx.mode = "game"
 	Settings.graphics_to(get_viewport(), get_tree().get_first_node_in_group("world_env"))
 	set_process(true)
 	set_process_unhandled_input(true)
@@ -188,6 +198,7 @@ func _on_play(continued: bool) -> void:
 	if _starting:
 		return
 	_starting = true
+	Sfx.mode = "loading"
 	if not continued:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(menu.SAVE))
 	await menu.fade(func() -> void:
@@ -202,6 +213,7 @@ func _on_play(continued: bool) -> void:
 
 func _begin(continued: bool) -> void:
 	Game.launch = ""
+	Sfx.mode = "game"
 	player.cam.current = true
 	player.frozen = false
 	hud.visible = true
@@ -368,7 +380,8 @@ func _click(cam: Camera3D, prop: PropUi, text: String) -> bool:
 
 func _loop(name: String, db: float) -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
-	p.stream = Game.snd(name, true)
+	p.bus = "Ambience"
+	p.stream = Sfx.stream(name, true)
 	p.volume_db = db
 	p.autoplay = true
 	add_child(p)
@@ -461,9 +474,9 @@ func _lens() -> void:
 	var r := ColorRect.new()
 	r.set_anchors_preset(Control.PRESET_FULL_RECT)
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var m := ShaderMaterial.new()
-	m.shader = load("res://shaders/lens.gdshader")
-	r.material = m
+	lens = ShaderMaterial.new()
+	lens.shader = load("res://shaders/lens.gdshader")
+	r.material = lens
 	cl.add_child(r)
 
 func _drift() -> void:
@@ -510,20 +523,39 @@ func _drift() -> void:
 		p.position = Vector3(0, 3.5, 0)
 		player.add_child(p)
 
+## Places that make a noise of their own.
+func _sound_sources() -> void:
+	var kiosk := Node3D.new()
+	add_child(kiosk)
+	kiosk.global_position = WorldScript.TRADER + Vector3(-1.8, 0.6, -0.4)
+	Sfx.source(kiosk, "lp_fridge", -16.0, 1.6)
+	var radio := Node3D.new()
+	add_child(radio)
+	radio.global_position = WorldScript.TRADER + Vector3(1.6, 1.2, 0.4)
+	Sfx.source(radio, "lp_radio", -22.0, 1.4)
+	for f in world.floodlights:
+		Sfx.source(f, "lp_hum", -18.0, 2.0)
+
+## Lightning: a flash now, the thunder when it gets here.
+func _strike(dist: float) -> void:
+	if dist < 700.0:
+		_lightning = 0.18
+	Sfx.thunder(dist)
+
 func _spawn_npcs() -> void:
 	var bunker: Vector3 = WorldScript.BUNKER
 	var posts: Array = WorldScript.POSTS
 	var specs := [
 		["Major Belov", "the outpost's commander, a former army officer in his fifties. Dry, stern and practical, hates wasted ammo, secretly cares about every one of his people. Gives short orders.",
-			WorldScript.CAMP + Vector3(2.6, 0, -2.8), posts[0], "belov", false, "viktor", "guard", "Commander"],
+			WorldScript.CAMP + Vector3(2.6, 0, -2.8), posts[0], "belov", false, "degtyarov", "guard", "Commander"],
 		["Kuzmich", "the outpost's trader, an old, greedy but funny haggler who sits in a rusty shipping container. Calls everyone 'my friend', always thinks in rubles, buys any junk.",
-			WorldScript.TRADER, Vector3.ZERO, "kuzmich", true, "lukyanych", "counter", "Trader"],
+			WorldScript.TRADER, Vector3.ZERO, "kuzmich", true, "sttrader", "counter", "Trader"],
 		["Grisha 'Lantern'", "a young, talkative stalker, nervous at night, loves rumours and stories about the Zone, looks up to anyone brave.",
-			WorldScript.CAMP + Vector3(-3.2, 0, 2.3), posts[1], "grisha", false, "merc", "warm", "Stalker"],
+			WorldScript.CAMP + Vector3(-3.2, 0, 2.3), posts[1], "grisha", false, "csky", "warm", "Stalker"],
 		["Vera", "the outpost's medic and its best shot. Sarcastic, calm, tired of men showing off, but always patches people up.",
-			WorldScript.CAMP + Vector3(3.3, 0, 2.9), posts[2], "vera", false, "ozk", "guard", "Medic"],
+			WorldScript.CAMP + Vector3(3.3, 0, 2.9), posts[2], "vera", false, "ecolog", "guard", "Medic"],
 		["Tolik 'Mute'", "a huge, quiet machine-gunner who speaks in as few words as possible. Blunt and superstitious about the Zone.",
-			WorldScript.CAMP + Vector3(-2.6, 0, -3.4), posts[3], "tolik", false, "gray", "stand", "Machine-gunner"],
+			WorldScript.CAMP + Vector3(-2.6, 0, -3.4), posts[3], "tolik", false, "stsuit", "stand", "Machine-gunner"],
 	]
 	var i := 0
 	for s in specs:
@@ -551,7 +583,6 @@ func _process(delta: float) -> void:
 	_tick_emission(delta)
 	_tick_spawns(delta)
 	_tick_barks(delta)
-	_tick_ambient(delta)
 	_prewarm()
 
 	var info := {"focus": player.focus_target() if not player.frozen else null, "who": player.person_ahead() if not player.frozen else null}
@@ -621,7 +652,8 @@ func _on_dusk() -> void:
 	Game.kills_tonight = 0
 	Game.npc_kills_tonight = 0
 	Game.log_event("Night fell. Everyone took their positions at the fence.")
-	Game.play3d(self, player.global_position + Vector3(60, 0, -80), Game.snd("dog_howl_far"), 0.0)
+	Sfx.at("dog_howl_far", player.global_position + Vector3(60, 0, -80), 0.0, 30.0)
+	Sfx.ui("sting_night", -10.0)
 	Talk.bark(_npc("Major Belov"), "night has just fallen, mutants will come soon; give Newbie an order where to stand", "Night's here. Positions, everyone. Newbie, watch the north gate.", true)
 
 func _on_dawn() -> void:
@@ -656,6 +688,7 @@ func _update_sky(delta: float) -> void:
 	var dayness := clampf((elev + 4.0) / 16.0, 0.0, 1.0)
 	var golden := clampf(1.0 - absf(elev - 5.0) / 14.0, 0.0, 1.0) * dayness
 
+	weather.tick(delta, player, dayness)
 	var e := 0.0
 	if Game.emission == 1:
 		e = clampf(Game.emission_t / 75.0, 0.0, 1.0) * 0.7
@@ -664,28 +697,33 @@ func _update_sky(delta: float) -> void:
 
 	var top := Color(0.012, 0.016, 0.03).lerp(Color(0.27, 0.39, 0.55), dayness).lerp(Color(0.3, 0.3, 0.45), golden * 0.6)
 	var hor := Color(0.035, 0.045, 0.07).lerp(Color(0.64, 0.67, 0.70), dayness).lerp(Color(0.95, 0.6, 0.38), golden * 0.75)
+	var grey := Color(0.44, 0.47, 0.50) * lerpf(0.10, 1.15, dayness)
+	var dull := clampf((Game.overcast - 0.25) / 0.75, 0.0, 1.0)
+	hor = hor.lerp(grey, dull * 0.75)
+	top = top.lerp(grey * 0.72, dull * 0.85)
 	top = top.lerp(Color(0.07, 0.025, 0.05), e)
 	hor = hor.lerp(Color(0.42, 0.17, 0.12), e)
 	sky_mat.set_shader_parameter("top", top)
 	sky_mat.set_shader_parameter("horizon", hor)
 	sky_mat.set_shader_parameter("night", 1.0 - dayness)
 	sky_mat.set_shader_parameter("storm", e)
-	sky_mat.set_shader_parameter("cover", lerpf(0.52, 0.95, e) + sin(Game.day * 1.7 + m * 0.004) * 0.16)
-	var sky_energy := lerpf(0.4, 1.1, dayness) * (1.0 - e * 0.25)
+	sky_mat.set_shader_parameter("cover", lerpf(0.52, 0.95, maxf(e, dull)) + sin(Game.day * 1.7 + m * 0.004) * 0.16)
+	var sky_energy := lerpf(0.4, 1.1, dayness) * (1.0 - e * 0.25) * (1.0 - dull * 0.05)
 	if _lightning > 0.0:
 		sky_energy += 2.5 * _lightning / 0.18
 	sky_mat.set_shader_parameter("energy", sky_energy)
 	env.fog_light_color = hor.darkened(0.1)
-	env.fog_density = lerpf(0.007, 0.0016, dayness) + e * 0.0025
+	env.fog_density = lerpf(0.007, 0.0016, dayness) + e * 0.0025 + Game.mist * 0.010 + Game.rain * 0.0035 + Game.forest * 0.002
 	# mist lies low in the morning and the evening
 	env.fog_height = 1.5
 	env.fog_height_density = 0.05 * clampf(golden * 1.4 + (1.0 - dayness) * 0.6, 0.0, 1.0)
-	env.volumetric_fog_density = lerpf(0.013, 0.0030, dayness) + golden * 0.006 + e * 0.006
+	env.volumetric_fog_density = lerpf(0.013, 0.0030, dayness) + golden * 0.006 + e * 0.006 + Game.mist * 0.02 + Game.rain * 0.001
+	env.volumetric_fog_density *= 1.0 - Game.indoors * 0.6
 	env.volumetric_fog_albedo = Color(1, 1, 1).lerp(Color(0.9, 0.55, 0.5), e)
 	env.volumetric_fog_emission = Color(0.0, 0.0, 0.0)
 	env.ambient_light_energy = lerpf(1.6, 1.0, dayness)
 
-	sun.light_energy = clampf(elev / 10.0, 0.0, 1.0) * 1.9 * (1.0 - e * 0.55)
+	sun.light_energy = clampf(elev / 10.0, 0.0, 1.0) * 1.9 * (1.0 - e * 0.55) * (1.0 - dull * 0.82)
 	sun.light_color = Color(1.0, 0.95, 0.88).lerp(Color(1.0, 0.62, 0.38), golden).lerp(Color(1.0, 0.6, 0.5), e)
 	sun.visible = sun.light_energy > 0.01
 	moon.light_energy = (1.0 - dayness) * 0.5
@@ -697,16 +735,22 @@ func _update_sky(delta: float) -> void:
 		if _lightning_cd <= 0.0:
 			_lightning_cd = randf_range(0.8, 3.0)
 			_lightning = 0.18
-			Game.play3d(self, player.global_position + Vector3(randf_range(-80, 80), 30, randf_range(-80, 80)), Game.snd("impact_deep"), -2.0, randf_range(0.7, 1.1))
+			Sfx.thunder(randf_range(40.0, 600.0))
+			if randf() < 0.3:
+				Sfx.at(["em_groan", "impact_deep", "whisper", "em_boom"][randi() % 4], player.global_position + Vector3(randf_range(-60, 60), 10, randf_range(-60, 60)), -6.0, 30.0, 0.15)
 	_lightning = maxf(0.0, _lightning - delta)
 	if _lightning > 0.0:
 		sun.visible = true
 		sun.light_energy += 5.0 * _lightning / 0.18
 		sun.light_color = Color(1.0, 0.5, 0.45)
 
+	mood.apply(delta, env, lens, player, dayness, golden)
 	var lights_on := dayness < 0.35
 	for f in world.floodlights:
 		f.visible = lights_on
+		for a in f.get_children():
+			if a is AudioStreamPlayer3D:
+				a.stream_paused = not lights_on
 
 # ------------------------------------------------------------------ emission
 func _tick_emission(delta: float) -> void:
@@ -728,18 +772,21 @@ func _tick_emission(delta: float) -> void:
 	if Game.emission == 1:
 		drone.volume_db = lerpf(drone.volume_db, -14.0, delta * 0.5)
 		if Game.emission_t > 25.0 and not siren.playing and Game.emission_t < 60.0:
-			siren.stream = Game.snd("siren")
+			siren.stream = Sfx.stream("siren")
 			siren.play()
 		if Game.emission_t >= 75.0:
 			Game.emission = 2
 			Game.emission_t = 0.0
-			Game.play3d(self, player.global_position + Vector3(0, 20, 0), Game.snd("monster_big"), 4.0, 0.5)
+			Sfx.ui("em_hit", 0.0)
+			Sfx.ui("em_braam", -4.0)
+			Sfx.at("monster_big", player.global_position + Vector3(0, 20, 0), 2.0, 30.0, 0.0, 0.5)
 			Game.log_event("The emission hit the city. %s" % ("Newbie made it under cover." if player.shelter > 0 else "Newbie was caught outside!"))
 	elif Game.emission == 2:
 		drone.volume_db = lerpf(drone.volume_db, -2.0, delta)
 		if Game.emission_t >= 60.0:
 			Game.emission = 0
 			Game.emission_t = 0.0
+			Sfx.ui("em_end", -5.0)
 			Game.log_event("The emission passed. The sky cleared.")
 			var bel2 = _npc("Major Belov")
 			if bel2 and bel2.alive:
@@ -765,7 +812,7 @@ func _tick_spawns(delta: float) -> void:
 	var origin: Vector3 = world.street_point()
 	var group := randi_range(1, 2 + mini(Game.day, 3))
 	for i in group:
-		var k := "dog" if randf() < 0.45 else "husk"
+		var k: String = ["dog", "dog", "tushkano", "tushkano", "snork", "snork", "husk", "husk", "husk"][randi() % 9]
 		if Game.day >= 2 and randf() < 0.12:
 			k = "brute"
 		var pos := origin + Vector3(randf_range(-5, 5), 0.0, randf_range(-5, 5))
@@ -794,6 +841,7 @@ func damage_base(d: float, who: String) -> void:
 	if game_over:
 		return
 	Game.base_hp -= d
+	Sfx.fight(8.0)
 	_base_warn_cd -= 1.0
 	if _base_warn_cd <= 0.0:
 		_base_warn_cd = 12.0
@@ -880,17 +928,6 @@ func _tick_barks(delta: float) -> void:
 		_outside_bark_cd = 25.0
 		if n:
 			Talk.bark(n, "the emission is about to hit and Newbie is still outside in the open", "Are you deaf? Get inside!", pp.distance_to(n.global_position) > 20.0)
-
-func _tick_ambient(delta: float) -> void:
-	_ambient_cd -= delta
-	if _ambient_cd > 0.0:
-		return
-	_ambient_cd = randf_range(12.0, 30.0)
-	var far := player.global_position + Vector3(randf_range(-70, 70), 8, randf_range(-70, 70))
-	if Game.is_night():
-		Game.play3d(self, far, Game.snd("dog_howl_far" if randf() < 0.6 else "growl_deep"), -6.0)
-	elif Game.emission == 0:
-		Game.play3d(self, far, Game.snd(["crow1", "crow2"][randi() % 2]), -8.0)
 
 # ------------------------------------------------------------------ dialogue
 # The stalker's opening remark is improvised (it reacts to what you've been up
@@ -1034,20 +1071,26 @@ func _on_trade_toggled(open: bool) -> void:
 func _on_trade(id: String) -> void:
 	match id:
 		"ammo":
+			Sfx.ui("get_ammo", -6.0)
 			Game.money -= 60
 			Game.ammo += 30
 			_trade_log.append("bought 30 rounds")
 		"medkit":
+			Sfx.ui("bag_zip", -8.0)
 			Game.money -= 120
 			Game.medkits += 1
 			_trade_log.append("bought a medkit")
 		"sell":
+			Sfx.ui("get_money", -5.0)
+			Sfx.ui("coins", -8.0)
 			var v := Game.loot_value()
 			_trade_log.append("sold %s for %d rubles" % [Game.loot_text(), v])
 			Game.money += v
 			Game.loot.clear()
 		_:
 			if id.begins_with("up_"):
+				Sfx.ui("upgrade", -6.0)
+				Sfx.ui("stamp", -6.0)
 				var k := id.substr(3)
 				var lvl: int = Game.upg[k]
 				Game.money -= int(UPGRADES[k][1]) * (lvl + 1)
@@ -1105,14 +1148,22 @@ func _deserter() -> void:
 	back.y = 0.0
 	back = back.normalized()
 	# the crack from somewhere behind, between you and the outpost
-	Game.play3d(self, player.global_position + back * 55.0 + Vector3(0, 3, 0), Game.gunshot(), 6.0, 0.62)
-	Game.play3d(self, player.global_position + back * 120.0 + Vector3(0, 12, 0), Game.gunshot(), -2.0, 0.42)
+	Sfx.at("npc_shot", player.global_position + back * 20.0 + Vector3(0, 3, 0), 3.0, 60.0, 0.0, 0.8)
+	Sfx.ui("shot_far", -6.0)
 	await get_tree().create_timer(0.14).timeout
 	await player.fall(back)
 	# then the voice
 	var s := Voice.recorded("belov", "Traitor!")
 	if s != "":
-		Game.play3d(self, player.global_position + back * 16.0 + Vector3(0, 1.6, 0), AudioStreamOggVorbis.load_from_file(s), 5.0)
+		var v3 := AudioStreamPlayer3D.new()
+		v3.stream = AudioStreamOggVorbis.load_from_file(s)
+		v3.unit_size = 12.0
+		v3.volume_db = 5.0
+		v3.bus = "World"
+		v3.finished.connect(v3.queue_free)
+		add_child(v3)
+		v3.global_position = player.global_position + back * 16.0 + Vector3(0, 1.6, 0)
+		v3.play()
 	Game.say.emit("Someone behind you", "Traitor!", false)
 	await get_tree().create_timer(2.6).timeout
 	await menu.fade(func() -> void: await get_tree().create_timer(1.4).timeout, 1.6, 0.0)
@@ -1538,10 +1589,28 @@ func _run_views() -> void:
 		_was_night = Game.is_night()
 		var top: bool = v.has("ortho")
 		if v["name"] == "mutants":
-			for i in 3:
-				var mm := _spawn_monster(["husk", "dog", "brute"][i], world.ground.on(Vector3(0.5 + i * 2.0, 0, 29.5)))
+			for i in 5:
+				var mm := _spawn_monster(["husk", "dog", "brute", "snork", "tushkano"][i], world.ground.on(Vector3(6.2 + i * 1.6, 0, 17.4)))
 				mm.set_physics_process(false)
-				mm.rotation.y = 0.15
+				mm.rotation.y = PI + 0.2 + i * 0.12
+		Game.emission = int(v.get("emission", 0))
+		for m in Game.monsters:
+			m.queue_free()
+		Game.monsters.clear()
+		weather.change(v.get("weather", "clear"), true)
+		Game.emission_t = 5.0
+		var at: Array = v["from"]
+		player.health = 100.0
+		player.gun.visible = false
+		player.global_position = Vector3(at[0], float(at[1]) - 1.6, at[2])     # so that the place is felt as if you stood there
+		if v.has("people"):                # everyone in a row, facing the camera
+			for k in Game.npcs.size():
+				var q = Game.npcs[k]
+				q.set_physics_process(false)
+				q.global_position = world.ground.on(Vector3(v["people"][0] + k * 1.15, 0, v["people"][1]))
+				q.rotation.y = PI
+				q.model.pose = "stand"
+				q.model.walk = 0.0
 		env.fog_enabled = not top
 		env.volumetric_fog_enabled = not top
 		cam.projection = Camera3D.PROJECTION_ORTHOGONAL if top else Camera3D.PROJECTION_PERSPECTIVE

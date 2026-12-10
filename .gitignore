@@ -31,3 +31,8 @@ __pycache__/
 /.claude/settings.local.json
 .venv/
 .env*
+
+# Work logs
+/music.log
+/build.log
+/fetch.log

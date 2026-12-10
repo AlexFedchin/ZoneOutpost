@@ -35,6 +35,16 @@ var emission := 0
 var emission_at := -1.0
 var emission_t := 0.0
 
+# the surroundings, each 0…1 (weather.gd)
+var rain := 0.0
+var wind := 0.22
+var overcast := 0.15
+var mist := 0.0
+var wet := 0.0               # how soaked the ground is
+var indoors := 0.0
+var forest := 0.0
+var edge := 0.0              # close to the end of the map
+
 var player: Node3D
 var npcs: Array = []
 var monsters: Array = []
@@ -68,6 +78,14 @@ func reset() -> void:
 	emission = 0
 	emission_at = -1.0
 	emission_t = 0.0
+	rain = 0.0
+	wind = 0.22
+	overcast = 0.15
+	mist = 0.0
+	wet = 0.0
+	indoors = 0.0
+	forest = 0.0
+	edge = 0.0
 	npcs.clear()
 	monsters.clear()
 	shelters.clear()
@@ -194,56 +212,6 @@ func flat(c: Color, rough := 0.9, emit := 0.0) -> StandardMaterial3D:
 		m.emission_energy_multiplier = emit
 	_mat_cache[key] = m
 	return m
-
-var _snd_cache := {}
-func snd(name: String, loop := false) -> AudioStream:
-	var key := name + str(loop)
-	if _snd_cache.has(key):
-		return _snd_cache[key]
-	var s := AudioStreamOggVorbis.load_from_file("res://assets/sfx/%s.ogg" % name)
-	if s:
-		s.loop = loop
-	_snd_cache[key] = s
-	return s
-
-## One-shot positional sound.
-func play3d(parent: Node, at: Vector3, stream: AudioStream, db := 0.0, pitch := 1.0) -> void:
-	if stream == null or parent == null:
-		return
-	var p := AudioStreamPlayer3D.new()
-	p.stream = stream
-	p.volume_db = db
-	p.pitch_scale = pitch
-	p.max_distance = 220.0
-	p.unit_size = 12.0
-	parent.add_child(p)
-	p.global_position = at
-	p.finished.connect(p.queue_free)
-	p.play()
-
-## Procedural gunshot (noise burst with fast decay), cached.
-var _shot: AudioStreamWAV
-func gunshot() -> AudioStreamWAV:
-	if _shot:
-		return _shot
-	var rate := 22050
-	var n := int(rate * 0.35)
-	var data := PackedByteArray()
-	data.resize(n * 2)
-	var lp := 0.0
-	for i in n:
-		var t := float(i) / rate
-		var env := exp(-t * 18.0) + 0.25 * exp(-t * 4.0)
-		var noise := randf() * 2.0 - 1.0
-		lp = lp + (noise - lp) * (0.55 if t < 0.02 else 0.18)
-		var thump := sin(t * 2.0 * PI * (90.0 - t * 120.0)) * exp(-t * 25.0)
-		var v := clampf((lp * 0.9 + thump * 0.8) * env, -1.0, 1.0)
-		data.encode_s16(i * 2, int(v * 30000.0))
-	_shot = AudioStreamWAV.new()
-	_shot.format = AudioStreamWAV.FORMAT_16_BITS
-	_shot.mix_rate = rate
-	_shot.data = data
-	return _shot
 
 func load_glb(path: String) -> Node3D:
 	if ResourceLoader.exists(path):
