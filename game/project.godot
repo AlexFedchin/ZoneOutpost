@@ -41,6 +41,10 @@ common/max_physics_steps_per_frame=3
 
 [shader_globals]
 
+zone_detail={
+"type": "float",
+"value": 1.0
+}
 zone_wet={
 "type": "float",
 "value": 0.0

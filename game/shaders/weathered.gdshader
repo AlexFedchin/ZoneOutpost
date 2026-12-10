@@ -23,6 +23,12 @@ uniform vec4 clip = vec4(-999.0, 999.0, -999.0, 999.0);   // keep only this part
 uniform vec3 inner = vec3(0.0);     // half width, height, half depth of the rooms
 uniform vec4 doors = vec4(999.0);   // x of up to four entrances on the +Z side
 #endif
+#ifdef FADE
+global uniform float zone_detail;
+uniform float fade_r = 85.0;
+varying flat float v_fade;
+float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+#endif
 varying vec3 wpos;
 varying vec3 wn;
 #ifdef FACADE
@@ -36,6 +42,11 @@ void vertex() {
 	vec3 off = vec3(w, 0.0, w * 0.6) * 0.035 * clamp((wpos.y - MODEL_MATRIX[3].y) * 0.5, 0.0, 2.0);
 	VERTEX += (inverse(MODEL_MATRIX) * vec4(off, 0.0)).xyz;
 #endif
+#ifdef FADE
+	float fr = fade_r * zone_detail;
+	v_fade = smoothstep(fr - 7.0, fr + 7.0, distance(MAIN_CAM_INV_VIEW_MATRIX[3].xz, INSTANCE_CUSTOM.xz));
+	if (v_fade >= 1.0) VERTEX = vec3(0.0);
+#endif
 #ifdef GRASS
 	NORMAL = normalize(inverse(mat3(MODEL_MATRIX)) * vec3(0.0, 1.0, 0.0));
 #endif
@@ -46,6 +57,9 @@ void vertex() {
 }
 
 void fragment() {
+#ifdef FADE
+	if (v_fade > ign(FRAGCOORD.xy)) discard;      // the picture of this tree (impostor.gdshader) shows through here
+#endif
 #ifdef FACADE
 	if (lp.x < clip.x || lp.x > clip.y || lp.y < clip.z || lp.y > clip.w) discard;
 	if (abs(lp.x) < inner.x && lp.y < inner.y && abs(lp.z) < inner.z) discard;

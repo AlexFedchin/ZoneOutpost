@@ -994,30 +994,19 @@ func _grow(it: Dictionary, p: Vector2, s: float) -> void:
 		var y := ground.at(p.x, p.y) if absf(p.x) < HALF and absf(p.y) < HALF else -0.5
 		Kit.place(it, Vector3(p.x, y - 0.08, p.y), rng.randf() * 360.0, s, Vector3(rng.randf_range(-0.04, 0.04), 0, rng.randf_range(-0.04, 0.04)))
 
-const NEAR := 46.0        # metres: real trees up to here, flat ones beyond
-
-## The far half of a near/far pair: hidden where its real twin is drawn. Twins
-## share cells, so both swap at the same distance.
-func _tagged(it: Dictionary, twin: String) -> Dictionary:
-	var k: String = it["key"] + twin
-	if not _twins.has(k):
-		var c := it.duplicate()
-		c["key"] = k
-		c["opts"] = (it["opts"] as Dictionary).merged({"from": NEAR, "cell": 16.0}, true)
-		_twins[k] = c
-	return _twins[k]
-
-var _twins := {}
+## _grow() for one of the kinds in trees.gd.
+func _grow_tree(k: String, p: Vector2, s: float) -> void:
+	var y := ground.at(p.x, p.y) if absf(p.x) < HALF and absf(p.y) < HALF else -0.5
+	var yaw := rng.randf() * 360.0
+	var tilt := Vector3(rng.randf_range(-0.04, 0.04), 0, rng.randf_range(-0.04, 0.04))
+	Trees.plant(k, Transform3D((Basis(Vector3.UP, deg_to_rad(yaw)) * Basis.from_euler(tilt)).scaled_local(Vector3.ONE * s), Vector3(p.x, y - 0.08, p.y)))
 
 func _atlas_tree(id: String, h: float, dist := 1000.0) -> Dictionary:
 	return Kit.item("treepack", {"pick": "Background_Tree_Atlas%s/" % id, "size": h, "range": dist, "moss": 0.0, "dirt": 0.2, "sat": 0.8, "bright": 1.35, "sway": true, "gi": false, "shadow": h > 5.0})
 
 func _vegetation() -> void:
 	var leaf := {"sway": true, "gi": false, "moss": 0.0, "dirt": 0.25, "sat": 0.75}
-	var birch := []
-	for k in [["birch-1", 11.0], ["birch-2", 15.0], ["birch-4", 13.0]]:
-		birch.append(Kit.item("birches", {"pick": k[0], "size": k[1], "range": 170.0, "tint": Color(1.15, 1.0, 0.68)}.merged(leaf)))
-	var pine := Kit.item("pine", {"size": 15.0, "range": 170.0}.merged(leaf))
+	var birch := ["yard1", "yard2", "yard4"]
 	var shrubs := [_atlas_tree("_009", 3.2, 90.0), _atlas_tree("_010", 1.6, 90.0), _atlas_tree("_011", 1.4, 90.0), _atlas_tree("_012", 1.7, 90.0)]
 	var bush := Kit.item("bush", {"size": 1.5, "range": 90.0}.merged(leaf))
 	if bush["ok"]:
@@ -1034,7 +1023,7 @@ func _vegetation() -> void:
 			continue
 		planted += 1
 		var r := rng.randf()
-		_grow(birch[rng.randi() % 3] if r < 0.78 else pine, p, rng.randf_range(0.75, 1.15))
+		_grow_tree(birch[rng.randi() % 3] if r < 0.78 else "yardpine", p, rng.randf_range(0.75, 1.15))
 		_trunk_shape(p, 0.22, 6.0)
 		for k in rng.randi_range(1, 3):
 			var q := p + Vector2(rng.randf_range(-3, 3), rng.randf_range(-3, 3))
@@ -1053,17 +1042,12 @@ func _vegetation() -> void:
 			if ground.kind(q.x, q.z) == "soil" and not _near_door(q):
 				_grow(shrubs[rng.randi() % shrubs.size()], Vector2(q.x, q.z), rng.randf_range(0.5, 1.0))
 
-	# the same trees in three dimensions, for the ones you walk past
-	var near_opts := {"range": NEAR, "cell": 16.0, "tint": Color(0.95, 1.0, 0.85), "bright": 0.85}.merged(leaf, false)
-	var near := {}
-	for e in [["FirTree", 17.0], ["PineTree", 18.0], ["NobleFir", 12.0], ["Birch1", 16.0], ["Birch3", 17.0], ["Maple", 15.0], ["Oak", 14.5]]:
-		near[e[0]] = Kit.item("forestpack", {"pick": "/" + e[0] + "_", "size": e[1], "shadow": true}.merged(near_opts))
-	var far := func(id: String, h: float) -> Dictionary: return _atlas_tree(id, h)
-	var pairs := [["FirTree", far.call("", 17.0)], ["FirTree", far.call("_003", 17.0)], ["PineTree", far.call("_006", 18.0)], ["NobleFir", far.call("_002", 12.0)], ["PineTree", far.call("_007", 18.0)]]
-	var leafy := [["Birch1", far.call("_001", 16.0)], ["Birch3", far.call("_001", 17.0)], ["Maple", far.call("_004", 15.0)], ["Oak", far.call("_004", 14.5)]]
+	var near_opts := {"cell": 16.0, "tint": Color(0.95, 1.0, 0.85), "bright": 0.85}.merged(leaf, false)
+	var pairs := ["fir", "fir", "pine", "noble", "pine"]
+	var leafy := ["birch1", "birch3", "maple", "oak"]
 	var scrub := []
 	for e in [["ConiferousShrub", 2.6], ["DeciduousShrub_", 2.4], ["Coniferous Sapling", 2.6], ["RaspberryShrub", 1.7], ["HollyShrub", 1.6]]:
-		scrub.append(Kit.item("forestpack", {"pick": e[0], "size": e[1], "range": 60.0, "shadow": true}.merged(near_opts)))
+		scrub.append(Kit.item("forestpack", {"pick": e[0], "size": e[1], "fade": 70.0, "shadow": true}.merged(near_opts)))
 	var rocks := []
 	for e in [["BoulderMossyLarge", 1.5], ["BoulderOutcropMossyMedium", 1.6]]:
 		rocks.append(Kit.item("forestpack", {"pick": e[0], "size": e[1], "range": 90.0, "moss": 1.0, "bright": 0.7}))
@@ -1087,18 +1071,13 @@ func _vegetation() -> void:
 			n += 1
 			var r := rng.randf()
 			if r > 0.6 and r < 0.64 and edge < 40.0:
-				_grow(pine if r < 0.62 else birch[rng.randi() % 3], p, rng.randf_range(0.7, 1.25))
+				_grow_tree("yardpine" if r < 0.62 else birch[rng.randi() % 3], p, rng.randf_range(0.7, 1.25))
 			else:
-				var pr: Array = leafy[rng.randi() % 4] if r > 0.64 else pairs[rng.randi() % 5]
+				var kind: String = leafy[rng.randi() % 4] if r > 0.64 else pairs[rng.randi() % 5]
 				var y := ground.at(p.x, p.y) if out < HALF else -0.5
 				var sc := rng.randf_range(0.7, 1.25)
 				var tf := Transform3D((Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_euler(Vector3(rng.randf_range(-0.04, 0.04), 0, rng.randf_range(-0.04, 0.04)))).scaled_local(Vector3.ONE * sc), Vector3(p.x, y - 0.1, p.y))
-				var wood: Dictionary = near[pr[0]]
-				if out < HALF + 40.0 and wood["ok"]:
-					Kit.add(wood, tf)
-					Kit.add(_tagged(pr[1], pr[0]), tf)
-				else:
-					Kit.add(pr[1], tf)
+				Trees.plant(kind, tf, out < HALF + 130.0)
 			if out < HALF:
 				_trunk_shape(p, 0.28, 6.0)
 				if edge < 45.0 and rng.randf() < 0.07 and ground.kind(p.x, p.y + 2.5) == "soil":

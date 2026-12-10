@@ -144,6 +144,8 @@ static func weather(src: Material, opts := {}, facade := false) -> Material:
 		defs.append("FACADE")
 	if opts.get("sway", false):
 		defs.append("SWAY")
+	if opts.has("fade"):
+		defs.append("FADE")
 	if opts.get("grass", false):
 		defs.append("GRASS")
 	var m := ShaderMaterial.new()
@@ -167,6 +169,8 @@ static func weather(src: Material, opts := {}, facade := false) -> Material:
 	for k in ["rust", "moss", "dirt", "sat", "bright"]:
 		if opts.has(k):
 			m.set_shader_parameter(k, opts[k])
+	if opts.has("fade"):
+		m.set_shader_parameter("fade_r", opts["fade"])
 	_mats[key] = m
 	return m
 
@@ -200,19 +204,25 @@ static func flush(parent: Node3D) -> void:
 		for p in it["parts"]:
 			var mm := MultiMesh.new()
 			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_custom_data = o.has("fade")
 			mm.mesh = p[0]
 			mm.instance_count = xfs.size()
 			for i in xfs.size():
 				var t: Transform3D = xfs[i] * p[1]
 				t.origin -= origin
 				mm.set_instance_transform(i, t)
+				if mm.use_custom_data:      # where the plant stands: the shader fades each one by its own distance
+					mm.set_instance_custom_data(i, Color(xfs[i].origin.x, xfs[i].origin.y, xfs[i].origin.z))
 			var mi := MultiMeshInstance3D.new()
 			mi.multimesh = mm
 			mi.position = origin
-			mi.set_meta("range", dist)
+			mi.set_meta("range", float(o["fade"]) if o.has("fade") else dist)
+			mi.set_meta("soft", 8.0 if o.has("fade") or o.get("from", 0.0) > 0.0 else 0.0)
+			if o.has("fade"):
+				mi.lod_bias = 4.0             # no visible thinning before it fades
 			mi.add_to_group("kit")
 			mi.set_meta("from", float(o.get("from", 0.0)))
-			mi.set_meta("pad", float(o.get("cell", CELL)) * 0.5)
+			mi.set_meta("pad", float(o.get("cell", CELL)) * 0.72)
 			fit_range(mi)
 			mi.gi_mode = GeometryInstance3D.GI_MODE_STATIC if o.get("gi", sz > 3.0) else GeometryInstance3D.GI_MODE_DISABLED
 			if not o.get("shadow", sz > 0.6):  # small things cast none
@@ -224,9 +234,10 @@ static func flush(parent: Node3D) -> void:
 static func fit_range(mi: GeometryInstance3D) -> void:
 	var r: float = mi.get_meta("range")
 	var from: float = mi.get_meta("from")
-	mi.visibility_range_end = r * detail + float(mi.get_meta("pad")) if r < 600.0 else 0.0
-	# the far version takes over exactly where the near one stops
-	mi.visibility_range_begin = from * detail + float(mi.get_meta("pad")) if from > 0.0 else 0.0
+	var soft: float = mi.get_meta("soft", 0.0)
+	mi.visibility_range_end = r * detail + float(mi.get_meta("pad")) + soft if r < 600.0 else 0.0
+	# trees.gd's two versions overlap a little: the shaders dissolve one into the other
+	mi.visibility_range_begin = maxf(0.0, from * detail - float(mi.get_meta("pad")) - soft) if from > 0.0 else 0.0
 
 static func reset() -> void:
 	_batches.clear()

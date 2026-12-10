@@ -1732,6 +1732,11 @@ func _run_views() -> void:
 		Game.emission = int(v.get("emission", 0))
 		weather.change(v.get("weather", "clear"), true)
 		Game.emission_t = 5.0
+		if v.has("detail"):                # draw distances, to compare near and far trees
+			Kit.detail = v["detail"]
+			RenderingServer.global_shader_parameter_set("zone_detail", Kit.detail)
+			for n in get_tree().get_nodes_in_group("kit"):
+				Kit.fit_range(n)
 		var at: Array = v["from"]
 		player.health = 100.0
 		player.gun.visible = false
