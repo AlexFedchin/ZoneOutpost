@@ -11,6 +11,7 @@ const DIR := "res://assets/sfx/"
 const MUSIC := "res://assets/music/"
 
 var mode := ""                   # "menu", "loading", "game"
+var heard := {}                  # name -> how often it was played (for tests)
 var _cache := {}                 # file name -> stream
 var _sets := {}                  # name -> [file names]
 var _last := {}                  # name -> what was played last, so that nothing repeats
@@ -42,6 +43,12 @@ func _ready() -> void:
 	_echo.wet = 0.05
 	_echo.hipass = 0.12
 	AudioServer.add_bus_effect(AudioServer.get_bus_index("World"), _echo)
+	var comp := AudioEffectCompressor.new()      # a crowd of mutants shouldn't be a wall of noise
+	comp.threshold = -11.0
+	comp.ratio = 4.0
+	comp.attack_us = 12000.0     # lets the crack of a shot through
+	comp.release_ms = 180.0
+	AudioServer.add_bus_effect(AudioServer.get_bus_index("World"), comp)
 	var lim := AudioEffectHardLimiter.new()
 	lim.ceiling_db = -0.5
 	AudioServer.add_bus_effect(0, lim)
@@ -91,6 +98,7 @@ func pick(name: String) -> AudioStream:
 	if f.size() > 1 and c == _last.get(name, ""):
 		c = f[(f.find(c) + 1) % f.size()]
 	_last[name] = c
+	heard[name] = heard.get(name, 0) + 1
 	return stream(c)
 
 func _flat(name: String, db: float, pitch: float, bus: String) -> AudioStreamPlayer:
@@ -242,20 +250,20 @@ func _ambience(delta: float, live: bool) -> void:
 	var calm := (1.0 - em) * (1.0 - Game.rain * 0.9)
 	var morning := smoothstep(4.6, 6.0, h) * (1.0 - smoothstep(9.0, 12.0, h))
 	var green := 0.45 + 0.55 * Game.forest
-	_layer("amb_ext_wind", "Ambience", _lv(on * (0.35 + Game.wind * 0.4), -9.0) if not menu else -24.0, delta)
+	_layer("amb_ext_wind", "Ambience", _lv(on * (0.35 + Game.wind * 0.4), -4.0) if not menu else -24.0, delta)
 	_layer("lp_wind_hard", "Ambience", _lv(on * smoothstep(0.4, 1.0, Game.wind), -7.0), delta)
-	_layer("lp_storm", "Ambience", _lv(on * smoothstep(0.35, 1.0, em), -3.0), delta)
+	_layer("lp_storm", "Ambience", _lv(on * smoothstep(0.35, 1.0, em), -6.0), delta)
 	_layer("lp_rattle", "Ambience", _lv(on * smoothstep(0.55, 1.0, Game.wind) * (1.0 - Game.forest), -15.0), delta)
-	_layer("lp_meadow", "Ambience", _lv(on * calm * (1.0 - night), -13.0), delta)
-	_layer("lp_birds", "Ambience", _lv(on * calm * (1.0 - night) * green * (0.35 + 0.65 * morning), -12.0), delta)
-	_layer("lp_crickets", "Ambience", _lv(maxf(on * calm, 1.0 if menu else 0.0) * night, -12.0), delta)
+	_layer("lp_meadow", "Ambience", _lv(on * calm * (1.0 - night), -4.0), delta)
+	_layer("lp_birds", "Ambience", _lv(on * calm * (1.0 - night) * green * (0.35 + 0.65 * morning), -4.0), delta)
+	_layer("lp_crickets", "Ambience", _lv(maxf(on * calm, 1.0 if menu else 0.0) * night, -8.0), delta)
 	_layer("lp_frogs", "Ambience", _lv(on * calm * night * Game.forest, -19.0), delta)
 	_layer("lp_rain", "Ambience", _lv(on * smoothstep(0.0, 0.5, Game.rain), -8.0), delta)
 	_layer("lp_rain_hard", "Ambience", _lv(on * smoothstep(0.45, 1.0, Game.rain), -7.0), delta)
 	# under a roof
 	var ins := on * Game.indoors
-	_layer("lp_wind", "Room", _lv(ins * (0.35 + 0.65 * maxf(Game.wind, em)), -10.0), delta, 1.0)
-	_layer("lp_room", "Room", _lv(ins * 0.8, -17.0), delta, 1.0)
+	_layer("lp_wind", "Room", _lv(ins * (0.35 + 0.65 * maxf(Game.wind, em)), -3.0), delta, 1.0)
+	_layer("lp_room", "Room", _lv(ins * 0.8, -9.0), delta, 1.0)
 	_layer("lp_rain_in", "Room", _lv(ins * Game.rain, -10.0), delta, 1.0)
 	_layer("lp_rain_roof", "Room", _lv(ins * Game.rain, -14.0), delta, 1.0)
 	# dread
@@ -263,7 +271,7 @@ func _ambience(delta: float, live: bool) -> void:
 	var bad := 0.0
 	if live:
 		bad = em * (1.0 - Game.indoors) if Game.emission == 2 else maxf(em * 0.25 * (1.0 - Game.indoors), smoothstep(0.0, 1.0, Game.edge) * 0.4)
-	_layer("geiger_crazy", "World", _lv(bad, -11.0), delta, 2.0)
+	_layer("geiger_crazy", "World", _lv(bad, -16.0), delta, 2.0)
 
 ## The sound of the space: walls muffle what is outside, and rooms ring.
 func _rooms(delta: float, live: bool) -> void:
@@ -294,7 +302,7 @@ func _events(delta: float, p: Node3D) -> void:
 		_event_cd = randf_range(5.0, 14.0)
 		var near := p.global_position + Vector3(cos(a) * 7.0, randf_range(0.2, 3.0), sin(a) * 7.0)
 		var n: String = ["drip", "drip", "drip", "creak", "creak", "knock", "thump", "pipe"][randi() % 8]
-		at(n, near, {"drip": -16.0, "creak": -14.0}.get(n, -18.0), 6.0, 0.12)
+		at(n, near, {"drip": -11.0, "creak": -9.0}.get(n, -12.0), 6.0, 0.12)
 		return
 	_event_cd = randf_range(7.0, 22.0) * (1.6 if Game.rain > 0.3 else 1.0)
 	var what := ""
@@ -310,7 +318,7 @@ func _events(delta: float, p: Node3D) -> void:
 			set_.append_array(["bells_far", "bells_far", "bells_far"])
 		what = set_[randi() % set_.size()]
 	if what != "":
-		var quiet: float = {"shot_far": -6.0, "groan": -16.0, "knock": -8.0, "creak": -8.0, "bells_far": -14.0, "dogs_far": -14.0, "growl_deep": -8.0}.get(what, -9.0)
+		var quiet: float = {"shot_far": -6.0, "groan": -16.0, "knock": -8.0, "creak": -8.0, "bells_far": -14.0, "dogs_far": -14.0, "growl_deep": -8.0}.get(what, -6.0)
 		at(what, far, quiet, 26.0, 0.05)
 
 ## Your own body: heart and breath.
@@ -385,7 +393,7 @@ func _start(n: String, fade: float, loop: bool) -> void:
 	_track.volume_db = -40.0
 	add_child(_track)
 	_track.play()
-	create_tween().tween_property(_track, "volume_db", 0.0, fade).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	create_tween().tween_property(_track, "volume_db", {"menu": 4.0, "fight": 5.0, "emission": 3.0}.get(_track_state, 0.0), fade).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 
 func _fade_out(sec: float) -> void:
 	if _track == null:

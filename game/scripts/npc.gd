@@ -229,6 +229,6 @@ func _closest_monster(r: float) -> Node3D:
 
 func _shoot(m: Node3D) -> void:
 	flash.light_energy = 5.0
-	Sfx.at("npc_shot", global_position + Vector3(0, 1.4, 0), 0.0, 22.0, 0.06)
+	Sfx.at("npc_shot", global_position + Vector3(0, 1.4, 0), -9.0, 14.0, 0.06)
 	if randf() < 0.3:
 		m.hit(14.0, self)

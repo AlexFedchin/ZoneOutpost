@@ -81,6 +81,8 @@ func _read_args() -> void:
 			_shots_dir = a.substr(8)
 		if a in ["--selftest", "--voicetest", "--dialogtest", "--edgetest"]:
 			_shots_dir = a.substr(2)
+		if a.begins_with("--soundtest="):
+			_shots_dir = "sound:" + a.substr(12)
 		if a.begins_with("--mapshots="):
 			_shots_dir = "map:" + a.substr(11)
 		if a.begins_with("--menushots="):
@@ -171,6 +173,8 @@ func _start() -> void:
 		_run_voicetest()
 	elif _shots_dir == "dialogtest":
 		_run_dialogtest()
+	elif _shots_dir.begins_with("sound:"):
+		_run_soundtest(_shots_dir.substr(6))
 	elif _shots_dir.begins_with("map:"):
 		_run_mapshots(_shots_dir.substr(4))
 	elif _views_file != "":
@@ -1464,6 +1468,59 @@ func _run_voicetest() -> void:
 func _frames(n: int) -> void:
 	for i in n:
 		await get_tree().physics_frame
+
+## Records what each situation sounds like to WAV files, silently (run headless;
+## then: python dev/audio/levels.py <folder>).
+func _run_soundtest(dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	Game.test_mode = true
+	started = true
+	while not nav_ready:
+		await get_tree().process_frame
+	var rec := AudioEffectRecord.new()
+	AudioServer.add_bus_effect(0, rec)
+	var out := world.ground.on(Vector3(-8, 0, 26)) as Vector3
+	var room := Vector3(14, 0.1, -64.5)
+	for c in [["day", 11, "clear", out, ""], ["walk", 11, "clear", out, "fwd"], ["sprint_road", 11, "clear", Vector3(4, 0.3, -40), "fwd sprint"], ["shoot", 11, "clear", out, "fire"],
+			["indoors", 14, "clear", room, ""], ["storm", 15, "storm", out, ""], ["storm_indoors", 15, "storm", room, ""],
+			["night", 23, "clear", out, ""], ["night_fight", 23, "clear", out, "fight"], ["warning", 13, "cloudy", out, "e1"], ["emission", 13, "cloudy", out, "e2"], ["emission_indoors", 13, "cloudy", room, "e2"], ["campfire", 22, "clear", WorldScript.CAMP + Vector3(1.6, 0.2, 1.6), ""]]:
+		Game.minutes = c[1] * 60.0
+		_was_night = Game.is_night()
+		Game.emission = 1 if c[4] == "e1" else (2 if c[4] == "e2" else 0)
+		Game.emission_t = 20.0 if c[4] == "e1" else 0.0
+		weather.change(c[2], true)
+		player.global_position = c[3]
+		player.rotation.y = 0.0
+		player.health = 100.0
+		player.dead = false
+		if c[4] == "e1":
+			siren.play()
+		await get_tree().create_timer(5.0).timeout
+		for k in c[4].split(" "):
+			if k in ["fwd", "sprint"]:
+				Input.action_press(k)
+		var fell := []
+		if c[4] == "fight":
+			for i in 5:
+				fell.append(_spawn_monster(["husk", "dog", "snork", "tushkano", "brute"][i], out + Vector3(i * 2.0 - 4.0, 0.3, -9.0)))
+		Sfx.heard.clear()
+		rec.set_recording_active(true)
+		for i in 50:
+			await get_tree().create_timer(0.2).timeout
+			if c[4] == "fire" or c[4] == "fight" and i > 20:
+				if i % 15 < 6:
+					player._fire()
+			player.health = 100.0
+		rec.set_recording_active(false)
+		rec.get_recording().save_to_wav(dir.path_join(c[0] + ".wav"))
+		for k in ["fwd", "sprint"]:
+			Input.action_release(k)
+		for m in fell:
+			if is_instance_valid(m):
+				Game.monsters.erase(m)
+				m.queue_free()
+		print("[sound] ", c[0], " in ", snappedf(Game.indoors, 0.01), " rain ", snappedf(Game.rain, 0.01), " heard ", Sfx.heard, " mutants ", Game.monsters.size(), " layers ", Sfx._layers.keys(), " song ", Sfx._song, "/", Sfx._track_state)
+	get_tree().quit()
 
 func _run_selftest() -> void:
 	Game.test_mode = true

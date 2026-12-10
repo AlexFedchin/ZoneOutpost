@@ -180,7 +180,7 @@ func _voice(what: String, db: float, size := 9.0) -> void:
 	var who := "rat" if kind == "tushkano" else kind
 	if kind == "tushkano" and what in ["attack", "pain"]:
 		what = "idle"
-	Sfx.at("%s_%s" % [who, what], global_position + Vector3(0, 1.0, 0), db, size, 0.1)
+	Sfx.at("%s_%s" % [who, what], global_position + Vector3(0, 1.0, 0), db - 5.0, size, 0.1)
 
 func _die(by: Node) -> void:
 	dead = true

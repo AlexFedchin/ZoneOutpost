@@ -261,7 +261,7 @@ func _fire() -> void:
 	muzzle.light_energy = 6.0
 	_play("Shot", 1.6, 0.02)
 	anim.seek(0.0)
-	Sfx.play("ak", -3.0, 0.04)
+	Sfx.play("ak", -10.0, 0.04)
 	Sfx.later(randf_range(0.35, 0.5), "casing", -20.0)
 	var spread := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.008
 	var from := cam.global_position
@@ -293,7 +293,7 @@ func _steps(delta: float) -> void:
 	if v > 0.8 and _stride > (2.35 if run else 1.75):
 		_stride = 0.0
 		what = Sfx.surface(global_position, shelter > 0)
-		Sfx.play(what, (-9.0 if run else -14.0) - (3.0 if what == "step_concrete" else 0.0), 0.08)
+		Sfx.play(what, (-4.0 if run else -8.0) - (3.0 if what == "step_concrete" else 0.0), 0.08)
 		if what != "step_mud" and Game.wet > 0.5 and shelter <= 0:
 			Sfx.play("step_mud", -24.0, 0.15)      # the water in it
 		if run and randf() < 0.5:
@@ -320,11 +320,11 @@ func _impact_sound(hit: Dictionary) -> void:
 func hurt(amount: float, by: String) -> void:
 	if dead:
 		return
-	if amount > 3.0 or _hurt_snd <= 0.0:
+	if _hurt_snd <= (1.1 if amount > 3.0 else 0.0):
 		_hurt_snd = 1.6
 		Sfx.play("hurt" if randf() < 0.5 else "hurtb", -6.0)
 		if amount > 3.0:
-			Sfx.play("claw", -5.0)
+			Sfx.play("claw", -8.0)
 	amount *= 1.0 - 0.15 * int(Game.upg["armor"])
 	health -= amount
 	hurt_flash = 0.35
