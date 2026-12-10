@@ -29,7 +29,10 @@ var _flash: Node3D
 var _light: OmniLight3D
 var _wisp: GPUParticles3D
 var _haze: MeshInstance3D
-var _sway := Vector2.ZERO
+var lag := Vector2.ZERO            # how far the gun is behind your eyes, radians: yaw, pitch
+var _lag_v := Vector2.ZERO
+var _look := Vector2.INF           # where you looked a frame ago
+var _walk := 0.0                   # 0 standing, 1 walking, more when running
 var _bob := 0.0
 var aim := false                   # wants to look down the sights
 var ads := 0.0                     # 1 = looking down them
@@ -308,8 +311,18 @@ func swap(to: String) -> void:
 func busy() -> bool:
 	return _want != weapon or _lower > 0.35
 
-func look(rel: Vector2) -> void:
-	_sway = (_sway + rel * 0.00022).clamp(Vector2(-0.05, -0.05), Vector2(0.05, 0.05))
+## The gun has weight: it is late when you turn, swings past and settles.
+func _trail(delta: float) -> void:
+	var e: Vector3 = get_parent().global_transform.basis.get_euler()
+	var now := Vector2(e.y, e.x)
+	if _look != Vector2.INF:
+		var turned := Vector2(wrapf(now.x - _look.x, -PI, PI), now.y - _look.y)
+		if turned.length() < 0.6:       # more is not a turn but a new place
+			lag -= turned * 0.4
+	_look = now
+	var dt := minf(delta, 0.033)
+	_lag_v += (-lag * 150.0 - _lag_v * 12.5) * dt
+	lag = (lag + _lag_v * dt).clamp(Vector2(-0.15, -0.1), Vector2(0.15, 0.1))
 
 func shot(last: bool) -> void:
 	recoil = 1.0
@@ -348,8 +361,8 @@ func animate(delta: float, moving: float, floor: bool, reloading: bool, reload_t
 		heat *= 0.3
 		if weapon == "ak":
 			_ak_anim.play("Rig|AK_Draw", 0.0)
-	_sway = _sway.lerp(Vector2.ZERO, clampf(delta * 8.0, 0.0, 1.0))
 	_bob += delta * moving
+	_walk = lerpf(_walk, clampf(moving / 4.2, 0.0, 1.6) if floor and moving > 0.4 else 0.0, clampf(delta * 7.0, 0.0, 1.0))
 	var run := moving > 5.2 and floor
 	if weapon == "ak":
 		_animate_ak(moving, floor, reloading, reload_time, empty)
@@ -357,8 +370,8 @@ func animate(delta: float, moving: float, floor: bool, reloading: bool, reload_t
 		_animate_pm(moving, reloading, reload_time, empty)
 		_follow()
 	var kick := recoil * (0.03 if weapon == "ak" else 0.045)
-	var pos := Vector3(_sway.x * 0.5, _sway.y * 0.4 - _lower * 0.35, kick)
-	var rot := Vector3(_sway.y + recoil * (0.025 if weapon == "ak" else 0.07) - _lower * 0.5, _sway.x, _sway.x * 0.6)
+	var pos := Vector3(0, -_lower * 0.35, kick)
+	var rot := Vector3(recoil * (0.025 if weapon == "ak" else 0.07) - _lower * 0.5, 0, 0)
 	if weapon == "pm" and run:
 		pos += Vector3(sin(_bob * 1.4) * 0.02, -0.06 + absf(cos(_bob * 1.4)) * 0.02, 0.02)
 		rot.x -= 0.25
@@ -378,20 +391,27 @@ func _sight_line() -> Transform3D:
 	var x := (t.basis * (s[2] as Vector3)).cross(z).normalized()
 	return Transform3D(Basis(x, z.cross(x), z), rear)
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_trail(delta)
 	if weapon == "pm":
 		_follow()
-	transform = _hip
+	# a sway to each side with each foot, and a dip with every step
+	var step := _bob * PI / 1.75
+	var side := sin(step) * _walk
+	var dip := cos(step * 2.0) * _walk
+	var free := Transform3D(Basis.from_euler(Vector3(lag.y + dip * 0.006, lag.x + side * 0.011, lag.x * 0.7 - side * 0.016)),
+		Vector3(lag.x * -0.12 + side * 0.006, lag.y * 0.1 + dip * 0.005, 0))
+	transform = free * _hip
 	if ads > 0.0 and _sights.has(weapon):
 		# the eye goes behind the sights. What moves now is the whole picture,
 		# turning about the eye, so that the sights stay in line
 		var still := Transform3D(Basis(), Vector3(0, 0, -EYE[weapon])) * _sight_line().affine_inverse()
 		var t := Time.get_ticks_msec() * 0.001
-		var wave := Vector3(sin(t * 1.3) * 0.0006 + sin(_bob * 2.8) * 0.0012, sin(t * 0.9) * 0.0006 + sin(_bob * 1.4) * 0.0016, 0)
-		wave.x += recoil * (0.006 if weapon == "ak" else 0.022) + _sway.y * 0.12
-		wave.y += _sway.x * 0.12
+		var wave := Vector3(sin(t * 1.3) * 0.0006 + dip * 0.005, sin(t * 0.9) * 0.0006 + side * 0.008, lag.x * 0.35 - side * 0.02)
+		wave.x += recoil * (0.006 if weapon == "ak" else 0.022) + lag.y * 0.45
+		wave.y += lag.x * 0.45
 		var kicked := Transform3D(Basis.from_euler(wave), Vector3(0, 0, recoil * 0.025))
-		transform = _hip.interpolate_with(kicked * still, smoothstep(0.0, 1.0, ads))
+		transform = transform.interpolate_with(kicked * still, smoothstep(0.0, 1.0, ads))
 	# the end of the barrel
 	if weapon == "ak" and _ak_bone >= 0:
 		muzzle.global_position = _ak_sk.global_transform * _ak_sk.get_bone_global_pose(_ak_bone) * _ak_tip

@@ -34,7 +34,7 @@ var _air := 0.0
 var _hurt_snd := 0.0
 var aim_at: Node3D           # the mutant the aim is on
 var _aim_lost := 0.0
-const AIM_WALK := 2.6
+const AIM_WALK := 2.1
 const AIM_FOV := 48.0
 const AIM_FAR := 80.0
 const AIM_CONE := 0.9        # radians from where you look, when you are only shooting
@@ -93,7 +93,6 @@ func _unhandled_input(e: InputEvent) -> void:
 		var turn: float = SENS * Settings.mouse * cam.fov / 75.0
 		rotate_y(-e.relative.x * turn)
 		cam.rotation.x = clampf(cam.rotation.x - e.relative.y * turn, -1.45, 1.45)
-		gun.look(e.relative)
 	elif e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and get_parent().started:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif e.is_action_pressed("flashlight"):
@@ -297,8 +296,10 @@ func _physics_process(delta: float) -> void:
 	if not frozen:
 		input = Input.get_vector("left", "right", "fwd", "back")
 	gun.aim = Input.is_action_pressed("aim") and not frozen
-	var sprint := Input.is_action_pressed("sprint") and input.y < 0.0 and not gun.aim
-	var speed := SPRINT if sprint else (AIM_WALK if gun.aim else WALK)
+	# no running with the gun at your eye. While you reload it is not there
+	var aiming := reloading <= 0.0 and (gun.aim or is_instance_valid(aim_at))
+	var sprint := Input.is_action_pressed("sprint") and input.y < 0.0 and not aiming
+	var speed := SPRINT if sprint else (AIM_WALK if aiming else WALK)
 	var dir := (transform.basis * Vector3(input.x, 0, input.y)).normalized()
 	var accel := 10.0 if is_on_floor() else 2.0
 	velocity.x = lerpf(velocity.x, dir.x * speed, accel * delta)

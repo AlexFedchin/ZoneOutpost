@@ -1719,7 +1719,32 @@ func _run_battle(dir: String) -> void:
 			await _snap(dir, "sights_walk_" + w, 25)
 			Input.action_release("fwd")
 		player.take("ak")
-		Input.action_release("aim")
+		for on in [true, false]:
+			if not on:
+				Input.action_release("aim")
+			var word := "aim" if on else "hip"
+			await _frames_drawn(100)
+			for s in ["fwd", "sprint"]:
+				Input.action_press(s)
+			var top := 0.0
+			for i in 60:
+				await get_tree().physics_frame
+				top = maxf(top, Vector2(player.velocity.x, player.velocity.z).length())
+			for s in ["fwd", "sprint"]:
+				Input.action_release(s)
+			await get_tree().create_timer(1.0).timeout
+			var most := 0.0
+			var back := 0.0
+			for i in 200:
+				var t0 := Time.get_ticks_usec()
+				await get_tree().process_frame
+				if i < 25:
+					player.rotate_y(-4.0 * (Time.get_ticks_usec() - t0) / 1e6)
+				if i == 20:
+					await _snap(dir, "turn_" + word, 0)
+				most = maxf(most, player.gun.lag.x)
+				back = minf(back, player.gun.lag.x)
+			print("[battle] %s: top speed with sprint %.1f, lag %.3f, swings past %.3f, rests at %.4f" % [word, top, most, back, player.gun.lag.x])
 		go.call(11.0, g.on(Vector3(-2, 0, 30), 1.65), g.on(Vector3(-2, 0, 10), 1.6))
 		await _frames_drawn(60)
 		Settings.aim = 1
