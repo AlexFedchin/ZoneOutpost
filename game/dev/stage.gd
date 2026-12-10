@@ -47,6 +47,18 @@ func _ready() -> void:
 	elif take == "dies": await _dies()
 	elif take == "walk": await _walk()
 	elif take == "turn": await _turn()
+	elif take == "falls":          # every way a snork can die, and the slam
+		off = Vector3(0, 2.2, 7.0)
+		var l := []
+		for i in 3:
+			var b := Beast.make("snork"); b.position = Vector3(i * 2.2 - 3.3, 0, 0); b.rotation.y = -1.2; add_child(b); l.append(b)
+		watch = l[1]
+		await wait(0.6)
+		l[2].act("man:two-handed-overhead-slam", {"from": 0.1, "to": 1.0, "rate": 1.0, "in": 0.17})
+		for i in 2:
+			var f: Array = Beast.FALLS[i]
+			l[i]._rear(f[0], {"from": f[1], "rate": f[2], "hold": true, "in": 0.3}); l[i].dead = true
+		await wait(3.0)
 	elif take == "cost":            # what 20 of them cost the processor
 		for k in ["zarya", "stzombie", "dog"]:
 			var l := []
@@ -74,11 +86,11 @@ func _mutant(k: String) -> void:
 	m.global_position = Vector3(0, 0.1, 10.0); Game.monsters.append(m)
 	watch = m
 	off = {"brute": Vector3(8.2, 1.4, -2.6), "tushkano": Vector3(4.0, 0.7, -1.2), "dog": Vector3(5.2, 0.9, -1.6)}.get(k, Vector3(5.4, 0.9, -1.8))
-	await wait(6.2)
+	await wait(8.5)
 	prey.global_position = Vector3(1.5, 0, -5)
 	await wait(1.2)
 	for i in 2:
-		m.hit(m.hp * 0.2, null, m.global_position + Vector3(0, 1.0, -0.2), Vector3(0, 0, 1))
+		m.hit(m.hp * 0.2, null, m.global_position + Vector3(0, 1.0, -0.2), Vector3(0.8 - 1.6 * i, 0, 1))
 		await wait(0.7)
 	await wait(0.6)
 	m.hit(9999, null, m.global_position + Vector3(0, 1.0, -0.2), Vector3(0, 0, 1))

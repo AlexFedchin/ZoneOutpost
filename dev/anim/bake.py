@@ -25,6 +25,72 @@ SETS = {
         "arm%": ("front_leg_upper_%", "chest"), "fore%": ("front_leg_lower_%", "arm%"), "hand%": ("front_leg_ankle_%", "fore%"), "paw%": ("front_leg_foot_%", "hand%"),
         "thigh%": ("back_leg_upper_%", "hips"), "shin%": ("back_leg_lower_%", "thigh%"), "hock%": ("back_leg_ankle_%", "shin%"), "foot%": ("back_leg_foot_%", "hock%")}),
 }
+# Clips from other animals, "source:clip" in clips.txt. Their skeletons differ, so each joint is
+# a bone, plus the two bones that show which way it points. They face +Z and are y up, too.
+def animal(d):
+    return {k.replace("%", s): [x.replace("%", "lLrR"["LR".index(s) * 2 + 1]) for x in v.split("|")] for k, v in d.items() for s in ("LR" if "%" in k else "L")}
+OTHERS = {     # rest: the clip whose first frame counts as standing still
+    "wolf": {"rest": "Idle", "bones": animal({"hips": "Back|Back|Torso2", "spine": "Torso2|Torso2|Torso3", "chest": "Torso3", "neck": "Neck1|Neck1|Head", "head": "Head",
+        "tail1": "Tail2|Tail2|Tail4", "tail2": "Tail4|Tail4|Tail6", "tail3": "Tail6|Tail6|Tail8", "arm%": "FrontUpperLeg.%|FrontUpperLeg.%|FrontLowerLeg.%", "fore%": "FrontLowerLeg.%|FrontLowerLeg.%|FF.%", "hand%": "FrontLowerLeg.%|FrontLowerLeg.%|FF.%", "paw%": "FF.%",
+        "thigh%": "BackLeg.%|BackLeg.%|BackUpperLeg.%", "shin%": "BackUpperLeg.%|BackUpperLeg.%|BackLowerLeg.%", "hock%": "BackLowerLeg.%|BackLowerLeg.%|FFB.%", "foot%": "FFB.%"})},
+    "infernal": {"rest": "idle", "bones": animal({"hips": "CATRigHub003_03|CATRigHub003_03|CATRigSpine2_09", "spine": "CATRigSpine2_09|CATRigSpine2_09|CATRigHub004_010", "chest": "CATRigHub004_010", "neck": "CATRigSpine1 1_021|CATRigSpine1 1_021|CATRigHub005_023", "head": "CATRigHub005_023"})},
+    "hound": {"rest": "hhound_idle1", "bones": animal({"hips": "Joint 00_1|Joint 00_1|Joint 10_11", "spine": "Joint 10_11|Joint 10_11|Joint 12_13", "chest": "Joint 12_13", "neck": "Joint 17_18|Joint 17_18|Joint 18_19", "head": "Joint 18_19",
+        "tail1": "Joint 24_25|Joint 24_25|Joint 25_26", "tail2": "Joint 25_26|Joint 25_26|Joint 26_27", "tail3": "Joint 26_27"})},
+}
+def limb(src, s, **k):
+    for j, v in k.items():
+        OTHERS[src]["bones"][j + s] = v.split("|")
+for s, c, n in (("L", "L", (12, 13, 14, 15, 24, 25, 26, 27)), ("R", "R", (17, 18, 19, 20, 28, 29, 30, 31))):
+    a, f, h, w, t, k_, o, g = [f"_{x:03d}" for x in n]
+    a, f, h, w = f"CATRig{c}Arm1{a}", f"CATRig{c}Arm2{f}", f"CATRig{c}ArmPalm{h}", f"CATRig{c}ArmDigit11{w}"
+    t, k_, o, g = f"CATRig{c}Leg1{t}", f"CATRig{c}Leg2{k_}", f"CATRig{c}LegAnkle{o}", f"CATRig{c}LegDigit11{g}"
+    limb("infernal", s, arm=f"{a}|{a}|{f}", fore=f"{f}|{f}|{h}", hand=f"{h}|{h}|{w}", paw=w, thigh=f"{t}|{t}|{k_}", shin=f"{k_}|{k_}|{o}", hock=f"{o}|{o}|{g}", foot=g)
+for s, n in (("L", (14, 15, 16, 1, 2, 3, 4)), ("R", (21, 22, 23, 5, 6, 7, 8))):
+    a, f, h, t, k_, o, g = [f"Joint {x:02d}_{x+1}" for x in n]
+    limb("hound", s, arm=f"{a}|{a}|{f}", fore=f"{f}|{f}|{h}", hand=f"{f}|{f}|{h}", paw=h, thigh=f"{t}|{t}|{k_}", shin=f"{k_}|{k_}|{o}", hock=f"{o}|{o}|{g}", foot=g)
+# the same directions in our own skeleton
+POINTS = {"hips": ("hips", "spine"), "spine": ("spine", "chest"), "neck": ("neck", "head"), "tail1": ("tail1", "tail2"), "tail2": ("tail2", "tail3"), "tail3": ("tail2", "tail3"),
+    **{a + s: (a + s, b + s) for s in "LR" for a, b in (("arm", "fore"), ("fore", "hand"), ("hand", "paw"), ("thigh", "shin"), ("shin", "hock"), ("hock", "foot"))}}
+
+def between(a, b):          # the shortest turn from a to b
+    a, b = a / np.linalg.norm(a), b / np.linalg.norm(b)
+    v, c = np.cross(a, b), a @ b
+    K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+    return np.eye(3) + K + K @ K / (1 + c)
+
+def posed(s, an, t):
+    pose = [[nd["t"], nd["r"], nd["s"]] for nd in s["nodes"]]
+    for ch in an["ch"]:
+        k = {"translation": 0, "rotation": 1, "scale": 2}.get(ch["p"])
+        if k is not None:
+            pose[ch["n"]][k] = sample(ch, t)
+    return globals_at(s["nodes"], pose)
+
+def other(s, spec, name, names, rest):
+    """Every frame of another animal's clip: turns and places of our joints."""
+    nid = {n["name"]: i for i, n in enumerate(s["nodes"])}
+    clip = lambda c: next(a for a in s["anims"] if a["name"] == c)
+    G0 = posed(s, clip(spec["rest"]), 0); an = clip(name); B = spec["bones"]
+    at = lambda G, b: FLIP @ G[nid[b]][:3,3]
+    R0 = {j: FLIP @ rot(G0[nid[v[0]]]) for j, v in B.items()}
+    fix = {}
+    for j, v in B.items():
+        fix[j] = np.eye(3)
+        if len(v) == 3 and j in POINTS:
+            a, b = POINTS[j]
+            fix[j] = between(rest[b] - rest[a], at(G0, v[2]) - at(G0, v[1]))
+    dur = max(max(ch["t"]) for ch in an["ch"]); n = max(2, round(dur * FPS) + 1)
+    out = []
+    for f in range(n):
+        G = posed(s, an, dur * f / (n - 1)); D = {}
+        for j in names:
+            D[j] = FLIP @ rot(G[nid[B[j][0]]]) @ R0[j].T @ fix[j] if j in B else None
+            if j in ("chest", "head"):       # no direction of its own: keep the next one's alignment
+                k = "spine" if j == "chest" else "neck"
+                D[j] = D[j] @ fix[k]
+        h0 = at(G0, B["hips"][0]); out.append((D, (at(G, B["hips"][0]) - h0) / h0[1]))
+    return dur, out
+
 FLIP = np.diag([-1.0, 1.0, -1.0])     # the source faces +Z
 
 def qmat(q):
@@ -82,7 +148,26 @@ def bake(kind):
         if w and w[0] == kind:
             want[w[1]] = w[2:]
     clips, frames, at = {}, [], 0
+    more = ROOT / "tools/anim/src.json"
+    more = json.loads(more.read_text("utf8")) if any(":" in c for c in want) else {}
     for c, flags in want.items():
+        if ":" in c:
+            w, name = c.split(":", 1)
+            dur, fr = other(more[w], OTHERS[w], name, names, rest)
+            n = len(fr); F = np.zeros((n, len(names) * 4 + 3))
+            for f, (D, hip) in enumerate(fr):
+                for m in names:
+                    p = J[m][1]
+                    if D[m] is None:
+                        D[m] = D[p]
+                    q = mquat(D[p].T @ D[m] if p else D[m]); i = idx[m] * 4
+                    F[f, i:i+4] = -q if f and F[f-1, i:i+4] @ q < 0 else q
+                F[f, -3:] = hip
+            if "home" in flags:              # end where it began
+                F[:, -3:] -= np.linspace(0, 1, n)[:, None] * (F[-1, -3:] - F[0, -3:])
+            info = {"n": n, "dur": dur, "loop": "loop" in flags, "at": at}
+            at += n; clips[c] = info; frames.append(F); print(kind, c, n)
+            continue
         s = src[c]; nodes = s["nodes"]; nid = {n["name"]: i for i, n in enumerate(nodes)}; an = s["anims"][0]
         dur = max(max(ch["t"]) for ch in an["ch"]); n = max(2, round(dur * FPS) + 1)
         F = np.zeros((n, len(names) * 4 + 3)); P = []

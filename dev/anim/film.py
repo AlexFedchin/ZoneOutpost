@@ -9,7 +9,7 @@ out = pathlib.Path(sys.argv[1]).resolve(); out.mkdir(parents=True, exist_ok=True
 for t in sys.argv[2:] or TAKES:
     avi = out / (t + ".avi")
     a = [sys.executable, str(ROOT / "dev/hidden.py"), f"engine:--write-movie", f"engine:{avi}", "engine:--fixed-fps", "engine:30", "engine:--resolution", "engine:960x540"]
-    a += ["engine:res://camp.tscn", "engine:--quit-after", "engine:300"] if t == "camp" else ["engine:res://dev/stage.tscn", f"--take={t}"]
+    a += ["engine:res://camp.tscn", "engine:--quit-after", "engine:900"] if t == "camp" else ["engine:res://dev/stage.tscn", f"--take={t}"]
     r = subprocess.run(a, capture_output=True, text=True)
     log = (ROOT / "dev/hidden.log").read_text("utf8", "replace")
     bad = [l for l in log.splitlines() if "SCRIPT ERROR" in l]

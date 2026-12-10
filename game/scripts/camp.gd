@@ -311,11 +311,39 @@ func _move(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_move(delta)
-	# now and then someone glances at a friend instead of the fire
+	_talk(delta)
+
+# a conversation: one speaks, the others turn to him, somebody nods, and then everyone watches the fire
+var _turn := 4.0
+var _speaker := -1
+var _nod := 0.0
+func _talk(delta: float) -> void:
+	_turn -= delta
+	if _turn <= 0.0:
+		if _speaker >= 0:
+			_speaker = -1
+			_turn = randf_range(4.0, 9.0)
+		else:
+			_speaker = [1, 2, 4][randi() % 3]          # the player plays, and the old man rests
+			var p := people[_speaker]
+			p.gesture("idle-talking" if p.pose == "warm" else "sitting-talking")
+			_turn = randf_range(4.0, 6.0)
+			_nod = randf_range(1.5, 3.0)
+	if _nod > 0.0:
+		_nod -= delta
+		if _nod <= 0.0 and _speaker >= 0:
+			var q := people[(_speaker + 1 + randi() % 3) % people.size()]
+			if q != people[_speaker]:
+				q.gesture("head-nod")
 	for i in people.size():
-		var k := sin(_t * 0.19 + i * 2.1)
-		var other := people[(i + 1) % people.size()]
-		people[i].look = other.joint("head") if k > 0.75 else FIRE + Vector3(0, 0.6, 0)
+		var at := FIRE + Vector3(0, 0.6, 0)
+		if _speaker >= 0 and i != _speaker and not (people[i].pose == "guitar" and sin(_t * 0.7) < 0.3):
+			at = people[_speaker].joint("head")
+		elif _speaker >= 0 and i == _speaker:
+			at = people[(i + 1 + int(_t / 2.5)) % people.size()].joint("head") if int(_t / 2.5) % people.size() != people.size() - 1 else at
+		elif sin(_t * 0.19 + i * 2.1) > 0.75:
+			at = people[(i + 1) % people.size()].joint("head")
+		people[i].look = at
 
 func _shots(file: String) -> void:
 	for i in 3:

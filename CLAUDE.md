@@ -53,6 +53,8 @@ Rules:
 ## Animations
 - Clips come from Mesh2Motion (CC0): 250 for people, 20 for four-legged animals. No account or manual download needed.
 - To use another clip: add its name to `dev/anim/clips.txt`, run `python dev/anim/fetch.py` (downloads once, then bakes into `game/assets/anim/`), and play it with `motion.idle()`, `go()` or `act()` (`motion.gd`). Names are in `tools/anim/human` and `tools/anim/fox`.
+- Clips from other animals are written `source:clip` (wolf, infernal, hound). To add a source, map its bones in `OTHERS` in `dev/anim/bake.py`.
+- The snork can also play human clips, as `man:<clip>` (it rears up).
 - People, husks and brutes are `Person`; dogs, snorks and tushkanos are `Beast`. A new model needs only its bone names in `RIGS`/`KINDS`.
 - Look at clips on our models: `python dev/hidden.py engine:res://dev/anim.tscn --out=<folder> --do=bandit:rifle-idle,dog:run`.
 - Film the mutants and stalkers in action: `python dev/anim/film.py <folder>`.

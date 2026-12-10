@@ -1,6 +1,8 @@
 # The clips the game plays: set, Mesh2Motion clip name, flags.
 #   loop   repeats        loco   a walk or run: repeats, speed measured from the planted foot
 #   still  keep it on the spot
+#   home   (source:clip only) end where it began, not a leap further on
+# "source:clip" comes from another animal (OTHERS in bake.py): wolf, infernal, hound.
 human rifle-idle loop
 human rifle-walk loco
 human rifle-run loco
@@ -73,3 +75,15 @@ fox sit
 fox shake-off
 fox scratch-ear
 fox sleep
+human head-nod
+human yes
+human reject
+human clapping
+human cheer-one-arms
+fox wolf:Attack
+fox wolf:Death
+fox wolf:Idle_HitReact_Left
+fox wolf:Idle_HitReact_Right
+fox infernal:Attack(2)
+fox infernal:Attack(3)_1 home
+fox hound:hhound_death1

@@ -10,8 +10,11 @@ const KINDS := {
 	"brute": {"hp": 520.0, "speed": 2.7, "dmg": 34.0, "reward": 300, "label": "a brute", "size": 1.6, "reach": 2.7, "push": 0.6, "wind": 0.75},
 }
 const HEAD := {"husk": 1.42, "brute": 2.2, "snork": 0.95}      # shots above this count double
-# its attack: the clip, and when in it the blow lands
-const BLOW := {"dog": ["bite", 0.26], "tushkano": ["bite", 0.26], "snork": ["bite", 0.26], "husk": ["zombie-scratch", 0.5], "brute": ["two-handed-overhead-slam", 0.55]}
+# its attacks: the clip, where in it to start, when the blow lands, where to stop; and how far it lunges
+const BITES := [["wolf:Attack", 0.05, 0.42, 1.33, 0.4], ["infernal:Attack(2)", 0.12, 0.5, 0.85, 0.35], ["infernal:Attack(3)_1", 0.08, 0.62, 1.17, 0.5]]
+const BLOW := {"dog": BITES, "tushkano": BITES,
+	"snork": [["man:zombie-scratch", 0.2, 0.66, 1.3, 0.75], ["man:two-handed-overhead-slam", 0.1, 0.55, 1.0, 0.75], ["infernal:Attack(3)_1", 0.08, 0.62, 1.17, 0.5]],
+	"husk": [["zombie-scratch", 0.0, 0.5, 1.75, 0.0]], "brute": [["two-handed-overhead-slam", 0.0, 0.55, 9.0, 0.0]]}
 const GAP := 0.95                # nothing stands closer to you than this
 
 var kind := "husk"
@@ -32,6 +35,8 @@ var _stride := 0.0
 var _leap := 3.0
 var _hit_snd := 0.0
 var _bled := Vector3.INF          # where it last dripped
+var _blow := ""                 # the attack it is making, or made last
+var _lunge: Tween
 var _whole := 1.0               # its health when unhurt
 var _retarget := randf() * 0.6
 var _repath := randf() * 0.5     # seconds until the route is worked out again (it is expensive)
@@ -125,6 +130,12 @@ func hit(amount: float, by: Node, at := Vector3.INF, dir := Vector3.ZERO) -> voi
 		tw.tween_property(body, "rotation:z", 0.0, 0.22)
 		if hp > 0.0 and rig is Person:
 			rig.flinch(head, 0.5 if kind == "brute" else 1.0)
+		elif hp > 0.0 and not _leaping:
+			rig.flinch(dir.dot(global_basis.x) > 0.0)
+			if _lunge:
+				_lunge.kill()
+				_lunge = create_tween()
+				_lunge.tween_property(rig, "position:z", 0.0, 0.2)
 	if hp > 0.0 and _hit_snd <= 0.0:
 		_hit_snd = 0.4
 		_voice("pain", 5.0)
@@ -360,18 +371,38 @@ func _physics_process(delta: float) -> void:
 			else:
 				Sfx.at(Sfx.surface(global_position, false), global_position, -5.0, 3.5, 0.1, 0.9)
 	rig.walk = 0.0 if _leaping else flat.length()
-	if rig.walk > 0.6 and rig.motion.acting() == BLOW[kind][0]:
-		rig.motion.stop_act()           # off after its prey
+	if rig.walk > 0.6 and _blow != "" and _doing() == _blow:
+		_stop()           # off after its prey
 	rig.look = target.global_position + Vector3(0, 1.3, 0) if at_you else Vector3.INF
 
 ## Strike, so that the blow lands after `wind` seconds.
 func _swing(wind: float) -> void:
-	rig.act(BLOW[kind][0], {"rate": float(BLOW[kind][1]) / wind, "in": minf(0.15, wind * 0.4)})
+	var all: Array = BLOW[kind]
+	var b: Array = all[randi() % all.size()]
+	if b[0] == _blow:                       # seldom the same one twice
+		b = all[randi() % all.size()]
+	_blow = b[0]
+	var o := {"from": b[1], "rate": (float(b[2]) - float(b[1])) / wind, "in": minf(0.15, wind * 0.4) if not _blow.begins_with("man:") else wind * 0.4, "hop": 0.45 if kind == "snork" else 1.0}
+	if b[3] < 9.0:
+		o["to"] = b[3]
+	rig.act(_blow, o)
 	if rig is Beast:                        # crouch back, and lunge
+		if _lunge:
+			_lunge.kill()
 		var tw := create_tween()
-		tw.tween_property(rig, "position:z", 0.22, wind * 0.75).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
-		tw.tween_property(rig, "position:z", -0.45, wind * 0.25).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		_lunge = tw
+		tw.tween_property(rig, "position:z", 0.12, wind * 0.75).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(rig, "position:z", -float(b[4]), wind * 0.25).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 		tw.tween_property(rig, "position:z", 0.0, 0.4).set_ease(Tween.EASE_IN_OUT).set_trans(Tween.TRANS_SINE)
+
+func _doing() -> String:
+	return rig.acting() if rig is Beast else rig.motion.acting()
+
+func _stop() -> void:
+	if rig is Beast:
+		rig.stop_act()
+	else:
+		rig.motion.stop_act()
 
 func _bite() -> void:
 	if target == null or not is_instance_valid(target) or not target.has_method("hurt"):

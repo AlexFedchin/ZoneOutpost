@@ -52,6 +52,8 @@ const CLIPS := {
 	"brute": ["idle-hurt", ["walk-large", "zombie-run"]],
 	"dead": ["idle-subtle", []],
 }
+# recorded gestures for the poses worked out by hand
+const GESTURES := {"sit": ["sitting-talking", "head-nod", "reject"], "drink": ["head-nod", "yes"], "guitar": ["head-nod"], "recline": ["yes", "head-nod"], "warm": ["idle-talking", "head-nod", "clapping"], "hands": ["head-nod"]}
 
 var kind := ""
 var pose := "stand"
@@ -88,6 +90,10 @@ var _turn_rate := 0.0
 var _tire := 0.0             # until it stands some other way
 var _way := 0
 var _yaw := INF
+var _fidget := randf_range(2.0, 9.0)
+var _now: Array[Quaternion] = []
+var _now_t := -1.0
+var _fret := 0.0             # where the left hand is on the guitar's neck
 var _hd := 0.0               # heading, smoothed
 var motion: Motion
 var test_clip := ""          # dev/anim.gd: play just this
@@ -318,6 +324,7 @@ func animate(delta: float) -> void:
 		motion.idle(test_clip)
 		motion.t = fposmod(_t, motion.length(test_clip))
 	elif c.is_empty():
+		_gesture(delta)
 		_by_hand(delta)
 		motion.feed(pose, _x)
 	else:
@@ -405,6 +412,54 @@ func _drop() -> void:
 	tw.tween_property(g, "position", Vector3(g.position.x + 0.35, 0.06, g.position.z - 0.25), 0.45).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	tw.tween_property(g, "quaternion", Quaternion.from_euler(Vector3(0.05, 0.9, 1.5)), 0.45)
 
+## Small recorded movements of the hands and head while sitting about.
+func _gesture(delta: float) -> void:
+	if not GESTURES.has(pose):
+		return
+	_fidget -= delta
+	if _fidget > 0.0 or motion.acting() != "":
+		return
+	_fidget = randf_range(5.0, 12.0)
+	var l: Array = GESTURES[pose]
+	if not l.is_empty():
+		gesture(l[randi() % l.size()])
+
+## Once, with the upper body only. With something in the right hand, or both, those keep still.
+func gesture(c: String) -> void:
+	var js := ["neck", "head"]
+	if pose in ["sit", "warm", "hands"]:
+		js = ["chest", "neck", "head", "armL", "armR", "foreL", "foreR", "handL", "handR"]
+	elif pose == "drink":
+		js = ["neck", "head", "armL", "foreL", "handL"]
+	act(c, {"only": js, "in": 0.7, "out": 0.9})
+	_fidget = maxf(_fidget, motion.length(c) + 2.0)
+
+## How far this joint has moved from its usual place in a recording: life for a still pose.
+static var _usual := {}
+func _life(j: String) -> Basis:
+	var c := "idle-listening" if pose != "warm" else "idle-a"
+	if not _usual.has(c):
+		var n: int = motion.kit["clips"][c]["n"]
+		var at: int = motion.kit["clips"][c]["at"]
+		var w: int = motion.kit["joints"].size()
+		var mean: Array[Quaternion] = []
+		for i in w:
+			var s := Vector4.ZERO
+			var q0: Quaternion = motion.kit["q"][at * w + i]
+			for f in n:
+				var q: Quaternion = motion.kit["q"][(at + f) * w + i]
+				if q.dot(q0) < 0.0:
+					q = -q
+				s += Vector4(q.x, q.y, q.z, q.w)
+			mean.append(Quaternion(s.x, s.y, s.z, s.w).normalized().inverse())
+		_usual[c] = mean
+	if _now_t != _t:
+		_now_t = _t
+		_now.resize(motion.kit["joints"].size())
+		motion._sample(c, _t + phase, _now)
+	var i: int = motion.kit["ids"][j]
+	return Basis(_now[i] * (_usual[c][i] as Quaternion))
+
 ## Poses worked out in code, into `_x`.
 func _by_hand(delta: float) -> void:
 	var t := _t + phase
@@ -449,8 +504,8 @@ func _by_hand(delta: float) -> void:
 				elbow = {"L": Vector3(-0.5, -1, 0), "R": Vector3(0.5, -1, 0)}
 				head.x = -0.2
 			elif pose == "drink":      # a swig now and then
-				var c := fmod(t, 11.0)
-				var up := smoothstep(0.0, 1.1, c) * (1.0 - smoothstep(3.4, 4.6, c))
+				var c := fmod(t, 17.0)
+				var up := smoothstep(0.0, 1.4, c) * (1.0 - smoothstep(3.4, 5.0, c))
 				hand = {"L": Vector3(-0.2, 0.62, -0.32), "R": Vector3(0.23, 0.64, -0.38).lerp(Vector3(0.1, 1.12, -0.31), up)}
 				elbow["R"] = Vector3(0.9, -0.7, 0.2)
 				head.x = -0.12 - up * 0.5
@@ -461,7 +516,11 @@ func _by_hand(delta: float) -> void:
 				spine.x = 0.2
 				spine.y = sin(t * 0.9) * 0.05
 				hand["R"] = Vector3(0.14, 0.80 + beat * 0.045, -0.30)
-				hand["L"] = Vector3(-0.43 + 0.05 * roundf(sin(t * 0.87)), 1.02, -0.26)
+				# the left hand slides to another chord, then rests on it
+				var chord := fmod(floorf(t / 1.8) * 1.7, 3.0) - 1.5
+				_fret = lerpf(_fret, chord, clampf(delta * 6.0, 0.0, 1.0))
+				var lift := absf(chord - _fret)
+				hand["L"] = Vector3(-0.43 + 0.045 * _fret, 1.02 + 0.012 * _fret, -0.26 - 0.015 * minf(lift, 1.0))
 				elbow = {"L": Vector3(-0.6, -1, 0.2), "R": Vector3(1, 0.1, 0.3)}
 				head = Vector3(0.28 + sin(t * 1.75) * 0.05, -0.2, 0.06)
 				gaze *= 0.3
@@ -517,12 +576,20 @@ func _by_hand(delta: float) -> void:
 	var hb := Basis.from_euler(Vector3(-hip_rot.x, hip_rot.y, hip_rot.z))
 	_move("hips", "", hb, hip)
 	var sb := hb * Basis.from_euler(Vector3(-spine.x * 0.5, spine.y * 0.5 + _head_yaw * 0.12, spine.z * 0.5))
+	if pose in GESTURES:
+		sb = sb * _life("spine")
 	_move("spine", "hips", sb)
 	var cb := sb * Basis.from_euler(Vector3(-spine.x * 0.5, spine.y * 0.5 + _head_yaw * 0.12, spine.z * 0.5))
+	if pose in GESTURES:
+		cb = cb * _life("chest")
 	_move("chest", "spine", cb)
 	var nb := cb * Basis.from_euler(Vector3((-head.x + _head_pitch) * 0.45, head.y * 0.4 + _head_yaw * 0.28, head.z * 0.4))
+	if pose in GESTURES:
+		nb = nb * _life("neck")
 	_move("neck", "chest", nb)
 	var hdb := nb * Basis.from_euler(Vector3((-head.x + _head_pitch) * 0.55, head.y * 0.6 + _head_yaw * 0.4, head.z * 0.6))
+	if pose in GESTURES:
+		hdb = hdb * _life("head")
 	_move("head", "neck", hdb)
 	for s in ["L", "R"]:
 		_limb("thigh" + s, "shin" + s, "foot" + s, "hips", foot[s], knee[s])

@@ -22,7 +22,7 @@ func _ready() -> void:
 	cam.position = Vector3(0, 1.8, -8); cam.look_at(Vector3(0, 0.95, 0))
 	for w in what:
 		var k := w.split(":")[0]
-		var c := w.split(":")[1]
+		var c := w.substr(k.length() + 1)
 		var cast := []
 		for i in 6:
 			var p: Node3D = Beast.make(k) if k in ["dog", "tushkano", "snork"] else Person.make(k, "stand", k not in ["stzombie", "snork", "brute"])
@@ -36,7 +36,7 @@ func _ready() -> void:
 			p.animate(p.motion.length(c) * (i + 0.02) / 6.0)
 			cast.append(p)
 		for f in 10: await get_tree().process_frame
-		get_viewport().get_texture().get_image().save_jpg(out.path_join("%s_%s.jpg" % [k, c]), 0.9)
+		get_viewport().get_texture().get_image().save_jpg(out.path_join("%s_%s.jpg" % [k, c.replace(":", "_")]), 0.9)
 		for p in cast: p.queue_free()
 		await get_tree().process_frame
 	get_tree().quit()

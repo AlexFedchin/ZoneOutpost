@@ -25,6 +25,17 @@ var kind := "dog"
 var walk := 0.0
 var look := Vector3.INF
 var dead := false
+const DEATHS := [["death", 1.1], ["wolf:Death", 1.2], ["hound:hhound_death1", 1.8]]
+# The snork is built like a man: for a moment it can move like one ("man:" clips).
+# Its joints, and the man's: those that aren't here have the same name.
+const MAN := {"paw%": "hand%", "hock%": "foot%", "foot%": "toe%"}
+const FALLS := [["death-a", 2.8, 1.25], ["death-d", 0.8, 1.1]]
+var man: Motion
+var _man_of := {}
+var _up := 0.0                 # how far it moves like a man
+var _up_for := 0.0             # seconds until it drops back on all fours
+var _in := 0.2
+var _out := {}                 # joint -> where it ends up
 var motion := Motion.new()
 var test_clip := ""
 var skel: Skeleton3D
@@ -107,6 +118,18 @@ func _ready() -> void:
 			turns[j + side] = Quaternion.IDENTITY
 	var full := _rest.duplicate()
 	motion.setup("fox", full, aims, _rest["hips"].y, turns)
+	if spec.has("upright"):
+		var mine := {}
+		for j in _rest:
+			_man_of[j] = j
+		for j in MAN:
+			for side in ["L", "R"]:
+				_man_of[j.replace("%", side)] = MAN[j].replace("%", side)
+		for j in _rest:
+			if not j.begins_with("paw"):
+				mine[_man_of[j]] = _rest[j]
+		man = Motion.new()
+		man.setup("human", mine, Person.AIMS, _rest["hips"].y)
 	animate(0.0)
 	_ground()
 
@@ -122,6 +145,7 @@ func _ground() -> void:
 			_tilt += atan2(f.y - h.y, absf(f.z - h.z) + 0.01) * 0.8
 	motion.lift = _floor - _low("foot").y
 	motion._place()
+	_out = motion.x
 	_write()
 
 func _low(j: String) -> Vector3:
@@ -130,12 +154,80 @@ func _low(j: String) -> Vector3:
 	return (l + r) * 0.5 - Vector3(0, absf(l.y - r.y) * 0.5, 0)
 
 func act(c: String, o := {}) -> void:
-	if not dead:
+	if dead:
+		return
+	if c.begins_with("man:"):
+		_rear(c.substr(4), o)
+	else:
+		_up_for = 0.0
 		motion.act(c, o)
 
+func acting() -> String:
+	return "man:" + man.acting() if _up_for > 0.0 else motion.acting()
+
+func stop_act() -> void:
+	_up_for = 0.0
+	motion.stop_act()
+
+## Jerk away from a hit on that side.
+func flinch(left: bool) -> void:
+	if not dead and acting() != "jump":
+		act("wolf:Idle_HitReact_" + ("Left" if left else "Right"), {"rate": 1.4, "in": 0.06, "only": [] if walk < 0.5 else ["spine", "chest", "neck", "head"]})
+
 func die() -> void:
-	motion.act("death", {"hold": true, "in": 0.1, "rate": 1.1})
+	if man:
+		var f: Array = FALLS[randi() % FALLS.size()]
+		_rear(f[0], {"from": f[1], "rate": f[2], "hold": true, "in": 0.3})
+	else:
+		var d: Array = DEATHS[randi() % DEATHS.size()]
+		motion.act(d[0], {"hold": true, "in": 0.12, "rate": d[1]})
 	dead = true
+
+func _rear(c: String, o: Dictionary) -> void:
+	var from: float = o.get("from", 0.0)
+	var rate: float = o.get("rate", 1.0)
+	if _up < 0.01:               # nothing to go on from
+		man.x = {}
+		man._glide = 0.0
+		man._act = {}
+		man.lift = 0.0
+	man.idle("zombie-idle")
+	man.act(c, {"from": from, "to": o.get("to", man.length(c)), "rate": rate, "hold": true, "in": 0.0})
+	_in = o.get("in", 0.2)
+	_up_for = 1e9 if o.get("hold", false) else (float(o.get("to", man.length(c))) - from) / rate - 0.25
+
+## Blend what it does as a beast with what it does as a man.
+func _mix(delta: float) -> void:
+	_out = motion.x
+	if man == null:
+		return
+	_up_for = maxf(0.0, _up_for - delta)
+	_up = move_toward(_up, 1.0 if _up_for > 0.0 else 0.0, delta / (_in if _up_for > 0.0 else 0.4))
+	if _up <= 0.0:
+		return
+	man.step(delta)
+	if dead:
+		man.settle(delta, 0.1)
+	var w := smoothstep(0.0, 1.0, _up)
+	_out = {}
+	var js: Array = motion.kit["joints"]
+	for i in js.size():
+		var j: String = js[i]
+		var m: Transform3D = motion.x[j]
+		var r: Vector3 = motion._rest[j]
+		var p: int = motion.kit["parents"][i]
+		var parent: String = js[p] if p >= 0 else ""
+		var at: Vector3
+		if p < 0:
+			at = (m * r).lerp((man.x["hips"] as Transform3D) * r, w)
+		else:
+			at = (_out[parent] as Transform3D) * r
+		var b := m.basis
+		if _man_of.has(j) and man.x.has(_man_of[j]):
+			b = Basis(m.basis.get_rotation_quaternion().slerp((man.x[_man_of[j]] as Transform3D).basis.get_rotation_quaternion(), w))
+		elif p >= 0:
+			b = (_out[parent] as Transform3D).basis
+		_out[j] = Transform3D(b, at - b * r)
 
 func _process(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
@@ -173,12 +265,13 @@ func animate(delta: float) -> void:
 	motion.step(delta)
 	if dead:
 		motion.settle(delta, 0.17 * float(KINDS[kind]["reach"]))
+	_mix(delta)
 	_write()
 
 func _write() -> void:
 	for j in motion.kit["joints"]:
 		if _id.has(j):
-			skel.set_bone_global_pose(_id[j], _back * (motion.x[j] as Transform3D) * _to * skel.get_bone_global_rest(_id[j]))
+			skel.set_bone_global_pose(_id[j], _back * (_out[j] as Transform3D) * _to * skel.get_bone_global_rest(_id[j]))
 
 func joint(j: String) -> Vector3:
-	return global_transform * ((motion.x[j] as Transform3D) * (_rest[j] as Vector3))
+	return global_transform * ((_out[j] as Transform3D) * (_rest[j] as Vector3))

@@ -2,7 +2,7 @@
 
     python dev/anim/fetch.py
 """
-import pathlib, subprocess, sys, urllib.request, zipfile
+import json, os, pathlib, subprocess, sys, urllib.request, zipfile
 HERE = pathlib.Path(__file__).resolve().parent
 OUT = HERE.parent.parent / "tools/anim"
 URL = "https://codeload.github.com/Mesh2Motion/mesh2motion-app/zip/refs/heads/main"
@@ -17,6 +17,16 @@ with zipfile.ZipFile(z) as f:
             t = OUT / p.split("/")[2] / pathlib.Path(p).name
             t.parent.mkdir(exist_ok=True)
             t.write_bytes(f.read(n))
-for k in ("human", "fox"):
+# other animals, for their attacks, flinches and deaths (see OTHERS in bake.py)
+SRC = OUT / "src"; SRC.mkdir(exist_ok=True)
+def get(url, **h):
+    return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0", **h})).read()
+if not (SRC / "wolf.glb").exists():
+    (SRC / "wolf.glb").write_bytes(get("https://static.poly.pizza/f1d12388-e39b-4157-b32a-646a1d089fc4.glb"))
+for n, uid in (("hound", "9ba667a2ee204895a8d7108b183d992e"), ("infernal", "ac1e409e177246d69045b1b7dbd8acb2")):
+    if not (SRC / f"{n}.glb").exists():
+        info = json.loads(get(f"https://api.sketchfab.com/v3/models/{uid}/download", Authorization="Token " + os.environ["SKETCHFAB_TOKEN"]))
+        (SRC / f"{n}.glb").write_bytes(get(info["glb"]["url"]))
+for k in ("human", "fox", "src"):
     subprocess.run(["node", str(HERE / "dump.mjs"), str(OUT / k), str(OUT / (k + ".json"))], check=True)
 subprocess.run([sys.executable, str(HERE / "bake.py")], check=True)

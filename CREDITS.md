@@ -164,6 +164,11 @@ Most models were simplified or had their textures reduced, and are weathered by 
 
 [Mesh2Motion](https://github.com/Mesh2Motion/mesh2motion-app) by Scott Petrovic and contributors, including Quaternius (CC0).
 
+Attacks, flinches and deaths of the four-legged mutants (only the movements are used):
+- [Wolf](https://poly.pizza/m/P1gU3Qkr9r) by Quaternius (CC0)
+- [Infernal Dog](https://sketchfab.com/3d-models/ac1e409e177246d69045b1b7dbd8acb2) by Rodolfoisreal1423 (CC Attribution)
+- [Baldur's Gate: DA2 - Hell Hound](https://sketchfab.com/3d-models/9ba667a2ee204895a8d7108b183d992e) by ziggertron (CC Attribution)
+
 ## Textures
 
 Asphalt025C, Asphalt026C, Asphalt031, Bricks060, Bricks070, Concrete035, Concrete042C, Concrete044C, Concrete044D, Grass001, Grass004, Ground023, Ground037, Ground067, Moss002, PaintedPlaster016, PaintedPlaster018, Planks037A, Plaster007, Rust009, ScatteredLeaves009: [ambientCG](https://ambientcg.com) (CC0).

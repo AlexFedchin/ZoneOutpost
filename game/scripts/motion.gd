@@ -162,14 +162,14 @@ func feed(key: String, pose: Dictionary, jump := true) -> void:
 	_hip = (pose["hips"] as Transform3D) * (_rest["hips"] as Vector3) - _home()
 
 ## Once, over whatever else is going on. `only`: the joints it moves (all if
-## empty). `hold`: stay in the last frame.
+## empty). `hold`: stay in the last frame. `hop`: how high it jumps, 1 as recorded.
 func act(c: String, o := {}) -> void:
 	if not has(c):
 		return
 	if not _act.is_empty():
 		_switch = true
 	_act = {"clip": c, "t": o.get("from", 0.0), "to": o.get("to", length(c)), "rate": o.get("rate", 1.0), "in": o.get("in", 0.14), "out": o.get("out", 0.28),
-		"only": o.get("only", []), "hold": o.get("hold", false), "age": 0.0, "w": o.get("weight", 1.0), "flat": o.get("flat", false)}
+		"only": o.get("only", []), "hold": o.get("hold", false), "age": 0.0, "w": o.get("weight", 1.0), "flat": o.get("flat", false), "hop": o.get("hop", 1.0)}
 
 func acting() -> String:
 	return _act.get("clip", "")
@@ -238,6 +238,8 @@ func _move(dt: float) -> void:
 				w2 = minf(w2, smoothstep(0.0, _act["out"], left))
 			w2 *= float(_act["w"])
 			var h := _sample(_act["clip"], minf(_act["t"], _act["to"]), _tmp)
+			if h.y > 0.0:
+				h.y *= float(_act["hop"])
 			if (_act["only"] as Array).is_empty():
 				if not _act["flat"]:       # flat: something else moves the body through the air
 					_hip = _hip.lerp(h, w2)
