@@ -34,6 +34,8 @@ var _air := 0.0
 var _hurt_snd := 0.0
 var aim_at: Node3D           # the mutant the aim is on
 var _aim_lost := 0.0
+const AIM_WALK := 2.6
+const AIM_FOV := 48.0
 const AIM_FAR := 80.0
 const AIM_CONE := 0.9        # radians from where you look, when you are only shooting
 const AIM_NEAR := 8.0        # closer than this, any direction
@@ -88,8 +90,9 @@ func _unhandled_input(e: InputEvent) -> void:
 	if dead or frozen:
 		return
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		rotate_y(-e.relative.x * SENS * Settings.mouse)
-		cam.rotation.x = clampf(cam.rotation.x - e.relative.y * SENS * Settings.mouse, -1.45, 1.45)
+		var turn: float = SENS * Settings.mouse * cam.fov / 75.0
+		rotate_y(-e.relative.x * turn)
+		cam.rotation.x = clampf(cam.rotation.x - e.relative.y * turn, -1.45, 1.45)
 		gun.look(e.relative)
 	elif e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and get_parent().started:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -293,8 +296,9 @@ func _physics_process(delta: float) -> void:
 	var input := Vector2.ZERO
 	if not frozen:
 		input = Input.get_vector("left", "right", "fwd", "back")
-	var sprint := Input.is_action_pressed("sprint") and input.y < 0.0
-	var speed := SPRINT if sprint else WALK
+	gun.aim = Input.is_action_pressed("aim") and not frozen
+	var sprint := Input.is_action_pressed("sprint") and input.y < 0.0 and not gun.aim
+	var speed := SPRINT if sprint else (AIM_WALK if gun.aim else WALK)
 	var dir := (transform.basis * Vector3(input.x, 0, input.y)).normalized()
 	var accel := 10.0 if is_on_floor() else 2.0
 	velocity.x = lerpf(velocity.x, dir.x * speed, accel * delta)
@@ -314,7 +318,7 @@ func _physics_process(delta: float) -> void:
 	legs.visible = cam.rotation.x < -0.35 and not frozen      # only worth drawing when you look down
 	_shake = lerpf(_shake, 0.0, clampf(delta * 14.0, 0.0, 1.0))
 	cam.rotation.z = sin(Time.get_ticks_msec() * 0.07) * _shake * 0.012
-	cam.fov = 75.0 + _shake * 0.9
+	cam.fov = lerpf(75.0, AIM_FOV, smoothstep(0.0, 1.0, gun.ads)) + _shake * 0.9 * (1.0 - 0.6 * gun.ads)
 
 	if not frozen and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		if Input.is_action_pressed("fire") if weapon == "ak" else Input.is_action_just_pressed("fire"):
@@ -354,6 +358,7 @@ func _fire() -> void:
 	Sfx.later(randf_range(0.35, 0.5), "casing", -18.0)
 	Blackbox.count("shots" if ak else "pm_shots")
 	var spread := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * ((0.006 + 0.005 * minf(1.0, _shake)) if ak else 0.007)
+	spread *= 1.0 - 0.75 * gun.ads          # down the sights
 	var from := cam.global_position
 	var dirv := (-cam.global_transform.basis.z + cam.global_transform.basis * spread).normalized()
 	var q := PhysicsRayQueryParameters3D.create(from, from + dirv * 200.0,

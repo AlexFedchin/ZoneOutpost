@@ -31,8 +31,22 @@ var _wisp: GPUParticles3D
 var _haze: MeshInstance3D
 var _sway := Vector2.ZERO
 var _bob := 0.0
+var aim := false                   # wants to look down the sights
+var ads := 0.0                     # 1 = looking down them
+var _hip := Transform3D()          # where it is when you are not
+var _sights := {}                  # weapon -> [rear, front, up], on its bone or gun
+var _ak_body := -1
+# how far the rear sight is from the eye
+const EYE := {"ak": 0.42, "pm": 0.46}
+# the rifle's sights on its mesh: the rim of the rear notch, the tip of the front post
+const AK_REAR := Vector3(0, 0.2012, 0.288)
+const AK_FRONT := Vector3(0, 0.198, 0.822)
+# and the pistol's, on the mesh of its slide
+const PM_REAR := Vector3(33.6, 106.35, 122.6)
+const PM_FRONT := Vector3(-91.7, 106.35, 122.4)
 
 func _ready() -> void:
+	process_priority = 100          # after the animations: the sights line up with where they put the gun
 	_make_ak()
 	_make_pm()
 	muzzle = Node3D.new()
@@ -114,11 +128,36 @@ func _stand(m: Node3D, sk: Skeleton3D, at: Vector3) -> void:
 	var rel := m.global_transform.affine_inverse() * sk.global_transform
 	m.transform = Transform3D(Basis(Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 1, 0)), at) * rel.affine_inverse()
 
+## The rifle's own notch and post are a pixel or three wide: make them wider.
+func _open_sights() -> void:
+	for mi in _ak.find_children("*", "MeshInstance3D", true, false):
+		if mi.get_aabb().size.z < 1.0:
+			continue
+		var old: Mesh = mi.mesh
+		var made := ArrayMesh.new()
+		for si in old.get_surface_count():
+			var a := old.surface_get_arrays(si)
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			for i in v.size():
+				var p := v[i]
+				if absf(p.z - 0.2895) < 0.003 and absf(p.y - 0.2003) < 0.0025 and absf(p.x) < 0.005:
+					p.x = signf(p.x) * 0.0038
+					if p.y < 0.2:
+						p.y = 0.1968
+				elif absf(p.z - 0.822) < 0.002 and p.y > 0.194 and absf(p.x) < 0.0012:
+					p.x *= 2.0
+				v[i] = p
+			a[Mesh.ARRAY_VERTEX] = v
+			made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, old.surface_get_format(si) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS)
+			made.surface_set_material(si, old.surface_get_material(si))
+		mi.mesh = made
+
 func _make_ak() -> void:
 	_ak = (load("res://assets/m/fpsak.glb") as PackedScene).instantiate()
 	add_child(_ak)
 	_ak_sk = _ak.find_children("*", "Skeleton3D", true, false)[0]
 	_stand(_ak, _ak_sk, Vector3(0.02, -0.25, -0.015))
+	_open_sights()
 	_dress(_ak)
 	_ak_anim = _ak.find_children("*", "AnimationPlayer", true, false)[0]
 	_ak_anim.playback_default_blend_time = 0.18
@@ -142,6 +181,10 @@ func _make_ak() -> void:
 				b = _ak_sk.find_bone(mi.skin.get_bind_name(i))
 			if b >= 0 and _ak_sk.get_bone_name(b).begins_with("Rif_0"):
 				_ak_bone = b
+			if b >= 0 and _ak_sk.get_bone_name(b).begins_with("PBody_0"):
+				_ak_body = b
+				var bind: Transform3D = mi.skin.get_bind_pose(i)
+				_sights["ak"] = [bind * AK_REAR, bind * AK_FRONT, bind.basis * Vector3.UP]
 				_ak_tip = mi.skin.get_bind_pose(i) * (sum / maxi(1, n))
 
 ## The pistol: somebody's animation of a pistol, our rifleman's hands moved by
@@ -221,6 +264,8 @@ func _make_pm() -> void:
 		var holder := Node3D.new()
 		holder.add_child(mi)
 		_pm_gun.add_child(holder)
+		if "bolt" in f[3]:
+			_sights["pm"] = [mi.transform * PM_REAR, mi.transform * PM_FRONT, Vector3.UP]
 		_parts["slide" if "bolt" in f[3] else ("mag" if "magazine" in f[3] else f[3])] = holder
 	_dress(_pm_gun)
 	_pm_tip = Vector3(0, -0.02, -0.161 * 1.47)
@@ -312,11 +357,41 @@ func animate(delta: float, moving: float, floor: bool, reloading: bool, reload_t
 		_animate_pm(moving, reloading, reload_time, empty)
 		_follow()
 	var kick := recoil * (0.03 if weapon == "ak" else 0.045)
-	position = Vector3(_sway.x * 0.5, _sway.y * 0.4 - _lower * 0.35, kick)
-	rotation = Vector3(_sway.y + recoil * (0.025 if weapon == "ak" else 0.07) - _lower * 0.5, _sway.x, _sway.x * 0.6)
+	var pos := Vector3(_sway.x * 0.5, _sway.y * 0.4 - _lower * 0.35, kick)
+	var rot := Vector3(_sway.y + recoil * (0.025 if weapon == "ak" else 0.07) - _lower * 0.5, _sway.x, _sway.x * 0.6)
 	if weapon == "pm" and run:
-		position += Vector3(sin(_bob * 1.4) * 0.02, -0.06 + absf(cos(_bob * 1.4)) * 0.02, 0.02)
-		rotation.x -= 0.25
+		pos += Vector3(sin(_bob * 1.4) * 0.02, -0.06 + absf(cos(_bob * 1.4)) * 0.02, 0.02)
+		rot.x -= 0.25
+	_hip = Transform3D(Basis.from_euler(rot), pos)
+	ads = move_toward(ads, 1.0 if aim and not reloading and _want == weapon and _lower < 0.2 else 0.0, delta * 5.5)
+
+## The gun's sights seen from here: rear sight at the origin, front sight down -Z.
+func _sight_line() -> Transform3D:
+	var s: Array = _sights[weapon]
+	var t := global_transform.affine_inverse()
+	if weapon == "ak":
+		t = t * _ak_sk.global_transform * _ak_sk.get_bone_global_pose(_ak_body)
+	else:
+		t = t * _pm_gun.global_transform
+	var rear: Vector3 = t * (s[0] as Vector3)
+	var z := (rear - t * (s[1] as Vector3)).normalized()
+	var x := (t.basis * (s[2] as Vector3)).cross(z).normalized()
+	return Transform3D(Basis(x, z.cross(x), z), rear)
+
+func _process(_delta: float) -> void:
+	if weapon == "pm":
+		_follow()
+	transform = _hip
+	if ads > 0.0 and _sights.has(weapon):
+		# the eye goes behind the sights. What moves now is the whole picture,
+		# turning about the eye, so that the sights stay in line
+		var still := Transform3D(Basis(), Vector3(0, 0, -EYE[weapon])) * _sight_line().affine_inverse()
+		var t := Time.get_ticks_msec() * 0.001
+		var wave := Vector3(sin(t * 1.3) * 0.0006 + sin(_bob * 2.8) * 0.0012, sin(t * 0.9) * 0.0006 + sin(_bob * 1.4) * 0.0016, 0)
+		wave.x += recoil * (0.006 if weapon == "ak" else 0.022) + _sway.y * 0.12
+		wave.y += _sway.x * 0.12
+		var kicked := Transform3D(Basis.from_euler(wave), Vector3(0, 0, recoil * 0.025))
+		transform = _hip.interpolate_with(kicked * still, smoothstep(0.0, 1.0, ads))
 	# the end of the barrel
 	if weapon == "ak" and _ak_bone >= 0:
 		muzzle.global_position = _ak_sk.global_transform * _ak_sk.get_bone_global_pose(_ak_bone) * _ak_tip
@@ -325,7 +400,8 @@ func animate(delta: float, moving: float, floor: bool, reloading: bool, reload_t
 	muzzle.global_basis = global_basis
 	_wisp.emitting = heat > 0.12 and visible
 	_wisp.amount_ratio = clampf(heat * 1.3, 0.1, 1.0)
-	_haze.visible = heat > 0.15
+	_wisp.amount_ratio *= 1.0 - 0.7 * ads
+	_haze.visible = heat > 0.15 and ads < 0.5      # it would swim over the sights
 	(_haze.material_override as ShaderMaterial).set_shader_parameter("power", smoothstep(0.15, 0.6, heat))
 
 func _play(a: AnimationPlayer, n: String, speed := 1.0, blend := -1.0) -> void:

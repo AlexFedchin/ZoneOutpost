@@ -260,7 +260,7 @@ func _slider(box: Control, paper: bool, name: String, now: float, lo: float, hi:
 	box.add_child(s)
 
 func _controls(box: Control, paper: bool) -> void:
-	for r in [["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump"], ["Left mouse", "Shoot"], ["Right mouse", "Aim for me (hold)"], ["R", "Reload"], ["1, 2, wheel", "Rifle, pistol"],
+	for r in [["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump"], ["Left mouse", "Shoot"], ["Right mouse", "Aim (hold)"], ["R", "Reload"], ["1, 2, wheel", "Rifle, pistol"],
 			["E", "Talk, search, trade"], ["F", "Flashlight"], ["H", "Use a medkit"], ["Tab or I", "PDA: items, map, log"], ["T (hold)", "Pass the time"], ["V", "Voices on or off"], ["F8", "Report a problem"], ["Esc", "Pause"]]:
 		var h := HBoxContainer.new()
 		var k := PropUi.label(r[0], "type" if paper else "mono", 25, PropUi.RED if paper else PropUi.AMBER)

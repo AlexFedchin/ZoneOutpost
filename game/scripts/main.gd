@@ -1707,6 +1707,22 @@ func _run_battle(dir: String) -> void:
 			marks.append(m)
 		await _frames_drawn(30)
 		await _snap(dir, "aim_off", 2)
+		Settings.aim = 0
+		Input.action_press("aim")
+		for w in ["ak", "pm"]:
+			player.take(w)
+			go.call(11.0, g.on(Vector3(-2, 0, 30), 1.65), g.on(Vector3(-8, 0, 18), 1.2))
+			await _snap(dir, "sights_" + w, 100)
+			await shoot.call(1)
+			await _snap(dir, "sights_shot_" + w, 1)
+			Input.action_press("fwd")
+			await _snap(dir, "sights_walk_" + w, 25)
+			Input.action_release("fwd")
+		player.take("ak")
+		Input.action_release("aim")
+		go.call(11.0, g.on(Vector3(-2, 0, 30), 1.65), g.on(Vector3(-2, 0, 10), 1.6))
+		await _frames_drawn(60)
+		Settings.aim = 1
 		Input.action_press("aim")
 		await _snap(dir, "aim_on", 40)
 		var shots := 0
