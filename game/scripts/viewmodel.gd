@@ -328,12 +328,20 @@ func shot(last: bool) -> void:
 	recoil = 1.0
 	heat = minf(1.0, heat + (0.055 if weapon == "ak" else 0.05))
 	_slide = 1.0
-	_light.light_energy = 4.5 if weapon == "ak" else 3.0
-	Fx.fire_flash(_flash, 1.0 if weapon == "ak" else 0.7)
+	_light.light_energy = (4.5 if weapon == "ak" else 3.0) * (1.0 - 0.5 * ads)
+	# down the sights the barrel is right in front of your eye: keep it small
+	_light.light_cull_mask = 0xFFFFF if ads < 0.5 else 0xFFFFD      # and the sights dark
+	Fx.fire_flash(_flash, (0.7 if weapon == "ak" else 0.5) * lerpf(1.0, 0.55, ads))
+	_lag_v += Vector2(randf_range(-0.3, 0.3), randf_range(-0.2, 0.3))
 	var b := global_transform.basis
-	Fx.now.burst("muzzle", muzzle.global_position, -b.z + b.y * 0.1)
+	if ads < 0.5 or randf() < 0.2:
+		Fx.now.burst("muzzle", muzzle.global_position, -b.z + b.y * 0.1)
 	# the empty case goes out to the right
-	Fx.now.burst("shell", global_transform * (Vector3(0.12, -0.13, -0.42) if weapon == "ak" else Vector3(0.08, -0.07, -0.42)), b.x + b.y * 0.7 + b.z * 0.25)
+	if ads > 0.5:
+		var eye: Transform3D = get_parent().global_transform
+		Fx.now.burst("shell", eye * Vector3(0.09, -0.09, -0.5), eye.basis * Vector3(1.0, 0.15, -0.2))
+	else:
+		Fx.now.burst("shell", global_transform * (Vector3(0.12, -0.13, -0.42) if weapon == "ak" else Vector3(0.08, -0.07, -0.42)), b.x + b.y * 0.7 + b.z * 0.25)
 	if weapon == "ak":
 		_ak_anim.play("Rig|AK_Shot", 0.02, 1.6)
 		_ak_anim.seek(0.0)
@@ -390,6 +398,10 @@ func _sight_line() -> Transform3D:
 	var z := (rear - t * (s[1] as Vector3)).normalized()
 	var x := (t.basis * (s[2] as Vector3)).cross(z).normalized()
 	return Transform3D(Basis(x, z.cross(x), z), rear)
+
+## Where the sights point, in the world.
+func sight_dir() -> Vector3:
+	return -(global_transform.basis * _sight_line().basis.z).normalized()
 
 func _process(delta: float) -> void:
 	_trail(delta)

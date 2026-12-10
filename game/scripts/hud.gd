@@ -172,7 +172,7 @@ func update(p, info: Dictionary) -> void:
 	warn.text = info.get("warn", "")
 	if hands:
 		hands.warning = info.get("pda", "")
-	cross.visible = not p.frozen
+	cross.visible = not p.frozen and p.gun.ads < 0.5
 	# a name appears only for the person you look at, close up
 	var n = info.get("who")
 	if n and not p.frozen:

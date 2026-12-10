@@ -32,6 +32,13 @@ var _empty := false          # the magazine was empty when you began to reload
 var _stride := 0.0
 var _air := 0.0
 var _hurt_snd := 0.0
+var _bloom := 0.0            # error added by firing, radians
+var _since := 9.0            # seconds since the last shot
+var _kick := Vector2.ZERO    # how fast recoil is turning the view: yaw, pitch
+var _pull := 0.0             # to which side the gun climbs just now
+var last_dir := Vector3.ZERO # where the last bullet went
+const BLOOM := {"ak": 0.0045, "pm": 0.008}
+const BLOOM_MAX := 0.04
 var aim_at: Node3D           # the mutant the aim is on
 var _aim_lost := 0.0
 const AIM_WALK := 2.1
@@ -218,6 +225,11 @@ func _out_of_ammo() -> void:
 
 ## "Aim for me": turns you towards a mutant and stays on it until it is dead.
 func _process(delta: float) -> void:
+	_since += delta
+	if not dead:
+		rotate_y(_kick.x * delta)
+		cam.rotation.x = clampf(cam.rotation.x + _kick.y * delta, -1.45, 1.45)
+	_kick *= exp(-14.0 * delta)
 	var on := Settings.aim > 0 and not dead and not frozen and (Input.is_action_pressed("aim")
 		or (Settings.aim == 2 and Input.is_action_pressed("fire")))
 	if not on:
@@ -239,9 +251,20 @@ func _process(delta: float) -> void:
 	if at == Vector3.INF:
 		at = aim_at.chest()
 	var d: Vector3 = at - cam.global_position
-	var k := 1.0 - exp(-16.0 * delta)
+	# it does not hold the gun down for you
+	var k := 1.0 - exp(-(5.0 if _since < 0.25 else 16.0) * delta)
 	rotation.y = lerp_angle(rotation.y, atan2(-d.x, -d.z), k)
 	cam.rotation.x = clampf(lerpf(cam.rotation.x, atan2(d.y, Vector2(d.x, d.z).length()), k), -1.45, 1.45)
+
+## How far off a bullet can go, radians. Nothing when you look down the sights.
+func error() -> float:
+	if gun.ads >= 1.0:
+		return 0.0
+	var e := 0.012 if weapon == "ak" else 0.010
+	e += 0.011 * minf(Vector2(velocity.x, velocity.z).length() / WALK, 2.0)
+	if not is_on_floor():
+		e += 0.025
+	return (e + _bloom) * (1.0 - gun.ads)
 
 func _aimable(m) -> bool:
 	return is_instance_valid(m) and not m.dead and not m.fleeing and cam.global_position.distance_to(m.chest()) < AIM_FAR
@@ -281,6 +304,8 @@ func _physics_process(delta: float) -> void:
 	if dead:
 		return
 	fire_cd = maxf(0.0, fire_cd - delta)
+	if _since > 0.15:
+		_bloom = move_toward(_bloom, 0.0, delta * 0.07)
 	if reloading > 0.0:
 		reloading -= delta
 		if reloading <= 0.0:
@@ -318,7 +343,7 @@ func _physics_process(delta: float) -> void:
 	legs.walk = moving
 	legs.visible = cam.rotation.x < -0.35 and not frozen      # only worth drawing when you look down
 	_shake = lerpf(_shake, 0.0, clampf(delta * 14.0, 0.0, 1.0))
-	cam.rotation.z = sin(Time.get_ticks_msec() * 0.07) * _shake * 0.012
+	cam.rotation.z = sin(Time.get_ticks_msec() * 0.07) * _shake * (0.012 + 0.008 * gun.ads)
 	cam.fov = lerpf(75.0, AIM_FOV, smoothstep(0.0, 1.0, gun.ads)) + _shake * 0.9 * (1.0 - 0.6 * gun.ads)
 
 	if not frozen and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -352,16 +377,24 @@ func _fire() -> void:
 	fire_cd = 0.1 if ak else 0.14
 	recoil = 1.0
 	_shake = minf(1.6, _shake + (0.55 if ak else 0.8))
-	cam.rotation.x = clampf(cam.rotation.x + (0.012 if ak else 0.018), -1.45, 1.45)
-	rotate_y(randf_range(-0.005, 0.005))
 	gun.shot(rounds() <= 0)
 	Sfx.play("ak" if ak else "pm", -5.0 if ak else -6.0, 0.04)
 	Sfx.later(randf_range(0.35, 0.5), "casing", -18.0)
 	Blackbox.count("shots" if ak else "pm_shots")
-	var spread := Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * ((0.006 + 0.005 * minf(1.0, _shake)) if ak else 0.007)
-	spread *= 1.0 - 0.75 * gun.ads          # down the sights
+	# anywhere inside the crosshair, or exactly where the sights point
+	var off := Vector2.from_angle(randf() * TAU) * tan(error()) * sqrt(randf())
 	var from := cam.global_position
-	var dirv := (-cam.global_transform.basis.z + cam.global_transform.basis * spread).normalized()
+	var fwd := -cam.global_transform.basis.z
+	if gun.ads > 0.0:
+		fwd = fwd.slerp(gun.sight_dir(), gun.ads)
+	var dirv := (fwd + cam.global_transform.basis * Vector3(off.x, off.y, 0)).normalized()
+	last_dir = dirv
+	# the gun jumps up and wanders to the sides, more the longer you fire
+	var long := 1.0 + 0.7 * _bloom / BLOOM_MAX
+	_pull = clampf(_pull * 0.8 + randf_range(-0.6, 0.6), -1.0, 1.0)
+	_kick += Vector2(_pull * 0.005 + randf_range(-0.003, 0.003), randf_range(0.010, 0.016) if ak else randf_range(0.026, 0.036)) * long * (0.7 + 0.3 * gun.ads) * 14.0
+	_bloom = minf(BLOOM_MAX, _bloom + float(BLOOM[weapon]))
+	_since = 0.0
 	var q := PhysicsRayQueryParameters3D.create(from, from + dirv * 200.0,
 		Game.LAYER_WORLD | Game.LAYER_NPC | Game.LAYER_MONSTER, [get_rid()])
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)

@@ -116,6 +116,14 @@ func _draw() -> void:
 		var a := _turn(h[0]) - PI * 0.5
 		var k := clampf(h[1] / 0.8, 0.0, 1.0)
 		draw_arc(mid, 160.0, a - 0.42, a + 0.42, 20, Color(0.85, 0.05, 0.02, k * 0.85), 16.0, true)
+	# bullets land inside this
+	var seen: float = 1.0 - pl.gun.ads
+	if seen > 0.02:
+		var far: float = tan(pl.error()) / tan(deg_to_rad(pl.cam.fov * 0.5)) * size.y * 0.5
+		for i in 4:
+			var v := Vector2.from_angle(i * PI * 0.5)
+			draw_line(mid + v * far, mid + v * (far + 10.0), Color(0, 0, 0, 0.6 * seen), 5.0, true)
+			draw_line(mid + v * far, mid + v * (far + 10.0), Color(1, 1, 1, 0.95 * seen), 2.5, true)
 	# your shots
 	if _mark > 0.0:
 		for i in 4:

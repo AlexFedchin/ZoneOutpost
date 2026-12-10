@@ -1719,6 +1719,29 @@ func _run_battle(dir: String) -> void:
 			await _snap(dir, "sights_walk_" + w, 25)
 			Input.action_release("fwd")
 		player.take("ak")
+		# where the bullets go: a burst down the sights, and one from the hip
+		for on in [true, false]:
+			if on:
+				Input.action_press("aim")
+			else:
+				Input.action_release("aim")
+			go.call(11.0, g.on(Vector3(-2, 0, 30), 1.65), g.on(Vector3(-8, 0, 18), 1.2))
+			await _frames_drawn(100)
+			player._bloom = 0.0
+			var log_ := []
+			for i in 20:
+				player.fire_cd = 0.0
+				player.mag = 30
+				var limit: float = player.error()
+				var want: Vector3 = player.gun.sight_dir() if on else -player.cam.global_transform.basis.z
+				player._fire()
+				log_.append("%.4f/%.4f p%.3f y%.3f" % [player.last_dir.angle_to(want), limit, player.cam.rotation.x, player.rotation.y])
+				if i in [0, 10]:
+					await _snap(dir, "burst_%s_%d" % ["aim" if on else "hip", i], 1)
+				await get_tree().create_timer(0.1).timeout
+			print("[battle] error/limit, aiming %s: " % on, log_)
+			await _snap(dir, "burst_%s_end" % ["aim" if on else "hip"], 1)
+		Input.action_press("aim")
 		for on in [true, false]:
 			if not on:
 				Input.action_release("aim")
