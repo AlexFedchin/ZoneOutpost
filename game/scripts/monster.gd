@@ -27,7 +27,10 @@ var _modelled := false
 var _stride := 0.0
 var _leap := 3.0
 var _hit_snd := 0.0
-var _retarget := 0.0
+var _retarget := randf() * 0.6
+var _repath := randf() * 0.5     # seconds until the route is worked out again (it is expensive)
+var _goal := Vector3.INF         # where the present route leads
+var _spot := Vector3(randf_range(-2, 2), 0, randf_range(-2, 2))      # its own place at the camp
 var _attack_cd := 0.0
 var _phase := randf() * TAU
 var _growl_cd := randf_range(3.0, 10.0)
@@ -256,8 +259,13 @@ func _physics_process(delta: float) -> void:
 			goal = target.global_position
 		else:
 			target = null
-			goal = Game.camp + Vector3(randf_range(-2, 2), 0, randf_range(-2, 2))
-	agent.target_position = goal
+			goal = Game.camp + _spot
+	_repath -= delta
+	var off := goal.distance_to(_goal)
+	if _goal == Vector3.INF or _repath <= 0.0 and off > 0.7:
+		_goal = goal
+		agent.target_position = goal
+		_repath = clampf(goal.distance_to(global_position) * 0.04, 0.35, 2.0) * randf_range(0.85, 1.15)
 	var next := agent.get_next_path_position()
 	if agent.is_navigation_finished() or next.distance_to(global_position) < 0.05:
 		next = goal

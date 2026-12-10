@@ -32,6 +32,9 @@ var _hurt_cd := 0.0
 var _stuck_t := 0.0
 var _last_pos := Vector3.ZERO
 var _stride := 0.0
+var _route := Vector3.INF       # where the present route leads
+var _foe: Node3D = null
+var _look_cd := randf() * 0.3
 var _sidestep := 0.0
 var _side_dir := Vector3.ZERO
 
@@ -147,7 +150,9 @@ func _physics_process(delta: float) -> void:
 		velocity.x = 0
 		velocity.z = 0
 	else:
-		agent.target_position = _goal
+		if _goal.distance_to(_route) > 0.2:      # working out a route is expensive
+			_route = _goal
+			agent.target_position = _goal
 		var next := agent.get_next_path_position()
 		# last few metres (doorways): walk straight at the goal
 		if _at_door and global_position.distance_to(_goal) < 6.0:
@@ -186,7 +191,11 @@ func _physics_process(delta: float) -> void:
 	# night guard duty: shoot the closest visible mutant
 	_shoot_cd -= delta
 	if Game.is_night() and not is_trader and Game.emission == 0:
-		var m := _closest_monster(32.0)
+		_look_cd -= delta
+		if _look_cd <= 0.0:
+			_look_cd = 0.25
+			_foe = _closest_monster(32.0)
+		var m = _foe if is_instance_valid(_foe) and not _foe.dead else null
 		if m:
 			face_dir = m.global_position - global_position
 			_aim_t = 1.6

@@ -36,6 +36,7 @@ enabled=PackedStringArray("res://addons/effekseer/plugin.cfg", "res://addons/ter
 
 [physics]
 
+common/max_physics_steps_per_frame=3
 3d/physics_engine="Jolt Physics"
 
 [shader_globals]

@@ -36,6 +36,11 @@ Rules:
 - Use real PBR textures from ambientCG for most things you make yourself.
 - Credit what you add in `CREDITS.md`.
 
+## Sounds and music
+- Freesound API key: the Windows user variable `FREESOUND_KEY`. If the shell doesn't have it: `powershell -NoProfile -Command "[Environment]::GetEnvironmentVariable('FREESOUND_KEY','User')"`. Never print or commit it. Use only the API; don't scrape the site.
+- More recordings: the user's SFX library in `F:/Музыка/SFX` (Sonniss zips). Don't synthesize a sound unless no real one exists.
+- The user disliked the AI-generated music: use real music found online, dark and moody (guitar riffs, heavy bass, S.T.A.L.K.E.R. mood).
+
 ## Testing
 - Run every game test so that the user can't see or hear anything: no window, no sound.
 - Logic tests: run Godot with `--headless`, with `-- --no-llm --no-voice --no-autostart --selftest` after it.

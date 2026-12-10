@@ -49,6 +49,8 @@ var _shots_dir := ""
 var _menu_shots := ""
 var _views_file := ""
 var _prewarmed := false
+# kept in memory, so that a wave at night doesn't have to read them from disk
+var _keep := ["stzombie", "snork", "tushkano"].map(func(n): return load("res://assets/m/%s.glb" % n))
 const EMISSION_OVER := "It's over. The emission has passed. Everyone, back to work."
 const EMISSION_ALARM := "Emission! Everyone inside, now! Newbie, find cover. Any building, the bunker, anything with a roof!"
 
@@ -79,7 +81,7 @@ func _read_args() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shots="):
 			_shots_dir = a.substr(8)
-		if a in ["--selftest", "--voicetest", "--dialogtest", "--edgetest"]:
+		if a in ["--selftest", "--voicetest", "--dialogtest", "--edgetest", "--perftest"]:
 			_shots_dir = a.substr(2)
 		if a.begins_with("--soundtest="):
 			_shots_dir = "sound:" + a.substr(12)
@@ -173,6 +175,8 @@ func _start() -> void:
 		_run_voicetest()
 	elif _shots_dir == "dialogtest":
 		_run_dialogtest()
+	elif _shots_dir == "perftest":
+		_run_perftest()
 	elif _shots_dir.begins_with("sound:"):
 		_run_soundtest(_shots_dir.substr(6))
 	elif _shots_dir.begins_with("map:"):
@@ -1468,6 +1472,78 @@ func _run_voicetest() -> void:
 func _frames(n: int) -> void:
 	for i in n:
 		await get_tree().physics_frame
+
+## Frame times in a night attack, with one suspect after another switched off
+## (python dev/hidden.py --perftest; results in dev/hidden.log).
+func _run_perftest() -> void:
+	Game.test_mode = true
+	started = true
+	while not nav_ready:
+		await get_tree().process_frame
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	var vp := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(vp, true)
+	var measure := func(name: String) -> void:
+		for i in 40:
+			player.health = 100.0
+			Game.base_hp = 1000.0
+			await get_tree().process_frame
+		var t0 := Time.get_ticks_usec()
+		var f0 := Engine.get_physics_frames()
+		var g := 0.0
+		var c := 0.0
+		var pr := 0.0
+		var ph := 0.0
+		for i in 90:
+			player.health = 100.0
+			await get_tree().process_frame
+			g += RenderingServer.viewport_get_measured_render_time_gpu(vp) / 90.0
+			c += RenderingServer.viewport_get_measured_render_time_cpu(vp) / 90.0
+			pr += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0 / 90.0
+			ph += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0 / 90.0
+		print("[perf] %-26s frame %.1f ms  gpu %.1f  render-cpu %.1f  process %.1f  physics %.1f (x%.1f)  draws %d  mutants %d  nodes %d" % [name, (Time.get_ticks_usec() - t0) / 90000.0, g, c, pr, ph,
+			(Engine.get_physics_frames() - f0) / 90.0, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Game.monsters.size(), Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
+	player.global_position = world.ground.on(Vector3(2, 0.2, 20))
+	Game.minutes = 11 * 60.0
+	_was_night = false
+	await measure.call("day")
+	Game.minutes = 23 * 60.0
+	_spawn_cd = 9999.0
+	await measure.call("night, quiet")
+	for i in 22:
+		_spawn_monster(["husk", "dog", "snork", "tushkano", "brute", "snork"][i % 6], NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, world.street_point()))
+	await measure.call("22 mutants far off")
+	for i in Game.monsters.size():
+		Game.monsters[i].global_position = world.ground.on(Vector3(-14 + i * 2.2, 0.3, -24))
+		Game.monsters[i].hp = 1e6
+	await measure.call("22 mutants at the gate")
+	for m in Game.monsters:
+		m.set_physics_process(false)
+	await measure.call("- mutant thinking")
+	for m in Game.monsters:
+		if m.person:
+			m.person.set_process(false)
+	await measure.call("- mutant posing")
+	for n in Game.npcs:
+		n.set_physics_process(false)
+	await measure.call("- stalker thinking")
+	for n in Game.npcs:
+		n.model.set_process(false)
+	await measure.call("- stalker posing")
+	Sfx.set_process(false)
+	await measure.call("- ambience")
+	for f in world.floodlights:
+		f.shadow_enabled = false
+	await measure.call("- floodlight shadows")
+	for f in world.floodlights:
+		f.light_energy = 0.0
+		f.visible = false
+	moon.shadow_enabled = false
+	await measure.call("- moon shadows")
+	env.volumetric_fog_enabled = false
+	await measure.call("- volumetric fog")
+	print("[perf] done")
+	get_tree().quit()
 
 ## Records what each situation sounds like to WAV files, silently (run headless;
 ## then: python dev/audio/levels.py <folder>).
