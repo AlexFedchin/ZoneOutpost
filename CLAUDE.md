@@ -27,6 +27,7 @@ Rules:
 - If an agent fails twice, do it yourself.
 - Subagents never commit or push; this overrides the Git section.
 - Look at several screenshots as one sheet (`python dev/contact.py <folder>`), and open full size only where detail matters.
+- When a task is done and the next one is unrelated, suggest `/clear`: a long session re-reads everything on every call.
 
 ## Models and textures
 - Take all models from Sketchfab. Model something yourself only if you genuinely can't find it.
