@@ -10,6 +10,7 @@ const KINDS := {
 	"brute": {"hp": 520.0, "speed": 2.7, "dmg": 34.0, "reward": 300, "label": "a brute", "size": 1.6, "reach": 2.7, "push": 0.6, "wind": 0.75},
 }
 const HEAD := {"husk": 1.42, "brute": 2.2, "snork": 0.95}      # shots above this count double
+const CHEST := {"dog": 0.42, "husk": 1.1, "snork": 0.6, "tushkano": 0.28, "brute": 1.7}      # where the aim goes
 const GAP := 0.95                # nothing stands closer to you than this
 
 var kind := "husk"
@@ -183,6 +184,9 @@ func _tushkano() -> void:
 	n.transform = Transform3D(turn.scaled(Vector3.ONE * k), -(turn * foot) * k + Vector3(0, 0.05, 0))
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
 		mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+
+func chest(k := 1.0) -> Vector3:
+	return global_position + Vector3(0, CHEST[kind] * k, 0)
 
 func hear_shot(_at: Vector3) -> void:
 	pass

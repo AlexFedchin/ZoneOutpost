@@ -219,6 +219,7 @@ func _settings(box: Control, paper: bool) -> void:
 	_choice(box, paper, "Graphics", Settings.PRESETS, Settings.graphics, func(i: int) -> void: Settings.graphics = i)
 	_choice(box, paper, "Screen", ["Window", "Full screen"], 1 if Settings.fullscreen else 0, func(i: int) -> void: Settings.fullscreen = i == 1)
 	_choice(box, paper, "Improvised lines", ["Text only", "Voiced"], 1 if Settings.voices else 0, func(i: int) -> void: Settings.voices = i == 1)
+	_choice(box, paper, "Aim for me", ["Off", "Right mouse", "Shooting too"], Settings.aim, func(i: int) -> void: Settings.aim = i)
 	_slider(box, paper, "Volume", Settings.volume, 0.0, 1.0, func(v: float) -> void: Settings.volume = v)
 	_slider(box, paper, "Music", Settings.music, 0.0, 1.0, func(v: float) -> void: Settings.music = v)
 	_slider(box, paper, "Mouse speed", Settings.mouse, 0.3, 2.5, func(v: float) -> void: Settings.mouse = v)
@@ -259,7 +260,7 @@ func _slider(box: Control, paper: bool, name: String, now: float, lo: float, hi:
 	box.add_child(s)
 
 func _controls(box: Control, paper: bool) -> void:
-	for r in [["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump"], ["Left mouse", "Shoot"], ["R", "Reload"], ["1, 2, wheel", "Rifle, pistol"],
+	for r in [["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump"], ["Left mouse", "Shoot"], ["Right mouse", "Aim for me (hold)"], ["R", "Reload"], ["1, 2, wheel", "Rifle, pistol"],
 			["E", "Talk, search, trade"], ["F", "Flashlight"], ["H", "Use a medkit"], ["Tab or I", "PDA: items, map, log"], ["T (hold)", "Pass the time"], ["V", "Voices on or off"], ["F8", "Report a problem"], ["Esc", "Pause"]]:
 		var h := HBoxContainer.new()
 		var k := PropUi.label(r[0], "type" if paper else "mono", 25, PropUi.RED if paper else PropUi.AMBER)

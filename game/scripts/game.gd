@@ -269,3 +269,8 @@ func _setup_input() -> void:
 		var mb := InputEventMouseButton.new()
 		mb.button_index = MOUSE_BUTTON_LEFT
 		InputMap.action_add_event("fire", mb)
+	if not InputMap.has_action("aim"):
+		InputMap.add_action("aim")
+		var rb := InputEventMouseButton.new()
+		rb.button_index = MOUSE_BUTTON_RIGHT
+		InputMap.action_add_event("aim", rb)

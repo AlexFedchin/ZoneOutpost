@@ -102,6 +102,15 @@ func _draw() -> void:
 			draw_arc(mid, 205.0, a - PI * 0.5 - w, a - PI * 0.5 + w, 12, Color(RED, lerpf(0.75, 0.15, d / 16.0)), 5.0, true)
 	if near < 900.0:
 		_text("%d m" % int(near), Vector2(_x(near_a), y + 52), 16, RED)
+	# the one the aim is on
+	if is_instance_valid(pl.aim_at) and not pl.cam.is_position_behind(pl.aim_at.chest()):
+		var o: Vector2 = pl.cam.unproject_position(pl.aim_at.chest())
+		var r := clampf(420.0 / maxf(1.0, pl.global_position.distance_to(pl.aim_at.global_position)), 16.0, 90.0)
+		for c in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			var v: Vector2 = o + c * r
+			for e in [Vector2(-c.x, 0), Vector2(0, -c.y)]:
+				draw_line(v, v + e * r * 0.45, Color(0, 0, 0, 0.5), 5.0, true)
+				draw_line(v, v + e * r * 0.45, RED, 2.5, true)
 	# where it hurt
 	for h in _hits:
 		var a := _turn(h[0]) - PI * 0.5
