@@ -120,10 +120,14 @@ func _draw() -> void:
 	var seen: float = 1.0 - pl.gun.ads
 	if seen > 0.02:
 		var far: float = tan(pl.error()) / tan(deg_to_rad(pl.cam.fov * 0.5)) * size.y * 0.5
-		for i in 4:
-			var v := Vector2.from_angle(i * PI * 0.5)
-			draw_line(mid + v * far, mid + v * (far + 10.0), Color(0, 0, 0, 0.6 * seen), 5.0, true)
-			draw_line(mid + v * far, mid + v * (far + 10.0), Color(1, 1, 1, 0.95 * seen), 2.5, true)
+		# four thin, clean lines with a gap round the dot
+		var gap := roundf(far + 4.0)
+		var c := mid.round()
+		for shade in [true, false]:
+			var ink := Color(0, 0, 0, 0.35 * seen) if shade else Color(0.96, 0.96, 0.92, 0.95 * seen)
+			var o := Vector2.ONE if shade else Vector2.ZERO
+			for r in [Rect2(-gap - 14, -1, 14, 2), Rect2(gap, -1, 14, 2), Rect2(-1, -gap - 14, 2, 14), Rect2(-1, gap, 2, 14), Rect2(-1.5, -1.5, 3, 3)]:
+				draw_rect(Rect2(c + r.position + o, r.size), ink)
 	# your shots
 	if _mark > 0.0:
 		for i in 4:
