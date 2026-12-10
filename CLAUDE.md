@@ -12,6 +12,22 @@
 - Show visual changes as images with a before/after slider. Capture the "before" images before making the change.
 - Every image must open full screen. The kit does this for every `figure.shot` and `figure.compare`.
 
+## Delegation (saves tokens)
+The main session plans, decides, debugs, reviews and commits. Use the agents in `.claude/agents/` without asking:
+- `scout` (Haiku): questions that need more than about 300 lines of reading.
+- `tester` (Sonnet): checks that need several runs or more than about six images.
+- `model-scout` (Sonnet): every Sketchfab search.
+- `builder` (Sonnet): large or repetitive edits that can be fully specified, and report pages.
+
+Rules:
+- Do it yourself if it takes one or two small tool calls, or if explaining it is as long as doing it.
+- Never repeat an agent's work to check it. Review `git diff`, or the one image or line that matters.
+- Give each agent the goal, the files and how to tell it's done. Ask a running agent follow-ups with SendMessage instead of starting a new one.
+- Save time: run independent agents in parallel in the background. Never run two that edit the same files.
+- If an agent fails twice, do it yourself.
+- Subagents never commit or push; this overrides the Git section.
+- Look at several screenshots as one sheet (`python dev/contact.py <folder>`), and open full size only where detail matters.
+
 ## Models and textures
 - Take all models from Sketchfab. Model something yourself only if you genuinely can't find it.
 - The user calls the token `SKETCHFAB_KEY`; the variable actually set on this machine is `SKETCHFAB_TOKEN`. Never print or commit it.
