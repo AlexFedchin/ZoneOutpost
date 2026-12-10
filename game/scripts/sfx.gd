@@ -373,7 +373,7 @@ func _music(delta: float, live: bool, p) -> void:
 	if st != "" and (_track == null or not _track.playing):
 		_silence -= delta
 		if _silence <= 0.0:
-			var l: Array = (SCORE[st] as Array).filter(func(n): return FileAccess.file_exists(MUSIC + n + ".ogg"))
+			var l: Array = (SCORE[st] as Array + (SCORE[st] as Array).map(func(n): return n + "b")).filter(func(n): return FileAccess.file_exists(MUSIC + n + ".ogg"))
 			_silence = 2.0 if pressing else randf_range(45.0, 110.0)      # quiet after the piece
 			if l.size() > 1:
 				l.erase(_song)

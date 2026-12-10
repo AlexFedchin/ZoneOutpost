@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Zone Outpost: Sound, music and weather</title>
+<meta name="claude:search" content="Report on the sound overhaul of the game Zone Outpost. Play the 20 pieces of its soundtrack and recordings of how the game sounds in different places, and drag before and after sliders of the new characters, weather and picture grading. Dark page styled like the game's interface.">
+<link rel="stylesheet" href="kit.css"><style>audio{width:100%;min-width:200px;height:40px;display:block}td{vertical-align:middle}</style></head><body><main>
+<h1>Zone Outpost: sound, music and weather</h1>
+<p>The game has real recorded sound for everything, 20 original pieces of music, changing weather, a picture that reacts to where you are, and S.T.A.L.K.E.R. characters. I can't hear, so I balanced the sound by measuring it. Please be the judge, especially of the music.</p>
+<h2>Soundtrack</h2><p>Two takes of each. To drop one you don't like, tell me its name, or delete its file from <code>game/assets/music</code>.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Piece</th><th>Take A</th><th>Take B</th></tr></thead><tbody>
+<tr><td>Main menu</td><td data-l="Take A"><audio controls preload="none" src="m_menu.mp3"></audio></td><td data-l="Take B"><audio controls preload="none" src="m_menub.mp3"></audio></td></tr>
+<tr><td>Day 1</td><td data-l="Take A"><audio controls preload="none" src="m_day1.mp3"></audio></td><td data-l="Take B"><audio controls preload="none" src="m_day1b.mp3"></audio></td></tr>
+<tr><td>Day 2</td><td data-l="Take A"><audio controls preload="none" src="m_day2.mp3"></audio></td><td data-l="Take B"><audio controls preload="none" src="m_day2b.mp3"></audio></td></tr>
+<tr><td>Day 3</td><td data-l="Take A"><audio controls preload="none" src="m_day3.mp3"></audio></td><td data-l="Take B"><audio controls preload="none" src="m_day3b.mp3"></audio></td></tr>
+<tr><td>At the campfire</td><td data-l="Take A"><audio controls preload="none" src="m_camp.mp3"></audio></td><td data-l="Take B"><audio controls preload="none" src="m_campb.mp3"></audio></td></tr>
+<tr><td>Night 1</td><td data-l="Take A"><audio controls preload="none" src="m_night1.mp3"></audio></td><td data-l="Take B"><audio controls preload="none" src="m_night1b.mp3"></audio></td></tr>
+<tr><td>Night 2</td><td data-l="Take A"><audio controls preload="none" src="m_night2.mp3"></audio></td><td data-l="Take B"><audio controls preload="none" src="m_night2b.mp3"></audio></td></tr>
+<tr><td>Fight 1</td><td data-l="Take A"><audio controls preload="none" src="m_combat1.mp3"></audio></td><td data-l="Take B"><audio controls preload="none" src="m_combat1b.mp3"></audio></td></tr>
+<tr><td>Fight 2</td><td data-l="Take A"><audio controls preload="none" src="m_combat2.mp3"></audio></td><td data-l="Take B"><audio controls preload="none" src="m_combat2b.mp3"></audio></td></tr>
+<tr><td>Emission</td><td data-l="Take A"><audio controls preload="none" src="m_emission.mp3"></audio></td><td data-l="Take B"><audio controls preload="none" src="m_emissionb.mp3"></audio></td></tr>
+</tbody></table></div><h2>How the game sounds now</h2><p>Ten seconds each, recorded from the game.</p><div class="scroll"><table><tbody>
+<tr><td>Yard, morning</td><td><audio controls preload="none" src="s_day.mp3"></audio></td></tr>
+<tr><td>Walking through grass</td><td><audio controls preload="none" src="s_walk.mp3"></audio></td></tr>
+<tr><td>Inside Block 4</td><td><audio controls preload="none" src="s_indoors.mp3"></audio></td></tr>
+<tr><td>Thunderstorm, outside</td><td><audio controls preload="none" src="s_storm.mp3"></audio></td></tr>
+<tr><td>The same storm, inside</td><td><audio controls preload="none" src="s_storm_indoors.mp3"></audio></td></tr>
+<tr><td>Night</td><td><audio controls preload="none" src="s_night.mp3"></audio></td></tr>
+<tr><td>Night attack</td><td><audio controls preload="none" src="s_night_fight.mp3"></audio></td></tr>
+<tr><td>Emission, outside</td><td><audio controls preload="none" src="s_emission.mp3"></audio></td></tr>
+</tbody></table></div><h2>How it looks now</h2>
+<figure class="compare"><img src="b_people.jpg" alt="people, before" width="1600" height="900"><img src="a_people.jpg" alt="people, after"><figcaption>The outpost: Belov, Kuzmich, Grisha, Vera and Tolik. Kuzmich used to have no head.</figcaption></figure>
+<figure class="compare"><img src="b_mutants.jpg" alt="mutants, before" width="1600" height="900"><img src="a_mutants.jpg" alt="mutants, after"><figcaption>Mutants: the zombie and the snork (right) now walk and crawl. Before, every mutant was a stiff statue. The "before" picture was taken from another spot.</figcaption></figure>
+<figure class="compare"><img src="b_trader.jpg" alt="trader, before" width="1600" height="900"><img src="a_trader.jpg" alt="trader, after"><figcaption>Kuzmich's kiosk, now with a counter and goods.</figcaption></figure>
+<figure class="compare"><img src="b_interior.jpg" alt="interior, before" width="1600" height="900"><img src="a_interior.jpg" alt="interior, after"><figcaption>Inside at 2 pm. Your eyes now adjust to the dark; before, it was pure black.</figcaption></figure>
+<figure class="compare"><img src="b_rain.jpg" alt="rain, before" width="1600" height="900"><img src="a_rain.jpg" alt="rain, after"><figcaption>The same street in the new thunderstorm, and before in clear weather.</figcaption></figure>
+<figure class="compare"><img src="b_emission.jpg" alt="emission, before" width="1600" height="900"><img src="a_emission.jpg" alt="emission, after"><figcaption>Emission: colour fringes, heavy grain and interference.</figcaption></figure>
+<figure class="compare"><img src="b_camp.jpg" alt="camp, before" width="1600" height="900"><img src="a_camp.jpg" alt="camp, after"><figcaption>The main menu campfire.</figcaption></figure>
+<h2>What makes a sound</h2><ul>
+<li><b>You:</b> steps on six surfaces, landing, running out of breath, heartbeat when badly hurt, pain, medkit, flashlight.</li>
+<li><b>Rifle:</b> layered from real rifle recordings, with reloading, dry fire, casings, ricochets and hits on flesh, soil, wood, metal and concrete.</li>
+<li><b>Mutants:</b> each kind growls, attacks, yelps and dies differently.</li>
+<li><b>Places:</b> outside sound is muffled indoors, rooms echo, empty buildings drip and creak, and far-off sounds arrive late.</li>
+<li><b>Weather:</b> clear, cloudy, mist, drizzle, rain and storm. Roofs keep rain off, and roads get wet.</li>
+<li><b>Interface:</b> pencil and paper on the clipboard, keys on the PDA, coins when you trade.</li></ul>
+<h2>Also new</h2><ul>
+<li>Two new mutants come at night: the leaping snork and the small, quick tushkano.</li>
+<li>Settings has a separate music volume.</li></ul>
+<h2>Still open</h2><ul>
+<li><b>Freesound:</b> its API needs a key, and I found none on this computer. I used a public set of 51,000 Freesound recordings instead. With a key I can search the rest.</li>
+<li>The brute and the dog are still stiff models.</li></ul>
+</main><script src="kit.js"></script></body></html>

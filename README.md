@@ -134,6 +134,12 @@ dev/models/           which Sketchfab models are used, and scripts to fetch and 
   scripts/hud.gd      clock, subtitles, dialogue and trade panels
 ```
 
+## Sound and music
+- `game/scripts/sfx.gd` plays everything except speech; `weather.gd` runs the weather and works out where you are; `mood.gd` grades the picture for it.
+- `dev/audio/build.py` cuts the sounds from the recordings in `tools/audio` (not in git).
+- `dev/music/make.py` generates the music with ACE-Step, and `dev/music/master.py` evens it out. Don't run the game at the same time.
+- `--soundtest=<folder>` (headless) records each situation; `python dev/audio/levels.py <folder>` shows how loud each one is.
+
 ## Testing switches
 These go after `--` on the Godot command line:
 - `--no-llm`: use written lines only.

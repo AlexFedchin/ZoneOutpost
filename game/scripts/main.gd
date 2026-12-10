@@ -1644,6 +1644,9 @@ func _run_views() -> void:
 	for v in JSON.parse_string(FileAccess.get_file_as_string(_views_file)):
 		Game.minutes = float(v["hour"]) * 60.0
 		_was_night = Game.is_night()
+		for m in Game.monsters:
+			m.queue_free()
+		Game.monsters.clear()
 		var top: bool = v.has("ortho")
 		if v["name"] == "mutants":
 			for i in 5:
@@ -1651,9 +1654,6 @@ func _run_views() -> void:
 				mm.set_physics_process(false)
 				mm.rotation.y = PI + 0.2 + i * 0.12
 		Game.emission = int(v.get("emission", 0))
-		for m in Game.monsters:
-			m.queue_free()
-		Game.monsters.clear()
 		weather.change(v.get("weather", "clear"), true)
 		Game.emission_t = 5.0
 		var at: Array = v["from"]

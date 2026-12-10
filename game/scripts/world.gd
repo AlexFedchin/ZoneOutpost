@@ -123,6 +123,9 @@ func put_any(list: Array, pos: Vector3, yaw := 0.0, solid := true) -> Vector3:
 
 
 func bake_async() -> void:
+	for s in Game.shelters:
+		if s["label"] == "Kuzmich's kiosk":
+			s["door"] = Vector3(10, 0, -9.6)      # on the customers' side of the counter
 	var nm := NavigationMesh.new()
 	nm.cell_size = 0.3
 	nm.cell_height = 0.25
@@ -551,7 +554,6 @@ func _buildings() -> void:
 	building(Vector3(-41, 0, -86), 16.8, 5.7, 3.0, 0, m_concrete, "Garages (west)", 2, false, [-5.0, 4.0], "garageblock")
 	# in the outpost
 	building(Vector3(10, 0, -10.5), 6, 4, 3.2, 0, m_wall3, "Kuzmich's kiosk", 0, false, [0.0], "kiosk")
-	Game.shelters[-1]["door"] = Vector3(10, 0, -9.6)      # on the customers' side of the counter
 	building(BUNKER, 10, 7, 4.0, 90, brick, "Heating substation (shelter)", 0, false, [0.0], "substation")
 
 ## A cross-shaped tower: the rooms are in one arm, the other one is solid.
