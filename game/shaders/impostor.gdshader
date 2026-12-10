@@ -17,11 +17,14 @@ varying flat float v_mix;
 varying flat float v_fade;
 varying flat float v_yaw;
 varying vec3 wpos;
+#include "res://shaders/autumn.gdshaderinc"
+varying flat float v_age;
 
 float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 
 void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz;
+	v_age = smoothstep(0.35, 0.65, textureLod(noise_tex, o.xz * 0.037, 0.0).r);
 	float sc = length(MODEL_MATRIX[1].xyz);
 	vec3 cam = MAIN_CAM_INV_VIEW_MATRIX[3].xyz;
 	float r = fade_r * zone_detail;
@@ -61,6 +64,7 @@ void fragment() {
 	n = normalize(vec3(n.x * cs + n.z * sn, n.y, -n.x * sn + n.z * cs) + 0.0001);
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 	float n1 = texture(noise_tex, wpos.xz * 0.13 + wpos.yy * 0.09).r;
+	t.rgb = wither(t.rgb, v_age);
 	vec3 c = mix(t.rgb, t.rgb * vec3(0.50, 0.45, 0.37), dirt * smoothstep(0.3, 0.7, n1));
 	// the real one shades itself: leaves facing down or lying deep are darker
 	c *= 1.0 - depth_shade * smoothstep(0.5, -0.6, n.y);

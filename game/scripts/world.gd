@@ -1111,7 +1111,7 @@ func _grass(leaf: Dictionary) -> void:
 		high.append(Kit.item("tallgrass", {"pick": k, "size": 1.25 if "tall" in k else 0.75, "range": 60.0}.merged(g)))
 	for k in ["Lactuca_001", "Lactuca_002", "Dandelion_001", "Plantain_002", "Dandelion_003"]:
 		weeds.append(Kit.item("undergrowth", {"pick": k, "range": 32.0}.merged(g)))
-	var fern := Kit.item("fern", {"size": 0.7, "range": 50.0}.merged(g).merged({"bright": 0.6, "sat": 0.6}, true))
+	var fern := Kit.item("fern", {"size": 0.7, "range": 50.0}.merged(g).merged({"bright": 0.42, "sat": 0.6}, true))
 	var patch := FastNoiseLite.new()
 	patch.seed = 3
 	patch.frequency = 0.045

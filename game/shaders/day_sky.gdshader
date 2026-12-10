@@ -27,7 +27,7 @@ void sky() {
 	float s = max(dot(d, sun), 0.0);
 	vec3 sc = LIGHT0_ENABLED ? LIGHT0_COLOR * min(LIGHT0_ENERGY, 2.5) : vec3(0.0);
 	float lit = 1.0 - night;
-	col += sc * (pow(s, 8.0) * 0.07 + pow(s, 90.0) * 0.3) * lit;
+	col += sc * (pow(s, 8.0) * 0.035 + pow(s, 90.0) * 0.17) * lit;
 	if (h > 0.0) {
 		float t = TIME * (0.0014 + storm * 0.012);
 		vec2 uv = d.xz / (h + 0.13) * 0.8;
@@ -40,7 +40,7 @@ void sky() {
 		vec3 dark = mix(horizon, top, 0.35) * 0.62;
 		vec3 light_ = horizon * 1.02 + sc * 0.10 * lit;
 		vec3 cc = mix(dark, light_, shade);
-		cc += sc * pow(s, 14.0) * (1.0 - dens) * 0.5 * lit;       // silver edges near the sun
+		cc += sc * pow(s, 14.0) * (1.0 - dens) * 0.18 * lit;       // silver edges near the sun
 		cc = mix(cc, vec3(0.34, 0.07, 0.045) * (0.5 + shade), storm * 0.8);
 		float fade = smoothstep(0.015, 0.22, h);
 		// stars behind the clouds
@@ -50,7 +50,7 @@ void sky() {
 		col += vec3(0.75, 0.82, 1.0) * star * night * (0.6 + 0.4 * sin(TIME * (1.0 + st * 3.0) + st * 900.0)) * fade * 0.9 / max(energy, 0.2);
 		col = mix(col, cc, dens * fade * 0.93);
 		// the sun's disc, dimmed by cloud
-		col += sc * smoothstep(0.9993, 0.9998, s) * 6.0 * (1.0 - dens * 0.92) * lit;
+		col += sc * smoothstep(0.9993, 0.9998, s) * 3.0 * (1.0 - dens * 0.92) * lit;
 	}
 	COLOR = col * energy;
 }

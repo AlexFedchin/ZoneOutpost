@@ -1,0 +1,15 @@
+[
+ {"name":"main_street","hour":15,"from":[70,1.7,-35],"look":[-60,7,-36]},
+ {"name":"south_yard","hour":10,"from":[37,1.7,67],"look":[-50,9,74]},
+ {"name":"forest_edge","hour":11,"from":[-72,1.7,-37],"look":[-150,9,-37]},
+ {"name":"forest","hour":11,"from":[-128,1.7,-30],"look":[-160,3,-60]},
+ {"name":"highway","hour":14,"from":[109,1.7,-30],"look":[110,4,90]},
+ {"name":"ground","hour":16,"from":[-48,1.3,66],"look":[-30,0.6,58]},
+ {"name":"aerial","hour":10,"from":[-20,85,155],"look":[0,0,0]},
+ {"name":"rain","hour":15.2,"from":[-52,1.7,-25],"look":[-53,7,100],"weather":"storm"},
+ {"name":"sun_clear","hour":17,"from":[-50,1.7,-36],"sun":true},
+ {"name":"sun_mist","hour":17,"from":[-50,1.7,-36],"sun":true,"weather":"mist"},
+ {"name":"sun_low","hour":19.2,"from":[-50,1.7,-36],"sun":true},
+ {"name":"sun_low_mist","hour":19.2,"from":[-50,1.7,-36],"sun":true,"weather":"mist"},
+ {"name":"sun_yard","hour":9,"from":[37,1.7,67],"sun":true,"weather":"cloudy"}
+]

@@ -254,7 +254,7 @@ func _forest() -> void:
 	var low := []
 	for k in ["Grass main aged/", "Grass main dry/", "Grass main dry_002/", "Grass main fresh_001/", "Grass tall low/"]:
 		low.append(Kit.item("grasspack", {"pick": k, "size": 0.4}.merged(g)))
-	low.append(Kit.item("fern", {"size": 0.6}.merged(g).merged({"bright": 0.6, "sat": 0.6}, true)))
+	low.append(Kit.item("fern", {"size": 0.6}.merged(g).merged({"bright": 0.42, "sat": 0.6}, true)))
 	for k in 5200:
 		var r := 2.6 + pow(_rng.randf(), 0.75) * 13.0
 		var an := _rng.randf() * TAU

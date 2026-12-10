@@ -11,6 +11,7 @@ uniform sampler2D tufts : filter_linear, repeat_disable, hint_default_black;
 uniform float mask_size = 344.0;
 uniform vec4 district = vec4(-104.0, -97.0, 96.0, 122.0);     // x0 z0 x1 z1
 varying vec3 wpos;
+#include "res://shaders/autumn.gdshaderinc"
 
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 
@@ -64,11 +65,12 @@ void fragment() {
 	float tot = w[0] + w[1] + w[2] + w[3] + w[4] + w[5];
 	a /= tot; nm /= tot;
 	float soil = clamp(1.0 - asph - pave, 0.0, 1.0);
-	a.rgb = mix(a.rgb, mix(vec3(dot(a.rgb, vec3(0.3, 0.59, 0.11))), a.rgb, 0.62) * vec3(0.95, 1.0, 0.86), soil);
+	a.rgb = mix(a.rgb, mix(vec3(dot(a.rgb, vec3(0.3, 0.59, 0.11))), a.rgb, 0.62) * vec3(1.03, 0.98, 0.84), soil);
+	a.rgb = mix(a.rgb, wither(a.rgb, n0), soil);
 	// moss creeping over the forest floor
-	a.rgb = mix(a.rgb, vec3(0.085, 0.105, 0.045), forest * soil * smoothstep(0.45, 0.65, n1 * 0.5 + n2 * 0.5) * 0.75);
+	a.rgb = mix(a.rgb, vec3(0.105, 0.095, 0.045), forest * soil * smoothstep(0.45, 0.65, n1 * 0.5 + n2 * 0.5) * 0.75);
 	// the moss itself, brightest in the middle, thinning out over the cracks
-	a.rgb = mix(a.rgb, vec3(0.062, 0.078, 0.032) * (0.6 + 0.8 * n3), patch_ * smoothstep(0.35, 0.6, n2 * 0.5 + n3 * 0.5) * 0.7);
+	a.rgb = mix(a.rgb, vec3(0.076, 0.070, 0.032) * (0.6 + 0.8 * n3), patch_ * smoothstep(0.35, 0.6, n2 * 0.5 + n3 * 0.5) * 0.7);
 	a.rgb *= 1.0 - rim * 0.42;
 	// large-scale variation so the tiling does not show
 	a.rgb *= 0.72 + 0.5 * n0 * (0.6 + 0.8 * n1);

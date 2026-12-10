@@ -439,8 +439,8 @@ func _environment() -> void:
 	env.sdfgi_energy = 1.7
 	env.sdfgi_bounce_feedback = 0.45
 	env.glow_enabled = true
-	env.glow_intensity = 0.6
-	env.glow_bloom = 0.05
+	env.glow_intensity = 0.45
+	env.glow_bloom = 0.02
 	env.fog_enabled = true
 	env.fog_density = 0.004
 	env.fog_sky_affect = 0.35
@@ -449,7 +449,7 @@ func _environment() -> void:
 	env.volumetric_fog_density = 0.008
 	env.volumetric_fog_length = 90.0
 	env.volumetric_fog_detail_spread = 1.5
-	env.volumetric_fog_anisotropy = 0.5
+	env.volumetric_fog_anisotropy = 0.25     # more than this and haze in front of the sun goes white
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 0.95
 	env.adjustment_contrast = 1.07
@@ -462,7 +462,7 @@ func _environment() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 160.0
 	sun.light_angular_distance = 0.6
-	sun.light_volumetric_fog_energy = 0.8
+	sun.light_specular = 0.25
 	sun.shadow_blur = 1.3
 	add_child(sun)
 	moon = DirectionalLight3D.new()
@@ -721,18 +721,21 @@ func _update_sky(delta: float) -> void:
 		sky_energy += 2.5 * _lightning / 0.18
 	sky_mat.set_shader_parameter("energy", sky_energy)
 	env.fog_light_color = hor.darkened(0.1)
-	env.fog_density = lerpf(0.007, 0.0016, dayness) + e * 0.0025 + Game.mist * 0.010 + Game.rain * 0.0035 + Game.forest * 0.002
+	env.fog_density = lerpf(0.007, 0.0016, dayness) + e * 0.0025 + Game.mist * 0.010 + Game.rain * 0.0035 + Game.forest * 0.0008
 	# mist lies low in the morning and the evening
 	env.fog_height = 1.5
 	env.fog_height_density = 0.05 * clampf(golden * 1.4 + (1.0 - dayness) * 0.6, 0.0, 1.0)
-	env.volumetric_fog_density = lerpf(0.013, 0.0030, dayness) + golden * 0.006 + e * 0.006 + Game.mist * 0.02 + Game.rain * 0.001
+	env.volumetric_fog_density = lerpf(0.013, 0.0020, dayness) + golden * 0.006 + e * 0.006 + Game.mist * 0.02 + Game.rain * 0.001
 	env.volumetric_fog_density *= 1.0 - Game.indoors * 0.6
 	env.volumetric_fog_albedo = Color(1, 1, 1).lerp(Color(0.9, 0.55, 0.5), e)
 	env.volumetric_fog_emission = Color(0.0, 0.0, 0.0)
 	env.ambient_light_energy = lerpf(1.6, 1.0, dayness)
+	# by day the shade is deep; rooms and nights need the bounced light
+	env.sdfgi_energy = lerpf(1.7, 1.4, dayness * (1.0 - Game.indoors))
 
-	sun.light_energy = clampf(elev / 10.0, 0.0, 1.0) * 1.9 * (1.0 - e * 0.55) * (1.0 - dull * 0.82)
+	sun.light_energy = clampf(elev / 10.0, 0.0, 1.0) * 2.4 * (1.0 - e * 0.55) * (1.0 - dull * 0.82)
 	sun.light_color = Color(1.0, 0.95, 0.88).lerp(Color(1.0, 0.62, 0.38), golden).lerp(Color(1.0, 0.6, 0.5), e)
+	sun.light_volumetric_fog_energy = lerpf(0.45, 0.30, Game.mist)
 	sun.visible = sun.light_energy > 0.01
 	moon.light_energy = (1.0 - dayness) * 0.5
 	moon.visible = moon.light_energy > 0.005
@@ -1759,8 +1762,12 @@ func _run_views() -> void:
 			cam.size = v["ortho"]
 			cam.rotation_degrees = Vector3(-90, 0, 0)
 		else:
-			var look: Array = v["look"]
-			cam.look_at(Vector3(look[0], look[1], look[2]))
+			if v.has("sun"):           # straight at the sun, wherever it is at that hour
+				await get_tree().process_frame
+				cam.look_at(cam.global_position + sun.global_basis.z)
+			else:
+				var look: Array = v["look"]
+				cam.look_at(Vector3(look[0], look[1], look[2]))
 		await _snap(_shots_dir, str(v["name"]), 90)
 		var vp := get_viewport().get_viewport_rid()
 		RenderingServer.viewport_set_measure_render_time(vp, true)

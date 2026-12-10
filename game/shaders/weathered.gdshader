@@ -30,6 +30,10 @@ varying flat float v_fade;
 float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 #endif
 varying vec3 wpos;
+#ifdef SWAY
+#include "res://shaders/autumn.gdshaderinc"
+varying flat float v_age;
+#endif
 varying vec3 wn;
 #ifdef FACADE
 varying vec3 lp;
@@ -38,6 +42,12 @@ varying vec3 lp;
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 #ifdef SWAY
+#ifdef FADE
+	vec2 root = INSTANCE_CUSTOM.xz;
+#else
+	vec2 root = MODEL_MATRIX[3].xz;
+#endif
+	v_age = smoothstep(0.35, 0.65, textureLod(noise_tex, root * 0.037, 0.0).r);
 	float w = sin(TIME * 1.3 + wpos.x * 0.35 + wpos.z * 0.27) + 0.5 * sin(TIME * 2.9 + wpos.x);
 	vec3 off = vec3(w, 0.0, w * 0.6) * 0.035 * clamp((wpos.y - MODEL_MATRIX[3].y) * 0.5, 0.0, 2.0);
 	VERTEX += (inverse(MODEL_MATRIX) * vec4(off, 0.0)).xyz;
@@ -75,6 +85,9 @@ void fragment() {
 #endif
 	vec3 c = t.rgb * bright;
 	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, sat);
+#ifdef SWAY
+	c = wither(c, v_age);
+#endif
 	float n1 = texture(noise_tex, wpos.xz * 0.13 + wpos.yy * 0.09).r;
 	float n2 = texture(noise_tex, wpos.zx * 0.71 + wpos.yy * vec2(0.63, 0.41)).r;
 	float r = rough * texture(rough_tex, UV).g;
@@ -86,7 +99,7 @@ void fragment() {
 	c *= mix(vec3(1.0), vec3(0.72, 0.64, 0.54), dirt * smoothstep(0.45, 0.8, run2));
 	float foot = smoothstep(3.2 + n1 * 3.0, 0.0, lp.y);
 	c = mix(c, c * vec3(0.42, 0.45, 0.32), foot * 0.85);
-	c = mix(c, vec3(0.085, 0.11, 0.045), smoothstep(0.55, 0.75, n2) * foot * moss);
+	c = mix(c, vec3(0.10, 0.10, 0.045), smoothstep(0.55, 0.75, n2) * foot * moss);
 #else
 	c = mix(c, c * vec3(0.50, 0.45, 0.37), dirt * smoothstep(0.3, 0.7, n1));
 #endif
@@ -97,7 +110,7 @@ void fragment() {
 		r = mix(r, 0.95, k);
 	}
 	float up = smoothstep(0.45, 0.9, wn.y) * smoothstep(0.42, 0.66, n1 * 0.6 + n2 * 0.4);
-	c = mix(c, mix(vec3(0.09, 0.115, 0.045), vec3(0.16, 0.13, 0.08), n2), up * moss);
+	c = mix(c, mix(vec3(0.11, 0.108, 0.045), vec3(0.16, 0.13, 0.08), n2), up * moss);
 #ifdef SWAY
 	BACKLIGHT = c * 0.7;
 #endif
