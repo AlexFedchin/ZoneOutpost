@@ -205,4 +205,31 @@ def main():
     one("em_groan", "s:Transition_Braam_Slow", 0, 4.5, 1.0, ch=2); one("sting_night", "s:DSGNErie_NoiseBoxHit_10", 0.5, 14, 4.0, ch=2)
     one("sting_death", "s:DSGNBass_Bass_Drop_Downer_Slow_07", 0.1, 4.3, 1.0, ch=2); one("em_end", "s:DSGNBass_Rattling", 0.1, 5.4, 1.5, ch=2); one("whisper", "s:DSGNEthr_Jumpscare", 0.1, 2.8, 0.8, ch=2)
 
+    # ---- better recordings, found with the Freesound key (dev/audio/freesound.py); these replace some of the above
+    for i, f in enumerate(["855842", "855841", "855843"]): one(f"ak_{i+1}", "f:" + f, 0, None, 0.3, v=-1.5)
+    one("npc_shot_1", "f:520934", 0.34, 2.4, 0.8); one("npc_shot_2", "f:520934", 0.34, 2.4, 0.8, rate=1.05)
+    one("shot_far_3", "f:384689", 1.0, 2.6, 1.0); one("shot_far_4", "f:384689", 10.9, 3.2, 1.0)
+    one("mag_out", "f:674742", 0.06, 0.6, 0.15); one("mag_in_1", "f:674742", 0.8, 0.75); one("mag_in_2", "f:712553", 1.6, 0.9); one("mag_in_3", "f:674742", 0.8, 0.75, rate=0.95)
+    for i, t in enumerate([0.12, 2.12, 4.4]): one(f"bolt_{i+1}", "f:675008", t, 1.0)
+    one("dry_fire", "f:725402")
+    for i in range(3): one(f"imp_dirt_{i+1}", f"f:15083{7+i}")
+    one("imp_hard_1", "f:423107")
+    hits("step_grass", "f:546604", 8, 0.45, 0.4); hits("step_gravel", "f:556002", 8, 0.45, 0.45); hits("step_mud", "f:548384", 8, 0.5, 0.4)
+    hits("step_wood", "f:533044", 8, 0.45, 0.4); hits("step_concrete", "f:272249", 8, 0.4, 0.45)
+    for i, f in enumerate(["555415", "555416", "555417", "555414"]): one(f"husk_idle_{i+1}", "f:" + f)
+    one("husk_attack_1", "f:454836"); one("husk_attack_2", "f:442815"); one("husk_pain_1", "f:555425"); one("husk_pain_2", "f:555411"); one("husk_die", "f:151710"); one("husk_die_1", "f:555412")
+    one("dog_attack_1", "f:547368"); one("dog_attack_2", "f:550386"); one("dog_pain_1", "f:325477"); one("dog_die", "f:724927")
+    hits("rat_idle", "f:841571", 4, 0.6, 0.3, thresh=-24)
+    for i, f in enumerate(["744792", "744793", "744794"]): one(f"rat_attack_{i+1}", "f:" + f)
+    one("rat_die", "f:744795")
+    for i, t in enumerate([1.2, 12.0, 24.0]): one(f"snork_idle_{i+1}", "f:435825", t, 3.2, 0.5)      # inside a Soviet GP-5 gas mask
+    one("snork_attack_1", "f:452318"); one("snork_attack_2", "f:452319"); one("snork_pain_1", "f:452321")
+    one("brute_attack_1", "f:466830", rate=0.9); one("brute_idle_1", "f:345735"); one("brute_idle_3", "f:469123", 0, 5.0, 1.0)
+    for i, f in enumerate(["840628", "505113", "616992", "534023"]): one(f"thunder_{i+1}", "f:" + f, 0, 15, 4.0, ch=2)
+    one("creak_1", "f:483163", 0, 5.0, 0.8); one("creak_2", "f:693387", 0.2, 5.0, 1.0)
+    loop("lp_crickets", "f:20575", 0.5, 62, -27); loop("lp_birds", "f:564270", 1, 60, -26)
+    loop("lp_rain", "f:719747", 5, 60, -24); loop("lp_rain_roof", "f:639477", 5, 60, -24)
+    loop("lp_wind", "f:113174", 0.5, 28, -26, af="lowpass=2600"); loop("lp_radio", "f:420888", 0.3, 20, -26, ch=1)      # the Buzzer, 4625 kHz
+    loop("geiger_crazy", "f:555926", 1, 38, -22, ch=1)
+
 main()

@@ -337,10 +337,9 @@ func _body(delta: float, p: Node3D) -> void:
 				break
 
 # ------------------------------------------------------------ music
-const SCORE := {
-	"menu": ["menu"], "camp": ["camp"], "day": ["day1", "day2", "day3"], "night": ["night1", "night2"],
-	"fight": ["combat1", "combat2"], "emission": ["emission"],
-}
+## Pieces for a mood: assets/music/<mood>_1.ogg, _2…
+func _score(mood: String) -> Array:
+	return range(1, 13).map(func(i): return "%s_%d" % [mood, i]).filter(func(n): return FileAccess.file_exists(MUSIC + n + ".ogg"))
 
 func _music(delta: float, live: bool, p) -> void:
 	_combat = maxf(0.0, _combat - delta)
@@ -373,7 +372,7 @@ func _music(delta: float, live: bool, p) -> void:
 	if st != "" and (_track == null or not _track.playing):
 		_silence -= delta
 		if _silence <= 0.0:
-			var l: Array = (SCORE[st] as Array + (SCORE[st] as Array).map(func(n): return n + "b")).filter(func(n): return FileAccess.file_exists(MUSIC + n + ".ogg"))
+			var l := _score(st)
 			_silence = 2.0 if pressing else randf_range(45.0, 110.0)      # quiet after the piece
 			if l.size() > 1:
 				l.erase(_song)

@@ -137,7 +137,7 @@ dev/models/           which Sketchfab models are used, and scripts to fetch and 
 ## Sound and music
 - `game/scripts/sfx.gd` plays everything except speech; `weather.gd` runs the weather and works out where you are; `mood.gd` grades the picture for it.
 - `dev/audio/build.py` cuts the sounds from the recordings in `tools/audio` (not in git).
-- `dev/music/make.py` generates the music with ACE-Step, and `dev/music/master.py` evens it out. Don't run the game at the same time.
+- `dev/music/fetch.py` downloads the soundtrack (credits in `CREDITS.md`). The game plays `game/assets/music/<mood>_<n>.ogg`; delete a file to drop a piece.
 - `--soundtest=<folder>` (headless) records each situation; `python dev/audio/levels.py <folder>` shows how loud each one is.
 
 ## Testing switches

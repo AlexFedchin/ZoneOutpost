@@ -181,7 +181,7 @@ func hit(amount: float, by: Node) -> void:
 ## This kind's growl, shout, yelp or last breath.
 func _voice(what: String, db: float, size := 9.0) -> void:
 	var who := "rat" if kind == "tushkano" else kind
-	if kind == "tushkano" and what in ["attack", "pain"]:
+	if kind == "tushkano" and what == "pain":
 		what = "idle"
 	Sfx.at("%s_%s" % [who, what], global_position + Vector3(0, 1.0, 0), db - 5.0, size, 0.1)
 

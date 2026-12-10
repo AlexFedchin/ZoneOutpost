@@ -278,9 +278,98 @@ Cut and layered by `dev/audio/build.py`.
 | woodpecker.wav | goinon | CC0 | https://freesound.org/s/434196/ |
 | 2 distant thunder claps.wav | mattoad | CC0 | https://freesound.org/s/434352/ |
 
+### Freesound recordings, through its API
+
+| Sound | Author | Licence | Link |
+|---|---|---|---|
+| ak 47 - single shot.mp3 | ninebilly | CC0 | https://freesound.org/people/ninebilly/sounds/520934/ |
+| An AK-47 being shot // has distinctive metallic kalashnikov-esque report // punchy sounding | serøutōnin--deprivəd | CC0 | https://freesound.org/people/ser%C3%B8ut%C5%8Dnin--depriv%C9%99d/sounds/855842/ |
+| An AK-47 being shot // has distinctive metallic kalashnikov-esque report | serøutōnin--deprivəd | CC0 | https://freesound.org/people/ser%C3%B8ut%C5%8Dnin--depriv%C9%99d/sounds/855841/ |
+| An AK-47 being shot // has distinctive metallic kalashnikov-esque report // punchy sounding w/ distant trailing reverb | serøutōnin--deprivəd | CC0 | https://freesound.org/people/ser%C3%B8ut%C5%8Dnin--depriv%C9%99d/sounds/855843/ |
+| AK-47 Assault Rifle being unloaded and reloaded | serøutōnin--deprivəd | CC0 | https://freesound.org/people/ser%C3%B8ut%C5%8Dnin--depriv%C9%99d/sounds/674742/ |
+| AK-47 assault rifle being cocked 3x | serøutōnin--deprivəd | CC0 | https://freesound.org/people/ser%C3%B8ut%C5%8Dnin--depriv%C9%99d/sounds/675008/ |
+| krinkov-aks74u-ammo_clip_eject_and_insert | Artninja | CC BY | https://freesound.org/people/Artninja/sounds/712553/ |
+| A rifle being dry fired once | serøutōnin--deprivəd | CC0 | https://freesound.org/people/ser%C3%B8ut%C5%8Dnin--depriv%C9%99d/sounds/725402/ |
+| Bullet_Impact_1 | toxicwafflezz | CC BY | https://freesound.org/people/toxicwafflezz/sounds/150837/ |
+| Bullet_Impact_2 | toxicwafflezz | CC BY | https://freesound.org/people/toxicwafflezz/sounds/150838/ |
+| Bullet_Impact_3 | toxicwafflezz | CC BY | https://freesound.org/people/toxicwafflezz/sounds/150839/ |
+| Guns & Explosions Album - Bullet Impact 14.wav | OGsoundFX | CC BY | https://freesound.org/people/OGsoundFX/sounds/423107/ |
+| Footsteps_Mountain_Boots_Frozen_Grass_Mono.wav | Nox_Sound | CC0 | https://freesound.org/people/Nox_Sound/sounds/546604/ |
+| Footsteps_Mountain_Boots_Gravel_Mono.wav | Nox_Sound | CC0 | https://freesound.org/people/Nox_Sound/sounds/556002/ |
+| Footsteps_Boots_Gritty_Ground_(Gravel).wav | Nox_Sound | CC0 | https://freesound.org/people/Nox_Sound/sounds/530589/ |
+| Footsteps_Mountain_Boots_Mud_Mono.wav | Nox_Sound | CC0 | https://freesound.org/people/Nox_Sound/sounds/548384/ |
+| Footsteps_Boots_Wood_Mono.wav | Nox_Sound | CC0 | https://freesound.org/people/Nox_Sound/sounds/533044/ |
+| concrete_18a_trekkingboots_walk.wav | sturmankin | CC0 | https://freesound.org/people/sturmankin/sounds/272249/ |
+| Zombie Growl 2.wav | tonsil5 | CC0 | https://freesound.org/people/tonsil5/sounds/555415/ |
+| Zombie Growl 1.wav | tonsil5 | CC0 | https://freesound.org/people/tonsil5/sounds/555416/ |
+| Zombie Growl 5.wav | tonsil5 | CC0 | https://freesound.org/people/tonsil5/sounds/555417/ |
+| Zombie Growl 3.wav | tonsil5 | CC0 | https://freesound.org/people/tonsil5/sounds/555414/ |
+| Zombie_Attack_1.wav | MisterKidX | CC BY | https://freesound.org/people/MisterKidX/sounds/454836/ |
+| Goblin Snarl | qubodup | CC0 | https://freesound.org/people/qubodup/sounds/442815/ |
+| Zombie Pain 6.wav | tonsil5 | CC0 | https://freesound.org/people/tonsil5/sounds/555425/ |
+| Zombie Death 1.wav | tonsil5 | CC0 | https://freesound.org/people/tonsil5/sounds/555412/ |
+| Zombie Death 2.wav | tonsil5 | CC0 | https://freesound.org/people/tonsil5/sounds/555411/ |
+| Rotten Zombie Death | scorpion67890 | CC0 | https://freesound.org/people/scorpion67890/sounds/151710/ |
+| Wolf & Dog Aggressive | EminYILDIRIM | CC BY | https://freesound.org/people/EminYILDIRIM/sounds/547368/ |
+| Dog Aggressive | EminYILDIRIM | CC BY | https://freesound.org/people/EminYILDIRIM/sounds/550386/ |
+| Beagle_Bark_Whimper_Interior_Hard_Walls 07.wav | n_audioman | CC BY | https://freesound.org/people/n_audioman/sounds/325477/ |
+| Dog death cry - video game quality / bad-ish quality | greyfeather | CC0 | https://freesound.org/people/greyfeather/sounds/724927/ |
+| Rodents - Brown Rats; Several Babies Squeaking, Close Perspective | TheKingOfGeeks360 | CC0 | https://freesound.org/people/TheKingOfGeeks360/sounds/841571/ |
+| Small Evil Creature Attack Shout 1 | qubodup | CC0 | https://freesound.org/people/qubodup/sounds/744792/ |
+| Small Evil Creature Attack Shout 2 | qubodup | CC0 | https://freesound.org/people/qubodup/sounds/744793/ |
+| Small Evil Creature Attack Shout 3 | qubodup | CC0 | https://freesound.org/people/qubodup/sounds/744794/ |
+| Small Evil Creature Warning Shout | qubodup | CC0 | https://freesound.org/people/qubodup/sounds/744795/ |
+| Gas Mask breath | Nuclearoid | CC0 | https://freesound.org/people/Nuclearoid/sounds/435825/ |
+| Attack 4 - The Ridge - Host | bananplyte | CC0 | https://freesound.org/people/bananplyte/sounds/452318/ |
+| Attack 3 - The Ridge - Host | bananplyte | CC0 | https://freesound.org/people/bananplyte/sounds/452319/ |
+| Attack 1 - The Ridge - Host | bananplyte | CC0 | https://freesound.org/people/bananplyte/sounds/452321/ |
+| Dragon: Snarl, Roar + Attack | Breviceps | CC0 | https://freesound.org/people/Breviceps/sounds/466830/ |
+| Deep Roar Echo 2.wav | noahpardo | CC0 | https://freesound.org/people/noahpardo/sounds/345735/ |
+| Demon_Lion_Monster_Growl_Roar | Manim8 | CC0 | https://freesound.org/people/Manim8/sounds/469123/ |
+| 20060706.night.forest02.flac | dobroide | CC BY | https://freesound.org/people/dobroide/sounds/20575/ |
+| edge forest 707AM 210221_0257.wav | klankbeeld | CC BY | https://freesound.org/people/klankbeeld/sounds/564270/ |
+| RAIN_Downpour.Thunder.Abandoned building.Corridor in front of the entrance 2_EM.wav | newlocknew | CC BY-NC | https://freesound.org/people/newlocknew/sounds/639477/ |
+| Rain on leaves in Admiralty Park - em273 omni with bike helmet baffle | madamdata | CC0 | https://freesound.org/people/madamdata/sounds/719747/ |
+| wind_howling_02.wav | Fasolt | CC0 | https://freesound.org/people/Fasolt/sounds/113174/ |
+| Closeup Thunder Strike 01 | loganzsound | CC0 | https://freesound.org/people/loganzsound/sounds/840628/ |
+| Thunder, Close | Fission9 | CC0 | https://freesound.org/people/Fission9/sounds/505113/ |
+| 210914 Thunder, crack, pretty close, bit of distortion, urban, TORONTO 1am.wav | TRP | CC0 | https://freesound.org/people/TRP/sounds/616992/ |
+| Thunderclap | Fission9 | CC0 | https://freesound.org/people/Fission9/sounds/534023/ |
+| Geiger Counter Hotspot (Long) | cookies+policy | CC0 | https://freesound.org/people/cookies+policy/sounds/555926/ |
+| 4625 kHz | FiftySimulated | CC0 | https://freesound.org/people/FiftySimulated/sounds/420888/ |
+| 20170318.gunshot.paradiso.wav | dobroide | CC BY | https://freesound.org/people/dobroide/sounds/384689/ |
+| Gate Creak.mp3 | recklessgoomba | CC0 | https://freesound.org/people/recklessgoomba/sounds/483163/ |
+| Metal Gate | derjuli | CC0 | https://freesound.org/people/derjuli/sounds/693387/ |
+
 ## Music
 
-Original, generated with [ACE-Step 1.5](https://github.com/ACE-Music/ACE-Step-1.5) (MIT); prompts in `dev/music/make.py`.
+| Piece | Author | Licence | Link |
+|---|---|---|---|
+| Silent Hill inspired out of tune guitar | Destructo20 | CC0 | https://freesound.org/people/Destructo20/sounds/718498/ |
+| Lone Ranger Guitar Theme 2 | TheoJT | CC BY | https://freesound.org/people/TheoJT/sounds/875527/ |
+| Stargazer Ambient Guitar Music | Destructo20 | CC0 | https://freesound.org/people/Destructo20/sounds/668788/ |
+| acoustic guitar melody #006 | GuitarStringTheory | CC BY | https://freesound.org/people/GuitarStringTheory/sounds/734590/ |
+| Emotional indie acoustic guitar | Destructo20 | CC0 | https://freesound.org/people/Destructo20/sounds/656016/ |
+| Guitar Strumming/Picking with Reverb | deleted_user_2968900 | CC BY | https://freesound.org/people/deleted_user_2968900/sounds/324865/ |
+| Ambiguity | itinerantmonk108 | CC0 | https://freesound.org/people/itinerantmonk108/sounds/686210/ |
+| 01 Лес Свай - Forest of Piles | Ariu Kara (Nenormalizm Records) | CC BY-NC-SA 3.0 | https://archive.org/details/Ariu_Kara |
+| Cold E B D.wav | aceinet | CC0 | https://freesound.org/people/aceinet/sounds/417156/ |
+| 05 Старый дом - The Old House | Ariu Kara (Nenormalizm Records) | CC BY-NC-SA 3.0 | https://archive.org/details/Ariu_Kara |
+| the phasey D to space.wav | aceinet | CC0 | https://freesound.org/people/aceinet/sounds/418093/ |
+| Guitar for indie game, Lain inspired | Destructo20 | CC0 | https://freesound.org/people/Destructo20/sounds/682814/ |
+| 07 Ещё вчера - It's Still Yesterday | Ariu Kara (Nenormalizm Records) | CC BY-NC-SA 3.0 | https://archive.org/details/Ariu_Kara |
+| The Tullytown Turn Around | audiomirage | CC BY-NC | https://freesound.org/people/audiomirage/sounds/684130/ |
+| 02 Задымление - Rusty Smoke | Ariu Kara (Nenormalizm Records) | CC BY-NC-SA 3.0 | https://archive.org/details/Ariu_Kara |
+| Scary_Guitar.wav | Brokenphono | CC0 | https://freesound.org/people/Brokenphono/sounds/343755/ |
+| 08 Туннель - The Tunnel | Ariu Kara (Nenormalizm Records) | CC BY-NC-SA 3.0 | https://archive.org/details/Ariu_Kara |
+| 09 Крысиный лаз - Rat Hole | Ariu Kara (Nenormalizm Records) | CC BY-NC-SA 3.0 | https://archive.org/details/Ariu_Kara |
+| DSGNDron_Dark sci-fi ambient heavy bass drone 006_Anton Bushinskiy_AB FX | pryanic | CC0 | https://freesound.org/people/pryanic/sounds/777335/ |
+| Dark Ambient Music | TheoJT | CC BY | https://freesound.org/people/TheoJT/sounds/511434/ |
+| Follow the demons-demo.wav | Merrick079 | CC0 | https://freesound.org/people/Merrick079/sounds/571626/ |
+| Industrial Horror Darker | tyops | CC BY | https://freesound.org/people/tyops/sounds/474654/ |
+| A weird trip in A.wav | aceinet | CC0 | https://freesound.org/people/aceinet/sounds/416447/ |
+| 04 Территория ненависти - The Territory of Hatred | Ariu Kara (Nenormalizm Records) | CC BY-NC-SA 3.0 | https://archive.org/details/Ariu_Kara |
+| 10 Оно живое - Is It Alive | Ariu Kara (Nenormalizm Records) | CC BY-NC-SA 3.0 | https://archive.org/details/Ariu_Kara |
 
 ## Fonts
 
