@@ -2,7 +2,7 @@ extends RefCounted
 ## Builds the prompts that make the stalkers react to what the player does.
 
 const SETTING := """Setting: an abandoned Soviet city inside the Exclusion Zone, years after the disaster. Five stalkers hold a small fenced outpost in the old city square, around a campfire. Mutants come out every night and attack the outpost. Some days an emission (a deadly psychic-radiation storm) sweeps the city and everyone must hide inside a building or die. Money is rubles. Mutant kills pay a bounty.
-The player is a newcomer stalker the others call "Newbie". They earn rubles by killing mutants, loot the empty buildings around the square and trade with Kuzmich."""
+The player is a newcomer stalker the others call "Newbie". They cut parts off dead mutants, loot the empty buildings around the square, and barter it all with Kuzmich for guns and ammunition."""
 
 static func system_for(npc) -> String:
 	var g = Game
@@ -25,7 +25,7 @@ What happened recently (latest last):
 How to answer: you speak out loud, in character. 1-2 short sentences, at most 25 words. Gritty, natural spoken English with a little dark humour. Mention concrete recent events or Newbie's actions when it fits; don't invent big events that didn't happen. No narration, no actions, no asterisks, no quotes, no name prefix. You may occasionally put one sound tag in the line where it fits: [sigh], [chuckle], [laugh], [cough] or [groan].""" % [
 		npc.npc_name, npc.persona, SETTING,
 		g.day, g.clock_text(), g.part_of_day(), situation,
-		hp, g.money, g.ammo, g.loot_text(), g.total_kills, g.kills_tonight,
+		hp, g.money, int(g.rounds.values().reduce(func(a, b): return a + b, 0)), g.loot_text(), g.total_kills, g.kills_tonight,
 		int(100.0 * g.base_hp / g.base_hp_max()), g.alive_npc_names(),
 		g.recent_events(12),
 	]

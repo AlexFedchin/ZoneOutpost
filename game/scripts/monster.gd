@@ -169,7 +169,6 @@ func _die(by: Node, dir := Vector3.ZERO) -> void:
 	if by == Game.player:
 		Game.kills_tonight += 1
 		Game.total_kills += 1
-		Game.add_money(reward, "for " + label)
 		get_parent().on_player_kill(self)
 	elif by and "npc_name" in by:
 		Game.npc_kills_tonight += 1
@@ -187,9 +186,90 @@ func _die(by: Node, dir := Vector3.ZERO) -> void:
 		rig.pose = "dead"
 	else:
 		rig.die()
-	tw.tween_interval(1.0)
-	tw.tween_property(body, "position:y", -0.3, 1.5).set_delay(3.0)
+	tw.tween_interval(5.0)
+	tw.tween_callback(_lie)
+	_to_point_at()
+	Game.bodies.append(self)
+	if Game.bodies.size() > 45:          # too many: the oldest one rots away
+		Game.bodies[0].vanish()
+
+# ------------------------------------------------------------ dead
+var left := true                 # there is still something to cut off
+
+## Dead and still: it costs nothing more.
+func _lie() -> void:
+	set_physics_process(false)
+	set_process(false)
+	agent.process_mode = Node.PROCESS_MODE_DISABLED
+	rig.process_mode = Node.PROCESS_MODE_DISABLED
+
+## Nothing bumps into it any more, but you can point at it.
+func _to_point_at() -> void:
+	for c in get_children():
+		if c is CollisionShape3D:
+			c.queue_free()
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	var s: float = {"brute": 1.5, "tushkano": 0.6}.get(kind, 1.0)
+	sh.size = Vector3(1.5, 0.8, 1.5) * s
+	cs.shape = sh
+	cs.position = Vector3(0, 0.35 * s, 0.3 * s if rig is Person else 0.0)
+	add_child(cs)
+	collision_layer = Game.LAYER_BODY
+	collision_mask = 0
+
+func middle() -> Vector3:
+	return global_position + Vector3(0, 0.25, 0)
+
+func prompt() -> String:
+	return ("Cut up " + label) if left else ""
+
+func interact(who: Node) -> void:
+	if left and who.has_method("skin"):
+		who.skin(self)
+
+## You have cut it up.
+func skinned() -> void:
+	if not left:
+		return
+	left = false
+	var got: Array[String] = [Items.DROPS[kind]]
+	if randf() < (0.16 if kind in ["dog", "tushkano"] else 0.3):
+		got.append("mutant eye" if randf() < 0.6 else "mutant gland")
+	for g in got:
+		Items.give(g)
+	Sfx.later(0.25, "get_item", -5.0)
+	Game.notify.emit("Cut off: " + ", ".join(got))
+	Blackbox.note("skinned", {"kind": kind, "got": got})
+	Game.bodies.erase(self)
+	var tw := create_tween()          # what is left sinks into the grass
+	tw.tween_interval(20.0)
+	tw.tween_property(body, "position:y", -0.6, 4.0)
 	tw.tween_callback(queue_free)
+
+## Gone, uncollected.
+func vanish() -> void:
+	Game.bodies.erase(self)
+	if Game.player and Game.player.skinning == self:
+		Game.player._skin_over()
+	left = false
+	queue_free()
+
+## One that was dead when the game was saved.
+func lie_dead(yaw: float) -> void:
+	dead = true
+	rotation.y = yaw
+	remove_from_group("monster")
+	Game.monsters.erase(self)
+	rig.walk = 0.0
+	if rig is Person:
+		rig.pose = "dead"
+	else:
+		rig.die()
+	_to_point_at()
+	Game.bodies.append(self)
+	await get_tree().create_timer(5.0).timeout
+	_lie()
 
 func _pick_target() -> void:
 	var best: Node3D = null

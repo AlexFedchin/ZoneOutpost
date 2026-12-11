@@ -18,13 +18,15 @@ func refill(first := false) -> void:
 	for i in n:
 		var r := randf()
 		if r < 0.25:
-			contents.append({"kind": "ammo", "n": randi_range(10, 30)} if randf() < 0.65 else {"kind": "pm_ammo", "n": randi_range(8, 16)})
+			# mostly for a gun you have; else for any
+			var cal: String = Guns.of(Game.guns.keys().pick_random())["cal"] if randf() < 0.65 and not Game.guns.is_empty() else Items.AMMO.keys().pick_random()
+			contents.append({"kind": "rounds", "cal": cal, "n": ceili(Items.AMMO[cal][0] * randf_range(0.3, 1.0))})
 		elif r < 0.37:
 			contents.append({"kind": "medkit", "n": 1})
 		elif r < 0.55:
 			contents.append({"kind": "money", "n": randi_range(3, 12) * 10})
 		else:
-			var items := Game.LOOT.keys()
+			var items := Items.THINGS.keys()
 			var pick: String = items[randi() % (items.size() - 1)]  # crystal is rare
 			if randf() < 0.06:
 				pick = "anomalous crystal"
@@ -43,7 +45,7 @@ func interact(_player) -> void:
 	Sfx.later(0.7, "crate_rummage", -5.0)
 	var wait := 1.5
 	for c in contents:
-		Sfx.later(wait, {"ammo": "get_ammo", "pm_ammo": "get_ammo", "medkit": "bag_zip", "money": "get_money"}.get(c["kind"], "get_item"), -5.0)
+		Sfx.later(wait, {"ammo": "get_ammo", "pm_ammo": "get_ammo", "rounds": "get_ammo", "medkit": "bag_zip", "money": "get_money"}.get(c["kind"], "get_item"), -5.0)
 		wait += 0.55
 	if contents.is_empty():
 		Game.notify.emit("Nothing left in here.")
@@ -51,12 +53,10 @@ func interact(_player) -> void:
 	var got: Array[String] = []
 	for c in contents:
 		match c["kind"]:
-			"ammo":
-				Game.ammo += int(c["n"])
-				got.append("%d rounds" % c["n"])
-			"pm_ammo":
-				Game.pm_ammo += int(c["n"])
-				got.append("%d pistol rounds" % c["n"])
+			"rounds", "ammo", "pm_ammo":          # (the last two: from old saves)
+				var cal: String = c.get("cal", "9x18" if c["kind"] == "pm_ammo" else "5.45x39")
+				Items.give("ammo:" + cal, int(c["n"]))
+				got.append("%d x %s" % [c["n"], Items.title("ammo:" + cal)])
 			"medkit":
 				Game.medkits += 1
 				got.append("a medkit")

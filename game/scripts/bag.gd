@@ -1,0 +1,589 @@
+class_name Bag
+extends CanvasLayer
+## The whole screen: your backpack (I), or trading with Kuzmich. Trading is
+## barter: put things on the table from both sides, and whoever's pile is worth
+## less adds the difference in rubles.
+
+signal closed
+signal dealt(text: String)         # what was traded
+
+const METAL := Color(0.62, 0.60, 0.50)
+const BONE := Color(0.86, 0.83, 0.73)
+const DIM := Color(0.55, 0.53, 0.46)
+const GOOD := Color(0.66, 0.80, 0.45)
+const BAD := Color(0.86, 0.33, 0.22)
+const CELL := 82.0
+const ORDER := ["gun", "ammo", "medkit", "part", "thing", "up"]
+
+var trading := false
+var give := {}                   # on the table: yours
+var take := {}                   # and his
+var _root: Control
+var _lists := {}                 # "mine", "give", "take", "his" -> Drop
+var _labels := {}
+var _deal: Button
+var _info: HBoxContainer
+static var _icons := {}
+
+func _ready() -> void:
+	layer = 9
+	visible = false
+
+static func icon(id: String) -> Texture2D:
+	var k := id.replace("gun:", "g_").replace("ammo:", "a_").replace("up:", "u_").replace(" ", "").replace(".", "")
+	if not _icons.has(k):
+		var p := "res://assets/icons/%s.png" % k
+		_icons[k] = load(p) if ResourceLoader.exists(p) else null
+	return _icons[k]
+
+func is_open() -> bool:
+	return visible
+
+func open(trade: bool) -> void:
+	trading = trade
+	give.clear()
+	take.clear()
+	_build()
+	_fill()
+	visible = true
+	Sfx.ui("bag_zip", -12.0)
+
+func close() -> void:
+	if not visible:
+		return
+	visible = false
+	_root.queue_free()
+	_root = null
+	Sfx.ui("cloth", -14.0)
+	closed.emit()
+
+func _input(e: InputEvent) -> void:
+	if not visible:
+		return
+	if e.is_action_pressed("ui_cancel") or e.is_action_pressed("bag") or e.is_action_pressed("pda"):
+		get_viewport().set_input_as_handled()
+		close()
+
+# ------------------------------------------------------------ building it
+static func box(bg: Color, edge: Color, w := 1, pad := 10) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.border_color = edge
+	s.set_border_width_all(w)
+	s.set_content_margin_all(pad)
+	return s
+
+## A sheet of worn metal with a title: [the sheet, what goes in it, the label on the right].
+func _panel(title: String, wide := 1.0) -> Array:
+	var p := Plate.new()
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	p.size_flags_stretch_ratio = wide
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8)
+	p.add_child(v)
+	var h := HBoxContainer.new()
+	v.add_child(h)
+	var l := PropUi.label(title.to_upper(), "stencil", 25, BONE)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(l)
+	var r := PropUi.label("", "mono", 25, PropUi.AMBER)
+	h.add_child(r)
+	var line := ColorRect.new()
+	line.color = Color(METAL, 0.35)
+	line.custom_minimum_size.y = 2
+	v.add_child(line)
+	return [p, v, r]
+
+func _list(v: Control, key: String) -> void:
+	var sc := ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var drop := Drop.new()
+	drop.bag = self
+	drop.key = key
+	drop.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	drop.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	drop.add_theme_constant_override("h_separation", 6)
+	drop.add_theme_constant_override("v_separation", 6)
+	sc.add_child(drop)
+	v.add_child(sc)
+	_lists[key] = drop
+
+func _build() -> void:
+	if _root:
+		_root.queue_free()
+	_lists.clear()
+	_labels.clear()
+	_root = Control.new()
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_root)
+	var dim := ColorRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var sm := ShaderMaterial.new()
+	sm.shader = Shader.new()
+	sm.shader.code = """shader_type canvas_item;
+uniform sampler2D scr : hint_screen_texture, filter_linear_mipmap;
+void fragment() {
+	vec3 c = textureLod(scr, SCREEN_UV, 3.0).rgb;
+	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.35) * vec3(0.24, 0.23, 0.20);
+	float v = smoothstep(0.95, 0.25, distance(UV, vec2(0.5)));
+	COLOR = vec4(c * (0.35 + 0.65 * v), 1.0);
+}"""
+	dim.material = sm
+	_root.add_child(dim)
+	var win := get_viewport().get_visible_rect().size
+	var k := minf(win.y / 900.0, win.x / 1600.0)
+	var page := Control.new()                # laid out for 900 high; as wide as there is room, within reason
+	page.size = Vector2(minf(win.x / k, 1760.0) - 60.0, 852.0)
+	page.scale = Vector2.ONE * k
+	page.position = (win - page.size * k) * 0.5
+	var th := Theme.new()
+	th.default_font = PropUi.font("mono")
+	th.default_font_size = 20
+	var grab := StyleBoxFlat.new()
+	grab.bg_color = Color(METAL, 0.5)
+	var rail := StyleBoxFlat.new()
+	rail.bg_color = Color(0, 0, 0, 0.35)
+	rail.content_margin_left = 4
+	rail.content_margin_right = 4
+	for s in ["grabber", "grabber_highlight", "grabber_pressed"]:
+		th.set_stylebox(s, "VScrollBar", grab)
+	th.set_stylebox("scroll", "VScrollBar", rail)
+	page.theme = th
+	_root.add_child(page)
+	var all := VBoxContainer.new()
+	all.set_anchors_preset(Control.PRESET_FULL_RECT)
+	all.add_theme_constant_override("separation", 12)
+	page.add_child(all)
+	var cols := HBoxContainer.new()
+	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cols.add_theme_constant_override("separation", 12)
+	all.add_child(cols)
+	if trading:
+		_build_trade(cols)
+	else:
+		_build_bag(cols)
+	var foot := Plate.new()                  # what you point at
+	foot.custom_minimum_size.y = 162
+	all.add_child(foot)
+	_info = HBoxContainer.new()
+	_info.add_theme_constant_override("separation", 22)
+	foot.add_child(_info)
+
+func _build_trade(cols: Control) -> void:
+	var me := _panel("Newbie", 1.15)
+	_face(me[1], "face_player")
+	_labels["money"] = me[2]
+	_list(me[1], "mine")
+	cols.add_child(me[0])
+	var mid := VBoxContainer.new()
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid.add_theme_constant_override("separation", 12)
+	cols.add_child(mid)
+	for e in [["You give", "give"], ["You take", "take"]]:
+		var g := _panel(e[0])
+		_labels[e[1]] = g[2]
+		_list(g[1], e[1])
+		mid.add_child(g[0])
+	var sum := Plate.new()
+	mid.add_child(sum)
+	var sv := VBoxContainer.new()
+	sv.add_theme_constant_override("separation", 8)
+	sum.add_child(sv)
+	var bal := PropUi.label("", "mono", 24, BONE)
+	bal.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sv.add_child(bal)
+	_labels["balance"] = bal
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	sv.add_child(row)
+	_deal = _button("TRADE", 28, deal)
+	_deal.size_flags_stretch_ratio = 1.6
+	row.add_child(_deal)
+	row.add_child(_button("CLEAR", 20, func() -> void:
+		give.clear()
+		take.clear()
+		_fill()))
+	row.add_child(_button("LEAVE", 20, close))
+	var him := _panel("Kuzmich", 1.15)
+	_face(him[1], "face_kuzmich")
+	_labels["his money"] = him[2]
+	_list(him[1], "his")
+	cols.add_child(him[0])
+
+func _build_bag(cols: Control) -> void:
+	var left := _panel("In your hands", 0.8)
+	cols.add_child(left[0])
+	for i in 3:
+		var s := SlotBox.new()
+		s.bag = self
+		s.slot = i
+		s.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		left[1].add_child(s)
+	_labels["slots"] = left[1]
+	var me := _panel("Backpack")
+	_labels["money"] = me[2]
+	_list(me[1], "mine")
+	cols.add_child(me[0])
+
+func _face(v: Control, what: String) -> void:
+	var t := icon(what)
+	if t == null:
+		return
+	var r := TextureRect.new()
+	r.texture = t
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	r.custom_minimum_size = Vector2(0, 128)
+	r.clip_contents = true
+	r.modulate = Color(0.62, 0.60, 0.55)
+	v.add_child(r)
+
+func _button(t: String, px: int, f: Callable) -> Button:
+	var b := Button.new()
+	b.text = t
+	b.focus_mode = Control.FOCUS_NONE
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.custom_minimum_size.y = 50
+	b.add_theme_font_override("font", PropUi.font("stencil"))
+	b.add_theme_font_size_override("font_size", px)
+	b.add_theme_stylebox_override("normal", box(Color(0.16, 0.15, 0.12, 0.9), Color(METAL, 0.6), 2, 6))
+	b.add_theme_stylebox_override("hover", box(Color(0.30, 0.26, 0.16, 0.95), PropUi.AMBER, 2, 6))
+	b.add_theme_stylebox_override("pressed", box(Color(0.10, 0.09, 0.07, 1), PropUi.AMBER, 2, 6))
+	b.add_theme_stylebox_override("disabled", box(Color(0.09, 0.09, 0.08, 0.8), Color(METAL, 0.2), 2, 6))
+	for c in ["font_color", "font_hover_color", "font_pressed_color"]:
+		b.add_theme_color_override(c, BONE)
+	b.add_theme_color_override("font_disabled_color", Color(DIM, 0.5))
+	b.pressed.connect(f, CONNECT_DEFERRED)
+	b.mouse_entered.connect(func() -> void: Sfx.ui("pda_tick", -26.0))
+	return b
+
+# ------------------------------------------------------------ what is where
+func _piles(key: String) -> Dictionary:
+	match key:
+		"give": return give
+		"take": return take
+	var from: Dictionary = Items.mine() if key == "mine" else Game.stock
+	var off: Dictionary = give if key == "mine" else take
+	var out := {}
+	for id in from:
+		var n: int = int(from[id]) - int(off.get(id, 0))
+		if n > 0:
+			out[id] = n
+	return out
+
+func _fill() -> void:
+	if _root == null:
+		return
+	for key in _lists:
+		var d: Dictionary = _piles(key)
+		var l: Control = _lists[key]
+		for c in l.get_children():
+			l.remove_child(c)
+			c.queue_free()
+		var ids := d.keys()
+		ids.sort_custom(func(a, b):
+			var x := ORDER.find(Items.kind(a))
+			var y := ORDER.find(Items.kind(b))
+			return x < y if x != y else Items.price(a, false) > Items.price(b, false))
+		for id in ids:
+			var c := Cell.new()
+			c.bag = self
+			c.id = id
+			c.n = d[id]
+			c.key = key
+			l.add_child(c)
+	_labels["money"].text = "%d RUB" % Game.money
+	if trading:
+		var g := Items.worth(give, true)
+		var t := Items.worth(take, false)
+		_labels["his money"].text = "%d RUB" % Game.trader_money
+		_labels["give"].text = "%d" % g
+		_labels["take"].text = "%d" % t
+		var b: Label = _labels["balance"]
+		var why := _why_not()
+		_deal.disabled = why != "" or give.is_empty() and take.is_empty()
+		b.add_theme_color_override("font_color", BAD if why != "" else (BONE if t == g else (PropUi.AMBER if t > g else GOOD)))
+		if why != "":
+			b.text = why
+		elif give.is_empty() and take.is_empty():
+			b.text = "Nothing on the table yet"
+		elif t > g:
+			b.text = "You pay %d RUB" % (t - g)
+		elif g > t:
+			b.text = "Kuzmich pays %d RUB" % (g - t)
+		else:
+			b.text = "An even trade"
+	else:
+		for c in _labels["slots"].get_children():
+			if c is SlotBox:
+				c.queue_redraw()
+	point("")
+
+func _why_not() -> String:
+	var diff := Items.worth(take, false) - Items.worth(give, true)
+	if diff > Game.money:
+		return "You are %d RUB short" % (diff - Game.money)
+	if -diff > Game.trader_money:
+		return "Kuzmich can't pay that much"
+	return ""
+
+## A click on something, or it was dragged: move it to the other side.
+func move(id: String, key: String, n: int) -> void:
+	if not trading:
+		return
+	var pile: Dictionary = give if key in ["mine", "give"] else take
+	var back := key in ["give", "take"]
+	n = mini(n, int(_piles(key).get(id, 0)))
+	if n <= 0:
+		return
+	pile[id] = int(pile.get(id, 0)) + (-n if back else n)
+	if pile[id] <= 0:
+		pile.erase(id)
+	Sfx.ui({"ammo": "get_ammo", "gun": "gun_up"}.get(Items.kind(id), "get_item"), -13.0)
+	_fill()
+
+func can_drop(d, key: String) -> bool:
+	return trading and typeof(d) == TYPE_DICTIONARY and {"mine": "give", "give": "mine", "his": "take", "take": "his"}.get(d.get("key", ""), "") == key
+
+func deal() -> void:
+	if _why_not() != "" or give.is_empty() and take.is_empty():
+		return
+	var diff := Items.worth(take, false) - Items.worth(give, true)
+	var said: Array[String] = []
+	for id in give:
+		said.append("sold %s" % _some(id, give[id]))
+		Items.give(id, -int(give[id]))
+		Game.stock[id] = int(Game.stock.get(id, 0)) + int(give[id])
+	for id in take:
+		said.append("bought %s" % _some(id, take[id]))
+		Items.give(id, take[id])
+		Game.stock[id] = int(Game.stock.get(id, 0)) - int(take[id])
+		if Game.stock[id] <= 0:
+			Game.stock.erase(id)
+	Game.money -= diff
+	Game.trader_money += diff
+	Blackbox.note("trade", {"give": give.duplicate(), "take": take.duplicate(), "paid": diff, "money": Game.money})
+	Sfx.ui("stamp", -8.0)
+	if diff != 0:
+		Sfx.ui("get_money", -6.0)
+	give.clear()
+	take.clear()
+	if Game.player:
+		Game.player.recheck()
+	dealt.emit(", ".join(said))
+	_fill()
+
+func _some(id: String, n: int) -> String:
+	var t := Items.title(id)
+	return t if n == 1 else "%d x %s" % [n, t]
+
+## In the backpack: a gun into your hands, a medkit into you.
+func use(id: String, second: bool) -> void:
+	if trading:
+		return
+	match Items.kind(id):
+		"gun":
+			equip(Items.rest(id), 1 if second else 0)
+		"medkit":
+			if not Game.player.use_medkit():
+				Sfx.ui("pda_deny", -12.0)
+	_fill()
+
+func equip(gun: String, slot: int) -> void:
+	var other := 1 - slot
+	if Game.slots[other] == gun:
+		Game.slots[other] = Game.slots[slot]          # they change places
+	Game.slots[slot] = gun
+	Sfx.ui("gun_up", -10.0)
+	Game.player.recheck()
+	Game.player.take(gun)
+	_fill()
+
+# ------------------------------------------------------------ what it is
+func point(id: String) -> void:
+	for c in _info.get_children():
+		_info.remove_child(c)
+		c.queue_free()
+	if id == "":
+		var hint := "Click puts one thing (or one box of rounds) on the table; Shift + click puts all of it. You can also drag.\nHe buys guns and rounds for about half of what he asks. Mutant parts he takes at full price." if trading else "Left click a gun: it becomes your first gun. Right click: your second. Or drag it onto a place on the left.\nIn the field: 1, 2 and 3 (the knife), Q or the wheel to change over. Click a medkit to use it."
+		var l := PropUi.label(hint, "mono", 21, DIM, 100)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_info.add_child(l)
+		return
+	var gun := Items.kind(id) == "gun"
+	var t := icon(id)
+	if t:
+		var r := TextureRect.new()
+		r.texture = t
+		r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		r.custom_minimum_size = Vector2(290 if gun else 130, 130)
+		_info.add_child(r)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(PropUi.label(Items.title(id).to_upper(), "stencil", 27, BONE))
+	v.add_child(PropUi.label(Items.about(id), "mono", 20, Color(BONE, 0.75), 100))
+	var lot := Items.lot(id)
+	var pr: PackedStringArray = []
+	if Items.kind(id) != "up":
+		pr.append("Kuzmich gives %d" % int(Items.price(id, true) * lot))
+	if trading:
+		pr.append("Kuzmich asks %d" % ceili(Items.price(id, false) * lot))
+	v.add_child(PropUi.label("  /  ".join(pr) + (" RUB for %d" % lot if lot > 1 else " RUB"), "mono", 20, PropUi.AMBER))
+	_info.add_child(v)
+	if gun:
+		var g := Guns.of(Items.rest(id))
+		var bars := Bars.new()
+		bars.custom_minimum_size = Vector2(430, 130)
+		bars.rows = [["Damage", clampf(float(g["dmg"]) * int(g.get("pellets", 1)) / 190.0, 0.05, 1.0)], ["Rate of fire", clampf(0.075 / float(g["cd"]), 0.04, 1.0)],
+			["Accuracy", clampf(1.0 - (float(g["hip"]) + float(g.get("spread", 0.0)) + float(g["bloom"]) * 2.0 - (0.02 if g.has("pierce") else 0.0)) / 0.075, 0.08, 1.0)],
+			["Steadiness", clampf(1.0 - float(g["kick"]) / 0.09, 0.05, 1.0)]]
+		bars.foot = "%s    holds %d%s" % [g["cal"], Guns.mag(Items.rest(id)), "    silent" if g.get("quiet", false) else ""]
+		_info.add_child(bars)
+
+# ------------------------------------------------------------ its parts
+class Plate extends PanelContainer:
+	var _tex: Texture2D
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_PASS
+		clip_contents = true
+		_tex = Game.tex("res://assets/tex/Rust009_Color.jpg")
+		add_theme_stylebox_override("panel", Bag.box(Color(0.05, 0.05, 0.045, 0.93), Color(0, 0, 0, 0), 0, 14))
+	func _draw() -> void:
+		draw_texture_rect(_tex, Rect2(Vector2.ZERO, size), true, Color(0.30, 0.28, 0.25, 0.34))
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.9), false, 4.0)
+		draw_rect(Rect2(Vector2(3, 3), size - Vector2(6, 6)), Color(Bag.METAL, 0.45), false, 1.0)
+		draw_line(Vector2(4, 4), Vector2(size.x - 4, 4), Color(1, 1, 0.9, 0.16), 1.0)
+		for p in [Vector2(9, 9), Vector2(size.x - 9, 9), Vector2(9, size.y - 9), size - Vector2(9, 9)]:
+			draw_circle(p, 3.6, Color(0, 0, 0, 0.8), true, -1.0, true)
+			draw_circle(p, 2.6, Color(0.42, 0.39, 0.32), true, -1.0, true)
+
+class Drop extends HFlowContainer:
+	var bag: Bag
+	var key := ""
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_PASS
+	func _can_drop_data(_at: Vector2, d) -> bool:
+		return bag.can_drop(d, key)
+	func _drop_data(_at: Vector2, d) -> void:
+		bag.move.call_deferred(d["id"], d["key"], d["n"])
+
+class Cell extends Control:
+	var bag: Bag
+	var id := ""
+	var n := 1
+	var key := ""
+	var _on := false
+	func _ready() -> void:
+		var gun := Items.kind(id) == "gun"
+		custom_minimum_size = Vector2(Bag.CELL * (2.0 if gun else 1.0) + (6.0 if gun else 0.0), Bag.CELL)
+		mouse_filter = Control.MOUSE_FILTER_STOP if key != "" else Control.MOUSE_FILTER_IGNORE
+		mouse_entered.connect(func() -> void:
+			_on = true
+			bag.point(id)
+			Sfx.ui("pda_tick", -28.0)
+			queue_redraw())
+		mouse_exited.connect(func() -> void:
+			_on = false
+			queue_redraw())
+	func lot() -> int:
+		return n if Input.is_key_pressed(KEY_SHIFT) else mini(n, Items.lot(id))
+	func _gui_input(e: InputEvent) -> void:
+		if e is InputEventMouseButton and not e.pressed and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT] and Rect2(Vector2.ZERO, size).has_point(e.position):
+			accept_event()
+			if bag.trading:
+				bag.move.call_deferred(id, key, n if e.shift_pressed else lot())
+			else:
+				bag.use.call_deferred(id, e.button_index == MOUSE_BUTTON_RIGHT)
+	func _get_drag_data(_at: Vector2) -> Variant:
+		var c := Cell.new()
+		c.bag = bag
+		c.id = id
+		c.n = lot()
+		c.size = size
+		c.position = -size * 0.5
+		c.modulate.a = 0.8
+		var holder := Control.new()
+		holder.add_child(c)
+		set_drag_preview(holder)
+		return {"id": id, "key": key, "n": lot()}
+	# something dropped on a cell is dropped on the list it's in
+	func _can_drop_data(_at: Vector2, d) -> bool:
+		return bag.can_drop(d, key)
+	func _drop_data(_at: Vector2, d) -> void:
+		bag.move.call_deferred(d["id"], d["key"], d["n"])
+	func _draw() -> void:
+		var kind := Items.kind(id)
+		var tone: Color = {"gun": Color(0.15, 0.14, 0.11), "ammo": Color(0.12, 0.13, 0.10), "medkit": Color(0.17, 0.10, 0.09), "part": Color(0.16, 0.08, 0.08), "up": Color(0.10, 0.12, 0.15)}.get(kind, Color(0.12, 0.12, 0.11))
+		draw_rect(Rect2(Vector2.ZERO, size), Color(tone * (1.7 if _on else 1.0), 0.92))
+		draw_rect(Rect2(Vector2.ONE, size - Vector2.ONE * 2), PropUi.AMBER if _on else Color(Bag.METAL, 0.28), false, 2.0 if _on else 1.0)
+		var t := Bag.icon(id)
+		var f := PropUi.font("mono")
+		if t:
+			var ts := t.get_size()
+			var k := minf((size.x - 10.0) / ts.x, (size.y - 10.0) / ts.y)
+			draw_texture_rect(t, Rect2((size - ts * k) * 0.5, ts * k), false)
+		else:
+			draw_multiline_string(f, Vector2(6, 26), Items.title(id), HORIZONTAL_ALIGNMENT_CENTER, size.x - 12, 16, 3, Bag.BONE)
+		if kind == "ammo":
+			_small(Items.rest(id), Vector2(6, 17), Bag.BONE, 15)
+		if kind == "gun" and key == "mine" and Items.rest(id) in Game.slots:
+			_small(str(Game.slots.find(Items.rest(id)) + 1), Vector2(8, 22), PropUi.AMBER, 22)
+		if n > 1:
+			var w := f.get_string_size(str(n), HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
+			_small(str(n), Vector2(size.x - w - 6, size.y - 7), Color.WHITE, 19)
+	func _small(t: String, at: Vector2, c: Color, px: int) -> void:
+		var f := PropUi.font("mono")
+		draw_string_outline(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 6, Color(0, 0, 0, 0.9))
+		draw_string(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, c)
+
+class SlotBox extends Control:
+	var bag: Bag
+	var slot := 0
+	func _ready() -> void:
+		mouse_entered.connect(func() -> void:
+			if slot < 2 and Game.slots[slot] != "":
+				bag.point("gun:" + Game.slots[slot]))
+	func _gui_input(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			Game.player.take(Game.slots[slot] if slot < 2 else "knife")
+			bag._fill.call_deferred()
+	func _can_drop_data(_at: Vector2, d) -> bool:
+		return slot < 2 and typeof(d) == TYPE_DICTIONARY and Items.kind(d["id"]) == "gun"
+	func _drop_data(_at: Vector2, d) -> void:
+		bag.equip.call_deferred(Items.rest(d["id"]), slot)
+	func _draw() -> void:
+		var g: String = Game.slots[slot] if slot < 2 else "knife"
+		var held: bool = Game.player != null and Game.player.weapon == g and g != ""
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.11, 0.105, 0.09, 0.9))
+		draw_rect(Rect2(Vector2.ONE, size - Vector2.ONE * 2), PropUi.AMBER if held else Color(Bag.METAL, 0.35), false, 2.0)
+		var f := PropUi.font("mono")
+		draw_string(f, Vector2(12, 28), "%d   %s" % [slot + 1, ["FIRST GUN", "SECOND GUN", "KNIFE"][slot]], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Bag.DIM)
+		if held:
+			draw_string(f, Vector2(0, 28), "IN HAND", HORIZONTAL_ALIGNMENT_RIGHT, size.x - 12, 18, PropUi.AMBER)
+		if g == "":
+			draw_string(f, Vector2(0, size.y * 0.5 + 8), "drag a gun here", HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, Color(Bag.DIM, 0.6))
+			return
+		var t := Bag.icon("gun:" + g)
+		if t:
+			var ts := t.get_size()
+			var k := minf((size.x - 40.0) / ts.x, (size.y - 84.0) / ts.y)
+			draw_texture_rect(t, Rect2(Vector2((size.x - ts.x * k) * 0.5, 38.0 + (size.y - 84.0 - ts.y * k) * 0.5), ts * k), false)
+		draw_string(PropUi.font("stencil"), Vector2(12, size.y - 14), Guns.title(g), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Bag.BONE)
+		if slot < 2:
+			draw_string(f, Vector2(0, size.y - 14), "%d / %d" % [Game.guns[g], Items.count("ammo:" + str(Guns.of(g)["cal"]))], HORIZONTAL_ALIGNMENT_RIGHT, size.x - 12, 22, PropUi.AMBER)
+
+class Bars extends Control:
+	var rows: Array = []
+	var foot := ""
+	func _draw() -> void:
+		var f := PropUi.font("mono")
+		for i in rows.size():
+			var y := 20.0 + i * 25.0
+			draw_string(f, Vector2(0, y), rows[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Bag.DIM)
+			draw_rect(Rect2(140, y - 13, size.x - 150, 13), Color(0, 0, 0, 0.6))
+			draw_rect(Rect2(141, y - 12, (size.x - 152) * float(rows[i][1]), 11), Color(Bag.GOOD, 0.85))
+		draw_string(f, Vector2(0, 124), foot, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, PropUi.AMBER)

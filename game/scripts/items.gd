@@ -1,0 +1,154 @@
+class_name Items
+extends RefCounted
+## Everything that can be carried, bought and sold. An item is a word:
+##   "gun:akm"  "ammo:5.45x39"  "medkit"  "up:armor"  or the name of a thing ("vodka", "snork foot").
+
+#                 a box of   its price
+const AMMO := {"5.45x39": [30, 60], "7.62x39": [30, 90], "5.56x45": [30, 110], "9x39": [20, 170], "12 gauge": [10, 60], "7.62x54R": [10, 110],
+	"9x18": [16, 25], "7.62x25": [30, 55], "7.62x38": [14, 45]}
+const THINGS := {
+	"scrap copper": [35, "Stripped from the walls. Always worth something."], "canned food": [25, "The label says beef. The label is thirty years old."],
+	"vodka": [40, "Against the radiation, they say."], "old radio": [90, "It might even work."], "gas mask filter": [60, "Unused, still sealed."],
+	"Soviet medals": [150, "Somebody's whole war."], "anomalous crystal": [600, "Warm to the touch. Don't keep it in your pocket."],
+}
+# what a mutant has that somebody will pay for
+const PARTS := {
+	"dog claw": [45, "Scientists pay by the dozen."], "tushkano carcass": [22, "So small that you take the whole of it."], "husk hand": [95, "The fingers close by themselves."],
+	"snork foot": [125, "All tendon. That's how they jump."], "brute heart": [320, "The size of a bucket. It takes a while to stop."],
+	"mutant eye": [70, "It shrinks from the light."], "mutant gland": [110, "Nobody asks what Kuzmich does with these."],
+}
+const DROPS := {"dog": "dog claw", "tushkano": "tushkano carcass", "husk": "husk hand", "snork": "snork foot", "brute": "brute heart"}
+const UPS := {"mag": ["Long magazine", 250, "Ten more rounds in any Kalashnikov."], "armor": ["Armour plates", 350, "Sewn into your jacket: every blow hurts 15 % less."], "fence": ["Barricade materials", 400, "Kuzmich's men build the outpost's walls higher."]}
+
+static func kind(id: String) -> String:
+	if id.begins_with("gun:"): return "gun"
+	if id.begins_with("ammo:"): return "ammo"
+	if id.begins_with("up:"): return "up"
+	if id == "medkit": return "medkit"
+	return "part" if PARTS.has(id) else "thing"
+
+static func rest(id: String) -> String:
+	return id.get_slice(":", 1)
+
+static func title(id: String) -> String:
+	match kind(id):
+		"gun": return Guns.title(rest(id))
+		"ammo": return rest(id) + (" shells" if "gauge" in id else " rounds")
+		"up": return "%s %s" % [UPS[rest(id)][0], ["I", "II", "III", ""][mini(3, int(Game.upg[rest(id)]))]]
+		"medkit": return "Medkit"
+	return id.capitalize() if id[0] != id[0].to_upper() else id
+
+static func about(id: String) -> String:
+	match kind(id):
+		"gun": return Guns.of(rest(id))["about"]
+		"ammo":
+			var l := PackedStringArray()
+			for g in Guns.ALL:
+				if Guns.ALL[g]["cal"] == rest(id):
+					l.append(Guns.ALL[g]["name"])
+			return "For: %s." % ", ".join(l)
+		"up": return UPS[rest(id)][2]
+		"medkit": return "Puts back 55 health. Press H."
+		"part": return PARTS[id][1]
+	return THINGS.get(id, [0, ""])[1]
+
+## How many change hands at a time.
+static func lot(id: String) -> int:
+	return AMMO[rest(id)][0] if kind(id) == "ammo" else 1
+
+## What one is worth, in rubles. `mine`: what Kuzmich gives for it.
+static func price(id: String, mine: bool) -> float:
+	match kind(id):
+		"gun": return float(Guns.of(rest(id))["price"]) * (0.45 if mine else 1.0)
+		"ammo": return float(AMMO[rest(id)][1]) / lot(id) * (0.5 if mine else 1.0)
+		"up": return float(UPS[rest(id)][1]) * (int(Game.upg[rest(id)]) + 1)
+		"medkit": return 70.0 if mine else 120.0
+		"part": return PARTS[id][0]
+	return THINGS.get(id, [10, ""])[0] * (1.0 if mine else 1.6)
+
+static func worth(deal: Dictionary, mine: bool) -> int:
+	var v := 0.0
+	for id in deal:
+		v += price(id, mine) * int(deal[id])
+	return int(floorf(v)) if mine else int(ceilf(v))
+
+static func count(id: String) -> int:
+	match kind(id):
+		"gun": return 1 if Game.guns.has(rest(id)) else 0
+		"ammo": return int(Game.rounds.get(rest(id), 0))
+		"medkit": return Game.medkits
+		"up": return 0
+	return int(Game.loot.get(id, 0))
+
+## Give the player some, or take it away (n < 0).
+static func give(id: String, n := 1) -> void:
+	var k := rest(id)
+	match kind(id):
+		"gun":
+			if n > 0 and not Game.guns.has(k):
+				Game.guns[k] = Guns.mag(k)
+				if Game.slots[0] == "" and Guns.of(k).get("long", false):
+					Game.slots[0] = k
+				elif Game.slots[1] == "":
+					Game.slots[1] = k
+			elif n < 0 and Game.guns.has(k):
+				var cal: String = Guns.of(k)["cal"]              # what's in it stays with you
+				Game.rounds[cal] = int(Game.rounds.get(cal, 0)) + int(Game.guns[k])
+				Game.guns.erase(k)
+				for i in 2:
+					if Game.slots[i] == k:
+						Game.slots[i] = ""
+		"ammo":
+			Game.rounds[k] = int(Game.rounds.get(k, 0)) + n
+			if Game.rounds[k] <= 0:
+				Game.rounds.erase(k)
+		"medkit": Game.medkits += n
+		"up":
+			Game.upg[k] = int(Game.upg[k]) + 1
+			if k == "fence":
+				Game.base_hp += 500.0
+		_:
+			Game.loot[id] = int(Game.loot.get(id, 0)) + n
+			if Game.loot[id] <= 0:
+				Game.loot.erase(id)
+
+## All the player carries, guns first.
+static func mine() -> Dictionary:
+	var out := {}
+	for g in Guns.ALL:
+		if Game.guns.has(g):
+			out["gun:" + g] = 1
+	for c in AMMO:
+		if int(Game.rounds.get(c, 0)) > 0:
+			out["ammo:" + c] = int(Game.rounds[c])
+	if Game.medkits > 0:
+		out["medkit"] = Game.medkits
+	for l in Game.loot:
+		out[l] = int(Game.loot[l])
+	return out
+
+## What Kuzmich has today. A few guns, not the same ones every day, the dear ones later on.
+static func restock() -> void:
+	var s := {}
+	var later := []
+	for g in Guns.ALL:
+		if Game.guns.has(g):
+			continue
+		var p: int = Guns.ALL[g]["price"]
+		if p <= 800 or Game.stock.get("gun:" + g, 0) > 0 and randf() < 0.8:
+			s["gun:" + g] = 1
+		elif p <= 1800 + Game.day * 900:
+			later.append(g)
+	later.shuffle()
+	for g in later.slice(0, 5):
+		s["gun:" + g] = 1
+	for c in AMMO:
+		s["ammo:" + c] = AMMO[c][0] * randi_range(4, 8)
+	s["medkit"] = randi_range(3, 5)
+	for k in ["canned food", "vodka"]:
+		s[k] = randi_range(1, 4)
+	for u in UPS:
+		if int(Game.upg[u]) < 3:
+			s["up:" + u] = 1
+	Game.stock = s
+	Game.trader_money = 2500 + 800 * Game.day + randi_range(0, 500)

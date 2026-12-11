@@ -5,7 +5,6 @@ extends CanvasLayer
 
 signal option_chosen(index: int)
 signal dialog_closed
-signal trade_pressed(id: String)
 signal trade_toggled(open: bool)
 
 var hands: Hands
@@ -27,7 +26,7 @@ var _talk := ""              # who you are talking to
 var _trading := false
 var _log: RichTextLabel
 var _opts: VBoxContainer
-var _list: VBoxContainer
+var bag: Bag                 # the backpack, and the trade
 var _money: Label
 
 ## Embossed plastic tape, the kind they labelled everything with.
@@ -140,6 +139,11 @@ void fragment() {
 	subs.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(subs)
 
+	bag = Bag.new()
+	add_child(bag)
+	bag.closed.connect(func() -> void:
+		if _trading:
+			show_trade(false))
 	Game.notify.connect(note)
 	Game.say.connect(subtitle)
 
@@ -316,6 +320,7 @@ func close_dialog() -> void:
 		return
 	if _trading:
 		_trading = false
+		bag.close()
 	_talk = ""
 	hands.raise("")
 	dialog_closed.emit()
@@ -326,40 +331,9 @@ func dialog_open() -> bool:
 func trading() -> bool:
 	return _trading
 
-# ------------------------------------------------------------------ the clipboard: Kuzmich's price list
+# ------------------------------------------------------------------ trading
 func show_trade(on: bool) -> void:
 	_trading = on
 	if on:
-		if _log and is_instance_valid(_log) and _log.get_parent():
-			_log.get_parent().remove_child(_log)      # keep what was said
-		hands.board.clear()
-		_head("Kuzmich's prices")
-		_list = VBoxContainer.new()
-		_list.position = Vector2(54, 272)
-		_list.size = Vector2(600, 640)
-		_list.add_theme_constant_override("separation", 2)
-		hands.board.root.add_child(_list)
-	else:
-		_dialog_page()
+		bag.open(true)
 	trade_toggled.emit(on)
-
-func fill_trade(rows: Array) -> void:
-	if not _trading:
-		return
-	_money.text = "I have %d RUB" % Game.money
-	for c in _list.get_children():
-		_list.remove_child(c)
-		c.queue_free()
-	for r in rows:
-		var b := PropUi.InkButton.new(r["text"], 42)
-		b.focus_mode = Control.FOCUS_NONE
-		b.disabled = r.get("disabled", false)
-		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.custom_minimum_size.x = 596
-		var id: String = r["id"]
-		b.pressed.connect(func() -> void: trade_pressed.emit(id), CONNECT_DEFERRED)
-		_list.add_child(b)
-	var back := PropUi.InkButton.new("That's all.", 50)
-	back.focus_mode = Control.FOCUS_NONE
-	back.pressed.connect(func() -> void: show_trade(false), CONNECT_DEFERRED)
-	_list.add_child(back)

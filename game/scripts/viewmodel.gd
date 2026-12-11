@@ -1,8 +1,32 @@
 class_name ViewModel
 extends Node3D
-## Your hands and what is in them: the rifle and the pistol, how they move, and
-## the fire, smoke and hot air at the barrel.
+## Your hands and what is in them: how they move, and the fire, smoke and hot
+## air at the barrel. There are two pairs of hands: one animated with a rifle
+## ("ak"), one with a pistol ("pm"). Every other gun is put in place of those,
+## its trigger where theirs is; the knife goes into the pistol's hand.
 
+# How the other guns look. fwd, up: which way the model points. len: metres. trig, rear, front:
+# the trigger and the sights, as shares of the length: from the butt, and up from the middle of
+# the model (measure them with dev/guns.gd).
+const LOOK := {
+	"akm": {"m": "g_akm", "fwd": Vector3.BACK, "len": 0.89, "trig": Vector2(0.368, 0.026), "rear": Vector2(0.54, 0.148), "front": Vector2(0.954, 0.144), "eye": 0.34, "x": 0.0083},
+	"aksu": {"m": "g_aksu", "fwd": Vector3.FORWARD, "len": 0.73, "trig": Vector2(0.46, 0.035), "rear": Vector2(0.548, 0.172), "front": Vector2(0.872, 0.18), "x": 0.009},
+	"lr": {"m": "g_lr", "fwd": Vector3.FORWARD, "len": 0.9, "trig": Vector2(0.438, 0.0), "rear": Vector2(0.562, 0.145), "front": Vector2(0.863, 0.145)},
+	"val": {"m": "g_val", "fwd": Vector3.RIGHT, "len": 0.875, "trig": Vector2(0.415, 0.035), "rear": Vector2(0.688, 0.128), "front": Vector2(0.983, 0.13), "eye": 0.3, "x": 0.009, "skip": ["bullet", "M_internals", "M_springs"]},
+	"smg": {"m": "g_smg", "fwd": Vector3.LEFT, "len": 0.84, "trig": Vector2(0.407, 0.009), "rear": Vector2(0.474, 0.101), "front": Vector2(0.914, 0.117)},
+	"svd": {"m": "g_svd", "fwd": Vector3.FORWARD, "len": 1.22, "trig": Vector2(0.273, -0.034), "rear": Vector2(0.5, 0.05), "front": Vector2(0.92, 0.05), "x": -0.0095, "off": Vector3(0.03, -0.115, -0.1)},
+	"toz": {"m": "g_toz", "fwd": Vector3.RIGHT, "len": 1.05, "trig": Vector2(0.379, 0.02), "rear": Vector2(0.49, 0.095), "front": Vector2(0.99, 0.099)},
+	"obrez": {"m": "g_obrez", "fwd": Vector3.DOWN, "up": Vector3.FORWARD, "len": 0.5, "trig": Vector2(0.356, -0.023), "rear": Vector2(0.45, 0.158), "front": Vector2(0.99, 0.15)},
+	"pump": {"m": "g_pump", "fwd": Vector3.FORWARD, "len": 1.0, "trig": Vector2(0.412, 0.011), "rear": Vector2(0.49, 0.114), "front": Vector2(0.985, 0.108)},
+	"saiga": {"m": "g_saiga", "fwd": Vector3.RIGHT, "len": 1.05, "trig": Vector2(0.357, 0.042), "rear": Vector2(0.522, 0.162), "front": Vector2(0.755, 0.158), "eye": 0.3},
+	"mosin": {"m": "g_mosin", "fwd": Vector3.RIGHT, "len": 1.23, "trig": Vector2(0.328, -0.007), "rear": Vector2(0.54, 0.074), "front": Vector2(0.974, 0.07), "eye": 0.16, "x": 0.0181, "off": Vector3(0.01, -0.04, -0.07)},
+	"nagant": {"m": "g_nagant", "fwd": Vector3.BACK, "len": 0.235, "trig": Vector2(0.41, -0.04), "rear": Vector2(0.28, 0.258), "front": Vector2(0.94, 0.271), "skip": ["patron"]},
+	"tt": {"m": "g_tt", "fwd": Vector3.BACK, "len": 0.195, "trig": Vector2(0.43, 0.05), "rear": Vector2(0.05, 0.305), "front": Vector2(0.97, 0.305), "skip": ["cartridge", "bullet"]},
+	"aps": {"m": "g_aps", "fwd": Vector3.RIGHT, "len": 0.225, "trig": Vector2(0.42, 0.045), "rear": Vector2(0.04, 0.335), "front": Vector2(0.97, 0.335)},
+}
+const SMALL := ["pm", "nagant", "tt", "aps", "knife"]     # held like a pistol
+const AK_TRIG := Vector3(0, 0.047, 0.068)                 # on the rifle's mesh
+const PM_TRIG := Vector3(0, -0.066, -0.10)                # in the pistol's space
 const BIG := 1.257                 # the rifle's hands against the pistol's
 var weapon := "ak"
 var muzzle: Node3D                 # at the end of the barrel, looking along it
@@ -40,8 +64,23 @@ var ads := 0.0                     # 1 = looking down them
 var _hip := Transform3D()          # where it is when you are not
 var _sights := {}                  # weapon -> [rear, front, up], on its bone or gun
 var _ak_body := -1
+var _ak_bind := Transform3D()      # the rifle's mesh -> that bone
+var _ak_mesh: Array = []
+var _guns := {}                    # gun -> the node it is drawn by
+var _tips := {}                    # gun -> the end of its barrel, in that node
+var _hide_arm: Array = []          # the left arm's bones
+var _hands_right := -1
+var _work := 0.0                   # working the pump or the bolt: seconds left
+var _work_for := 1.0
+var _slash := 0.0                  # seconds left of a cut
+var _slash_for := 1.0
+var _deep := false
+var _open := 0.0                   # 1 = turned over to put shells in
 # how far the rear sight is from the eye
 const EYE := {"ak": 0.42, "pm": 0.46}
+
+static func rig_of(id: String) -> String:
+	return "pm" if id in SMALL else "ak"
 # the rifle's sights on its mesh: the rim of the rear notch, the tip of the front post
 const AK_REAR := Vector3(0, 0.2012, 0.288)
 const AK_FRONT := Vector3(0, 0.198, 0.822)
@@ -53,6 +92,9 @@ func _ready() -> void:
 	process_priority = 100          # after the animations: the sights line up with where they put the gun
 	_make_ak()
 	_make_pm()
+	for id in LOOK:
+		_make_gun(id)
+	_make_knife()
 	muzzle = Node3D.new()
 	add_child(muzzle)
 	_flash = Fx.make_flash()
@@ -169,6 +211,8 @@ func _make_ak() -> void:
 		_ak_anim.get_animation("Rig|AK_" + n).loop_mode = Animation.LOOP_LINEAR
 	# the end of the barrel: the foremost corner of the rifle's mesh, on the rifle's bone
 	for mi in _ak.find_children("*", "MeshInstance3D", true, false):
+		if mi.get_aabb().size.x < 0.5:
+			_ak_mesh.append(mi)
 		if mi.get_aabb().size.z < 1.0:
 			continue
 		var v: PackedVector3Array = mi.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
@@ -188,6 +232,7 @@ func _make_ak() -> void:
 			if b >= 0 and _ak_sk.get_bone_name(b).begins_with("PBody_0"):
 				_ak_body = b
 				var bind: Transform3D = mi.skin.get_bind_pose(i)
+				_ak_bind = bind
 				_sights["ak"] = [bind * AK_REAR, bind * AK_FRONT, bind.basis * Vector3.UP]
 				_ak_tip = mi.skin.get_bind_pose(i) * (sum / maxi(1, n))
 
@@ -299,12 +344,113 @@ func _bone(i: int) -> Transform3D:
 func _follow() -> void:
 	for p in _pairs:
 		_arms.set_bone_global_pose(p[0], _bone(p[1]))
+	if weapon == "knife":              # one hand will do: the other one is behind your back
+		for i in _hide_arm:
+			_arms.set_bone_global_pose(i, Transform3D(Basis().scaled(Vector3.ONE * 0.01), Vector3(0.6, 1.5, -2.0)))
 	var sk := _arms.global_transform
 	_pm_gun.global_transform = sk * _bone(_bones["Body"][0]) * (_bones["Body"][1] as Transform3D)
 	if _parts.has("slide"):
 		_parts["slide"].position.z = _slide * 0.042
 	if _parts.has("mag"):
 		_parts["mag"].global_transform = sk * _bone(_bones["Mag"][0]) * (_bones["Mag"][1] as Transform3D)
+
+## Another gun, for the rifle's hands or the pistol's.
+func _make_gun(id: String) -> void:
+	var d: Dictionary = LOOK[id]
+	if not Kit.has(d["m"]):
+		return
+	var small := id in SMALL
+	var found := []
+	var root: Node3D = (load("res://assets/m/%s.glb" % d["m"]) as PackedScene).instantiate()
+	Kit._collect(root, Transform3D(), "", {"skip": d.get("skip", [])}, found)
+	var f: Vector3 = d["fwd"]
+	var u: Vector3 = d.get("up", Vector3.UP)
+	# gun space: the muzzle towards +Z for a rifle, as its mesh is, and -Z for a pistol
+	var z := -f if small else f
+	var turn := Basis(u.cross(z), u, z).transposed()
+	var bb := AABB()
+	for i in found.size():
+		var b := Kit.bounds(found[i][0], Transform3D(turn, Vector3.ZERO) * (found[i][1] as Transform3D))
+		bb = b if i == 0 else bb.merge(b)
+	var k: float = d["len"] * 1.47 / bb.size.z
+	var sgn := -1.0 if small else 1.0
+	var at := func(p: Vector2) -> Vector3:          # a measured point, in the turned model
+		var c := bb.get_center()
+		return Vector3(c.x + float(d.get("x", 0.0)) * bb.size.z, c.y + p.y * bb.size.z, c.z + sgn * (p.x - 0.5) * bb.size.z)
+	var home: Vector3 = PM_TRIG if small else AK_TRIG
+	var norm := Transform3D(turn.scaled(Vector3.ONE * k), home - (at.call(d["trig"]) as Vector3) * k)
+	var node := Node3D.new()
+	add_child(node)
+	for e in found:
+		var mi := MeshInstance3D.new()
+		mi.mesh = e[0]
+		mi.transform = norm * (e[1] as Transform3D)
+		node.add_child(mi)
+	_dress(node)
+	node.visible = false
+	_guns[id] = node
+	var fix := func(p: Vector2) -> Vector3: return home + ((at.call(p) as Vector3) - (at.call(d["trig"]) as Vector3)) * k
+	_sights[id] = [fix.call(d["rear"]), fix.call(d["front"]), Vector3.UP]
+	_tips[id] = fix.call(Vector2(1.0, d["front"].y - 0.02))
+	root.free()
+
+func _make_knife() -> void:
+	var node := Node3D.new()
+	add_child(node)
+	if Kit.has("g_knife"):
+		var found := []
+		var root: Node3D = (load("res://assets/m/g_knife.glb") as PackedScene).instantiate()
+		Kit._collect(root, Transform3D(), "", {"pick": "Knife_001"}, found)
+		# it lies on the ground at an angle: which way does it point?
+		var pts: PackedVector3Array = (found[0][1] as Transform3D) * (found[0][0].surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+		var mid := Vector3.ZERO
+		for p in pts:
+			mid += p / pts.size()
+		var xx := 0.0
+		var zz := 0.0
+		var xz := 0.0
+		for p in pts:
+			var o := p - mid
+			xx += o.x * o.x
+			zz += o.z * o.z
+			xz += o.x * o.z
+		var ang := 0.5 * atan2(2.0 * xz, xx - zz)
+		var f := Vector3(cos(ang), 0, sin(ang))
+		if f.x < 0.0:
+			f = -f
+		var turn := Basis((-f).cross(Vector3.UP) * -1.0, Vector3.UP, -f).transposed()      # the blade towards -Z
+		var mi := MeshInstance3D.new()
+		mi.mesh = found[0][0]
+		var b := Kit.bounds(mi.mesh, Transform3D(turn, Vector3.ZERO) * (found[0][1] as Transform3D))
+		var k := 0.27 * 1.47 / b.size.z
+		# the origin in the middle of the handle
+		var grip := Vector3(b.get_center().x, b.get_center().y, b.end.z - b.size.z * 0.2)
+		mi.transform = Transform3D(turn.scaled(Vector3.ONE * k), -grip * k) * (found[0][1] as Transform3D)
+		node.add_child(mi)
+		root.free()
+	_dress(node)
+	node.visible = false
+	_guns["knife"] = node
+	for i in _arms.get_bone_count():
+		var n := _arms.get_bone_name(i)
+		if n.begins_with("Arm_L") or n.begins_with("UpArm_L") or n.begins_with("Forearm_L") or ".L" in n or "_L" in n:
+			_hide_arm.append(i)
+		if n.begins_with("Hand_R"):
+			_hands_right = i
+
+# where the knife sits on the right hand's bone
+var knife_at := Transform3D(Basis.from_euler(Vector3(0, 0, 0)), Vector3(0, 0.10, 0.0))
+
+## A slash across, or a stab.
+func slash(deep: bool) -> void:
+	_deep = deep
+	_slash_for = 0.6 if deep else 0.4
+	_slash = _slash_for
+
+## Work the pump or the bolt.
+func work(sec: float) -> void:
+	_work = sec
+	_work_for = sec
 
 func swap(to: String) -> void:
 	_want = to
@@ -327,23 +473,28 @@ func _trail(delta: float) -> void:
 
 func shot(last: bool) -> void:
 	recoil = 1.0
-	heat = minf(1.0, heat + (0.055 if weapon == "ak" else 0.05))
+	heat = minf(1.0, heat + clampf(float(Guns.of(weapon)["kick"]) * 3.0, 0.04, 0.14))
 	_slide = 1.0
-	_light.light_energy = (4.5 if weapon == "ak" else 3.0) * (1.0 - 0.5 * ads)
+	var loud := clampf(0.7 + float(Guns.of(weapon)["kick"]) * 9.0, 0.7, 1.5) * (1.0 if rig_of(weapon) == "ak" else 0.7)
+	if Guns.of(weapon).get("quiet", false):
+		loud = 0.12
+	_light.light_energy = 4.8 * loud * (1.0 - 0.5 * ads)
 	# down the sights the barrel is right in front of your eye: keep it small
 	_light.light_cull_mask = 0xFFFFF if ads < 0.5 else 0xFFFFD      # and the sights dark
-	Fx.fire_flash(_flash, (0.7 if weapon == "ak" else 0.5) * lerpf(1.0, 0.55, ads))
+	Fx.fire_flash(_flash, 0.75 * loud * lerpf(1.0, 0.55, ads))
 	_lag_v += Vector2(randf_range(-0.3, 0.3), randf_range(-0.2, 0.3))
 	var b := global_transform.basis
 	if ads < 0.5 or randf() < 0.2:
 		Fx.now.burst("muzzle", muzzle.global_position, -b.z + b.y * 0.1)
 	# the empty case goes out to the right
-	if ads > 0.5:
+	if weapon in ["toz", "obrez", "nagant", "pump", "mosin"]:
+		pass                       # it stays inside for now
+	elif ads > 0.5:
 		var eye: Transform3D = get_parent().global_transform
 		Fx.now.burst("shell", eye * Vector3(0.09, -0.09, -0.5), eye.basis * Vector3(1.0, 0.15, -0.2))
 	else:
-		Fx.now.burst("shell", global_transform * (Vector3(0.12, -0.13, -0.42) if weapon == "ak" else Vector3(0.08, -0.07, -0.42)), b.x + b.y * 0.7 + b.z * 0.25)
-	if weapon == "ak":
+		Fx.now.burst("shell", global_transform * (Vector3(0.12, -0.13, -0.42) if rig_of(weapon) == "ak" else Vector3(0.08, -0.07, -0.42)), b.x + b.y * 0.7 + b.z * 0.25)
+	if rig_of(weapon) == "ak":
 		_ak_anim.play("Rig|AK_Shot", 0.02, 1.6)
 		_ak_anim.seek(0.0)
 	else:
@@ -353,35 +504,64 @@ func shot(last: bool) -> void:
 		heat = minf(1.0, heat + 0.1)
 
 func reload_length(empty: bool) -> float:
-	if weapon == "ak":
+	if rig_of(weapon) == "ak":
 		return _ak_anim.get_animation("Rig|AK_Reload" + ("_full" if empty else "")).length
 	return _pm_anim.get_animation("Rig|MK_Reload" + ("Full" if empty else "Fast")).length
 
 func animate(delta: float, moving: float, floor: bool, reloading: bool, reload_time: float, empty: bool) -> void:
 	heat = maxf(0.0, heat - delta * 0.11)
+	_work = maxf(0.0, _work - delta)
+	_slash = maxf(0.0, _slash - delta)
+	var shells: bool = Guns.of(weapon).get("shells", false) or Guns.of(weapon).get("reload", "") == "break"
+	_open = move_toward(_open, 1.0 if reloading and shells else 0.0, delta * 4.0)
 	recoil = lerpf(recoil, 0.0, clampf(delta * 12.0, 0.0, 1.0))
 	_slide = maxf(0.0, _slide - delta * 14.0) if not (weapon == "pm" and empty and not reloading) else 0.9
 	_light.light_energy = maxf(0.0, _light.light_energy - delta * 130.0)
 	_lower = move_toward(_lower, 1.0 if _want != weapon else 0.0, delta * 5.0)
 	if _lower >= 1.0 and _want != weapon:
 		weapon = _want
-		_ak.visible = weapon == "ak"
-		_pm.visible = weapon == "pm"
+		show_gun()
 		heat *= 0.3
-		if weapon == "ak":
+		if rig_of(weapon) == "ak":
 			_ak_anim.play("Rig|AK_Draw", 0.0)
 	_bob += delta * moving
 	_walk = lerpf(_walk, clampf(moving / 4.2, 0.0, 1.6) if floor and moving > 0.4 else 0.0, clampf(delta * 7.0, 0.0, 1.0))
 	var run := moving > 5.2 and floor
-	if weapon == "ak":
+	if rig_of(weapon) == "ak":
 		_animate_ak(moving, floor, reloading, reload_time, empty)
 	else:
 		_animate_pm(moving, reloading, reload_time, empty)
 		_follow()
-	var kick := recoil * (0.03 if weapon == "ak" else 0.045)
-	var pos := Vector3(0, -_lower * 0.35, kick)
-	var rot := Vector3(recoil * (0.025 if weapon == "ak" else 0.07) - _lower * 0.5, 0, 0)
-	if weapon == "pm" and run:
+	var small := rig_of(weapon) == "pm"
+	var heavy := clampf(float(Guns.of(weapon).get("kick", 0.0)) / (0.031 if small else 0.013), 0.6, 3.0)
+	var kick := recoil * (0.03 if not small else 0.045) * minf(heavy, 2.2)
+	var pos := Vector3(0, -_lower * 0.35, kick) + (LOOK.get(weapon, {}).get("off", Vector3.ZERO) as Vector3)
+	var rot := Vector3(recoil * (0.025 if not small else 0.07) * heavy - _lower * 0.5, 0, 0)
+	if _open > 0.0:                       # turned over, its belly towards you, to put shells in
+		var o := smoothstep(0.0, 1.0, _open)
+		if Guns.of(weapon).get("reload", "") == "break":
+			pos += Vector3(-0.02, 0.05, 0.02) * o
+			rot += Vector3(-0.08, 0.22, -0.2) * o
+		else:
+			pos += Vector3(-0.02, -0.05 + 0.012 * sin(Time.get_ticks_msec() * 0.012), 0.04) * o
+			rot += Vector3(0.22, 0.28, -0.4) * o
+	if _work > 0.0:
+		var w := sin((1.0 - _work / _work_for) * PI)
+		pos += Vector3(0.01, -0.015, 0.05) * w
+		rot += Vector3(-0.06, 0.03, -0.14) * w
+	if weapon == "knife":
+		var s := 1.0 - _slash / _slash_for if _slash > 0.0 else 0.0
+		if _slash > 0.0 and _deep:                # back, and straight in
+			var b := smoothstep(0.0, 0.3, s) * (1.0 - smoothstep(0.35, 0.5, s))
+			var t := smoothstep(0.35, 0.5, s) * (1.0 - smoothstep(0.65, 1.0, s))
+			pos += Vector3(-0.03 * t, 0.06 * b, 0.12 * b - 0.28 * t)
+			rot += Vector3(0.35 * b - 0.15 * t, 0.1 * t, 0)
+		elif _slash > 0.0:                        # from the right to the left
+			var b := smoothstep(0.0, 0.2, s) * (1.0 - smoothstep(0.2, 0.45, s))
+			var t := smoothstep(0.2, 0.5, s) * (1.0 - smoothstep(0.6, 1.0, s))
+			pos += Vector3(0.10 * b - 0.26 * t, 0.07 * b - 0.02 * t, -0.10 * t)
+			rot += Vector3(0.1 * b, -0.35 * b + 0.55 * t, -0.5 * b + 0.5 * t)
+	if small and run:
 		pos += Vector3(sin(_bob * 1.4) * 0.02, -0.06 + absf(cos(_bob * 1.4)) * 0.02, 0.02)
 		rot.x -= 0.25
 	_hip = Transform3D(Basis.from_euler(rot), pos)
@@ -397,7 +577,9 @@ func animate(delta: float, moving: float, floor: bool, reloading: bool, reload_t
 func _sight_line() -> Transform3D:
 	var s: Array = _sights[weapon]
 	var t := global_transform.affine_inverse()
-	if weapon == "ak":
+	if _guns.has(weapon):
+		t = t * (_guns[weapon] as Node3D).global_transform
+	elif weapon == "ak":
 		t = t * _ak_sk.global_transform * _ak_sk.get_bone_global_pose(_ak_body)
 	else:
 		t = t * _pm_gun.global_transform
@@ -410,10 +592,33 @@ func _sight_line() -> Transform3D:
 func sight_dir() -> Vector3:
 	return -(global_transform.basis * _sight_line().basis.z).normalized()
 
+## Show the gun you hold and no other.
+func show_gun() -> void:
+	var r := rig_of(weapon)
+	_ak.visible = r == "ak"
+	_pm.visible = r == "pm"
+	for m in _ak_mesh:
+		m.visible = weapon == "ak"
+	_pm_gun.visible = weapon == "pm"
+	for id in _guns:
+		_guns[id].visible = id == weapon
+	_light.visible = weapon != "knife"
+
+## Put it where the hands are.
+func _carry() -> void:
+	if weapon == "knife":
+		_guns["knife"].global_transform = _arms.global_transform * (_arms.get_bone_global_pose(_hands_right) * knife_at).orthonormalized()
+	elif _guns.has(weapon):
+		if rig_of(weapon) == "ak":
+			_guns[weapon].global_transform = _ak_sk.global_transform * _ak_sk.get_bone_global_pose(_ak_body) * _ak_bind
+		else:
+			_guns[weapon].global_transform = _pm_gun.global_transform
+
 func _process(delta: float) -> void:
 	_trail(delta)
-	if weapon == "pm":
+	if rig_of(weapon) == "pm":
 		_follow()
+	_carry()
 	# a sway to each side with each foot, and a dip with every step
 	var step := _bob * PI / 1.75
 	var side := sin(step) * _walk
@@ -421,18 +626,21 @@ func _process(delta: float) -> void:
 	var free := Transform3D(Basis.from_euler(Vector3(lag.y + dip * 0.006, lag.x + side * 0.011, lag.x * 0.7 - side * 0.016)),
 		Vector3(lag.x * -0.12 + side * 0.006, lag.y * 0.1 + dip * 0.005, 0))
 	transform = free * _hip
-	if ads > 0.0 and _sights.has(weapon):
+	if ads > 0.0 and _sights.has(weapon) and not Guns.of(weapon).get("zoom", false):
 		# the eye goes behind the sights. What moves now is the whole picture,
 		# turning about the eye, so that the sights stay in line
-		var still := Transform3D(Basis(), Vector3(0, 0, -EYE[weapon])) * _sight_line().affine_inverse()
+		var still := Transform3D(Basis(), Vector3(0, 0, -float(LOOK.get(weapon, {}).get("eye", EYE[rig_of(weapon)])))) * _sight_line().affine_inverse()
 		var t := Time.get_ticks_msec() * 0.001
 		var wave := Vector3(sin(t * 1.3) * 0.0006 + dip * 0.005, sin(t * 0.9) * 0.0006 + side * 0.008, lag.x * 0.35 - side * 0.02)
-		wave.x += recoil * (0.006 if weapon == "ak" else 0.022) + lag.y * 0.45
+		wave.x += recoil * (0.006 if rig_of(weapon) == "ak" else 0.022) + lag.y * 0.45
 		wave.y += lag.x * 0.45
 		var kicked := Transform3D(Basis.from_euler(wave), Vector3(0, 0, recoil * 0.025))
 		transform = transform.interpolate_with(kicked * still, smoothstep(0.0, 1.0, ads))
 	# the end of the barrel
-	if weapon == "ak" and _ak_bone >= 0:
+	_carry()
+	if _tips.has(weapon):
+		muzzle.global_position = (_guns[weapon] as Node3D).global_transform * (_tips[weapon] as Vector3)
+	elif weapon == "ak" and _ak_bone >= 0:
 		muzzle.global_position = _ak_sk.global_transform * _ak_sk.get_bone_global_pose(_ak_bone) * _ak_tip
 	else:
 		muzzle.global_position = _pm_gun.global_transform * _pm_tip
@@ -449,7 +657,9 @@ func _play(a: AnimationPlayer, n: String, speed := 1.0, blend := -1.0) -> void:
 
 func _animate_ak(moving: float, floor: bool, reloading: bool, time: float, empty: bool) -> void:
 	var busy_ := _ak_anim.current_animation in ["Rig|AK_Draw", "Rig|AK_Shot"] and _ak_anim.is_playing()
-	if reloading:
+	if reloading and Guns.of(weapon).get("shells", false):
+		_play(_ak_anim, "Rig|AK_Idle", 1.0, 0.3)
+	elif reloading:
 		_play(_ak_anim, "Rig|AK_Reload" + ("_full" if empty else ""), reload_length(empty) / time, 0.15)
 	elif busy_:
 		pass
@@ -461,7 +671,9 @@ func _animate_ak(moving: float, floor: bool, reloading: bool, time: float, empty
 		_play(_ak_anim, "Rig|AK_Idle", 1.0, 0.3)
 
 func _animate_pm(moving: float, reloading: bool, time: float, empty: bool) -> void:
-	if reloading:
+	if reloading and Guns.of(weapon).get("shells", false):
+		_play(_pm_anim, "Rig|MK_Idle", 1.0, 0.25)
+	elif reloading:
 		_play(_pm_anim, "Rig|MK_Reload" + ("Full" if empty else "Fast"), reload_length(empty) / time, 0.12)
 	elif _pm_anim.current_animation == "Rig|MK_Shot" and _pm_anim.is_playing():
 		pass

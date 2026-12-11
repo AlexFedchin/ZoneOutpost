@@ -75,7 +75,7 @@ func state() -> Dictionary:
 	var d := {"fps": Engine.get_frames_per_second(), "worst_ms": int(_worst), "where": Sfx.mode}
 	if p == null:
 		return d
-	d.merge({"pos": _at(p.global_position), "yaw": int(rad_to_deg(p.rotation.y)), "hp": int(p.health), "weapon": p.weapon, "mag": p.mag, "ammo": Game.ammo, "pm_mag": p.pm_mag, "pm_ammo": Game.pm_ammo,
+	d.merge({"pos": _at(p.global_position), "yaw": int(rad_to_deg(p.rotation.y)), "hp": int(p.health), "weapon": p.weapon, "mag": p.rounds(), "guns": Game.guns, "rounds": Game.rounds, "loot": Game.loot,
 		"medkits": Game.medkits, "money": Game.money, "base": int(100.0 * Game.base_hp / Game.base_hp_max()), "sheltered": p.shelter > 0, "dead": p.dead})
 	var near := 999.0
 	for m in Game.monsters:

@@ -244,4 +244,33 @@ def main():
         one(f"gun_up_{i+1}", "f:364470", 0.08, 0.34, 0.12, rate=r, v=-6, af="highpass=f=140"); one(f"gun_down_{i+1}", "f:364476", 0.16, 0.3, 0.12, rate=r, v=-6, af="highpass=f=110")
     one("whiz_1", "f:855248"); one("whiz_2", "f:90784")
 
+    # ---- the other guns, the knife
+    def gun(name, parts, dur=1.6, n=3, drive=1.2, out=0.5):      # the same shot a little faster and slower, with a body under it
+        for i, r in enumerate([1.0, 0.96, 1.04][:n]):
+            mix(f"{name}_{i+1}", [(p, t, g, sp * r, 0) for p, t, g, sp in parts], dur, drive=drive, out=out)
+    gun("g_aksu", [("f:865984", 0, 0, 1.06), ("f:410261", 0.09, -9, 1.1)], 1.1)
+    gun("g_akm", [("f:865983", 0, 0, 0.94), ("f:432366", 0.075, -6, 0.86)], 1.7, drive=1.4)
+    gun("g_val", [("f:431837", 0, 0, 0.92), ("f:827945", 0, -7, 0.9)] if (RAW / "fsd/827945.wav").exists() else [("f:431837", 0, 0, 0.92)], 0.6, out=0.25)
+    gun("g_lr", [("f:865985", 0, 0, 1.0), ("f:410262", 0.07, -8, 1.05)], 1.3)
+    gun("g_smg", [("f:865993", 0, 0, 1.0)], 0.65, out=0.3)
+    gun("g_toz", [("f:473846", 0, 0, 0.94), ("f:159709", 0.03, -5, 0.9)], 2.0, drive=1.5)
+    gun("g_obrez", [("f:405504", 0.05, 0, 1.06), ("f:473846", 0, -4, 1.08)], 2.1, drive=1.6)
+    gun("g_pump", [("f:159709", 0.03, 0, 1.0), ("f:408099", 0.05, -6, 1.0)], 2.0, drive=1.3)
+    gun("g_saiga", [("f:882375", 0, 0, 1.0), ("f:405504", 0.05, -7, 1.1)], 1.8, drive=1.3)
+    gun("g_mosin", [("f:855607", 0, 0, 0.92), ("f:524738", 0, -5, 0.95)], 2.0, drive=1.4)
+    gun("g_svd", [("f:855608", 0, 0, 1.0), ("f:524738", 0, -3, 1.05)], 1.9, drive=1.3)
+    for i, t in enumerate([0.0, 0.98, 2.94]): one(f"g_nagant_{i+1}", "f:541818", t, 0.95, 0.4, v=-1.5)
+    for i in range(3): one(f"g_tt_{i+1}", f"f:88475{7+i}", v=-1.5)
+    gun("g_aps", [("f:865987", 0, 0, 1.0)], 0.66, out=0.3)
+    for i, f in enumerate(["449614", "449613", "449612"]): one(f"pump_{i+1}", "f:" + f)
+    one("boltact", "f:267895", 1.1, 1.5, 0.2)
+    for i, f in enumerate(["789646", "789645"]): one(f"shell_{i+1}", "f:" + f, 0.1 if i else 0.0, 0.75)
+    one("rev_open", "f:693125", 0.0, 0.45); one("rev_eject", "f:693125", 0.45, 0.9); one("rev_cock", "f:240698", 0.3, 0.6)
+    one("pistol_in", "f:884785", 0, 1.0); one("pistol_rack", "f:884786"); one("steel_in", "f:851746"); one("steel_out", "f:851742"); one("steel_rack", "f:851739")
+    one("knife_1", "f:727592", v=-6); one("knife_2", "f:727592", v=-6, rate=0.9); one("knife_3", "f:389690", 0.45, 0.6, v=-6)
+    one("knife_out", "f:329365", v=-6)
+    for i, f in enumerate(["270476", "270478", "270475"]): one(f"stab_{i+1}", "f:" + f)
+    one("cut_1", "f:704771", 0, 1.0); one("cut_2", "f:704771", 1.2, 1.0); one("cut_3", "f:471761", 0.15, 0.9); one("cut_4", "f:236331", 0.5, 0.8)
+    one("rip", "f:30928")
+
 main()

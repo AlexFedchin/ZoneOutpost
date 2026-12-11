@@ -100,6 +100,8 @@ func _draw() -> void:
 		var a := _turn(h[0]) - PI * 0.5
 		var k := clampf(h[1] / 0.8, 0.0, 1.0)
 		draw_arc(mid, 160.0, a - 0.42, a + 0.42, 20, Color(0.85, 0.05, 0.02, k * 0.85), 16.0, true)
+	if pl.g().get("zoom", false) and pl.gun.ads > 0.85:
+		_scope(mid)
 	# bullets land inside this
 	var seen: float = 1.0 - pl.gun.ads
 	if seen > 0.02:
@@ -118,3 +120,28 @@ func _draw() -> void:
 			var v := Vector2.from_angle(PI * 0.25 + i * PI * 0.5)
 			draw_line(mid + v * 8.0, mid + v * 18.0, Color(0, 0, 0, 0.5), 5.0, true)
 			draw_line(mid + v * 8.0, mid + v * 18.0, _mark_c, 2.5, true)
+
+## Through the PSO-1: the marks of a real one, and nothing but black round them.
+func _scope(mid: Vector2) -> void:
+	var r := size.y * 0.43
+	var w := size.x
+	draw_arc(mid, r + w * 0.5, 0, TAU, 128, Color(0.01, 0.01, 0.01), w, true)
+	for i in 10:
+		draw_arc(mid, r - i * 3.0, 0, TAU, 96, Color(0, 0, 0, 0.5 * (1.0 - i / 10.0)), 4.0, true)
+	var ink := Color(0.02, 0.02, 0.02, 0.92)
+	var u := r / 20.0
+	for k in 4:                  # the chevron you aim with, and three more for further off
+		var y := k * u * (1.6 + k * 0.5)
+		var s := u * (0.5 if k == 0 else 0.34)
+		draw_polyline(PackedVector2Array([mid + Vector2(-s, y + s * 1.4), mid + Vector2(0, y), mid + Vector2(s, y + s * 1.4)]), Color(0.75, 0.05, 0.03) if k == 0 else ink, 2.0, true)
+	for g in [-1.0, 1.0]:
+		draw_line(mid + Vector2(g * u * 1.6, 0), mid + Vector2(g * u * 11.0, 0), ink, 1.5, true)
+		for i in range(2, 12):
+			draw_line(mid + Vector2(g * u * i, 0), mid + Vector2(g * u * i, u * (0.75 if i % 5 == 0 else 0.4)), ink, 1.5, true)
+	# the range finder
+	var c := PackedVector2Array()
+	for i in 24:
+		var t := i / 23.0
+		c.append(mid + Vector2(-u * (10.0 - 6.5 * t), u * (9.0 - 5.6 / (1.0 + t * 4.0) )))
+	draw_polyline(c, ink, 1.5, true)
+	draw_line(mid + Vector2(-u * 10.0, u * 9.6), mid + Vector2(-u * 3.5, u * 9.6), ink, 1.5, true)

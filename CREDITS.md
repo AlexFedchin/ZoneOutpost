@@ -16,7 +16,10 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Abandoned Garage Block Rusty Ruined Game-Ready | olegolegperepelica | CC Attribution | https://sketchfab.com/3d-models/abandoned-garage-block-rusty-ruined-game-ready-a1959927a98e4752bdb01b6e1f7f7d26 |
 | Abandoned Generic Sedan 1 - Game Ready | Rashad Ibrahimli | CC Attribution | https://sketchfab.com/3d-models/abandoned-generic-sedan-1-game-ready-6a2169dafc254f399387a679305bb1bf |
 | Abandoned Playground | sergeilihandristov | CC Attribution | https://sketchfab.com/3d-models/abandoned-playground-fee40d7bf3e24de5b694d7aa3486066a |
+| AKMN | suspensy | CC Attribution | https://sketchfab.com/3d-models/akmn-8a32337fe2eb4d528f82021d44e13bc8 |
+| AKS-74U / Minimal Wear Condition | Argentavisss | CC Attribution | https://sketchfab.com/3d-models/aks-74u-minimal-wear-condition-02fcc4ffb75d468ea303a21a8d634022 |
 | antiradiation suit - ozk | sanyaork | CC Attribution | https://sketchfab.com/3d-models/antiradiation-suit-ozk-2e815542505d48d8be91e9f7dbebfd0a |
+| AS Val | Adrian Kozioł | CC Attribution | https://sketchfab.com/3d-models/as-val-19866d2cb0bb45099185c93fee408f0a |
 | Ashtray | TriQMakar | CC Attribution | https://sketchfab.com/3d-models/ashtray-cfa29904d91d4f9fac534f4b06f6a3c8 |
 | Balon | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/balon-93d3538c3098440491655d9fbe7c4318 |
 | Bandage | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/bandage-bfb14c8d6fba4bba82bc70b5fd1ae2d9 |
@@ -50,6 +53,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Detailed 12 storey panel apartment building | bean(alwayshasbean) | CC Attribution | https://sketchfab.com/3d-models/detailed-12-storey-panel-apartment-building-cb7064bec48845fea62a830b2c692fb1 |
 | Dirty Crumpled Pieces of Paper - 6 Piece Set | Sunbox Games | CC Attribution | https://sketchfab.com/3d-models/dirty-crumpled-pieces-of-paper-6-piece-set-7f8b8e5eeb74428f9f326a398baccb5d |
 | Document Clipboard with Pen - Game Ready | Marko3D | CC Attribution | https://sketchfab.com/3d-models/document-clipboard-with-pen-game-ready-7acd0bdc343b409f9cd6085bf4b9fadf |
+| Double Barrel Shotgun | Connor S. Nielsen | CC Attribution | https://sketchfab.com/3d-models/double-barrel-shotgun-3a47daa893194d618fbd2cdefbbaa4f9 |
 | Dumpster Low poly | Be-Ru | CC Attribution | https://sketchfab.com/3d-models/dumpster-low-poly-8028d24584684a288b0c2dc35d820765 |
 | Ecolog | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/ecolog-5fa579d6ab0b4e949061d40617dda763 |
 | Electric Motor | Scarecrow_original | CC Attribution | https://sketchfab.com/3d-models/electric-motor-f1234b63306c44aeb32fbbe0661275f9 |
@@ -73,6 +77,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Ivy | Daniel Gryningstjerna | CC Attribution | https://sketchfab.com/3d-models/ivy-d8991bd2a8c84e96b15a721a833bd4c3 |
 | Jersey Barrier | bilgehan.korkmaz | CC Attribution | https://sketchfab.com/3d-models/jersey-barrier-0c5443577a07489694fa295d01478388 |
 | Kolbasa | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/kolbasa-8da25e47933c46b7924658fabc759c31 |
+| KS-23 Shotgun | Sassiska | CC Attribution | https://sketchfab.com/3d-models/ks-23-shotgun-4eb00431f389451fb010c9f34f5a497b |
 | LAZ-699 Soviet Bus | spacelynxcanfly | CC Attribution | https://sketchfab.com/3d-models/laz-699-soviet-bus-5ce9ec9d67fd4160b0dcf1edf5c15452 |
 | Lenin Statue | spacelynxcanfly | CC Attribution | https://sketchfab.com/3d-models/lenin-statue-6f3183e077cd4a059493287f7b481741 |
 | LESNIK FROM STALKER | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/lesnik-from-stalker-b85f50bab0984850a0d90e2dd15ae776 |
@@ -83,6 +88,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Low Poly / Pallets | Anna Denisova | CC Attribution | https://sketchfab.com/3d-models/low-poly-pallets-18fbfb830f294b44aa8dff530cc2ea12 |
 | Lowpoly Abandoned Soviet Billboard | AspectStudios | CC Attribution | https://sketchfab.com/3d-models/lowpoly-abandoned-soviet-billboard-c8c3a42b415f4444b326372563042046 |
 | Lowpoly Sticks - Free Download | Loïc Norgeot | CC Attribution | https://sketchfab.com/3d-models/lowpoly-sticks-free-download-ca6179af591c417fb4a124f605b6e63d |
+| LR-300 ML-A Assault Rifle | Icaro Arrigoni | CC Attribution | https://sketchfab.com/3d-models/lr-300-ml-a-assault-rifle-ac375d2498bd4a59a23a878312b6ac43 |
 | Lukyanych | AleXey..Evdokimov | CC Attribution | https://sketchfab.com/3d-models/lukyanych-62f1629137dd4cc9871e13a737c23fd7 |
 | Makarov PM FPS animations | Cransh | CC Attribution | https://sketchfab.com/3d-models/makarov-pm-fps-animations-d02ebd58e3cf44acb7af73e3f156be28 |
 | Manhole | Sirenko | CC Attribution | https://sketchfab.com/3d-models/manhole-a657396d68fa43f0ac7da12a6403d59f |
@@ -92,7 +98,9 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Merc | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/merc-f0bebbaf0a9a4307a3c96bce776d2c99 |
 | Metal door with intercom // Gameready PBR | ebuchij animeshnik | CC Attribution | https://sketchfab.com/3d-models/metal-door-with-intercom-gameready-pbr-ad33c57cfcd047bea0853d47a7d44f62 |
 | Military Medical Cabinet | RquesT | CC Attribution | https://sketchfab.com/3d-models/military-medical-cabinet-1acbdf5ac43c49e8aad25390e548d0e2 |
+| Mosin Nagant | TN_Nomad | CC Attribution | https://sketchfab.com/3d-models/mosin-nagant-2fd8a7efd9254b8b81b06934b7782954 |
 | Moskvitch (low poly) | pinokio21 | CC Attribution | https://sketchfab.com/3d-models/moskvitch-low-poly-34d6c2c308d24d6c849b1ce604dba409 |
+| Nagant M1895 (Soviet) | CGMeller | CC Attribution | https://sketchfab.com/3d-models/nagant-m1895-soviet-988413296a9e4246b127d65915eba6c9 |
 | nine-story building of the post soviet | vladySLAVE | CC Attribution | https://sketchfab.com/3d-models/nine-story-building-of-the-post-soviet-33a2b2901adc4b38ab83021b0837cd10 |
 | No Drink [Soviet poster] #1 | Vector | CC Attribution | https://sketchfab.com/3d-models/no-drink-soviet-poster-1-baed0522b0b046cca0837a8f159b9de0 |
 | NonStop | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/nonstop-2dc10c297a9643ae8643528bd36ff815 |
@@ -113,6 +121,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Old Paper & Cardboard Boxes | TooManyDemons | CC Attribution | https://sketchfab.com/3d-models/old-paper-cardboard-boxes-72a4804f8a4d4de18e59abb60b81c54f |
 | Old Rusted Bucket v3 | Coozy | CC Attribution | https://sketchfab.com/3d-models/old-rusted-bucket-v3-ca0755cc9e2d4dfd920e51b6ca9e1243 |
 | Old Rusty Shelving Unit Cabinet | jimbogies | CC Attribution | https://sketchfab.com/3d-models/old-rusty-shelving-unit-cabinet-912c22434f424537b62cb5545e4532a7 |
+| Old Sawed-Off Double Barrel Shotgun | Evan Petrov | CC Attribution | https://sketchfab.com/3d-models/old-sawed-off-double-barrel-shotgun-58008678adea46378d3fc3803625699b |
 | Old Soviet Backpack | TwilightFox | CC Attribution | https://sketchfab.com/3d-models/old-soviet-backpack-bb89dfa7ec13478e85645497dfeafdcd |
 | Old Soviet Bench Rework | MrUnity | CC Attribution | https://sketchfab.com/3d-models/old-soviet-bench-rework-ec973b24addb4e738486f4d3fb6d2eb8 |
 | Old soviet boockshelf | dashkilya | CC Attribution | https://sketchfab.com/3d-models/old-soviet-boockshelf-032b4d1dac2f4f1aabb32aed4d362d4b |
@@ -140,6 +149,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Post-Soviet Shop Asset Pack | Dawid | CC Attribution | https://sketchfab.com/3d-models/post-soviet-shop-asset-pack-8a7a854f35f74cf6aae9000d3a9c6ea4 |
 | Poster from Soviet Union | PotatoWit | CC Attribution | https://sketchfab.com/3d-models/poster-from-soviet-union-49a80251d7e543289b1deb656b15017a |
 | Potbelly stove | Qwert Models | CC Attribution | https://sketchfab.com/3d-models/potbelly-stove-0383f31d095846e49772edd5fb7e1fb6 |
+| PPSh-41 | Artem Goyko | CC Attribution | https://sketchfab.com/3d-models/ppsh-41-089bdfb09ada407da3e75cfcbe2180fe |
 | Preservatives Jam Jar | m31odyr | CC Attribution | https://sketchfab.com/3d-models/preservatives-jam-jar-dc8ea337322f4170855c6162b5c2ffdf |
 | Pripyat chainlink fence | Nicolai Kilstrup | CC Attribution | https://sketchfab.com/3d-models/pripyat-chainlink-fence-35adb2f2461c4d30bc94e803bb50de50 |
 | Pripyat ferris wheel | Ya | CC Attribution | https://sketchfab.com/3d-models/pripyat-ferris-wheel-8e2be4f8958246aea77c868b42bdde6b |
@@ -150,6 +160,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Radiation Sign Dirty Destroyed | seba0456 | CC Attribution | https://sketchfab.com/3d-models/radiation-sign-dirty-destroyed-e483a3a18aa344a8808ee8656dec9e1b |
 | Radio_Vostok | olegolegperepelica | CC Attribution | https://sketchfab.com/3d-models/radio-vostok-e2343a38510f4ff78e9eaca9babc5969 |
 | Real Bush | Marbles studio | CC Attribution | https://sketchfab.com/3d-models/real-bush-62618c3260b142cfb7ef499d75a8d21a |
+| Red Army Knife | tnnv | CC Attribution | https://sketchfab.com/3d-models/red-army-knife-4e878f4ce94b4a858ac87fe76e0a28de |
 | Red Brick Pile Rubble Debris | 3DWALKABOUT | CC Attribution | https://sketchfab.com/3d-models/red-brick-pile-rubble-debris-a61ea99ff8da40c8998741afb8a57a84 |
 | Retro Display Fridge | Coozy | CC Attribution | https://sketchfab.com/3d-models/retro-display-fridge-02db5309fbb24c3888841b483c85f485 |
 | Russian school desk | Neerofler | CC Attribution | https://sketchfab.com/3d-models/russian-school-desk-7887c57f8e86477ca0d1dce8d2b87f56 |
@@ -159,6 +170,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Rusty Kerosene Lamp | Sanket Pushkar | CC Attribution | https://sketchfab.com/3d-models/rusty-kerosene-lamp-9b2f494cd0b542b49df065559d3c5be9 |
 | S.T.A.L.K.E.R PDA | kogu20083 | CC Attribution | https://sketchfab.com/3d-models/stalker-pda-1cff27a8222340fb83228e02ac4b6c6d |
 | Safe for documents / The Object | Vladislav Horiainov | CC Attribution | https://sketchfab.com/3d-models/safe-for-documents-the-object-e690a32635544f6b8c72ab84ec9bf831 |
+| Saiga-12 | 42manako | CC Attribution | https://sketchfab.com/3d-models/saiga-12-2f2cce6204f14a9e8f7812141e8d63a4 |
 | Sandbags | Evan | CC Attribution | https://sketchfab.com/3d-models/sandbags-8cda4370170746d393aa311a7c080c50 |
 | School Chair Used | Francesco Coldesina | CC Attribution | https://sketchfab.com/3d-models/school-chair-used-c4ca26b28b5f4bedb09c2fe16038b2f6 |
 | Shopping Cart | AdrianXY | CC Attribution | https://sketchfab.com/3d-models/shopping-cart-b96f896453b240ae804d0399f1faf027 |
@@ -189,10 +201,12 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Stalker | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/stalker-dee96dabf19d4d008600e26f86387cd9 |
 | Stalker Gray | AleXey..Evdokimov | CC Attribution | https://sketchfab.com/3d-models/stalker-gray-93d010216dad4f67b98f7078ce3bc1bd |
 | Stalker Viktor | AleXey..Evdokimov | CC Attribution | https://sketchfab.com/3d-models/stalker-viktor-2776cd34d07540b8929334915cc27c6c |
+| Stechkin Automatic pistol | Tuuttipingu | CC Attribution | https://sketchfab.com/3d-models/stechkin-automatic-pistol-cf1a6e7cbec74b86b5e6afb0c75a6e6f |
 | Stool USSR (табуретка СССР) | VVMGames | CC Attribution | https://sketchfab.com/3d-models/stool-ussr-9cc06f257c5a4031b618000aa91e342b |
 | Stop Bus USSR | gloomDelusion | CC Attribution | https://sketchfab.com/3d-models/stop-bus-ussr-807007d34e1244c4a9abbe5f002840e1 |
 | Stoyanka from STALKER | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/stoyanka-from-stalker-b2a65a57967a4b34976aba5deed93245 |
 | Stump in the meadow 3 | 3dhdscan | CC Attribution | https://sketchfab.com/3d-models/stump-in-the-meadow-3-e5317637f57d48b6ba0668cc7c074498 |
+| SVD (Dragunov sniper rifle) | LeroyCake | CC Attribution | https://sketchfab.com/3d-models/svd-dragunov-sniper-rifle-2ac78fb5a0eb40f5a02a5b0a9f566abf |
 | Switchboard | 2met7cen | CC Attribution | https://sketchfab.com/3d-models/switchboard-cbfb7619885c43a092712ae83bcf1be9 |
 | ta-57 field phone | kuszoid | CC Attribution | https://sketchfab.com/3d-models/ta-57-field-phone-035a08e0817943a6bef02f4eb9bd9684 |
 | Teddy Bear | Schmoldt5000 | CC Attribution | https://sketchfab.com/3d-models/teddy-bear-f7f6c575184e4b95b43f2e5fd9cebe4c |
@@ -205,6 +219,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Transformer Substation | Ivan-Kanaev | CC Attribution | https://sketchfab.com/3d-models/transformer-substation-e490057f56e14d00adca63abdaf459ec |
 | Trash bags | Bohdan Lvov | CC Attribution | https://sketchfab.com/3d-models/trash-bags-cd134204748b4e28a9e3494638cc595f |
 | trolley ZIU-682G / троллейбус ЗИУ-682Г | gildermanvladimir089 | CC Attribution | https://sketchfab.com/3d-models/trolley-ziu-682g-682-ad0b00db23164b13998150433c73fb4f |
+| TT-33 Tokarev (game ready) | filiphak | CC Attribution | https://sketchfab.com/3d-models/tt-33-tokarev-game-ready-84a6ee9627844b79b02cb8fe212e7fc1 |
 | Tushkano | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/tushkano-dd96fa0b93a14927ac404718c45fda8b |
 | UAZ 001 УАЗ | hawol | CC Attribution | https://sketchfab.com/3d-models/uaz-001-09016f12adde42e996c29209635e2b92 |
 | Uaz 452 | Sergey Egelsky | CC Attribution | https://sketchfab.com/3d-models/uaz-452-4f45aa2e9180437b9687b3d567069ca9 |
@@ -444,6 +459,45 @@ Cut and layered by `dev/audio/build.py`.
 | 20170318.gunshot.paradiso.wav | dobroide | CC BY | https://freesound.org/people/dobroide/sounds/384689/ |
 | Gate Creak.mp3 | recklessgoomba | CC0 | https://freesound.org/people/recklessgoomba/sounds/483163/ |
 | Metal Gate | derjuli | CC0 | https://freesound.org/people/derjuli/sounds/693387/ |
+| g_aksu | ak74m_fire | db465 | CC0 | https://freesound.org/people/db465/sounds/865984/ |
+| g_akm | ak47_fire | db465 | CC0 | https://freesound.org/people/db465/sounds/865983/ |
+| g_val | Ruger rifle silenced.wav | moosegravy | CC0 | https://freesound.org/people/moosegravy/sounds/431837/ |
+| g_lr | m4carbine_fire | db465 | CC0 | https://freesound.org/people/db465/sounds/865985/ |
+| g_smg | mp5_fire | db465 | CC0 | https://freesound.org/people/db465/sounds/865993/ |
+| g_toz, g_saiga | Shotgun Shot 03.wav | LilMati | CC0 | https://freesound.org/people/LilMati/sounds/473846/ |
+| g_pump | Mossberg 500A - 1 shot | AnthonyChan0 | CC0 | https://freesound.org/people/AnthonyChan0/sounds/159709/ |
+| g_pump (2) | Shotgun Shot 02.wav | LilMati | CC0 | https://freesound.org/people/LilMati/sounds/408099/ |
+| g_obrez | Shotgun Shot 01.wav | LilMati | CC0 | https://freesound.org/people/LilMati/sounds/405504/ |
+| g_saiga | A SPAS 12 Shotgun being shot once // has metallic sort of action // one take | serøutōnin--deprivəd | CC0 | https://freesound.org/people/ser%C3%B8ut%C5%8Dnin--depriv%C9%99d/sounds/882375/ |
+| g_mosin | Sniper Shot in Field 2 (M2010 Enhanced Sniper Rifle ESR) | qubodup | CC0 | https://freesound.org/people/qubodup/sounds/855607/ |
+| g_svd | Sniper Shot in Field 3 (M2010 Enhanced Sniper Rifle ESR) | qubodup | CC0 | https://freesound.org/people/qubodup/sounds/855608/ |
+| g_mosin, g_svd | Sniper Rifle Instant Kill Shots 02 | LilMati | CC0 | https://freesound.org/people/LilMati/sounds/524738/ |
+| g_nagant | Weapon_Revolver_Shots_Stereo.wav | Nox_Sound | CC0 | https://freesound.org/people/Nox_Sound/sounds/541818/ |
+| g_tt | TT-33 Shot (1) | smill.and.welson | CC BY | https://freesound.org/people/smill.and.welson/sounds/884757/ |
+| g_aps | glock_fire | db465 | CC0 | https://freesound.org/people/db465/sounds/865987/ |
+| pump_1 | SXP_SHOTGUN_RACK_01 | dasBUTCHER84 | CC0 | https://freesound.org/people/dasBUTCHER84/sounds/449614/ |
+| pump_2 | SXP_SHOTGUN_RACK_02 | dasBUTCHER84 | CC0 | https://freesound.org/people/dasBUTCHER84/sounds/449613/ |
+| pump_3 | SXP_SHOTGUN_RACK_03 | dasBUTCHER84 | CC0 | https://freesound.org/people/dasBUTCHER84/sounds/449612/ |
+| boltact | Mosin Nagant Bolt (fast).wav | rammbostein | CC0 | https://freesound.org/people/rammbostein/sounds/267895/ |
+| shell_1 | Load Shotgun 5 | DrinkingWindGames | CC BY | https://freesound.org/people/DrinkingWindGames/sounds/789646/ |
+| shell_2 | Load Shotgun 4 | DrinkingWindGames | CC BY | https://freesound.org/people/DrinkingWindGames/sounds/789645/ |
+| rev_open, rev_eject | 22lr Revolver ejecting bullets from cylinder | serøutōnin--deprivəd | CC0 | https://freesound.org/people/ser%C3%B8ut%C5%8Dnin--depriv%C9%99d/sounds/693125/ |
+| rev_cock | Revolver Cocking.wav | ajoyce86 | CC0 | https://freesound.org/people/ajoyce86/sounds/240698/ |
+| pistol_in | TT-33 Mag In (1) | smill.and.welson | CC BY | https://freesound.org/people/smill.and.welson/sounds/884785/ |
+| pistol_rack | TT-33 Slide Pull | smill.and.welson | CC BY | https://freesound.org/people/smill.and.welson/sounds/884786/ |
+| steel_in | AKM Inserting Loaded Metal Magazine | DrinkingWindGames | CC BY | https://freesound.org/people/DrinkingWindGames/sounds/851746/ |
+| steel_out | AKM Ejecting Loaded Metal Magazine | DrinkingWindGames | CC BY | https://freesound.org/people/DrinkingWindGames/sounds/851742/ |
+| steel_rack | AKM Charging With Safety On | DrinkingWindGames | CC BY | https://freesound.org/people/DrinkingWindGames/sounds/851739/ |
+| knife | Knife Attack Slash | qubodup | CC BY | https://freesound.org/people/qubodup/sounds/727592/ |
+| knife_3 | Small Knife Whoosh.wav | Shamewap | CC0 | https://freesound.org/people/Shamewap/sounds/389690/ |
+| knife_out | Unsheath knife.wav | bassoonrckr | CC0 | https://freesound.org/people/bassoonrckr/sounds/329365/ |
+| stab_1 | Stab_Knife_00.wav | LittleRobotSoundFactory | CC BY | https://freesound.org/people/LittleRobotSoundFactory/sounds/270476/ |
+| stab_2 | Stab_Knife_02.wav | LittleRobotSoundFactory | CC BY | https://freesound.org/people/LittleRobotSoundFactory/sounds/270478/ |
+| stab_3 | Stab_Knife_01.wav | LittleRobotSoundFactory | CC BY | https://freesound.org/people/LittleRobotSoundFactory/sounds/270475/ |
+| cut_1, cut_2 | Tear/Skin Gore | Err0rC0de | CC0 | https://freesound.org/people/Err0rC0de/sounds/704771/ |
+| cut_3 | 48_CortandoCarne.wav | Lextao | CC BY | https://freesound.org/people/Lextao/sounds/471761/ |
+| cut_4 | ZombieEatingFlesh.wav | Sclolex | CC0 | https://freesound.org/people/Sclolex/sounds/236331/ |
+| rip | rip_tear FLESH!!!!.wav | aust_paul | CC0 | https://freesound.org/people/aust_paul/sounds/30928/ |
 
 ## Music
 

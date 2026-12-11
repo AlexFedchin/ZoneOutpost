@@ -1990,5 +1990,189 @@
   "licence": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/medical-tent-6f00cbd2cfd54743bad4c056d04ba236",
   "faces": 38208
+ },
+ "g_nagant": {
+  "uid": "988413296a9e4246b127d65915eba6c9",
+  "title": "Nagant M1895 (Soviet)",
+  "author": "CGMeller",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/nagant-m1895-soviet-988413296a9e4246b127d65915eba6c9",
+  "faces": 4999
+ },
+ "g_tt": {
+  "uid": "84a6ee9627844b79b02cb8fe212e7fc1",
+  "title": "TT-33 Tokarev (game ready)",
+  "author": "filiphak",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/tt-33-tokarev-game-ready-84a6ee9627844b79b02cb8fe212e7fc1",
+  "faces": 8314
+ },
+ "g_aps": {
+  "uid": "cf1a6e7cbec74b86b5e6afb0c75a6e6f",
+  "title": "Stechkin Automatic pistol",
+  "author": "Tuuttipingu",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/stechkin-automatic-pistol-cf1a6e7cbec74b86b5e6afb0c75a6e6f",
+  "faces": 3801
+ },
+ "g_knife": {
+  "uid": "4e878f4ce94b4a858ac87fe76e0a28de",
+  "title": "Red Army Knife",
+  "author": "tnnv",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/red-army-knife-4e878f4ce94b4a858ac87fe76e0a28de",
+  "faces": 2508
+ },
+ "p_hand": {
+  "uid": "66ca5bfb6aeb421a8cbccd6db0ae1458",
+  "title": "ZOMBIE HAND",
+  "author": "Colin.Greenall",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/zombie-hand-66ca5bfb6aeb421a8cbccd6db0ae1458",
+  "faces": 16888
+ },
+ "p_claw": {
+  "uid": "c5b05cf16c994a39ae417aa131bf789d",
+  "title": "Velociraptor dinosaur claw",
+  "author": "UJJWAL CHAUHAN",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/velociraptor-dinosaur-claw-c5b05cf16c994a39ae417aa131bf789d",
+  "faces": 10711
+ },
+ "p_heart": {
+  "uid": "3f8072336ce94d18b3d0d055a1ece089",
+  "title": "Realistic Human Heart",
+  "author": "neshallads",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/realistic-human-heart-3f8072336ce94d18b3d0d055a1ece089",
+  "faces": 22562
+ },
+ "p_eye": {
+  "uid": "5c4565daf20e488fad8e0e4335c5c60a",
+  "title": "Eyeball - Photorealistic",
+  "author": "TrentPierce",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/eyeball-photorealistic-5c4565daf20e488fad8e0e4335c5c60a",
+  "faces": 10582
+ },
+ "a_box": {
+  "uid": "65462356b7164f949f2927e77c5d14a6",
+  "title": "box ammo 7.62 54 ЛПС цинк патронов LOW POLY",
+  "author": "RomGER",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/box-ammo-762-54-low-poly-65462356b7164f949f2927e77c5d14a6",
+  "faces": 500
+ },
+ "a_shells": {
+  "uid": "7d02fcdd76084b0781be4f621e74fdf6",
+  "title": "Shotgun Cartridge Box",
+  "author": "Iris-Jase",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/shotgun-cartridge-box-7d02fcdd76084b0781be4f621e74fdf6",
+  "faces": 3158
+ },
+ "a_pm": {
+  "uid": "2a55a93d00a848e18699705afddceea8",
+  "title": "Ammo 9x18pm",
+  "author": "Korboleev Vitalii",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/ammo-9x18pm-2a55a93d00a848e18699705afddceea8",
+  "faces": 2114
+ },
+ "a_boxes": {
+  "uid": "bb1f5649dfa74315977e9706d5079a6f",
+  "title": "Ammo Boxes Pack (low-poly, game-ready)",
+  "author": "TampaJoey",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/ammo-boxes-pack-low-poly-game-ready-bb1f5649dfa74315977e9706d5079a6f",
+  "faces": 9864
+ },
+ "g_toz": {
+  "uid": "3a47daa893194d618fbd2cdefbbaa4f9",
+  "title": "Double Barrel Shotgun",
+  "author": "Connor S. Nielsen",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/double-barrel-shotgun-3a47daa893194d618fbd2cdefbbaa4f9",
+  "faces": 46168
+ },
+ "g_obrez": {
+  "uid": "58008678adea46378d3fc3803625699b",
+  "title": "Old Sawed-Off Double Barrel Shotgun",
+  "author": "Evan Petrov",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-sawed-off-double-barrel-shotgun-58008678adea46378d3fc3803625699b",
+  "faces": 3719
+ },
+ "g_pump": {
+  "uid": "4eb00431f389451fb010c9f34f5a497b",
+  "title": "KS-23 Shotgun",
+  "author": "Sassiska",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/ks-23-shotgun-4eb00431f389451fb010c9f34f5a497b",
+  "faces": 10424
+ },
+ "g_saiga": {
+  "uid": "2f2cce6204f14a9e8f7812141e8d63a4",
+  "title": "Saiga-12",
+  "author": "42manako",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/saiga-12-2f2cce6204f14a9e8f7812141e8d63a4",
+  "faces": 11894
+ },
+ "g_mosin": {
+  "uid": "2fd8a7efd9254b8b81b06934b7782954",
+  "title": "Mosin Nagant",
+  "author": "TN_Nomad",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/mosin-nagant-2fd8a7efd9254b8b81b06934b7782954",
+  "faces": 33768
+ },
+ "g_aksu": {
+  "uid": "02fcc4ffb75d468ea303a21a8d634022",
+  "title": "AKS-74U | Minimal Wear Condition",
+  "author": "Argentavisss",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/aks-74u-minimal-wear-condition-02fcc4ffb75d468ea303a21a8d634022",
+  "faces": 24212
+ },
+ "g_akm": {
+  "uid": "8a32337fe2eb4d528f82021d44e13bc8",
+  "title": "AKMN",
+  "author": "suspensy",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/akmn-8a32337fe2eb4d528f82021d44e13bc8",
+  "faces": 45728
+ },
+ "g_val": {
+  "uid": "19866d2cb0bb45099185c93fee408f0a",
+  "title": "AS Val",
+  "author": "Adrian Kozioł",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/as-val-19866d2cb0bb45099185c93fee408f0a",
+  "faces": 31225
+ },
+ "g_lr": {
+  "uid": "ac375d2498bd4a59a23a878312b6ac43",
+  "title": "LR-300 ML-A Assault Rifle",
+  "author": "Icaro Arrigoni",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/lr-300-ml-a-assault-rifle-ac375d2498bd4a59a23a878312b6ac43",
+  "faces": 14875
+ },
+ "g_smg": {
+  "uid": "089bdfb09ada407da3e75cfcbe2180fe",
+  "title": "PPSh-41",
+  "author": "Artem Goyko",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/ppsh-41-089bdfb09ada407da3e75cfcbe2180fe",
+  "faces": 13503
+ },
+ "g_svd": {
+  "uid": "2ac78fb5a0eb40f5a02a5b0a9f566abf",
+  "title": "SVD (Dragunov sniper rifle)",
+  "author": "LeroyCake",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/svd-dragunov-sniper-rifle-2ac78fb5a0eb40f5a02a5b0a9f566abf",
+  "faces": 31516
  }
 }

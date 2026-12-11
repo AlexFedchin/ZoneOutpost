@@ -161,7 +161,8 @@ func _start() -> void:
 	hud.option_chosen.connect(_on_option)
 	_load_dialogue()
 	hud.dialog_closed.connect(_close_dialogue)
-	hud.trade_pressed.connect(_on_trade)
+	hud.bag.dealt.connect(_on_dealt)
+	hud.bag.closed.connect(_on_bag_closed)
 	hud.trade_toggled.connect(_on_trade_toggled)
 
 	drone = _loop("low_rumble", -80.0)
@@ -249,6 +250,8 @@ func _begin(continued: bool) -> void:
 	Game.emission_at = 12.5 * 60.0
 	if continued:
 		_load_game()
+	if Game.stock.is_empty():
+		Items.restock()
 	_was_night = Game.is_night()
 	menu.show_page("")
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -284,7 +287,8 @@ func save_game() -> void:
 		return      # no saving halfway through an emission or a death
 	var d: Dictionary = Game.save_state()
 	var p: Vector3 = player.global_position
-	d["player"] = {"x": p.x, "y": p.y, "z": p.z, "yaw": player.rotation.y, "hp": player.health, "mag": player.mag, "pm_mag": player.pm_mag}
+	d["player"] = {"x": p.x, "y": p.y, "z": p.z, "yaw": player.rotation.y, "hp": player.health}
+	d["bodies"] = Game.bodies.filter(func(b): return is_instance_valid(b)).map(func(b): return {"kind": b.kind, "x": b.global_position.x, "y": b.global_position.y, "z": b.global_position.z, "yaw": b.rotation.y})
 	d["crates"] = world.crates.map(func(c): return {"s": c.searched, "c": c.contents})
 	d["npcs"] = Game.npcs.map(func(n): return {"alive": n.alive, "hp": n.hp})
 	var f := FileAccess.open(menu.SAVE, FileAccess.WRITE)
@@ -301,8 +305,12 @@ func _load_game() -> void:
 		player.global_position = Vector3(p["x"], float(p["y"]) + 0.3, p["z"])
 		player.rotation.y = p["yaw"]
 		player.health = p["hp"]
-		player.mag = int(p["mag"])
-		player.pm_mag = int(p.get("pm_mag", player.PM_MAG))
+		if p.has("mag"):             # an old save
+			Game.guns = {"ak": int(p["mag"]), "pm": int(p.get("pm_mag", 8))}
+	player.recheck()
+	for b in d.get("bodies", []):
+		var m := _spawn_monster(b["kind"], Vector3(b["x"], float(b["y"]) - 0.3, b["z"]))
+		m.lie_dead(b["yaw"])
 	var cs: Array = d.get("crates", [])
 	for i in mini(cs.size(), world.crates.size()):
 		world.crates[i].searched = cs[i]["s"]
@@ -361,12 +369,25 @@ func _run_menushots() -> void:
 	var kz = _npc("Kuzmich")
 	open_dialogue(kz)
 	await _frames_drawn(30)
+	Items.restock()
+	for g in ["akm", "nagant"]:
+		Items.give("gun:" + g)
+	for l in [["snork foot", 3], ["husk hand", 2], ["dog claw", 5], ["brute heart", 1], ["mutant eye", 1], ["mutant gland", 1], ["tushkano carcass", 2], ["vodka", 2], ["Soviet medals", 1], ["scrap copper", 3], ["anomalous crystal", 1], ["ammo:7.62x39", 45], ["ammo:7.62x38", 14]]:
+		Items.give(l[0], l[1])
 	hud.show_trade(true)
 	await _snap(_menu_shots, "trade", 90)
-	var had := Game.ammo
-	await _click(hands.cam, hands.board, "30 rounds, 60 RUB")
-	print("[menu] buying on the clipboard works: ", Game.ammo == had + 30)
-	await _click(hands.cam, hands.board, "That's all.")
+	hud.bag.move("ammo:5.45x39", "his", 60)
+	hud.bag.move("gun:toz", "his", 1)
+	hud.bag.move("vodka", "mine", 2)
+	for c in hud.bag._lists["his"].get_children():
+		if c.id == "gun:obrez":
+			hud.bag.point(c.id)
+	await _snap(_menu_shots, "trade2", 30)
+	hud.bag.close()
+	hud.bag.open(false)
+	hud.bag.point("gun:ak")
+	await _snap(_menu_shots, "bag", 30)
+	hud.bag.close()
 	await _frames_drawn(20)
 	var asked: int = kz.asked.size()
 	for b in hands.board.root.find_children("*", "Button", true, false):
@@ -637,7 +658,7 @@ func _process(delta: float) -> void:
 
 func _input(e: InputEvent) -> void:
 	# clicks on the clipboard during a conversation
-	if hud and hud.dialog_open() and hands.feed(e):
+	if hud and hud.dialog_open() and not hud.bag.is_open() and hands.feed(e):
 		get_viewport().set_input_as_handled()
 
 func _unhandled_input(e: InputEvent) -> void:
@@ -645,7 +666,10 @@ func _unhandled_input(e: InputEvent) -> void:
 		_on_option(e.keycode - KEY_1)
 		get_viewport().set_input_as_handled()
 		return
-	if e.is_action_pressed("ui_cancel"):
+	if e.is_action_pressed("bag") and started and not _testing() and not hud.dialog_open() and not player.dead and not player.skinning:
+		_open_bag()
+		get_viewport().set_input_as_handled()
+	elif e.is_action_pressed("ui_cancel"):
 		if hud.dialog_open():
 			hud.close_dialog()
 		elif started and not _testing():
@@ -688,6 +712,10 @@ func _on_dusk() -> void:
 	Sfx.at("dog_howl_far", player.global_position + Vector3(60, 0, -80), 0.0, 30.0)
 	Sfx.ui("sting_night", -10.0)
 	waves.dusk()
+	for b in Game.bodies.duplicate():        # what nobody cut up has rotted by now
+		if is_instance_valid(b):
+			b.vanish()
+	Game.bodies.clear()
 	Blackbox.note("dusk", Blackbox.state())
 	Talk.bark(_npc("Major Belov"), "night has just fallen, mutants will come soon; give Newbie an order where to stand", "Night's here. Positions, everyone. Newbie, watch the north gate.", true)
 
@@ -695,6 +723,7 @@ func _on_dawn() -> void:
 	for m in Game.monsters:
 		if is_instance_valid(m):
 			m.fleeing = true
+	Items.restock()
 	var pct := int(100.0 * Game.base_hp / Game.base_hp_max())
 	Blackbox.note("dawn", {"kills": Game.kills_tonight, "others": Game.npc_kills_tonight, "state": Blackbox.state()})
 	Game.log_event("Dawn. The mutants retreated. Newbie killed %d of them tonight, the others %d. Barricades at %d%%." % [Game.kills_tonight, Game.npc_kills_tonight, pct])
@@ -1075,32 +1104,8 @@ func _close_dialogue() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 # ------------------------------------------------------------------ trading
-const UPGRADES := {
-	"damage": ["Rifle: heavier rounds", 300],
-	"mag": ["Rifle: extended magazine", 250],
-	"armor": ["Body armor", 350],
-	"fence": ["Outpost barricades", 400],
-}
-
-func _trade_rows() -> Array:
-	var rows: Array = []
-	rows.append({"id": "ammo", "text": "30 rounds, 60 RUB", "disabled": Game.money < 60})
-	rows.append({"id": "pm_ammo", "text": "16 pistol rounds, 25 RUB", "disabled": Game.money < 25})
-	rows.append({"id": "medkit", "text": "Medkit, 120 RUB", "disabled": Game.money < 120})
-	var lv := Game.loot_value()
-	rows.append({"id": "sell", "text": ("Sell my junk: %d RUB" % lv) if lv > 0 else "Sell my junk (I have none)", "disabled": lv <= 0})
-	for k in UPGRADES:
-		var lvl: int = Game.upg[k]
-		var price: int = UPGRADES[k][1] * (lvl + 1)
-		if lvl >= 3:
-			rows.append({"id": "", "text": "%s: the best he has" % UPGRADES[k][0], "disabled": true})
-		else:
-			rows.append({"id": "up_" + k, "text": "%s %s, %d RUB" % [UPGRADES[k][0], ["I", "II", "III"][lvl], price], "disabled": Game.money < price})
-	return rows
-
 func _on_trade_toggled(open: bool) -> void:
 	if open:
-		hud.fill_trade(_trade_rows())
 		return
 	if _dialog_npc:
 		_show_options()
@@ -1113,48 +1118,22 @@ func _on_trade_toggled(open: bool) -> void:
 		msgs.append({"role": "user", "content": "(Newbie just finished trading with you: %s. Comment on the deal in one line.)" % deal})
 		Brain.ask(Talk.system_for(npc), msgs, _npc_reply.bind(npc), "Pleasure doing business, my friend.", true)
 
-func _on_trade(id: String) -> void:
-	Blackbox.note("trade", {"id": id, "money": Game.money})
-	match id:
-		"ammo":
-			Sfx.ui("get_ammo", -6.0)
-			Game.money -= 60
-			Game.ammo += 30
-			_trade_log.append("bought 30 rounds")
-		"pm_ammo":
-			Sfx.ui("get_ammo", -6.0)
-			Game.money -= 25
-			Game.pm_ammo += 16
-			_trade_log.append("bought 16 pistol rounds")
-		"medkit":
-			Sfx.ui("bag_zip", -8.0)
-			Game.money -= 120
-			Game.medkits += 1
-			_trade_log.append("bought a medkit")
-		"sell":
-			Sfx.ui("get_money", -5.0)
-			Sfx.ui("coins", -8.0)
-			var v := Game.loot_value()
-			_trade_log.append("sold %s for %d rubles" % [Game.loot_text(), v])
-			Game.money += v
-			Game.loot.clear()
-		_:
-			if id.begins_with("up_"):
-				Sfx.ui("upgrade", -6.0)
-				Sfx.ui("stamp", -6.0)
-				var k := id.substr(3)
-				var lvl: int = Game.upg[k]
-				Game.money -= int(UPGRADES[k][1]) * (lvl + 1)
-				Game.upg[k] = lvl + 1
-				_trade_log.append("bought the upgrade '%s' level %d" % [UPGRADES[k][0], lvl + 1])
-				if k == "fence":
-					Game.base_hp += 500.0
-				if k == "mag":
-					player.mag = mini(player.mag, player.mag_size())
-	hud.fill_trade(_trade_rows())
+func _on_dealt(what: String) -> void:
+	_trade_log.append(what)
+
+func _open_bag() -> void:
+	player.frozen = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	hud.bag.open(false)
+
+func _on_bag_closed() -> void:
+	if _dialog_npc == null:
+		player.frozen = false
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 # ------------------------------------------------------------------ death
 func _on_player_died() -> void:
+	hud.bag.close()
 	hud.big("You blacked out…")
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	await get_tree().create_timer(4.0).timeout
@@ -1665,8 +1644,8 @@ func _run_battle(dir: String) -> void:
 	var shoot := func(n: int) -> void:
 		for i in n:
 			player.fire_cd = 0.0
-			player.mag = 30
-			player.pm_mag = 8
+			Game.guns["ak"] = 30
+			Game.guns["pm"] = 8
 			player._fire()
 			await _frames_drawn(5)
 	var clear := func() -> void:
@@ -1682,7 +1661,7 @@ func _run_battle(dir: String) -> void:
 		player._fire()
 		await _snap(dir, "ak_fire", 2)
 		await _snap(dir, "ak_smoke", 25)
-		player.mag = 0
+		Game.guns["ak"] = 0
 		player._reload()
 		await _snap(dir, "ak_reload", 60)
 		await get_tree().create_timer(2.5).timeout
@@ -1692,13 +1671,65 @@ func _run_battle(dir: String) -> void:
 		player._fire()
 		await _snap(dir, "pm_fire", 2)
 		await _frames_drawn(20)
-		player.pm_mag = 0
+		Game.guns["pm"] = 0
 		player._reload()
 		await _snap(dir, "pm_reload", 60)
 		await get_tree().create_timer(2.0).timeout
 		player.take("ak")
 		go.call(11.0, g.on(Vector3(-2, 0, 30), 1.65), g.on(Vector3(-2.2, 0, 29.1), 0.0))
 		await _snap(dir, "legs", 60)
+	var _pick := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--pick="):
+			_pick = a.substr(7)
+	if only in ["", "guns"]:
+		for k in [["husk", Vector3(-8, 0, 18)], ["snork", Vector3(-5, 0, 26)]]:
+			var m := _spawn_monster(k[0], g.on(k[1]))
+			m.set_physics_process(false)
+		for w in Guns.ALL:
+			if w in ["ak", "pm"] or _pick != "" and not w in _pick.split(","):
+				continue
+			Items.give("gun:" + w)
+			Items.give("ammo:" + str(Guns.of(w)["cal"]), 50)
+			Game.slots[0] = w
+			player.take(w)
+			go.call(11.0, g.on(Vector3(-2, 0, 30), 1.65), g.on(Vector3(-8, 0, 18), 1.2))
+			await _snap(dir, w + "_1", 90)
+			player.fire_cd = 0.0
+			player._fire()
+			await _snap(dir, w + "_2", 2)
+			await get_tree().create_timer(0.7).timeout
+			player._reload()
+			await _snap(dir, w + "_3", 45)
+			await get_tree().create_timer(3.2).timeout
+			Input.action_press("aim")
+			await _snap(dir, w + "_4", 70)
+			Input.action_release("aim")
+		clear.call()
+	if only in ["", "guns", "knife"]:
+		player.take("knife")
+		go.call(11.0, g.on(Vector3(-2, 0, 30), 1.65), g.on(Vector3(-8, 0, 18), 1.2))
+		await _snap(dir, "knife_1", 90)
+		player._stab(false)
+		await _snap(dir, "knife_2", 10)
+		await get_tree().create_timer(0.8).timeout
+		player._stab(true)
+		await _snap(dir, "knife_3", 16)
+		await get_tree().create_timer(0.8).timeout
+		# a dead one, and what you cut off
+		var m := _spawn_monster("snork", g.on(Vector3(-2.6, 0, 28.3)))
+		await _frames_drawn(5)
+		m.hit(999.0, player, m.global_position + Vector3(0, 0.5, 0), Vector3(0, 0, -1))
+		await get_tree().create_timer(6.0).timeout
+		go.call(11.0, g.on(Vector3(-2, 0, 30), 1.65), m.middle())
+		await _snap(dir, "body_1", 30)
+		player.skin(m)
+		for i in 5:
+			await get_tree().create_timer(0.5).timeout
+			await _snap(dir, "body_%d" % (i + 2), 1)
+		await get_tree().create_timer(1.0).timeout
+		print("[battle] cut up: ", Game.loot, " left ", Game.bodies.size(), " holding ", player.weapon)
+		clear.call()
 	if only in ["", "aim"]:
 		go.call(11.0, g.on(Vector3(-2, 0, 30), 1.65), g.on(Vector3(-2, 0, 10), 1.6))
 
@@ -1731,7 +1762,7 @@ func _run_battle(dir: String) -> void:
 			var log_ := []
 			for i in 20:
 				player.fire_cd = 0.0
-				player.mag = 30
+				Game.guns["ak"] = 30
 				var limit: float = player.error()
 				var want: Vector3 = player.gun.sight_dir() if on else -player.cam.global_transform.basis.z
 				player._fire()
@@ -1834,7 +1865,7 @@ func _run_battle(dir: String) -> void:
 			m.hp = 9999.0
 			for i in 7:
 				player.fire_cd = 0.0
-				player.mag = 30
+				Game.guns["ak"] = 30
 				player._kick = Vector2.ZERO
 				_place_player(b[2], b[1] + Vector3(0, 1.1, 0))
 				player._fire()
@@ -1919,7 +1950,7 @@ func _run_nightsim() -> void:
 	player.global_position = world.ground.on(Vector3(4, 0.2, 8))
 	Engine.time_scale = 2.0
 	Engine.max_physics_steps_per_frame = 16
-	waves.came.connect(func(kinds, w): print("[night] %s from the %s: %s; about %d; spent %d of %d; me %d hp, %d rounds; base %d" % [Game.clock_text(), w, kinds, waves.alive().size(), waves.spent, waves.budget(), player.health, Game.ammo + player.mag, Game.base_hp]))
+	waves.came.connect(func(kinds, w): print("[night] %s from the %s: %s; about %d; spent %d of %d; me %d hp, %d rounds; base %d" % [Game.clock_text(), w, kinds, waves.alive().size(), waves.spent, waves.budget(), player.health, player.rounds() + player.spare(), Game.base_hp]))
 	player.died.connect(func(): print("[night] %s I died" % Game.clock_text()))
 	var cd := 0.0
 	while not (Game.minutes > 5.6 * 60.0 and Game.minutes < 20.0 * 60.0):
@@ -2012,14 +2043,28 @@ func _run_selftest() -> void:
 	# looting
 	for c in world.crates.slice(0, 4):
 		c.interact(player)
-	print("[test] after looting: loot=%s money=%d ammo=%d medkits=%d" % [Game.loot_text(), Game.money, Game.ammo, Game.medkits])
+	print("[test] after looting: loot=%s money=%d ammo=%s medkits=%d" % [Game.loot_text(), Game.money, Game.rounds, Game.medkits])
 	# trading
 	Game.money += 1000
-	_on_trade("sell")
-	_on_trade("up_damage")
-	_on_trade("up_fence")
-	_on_trade("ammo")
-	print("[test] after trade: money=%d upg=%s base_hp=%d/%d log=%s" % [Game.money, Game.upg, Game.base_hp, Game.base_hp_max(), _trade_log])
+	Items.restock()
+	hud.bag.open(true)
+	for id in Items.mine():
+		if Items.kind(id) in ["thing", "part"]:
+			hud.bag.move(id, "mine", 99)
+	hud.bag.move("gun:toz", "his", 1)
+	hud.bag.move("ammo:12 gauge", "his", 10)
+	hud.bag.move("up:fence", "his", 1)
+	var due := Items.worth(hud.bag.take, false) - Items.worth(hud.bag.give, true)
+	var purse := Game.money
+	hud.bag.deal()
+	print("[test] a trade: paid %d (should be %d); guns %s, slots %s, shells %d, fence %d, loot %s; stock left: %s" % [purse - Game.money, due, Game.guns, Game.slots, Items.count("ammo:12 gauge"), Game.upg["fence"], Game.loot, Game.stock.keys()])
+	hud.bag.move("gun:ak", "mine", 1)
+	hud.bag.deal()
+	print("[test] sold the rifle: guns %s, slots %s, holding %s" % [Game.guns, Game.slots, player.weapon])
+	Items.give("gun:ak")
+	hud.bag.equip("ak", 0)
+	print("[test] got it back: slots %s, holding %s; said: %s" % [Game.slots, player.weapon, _trade_log])
+	hud.bag.close()
 	_trade_log.clear()
 	# frame rate at the outpost in daylight and from the town
 	player.global_position = Vector3(2, 0.2, 8)
@@ -2068,7 +2113,48 @@ func _run_selftest() -> void:
 		await _frames(1)
 		if m.dead:
 			break
-	print("[test] player shot husk: dead=%s money +%d kills=%d" % [m.dead, Game.money - money_before, Game.total_kills])
+	print("[test] player shot husk: dead=%s money +%d (should be 0) kills=%d, bodies %d" % [m.dead, Game.money - money_before, Game.total_kills, Game.bodies.size()])
+	player.global_position = m.global_position + Vector3(0, 0.2, 1.2)
+	player.rotation.y = 0.0
+	var parts := str(Game.loot)
+	m.interact(player)
+	await get_tree().create_timer(3.4).timeout
+	print("[test] cut it up: loot %s -> %s, bodies %d, holding %s, free again %s" % [parts, Game.loot, Game.bodies.size(), player.weapon, player.skinning == null])
+	var near := _spawn_monster("dog", player.global_position - player.global_transform.basis.z * 1.4)
+	near.set_physics_process(false)
+	await _frames(5)
+	player.take("knife")
+	player.gun.swap("knife")
+	await get_tree().create_timer(1.0).timeout
+	var before_: float = near.hp
+	player._stab(true)
+	await get_tree().create_timer(0.6).timeout
+	print("[test] a stab takes %d of %d" % [before_ - near.hp, before_])
+	for w in Guns.ALL:                # every gun: shoot it empty and load it again
+		Items.give("gun:" + w)
+		Items.give("ammo:" + str(Guns.of(w)["cal"]), 90)
+		Game.slots[0] = w
+		player.weapon = w
+		player.gun.weapon = w
+		player.gun._want = w
+		player.gun._lower = 0.0
+		player.reloading = 0.0
+		Game.guns[w] = Guns.mag(w)
+		for k in 100:
+			if player.rounds() <= 0:
+				break
+			player.fire_cd = 0.0
+			player._fire()
+		var shot_: int = Guns.mag(w) - player.rounds()
+		player._reload()
+		var waited := 0.0
+		while player.reloading > 0.0 and waited < 8.0:
+			await get_tree().physics_frame
+			waited += 1.0 / 60.0
+		if shot_ != Guns.mag(w) or player.rounds() != Guns.mag(w):
+			print("[test] BROKEN GUN %s: fired %d, loaded %d of %d" % [w, shot_, player.rounds(), Guns.mag(w)])
+	print("[test] all %d guns fired and loaded; slots %s" % [Guns.ALL.size(), Game.slots])
+	player.take("ak")
 	# emission
 	for x in Game.monsters:
 		if is_instance_valid(x):

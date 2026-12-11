@@ -85,6 +85,12 @@ func _draw() -> void:
 			if q.length() < R - 5.0:
 				draw_circle(q, 4.5, Color(0, 0, 0, 0.6), true, -1.0, true)
 				draw_circle(q, 3.2, PropUi.AMBER, true, -1.0, true)
+	for b in Game.bodies:                # the dead, still to be cut up
+		if is_instance_valid(b):
+			var q: Vector2 = to.call(b.global_position.x, b.global_position.z)
+			if q.length() < R - 5.0:
+				for d in [Vector2(3, 3), Vector2(3, -3)]:
+					draw_line(q - d, q + d, Color(0.85, 0.5, 0.4, 0.8), 1.6, true)
 	for m in Game.monsters:
 		if is_instance_valid(m) and not m.dead and not m.fleeing:
 			var q: Vector2 = to.call(m.global_position.x, m.global_position.z)

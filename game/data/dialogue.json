@@ -15,7 +15,7 @@
       {
         "id": "money",
         "ask": "How do I make some money?",
-        "say": "Every mutant you put down pays a bounty. Loot the flats around the square in daylight, and sell the junk to Kuzmich."
+        "say": "Cut up the mutants you put down: there is always a buyer for the parts. Loot the flats around the square in daylight, and sell the junk to Kuzmich."
       },
       {
         "id": "emission",
@@ -44,7 +44,7 @@
       {
         "id": "who",
         "ask": "So you run the shop here?",
-        "say": "Kuzmich, my friend, at your service! Ammo, medicine, upgrades. Everything has a price, and my prices are, eh, fair."
+        "say": "Kuzmich, my friend, at your service! Guns, ammo, medicine. Everything has a price, and my prices are, eh, fair."
       },
       {
         "id": "buy",
@@ -54,7 +54,7 @@
       {
         "id": "upgrades",
         "ask": "What upgrades can you do?",
-        "say": "Heavier rounds, a bigger magazine, body armour. And for the outpost, stronger barricades. Good business for everyone."
+        "say": "Guns, if you can pay for them. A bigger magazine, body armour. And for the outpost, stronger barricades. Good business for everyone."
       },
       {
         "id": "loot",

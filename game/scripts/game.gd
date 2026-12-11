@@ -15,17 +15,22 @@ const LAYER_WORLD := 1
 const LAYER_PLAYER := 2
 const LAYER_NPC := 4
 const LAYER_MONSTER := 8
+const LAYER_BODY := 16              # dead mutants: only to be pointed at
 
 var minutes := 8.0 * 60.0
 var day := 1
 var time_scale := 1.0
 
 var money := 200
-var ammo := 90                     # reserve rounds
-var pm_ammo := 32                  # for the pistol
+var guns := {"ak": 30, "pm": 8}    # the ones you own -> rounds in them
+var slots: Array = ["ak", "pm"]    # in your hands, and the other one
+var rounds := {"5.45x39": 90, "9x18": 32}       # spare ones, by calibre
+var stock := {}                    # what Kuzmich has
+var trader_money := 0
+var bodies: Array = []             # dead mutants nobody has cut up yet
 var medkits := 1
 var loot := {}                     # item name -> count
-var upg := {"damage": 0, "mag": 0, "armor": 0, "fence": 0}
+var upg := {"mag": 0, "armor": 0, "fence": 0}
 
 var base_hp := 1000.0
 var kills_tonight := 0
@@ -57,10 +62,6 @@ var test_mode := false
 var camp := Vector3.ZERO
 var launch := ""              # what to do once the scene has loaded: "", "new", "continue"
 
-const LOOT := {
-	"scrap copper": 35, "canned food": 25, "vodka": 40, "old radio": 90,
-	"gas mask filter": 60, "Soviet medals": 150, "anomalous crystal": 600,
-}
 
 func _ready() -> void:
 	_setup_input()
@@ -70,11 +71,14 @@ func reset() -> void:
 	day = 1
 	time_scale = 1.0
 	money = 200
-	ammo = 90
-	pm_ammo = 32
+	guns = {"ak": 30, "pm": 8}
+	slots = ["ak", "pm"]
+	rounds = {"5.45x39": 90, "9x18": 32}
+	stock = {}
+	bodies.clear()
 	medkits = 1
 	loot = {}
-	upg = {"damage": 0, "mag": 0, "armor": 0, "fence": 0}
+	upg = {"mag": 0, "armor": 0, "fence": 0}
 	base_hp = 1000.0
 	kills_tonight = 0
 	total_kills = 0
@@ -97,19 +101,30 @@ func reset() -> void:
 ## Everything worth keeping between sessions.
 func save_state() -> Dictionary:
 	var d := {}
-	for k in ["minutes", "day", "money", "ammo", "pm_ammo", "medkits", "loot", "upg", "base_hp", "kills_tonight", "npc_kills_tonight", "total_kills", "events", "emission_at"]:
+	for k in ["minutes", "day", "money", "guns", "slots", "rounds", "stock", "trader_money", "medkits", "loot", "upg", "base_hp", "kills_tonight", "npc_kills_tonight", "total_kills", "events", "emission_at"]:
 		d[k] = get(k)
 	return d
 
 func load_state(d: Dictionary) -> void:
-	for k in ["minutes", "money", "ammo", "pm_ammo", "medkits", "base_hp", "emission_at", "day", "kills_tonight", "npc_kills_tonight", "total_kills"]:
+	for k in ["minutes", "money", "trader_money", "medkits", "base_hp", "emission_at", "day", "kills_tonight", "npc_kills_tonight", "total_kills"]:
 		if d.has(k):
 			set(k, int(d[k]) if typeof(get(k)) == TYPE_INT else float(d[k]))
-	for k in ["loot", "upg"]:
+	for k in ["loot", "upg", "guns", "rounds", "stock"]:
+		if not d.has(k):
+			continue
 		var out := {}
 		for n in d.get(k, {}):
 			out[n] = int(d[k][n])
 		set(k, out)
+	if d.has("slots"):
+		slots = [str(d["slots"][0]), str(d["slots"][1])]
+	if d.has("ammo"):            # saved before there were other guns
+		rounds = {"5.45x39": int(d["ammo"]), "9x18": int(d.get("pm_ammo", 24))}
+		for i in int(upg.get("damage", 0)):      # nobody sells heavier rounds any more
+			money += 300 * (i + 1)
+	upg.erase("damage")
+	for u in ["mag", "armor", "fence"]:
+		upg[u] = int(upg.get(u, 0))
 	events.clear()
 	for e in d.get("events", []):
 		events.append(str(e))
@@ -146,7 +161,7 @@ func recent_events(n := 10) -> String:
 func loot_value() -> int:
 	var v := 0
 	for k in loot:
-		v += int(LOOT.get(k, 10)) * int(loot[k])
+		v += int(Items.price(k, true)) * int(loot[k])
 	return v
 
 func loot_text() -> String:
@@ -249,7 +264,7 @@ func _setup_input() -> void:
 		"fwd": KEY_W, "back": KEY_S, "left": KEY_A, "right": KEY_D,
 		"jump": KEY_SPACE, "sprint": KEY_SHIFT, "interact": KEY_E,
 		"reload": KEY_R, "flashlight": KEY_F, "medkit": KEY_H,
-		"fast": KEY_T, "tts": KEY_V, "help": KEY_F1, "pda": KEY_TAB, "weapon1": KEY_1, "weapon2": KEY_2, "weapon_other": KEY_Q,
+		"fast": KEY_T, "tts": KEY_V, "help": KEY_F1, "pda": KEY_TAB, "bag": KEY_I, "weapon1": KEY_1, "weapon2": KEY_2, "weapon3": KEY_3, "weapon_other": KEY_Q,
 	}
 	for a in keys:
 		if not InputMap.has_action(a):
@@ -257,9 +272,6 @@ func _setup_input() -> void:
 			var ev := InputEventKey.new()
 			ev.physical_keycode = keys[a]
 			InputMap.action_add_event(a, ev)
-	var bag := InputEventKey.new()
-	bag.physical_keycode = KEY_I
-	InputMap.action_add_event("pda", bag)
 	for b in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		var w := InputEventMouseButton.new()
 		w.button_index = b
