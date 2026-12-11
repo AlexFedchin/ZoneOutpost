@@ -80,6 +80,18 @@ func _draw() -> void:
 	var away := camp.length() > R - 8.0
 	camp = camp.limit_length(R - 8.0)
 	draw_colored_polygon(PackedVector2Array([camp + Vector2(0, -7), camp + Vector2(6, 5), camp + Vector2(-6, 5)]), Color(PropUi.AMBER, 0.7 if away else 1.0))
+	var feats = get_tree().current_scene.get("features")
+	var jobs = feats.get("Jobs") if feats is Dictionary else null
+	if jobs and not under:                  # where the active jobs lead: hollow diamonds
+		for mk in jobs.markers():
+			var p: Vector3 = mk["pos"]
+			var q: Vector2 = to.call(p.x, p.z)
+			var far := q.length() > R - 9.0
+			q = q.limit_length(R - 9.0)
+			var dia := PackedVector2Array([q + Vector2(0, -7), q + Vector2(6, 0), q + Vector2(0, 7), q + Vector2(-6, 0), q + Vector2(0, -7)])
+			var c := Color(1.0, 0.93, 0.70) if mk["story"] else TONE
+			draw_colored_polygon(dia.slice(0, 4), Color(0, 0, 0, 0.55))
+			draw_polyline(dia, Color(c, 0.6 if far else 1.0), 2.2, true)
 	for n in Game.npcs:
 		if n.alive and (n.global_position.y < -2.0) == under:
 			var q: Vector2 = to.call(n.global_position.x, n.global_position.z)
@@ -120,3 +132,11 @@ func _draw() -> void:
 	var at := Vector2(-f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x * 0.5, R + 38.0)
 	draw_string_outline(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, 9, Color(0, 0, 0, 0.85))
 	draw_string(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, TONE)
+	# the nearest active job
+	var task: String = jobs.task_line() if jobs else ""
+	if task != "":
+		var tf := PropUi.font("type")
+		var tw := tf.get_string_size(task, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+		var tat := Vector2(-minf(tw, 330.0) * 0.5, R + 66.0)
+		draw_string_outline(tf, tat, task, HORIZONTAL_ALIGNMENT_LEFT, 330, 20, 6, Color(0, 0, 0, 0.85))
+		draw_string(tf, tat, task, HORIZONTAL_ALIGNMENT_LEFT, 330, 20, Color(TONE, 0.9))

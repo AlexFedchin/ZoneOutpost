@@ -1,8 +1,9 @@
 class_name Bag
 extends CanvasLayer
-## The whole screen: your backpack (I), or trading with Kuzmich. Trading is
-## barter: put things on the table from both sides, and whoever's pile is worth
-## less adds the difference in rubles.
+## The whole screen: your backpack (I), trading with Kuzmich, or the stash in the
+## bunker. Trading is barter: put things on the table from both sides, and
+## whoever's pile is worth less adds the difference in rubles. The stash is two
+## columns, yours and the locker's, and things just change sides.
 
 signal closed
 signal dealt(text: String)         # what was traded
@@ -13,9 +14,10 @@ const DIM := Color(0.55, 0.53, 0.46)
 const GOOD := Color(0.66, 0.80, 0.45)
 const BAD := Color(0.86, 0.33, 0.22)
 const CELL := 82.0
-const ORDER := ["gun", "ammo", "medkit", "part", "thing", "up"]
+const ORDER := ["gun", "ammo", "medkit", "art", "part", "thing", "quest", "up", "def"]
 
 var trading := false
+var stashing := false           # the locker in the bunker
 var give := {}                   # on the table: yours
 var take := {}                   # and his
 var _root: Control
@@ -30,7 +32,7 @@ func _ready() -> void:
 	visible = false
 
 static func icon(id: String) -> Texture2D:
-	var k := id.replace("gun:", "g_").replace("ammo:", "a_").replace("up:", "u_").replace(" ", "").replace(".", "")
+	var k := id.replace("gun:", "g_").replace("ammo:", "a_").replace("up:", "u_").replace("art:", "art_").replace("def:", "def_").replace("q:", "q_").replace(" ", "").replace(".", "")
 	if not _icons.has(k):
 		var p := "res://assets/icons/%s.png" % k
 		_icons[k] = load(p) if ResourceLoader.exists(p) else null
@@ -39,8 +41,9 @@ static func icon(id: String) -> Texture2D:
 func is_open() -> bool:
 	return visible
 
-func open(trade: bool) -> void:
+func open(trade: bool, stash := false) -> void:
 	trading = trade
+	stashing = stash
 	give.clear()
 	take.clear()
 	_build()
@@ -74,7 +77,7 @@ static func box(bg: Color, edge: Color, w := 1, pad := 10) -> StyleBoxFlat:
 	return s
 
 ## A sheet of worn metal with a title: [the sheet, what goes in it, the label on the right].
-func _panel(title: String, wide := 1.0) -> Array:
+func _panel(title: String, wide := 1.0, kg := false) -> Array:
 	var p := Plate.new()
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	p.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -87,6 +90,14 @@ func _panel(title: String, wide := 1.0) -> Array:
 	var l := PropUi.label(title.to_upper(), "stencil", 25, BONE)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(l)
+	if kg:
+		var w := PropUi.label("", "mono", 22, BONE)
+		w.add_theme_constant_override("outline_size", 0)
+		h.add_child(w)
+		_labels["kg"] = w
+		var gap := Control.new()
+		gap.custom_minimum_size.x = 18
+		h.add_child(gap)
 	var r := PropUi.label("", "mono", 25, PropUi.AMBER)
 	h.add_child(r)
 	var line := ColorRect.new()
@@ -162,6 +173,8 @@ void fragment() {
 	all.add_child(cols)
 	if trading:
 		_build_trade(cols)
+	elif stashing:
+		_build_stash(cols)
 	else:
 		_build_bag(cols)
 	var foot := Plate.new()                  # what you point at
@@ -172,7 +185,7 @@ void fragment() {
 	foot.add_child(_info)
 
 func _build_trade(cols: Control) -> void:
-	var me := _panel("Newbie", 1.15)
+	var me := _panel("Newbie", 1.15, true)
 	_face(me[1], "face_player")
 	_labels["money"] = me[2]
 	_list(me[1], "mine")
@@ -222,10 +235,23 @@ func _build_bag(cols: Control) -> void:
 		s.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		left[1].add_child(s)
 	_labels["slots"] = left[1]
-	var me := _panel("Backpack")
+	var me := _panel("Backpack", 1.0, true)
 	_labels["money"] = me[2]
 	_list(me[1], "mine")
 	cols.add_child(me[0])
+
+## Your things on the left, the locker on the right. No money, no table.
+func _build_stash(cols: Control) -> void:
+	var me := _panel("Newbie", 1.0, true)
+	_face(me[1], "face_player")
+	_labels["money"] = me[2]
+	_list(me[1], "mine")
+	cols.add_child(me[0])
+	var box := _panel("The stash", 1.0)
+	_labels["his money"] = box[2]
+	_list(box[1], "his")
+	box[1].add_child(_button("LEAVE", 20, close))
+	cols.add_child(box[0])
 
 func _face(v: Control, what: String) -> void:
 	var t := icon(what)
@@ -264,10 +290,12 @@ func _piles(key: String) -> Dictionary:
 	match key:
 		"give": return give
 		"take": return take
-	var from: Dictionary = Items.mine() if key == "mine" else Game.stock
-	var off: Dictionary = give if key == "mine" else take
+	var from: Dictionary = Items.mine() if key == "mine" else (Game.stash if stashing else Game.stock)
+	var off: Dictionary = {} if stashing else (give if key == "mine" else take)
 	var out := {}
 	for id in from:
+		if trading and key == "mine" and Items.kind(id) == "quest":
+			continue                     # not for sale
 		var n: int = int(from[id]) - int(off.get(id, 0))
 		if n > 0:
 			out[id] = n
@@ -295,6 +323,7 @@ func _fill() -> void:
 			c.key = key
 			l.add_child(c)
 	_labels["money"].text = "%d RUB" % Game.money
+	_weigh()
 	if trading:
 		var g := Items.worth(give, true)
 		var t := Items.worth(take, false)
@@ -315,13 +344,41 @@ func _fill() -> void:
 			b.text = "Kuzmich pays %d RUB" % (g - t)
 		else:
 			b.text = "An even trade"
+	elif stashing:
+		var kg := 0.0
+		for id in Game.stash:
+			kg += Items.weight(id) * int(Game.stash[id])
+		_labels["his money"].text = "%.1f kg" % kg
 	else:
 		for c in _labels["slots"].get_children():
 			if c is SlotBox:
 				c.queue_redraw()
 	point("")
 
+## "kg carried / 60", amber past 30, red past 50.
+func _weigh() -> void:
+	if not _labels.has("kg"):
+		return
+	var kg := Items.carried()
+	var l: Label = _labels["kg"]
+	l.text = "%.1f / %d kg" % [kg, int(Items.CARRY_MAX)]
+	l.add_theme_color_override("font_color", BAD if kg > Items.CARRY_HEAVY else (PropUi.AMBER if kg > Items.CARRY_EASY else BONE))
+
+## How many of these still fit in the pack (for anything that picks things up).
+static func room(id: String, n := 1) -> int:
+	var w := Items.weight(id)
+	if w <= 0.0:
+		return n
+	return clampi(floori((Items.CARRY_MAX - Items.carried()) / w + 0.0001), 0, n)
+
 func _why_not() -> String:
+	var after := Items.carried()
+	for id in take:
+		after += Items.weight(id) * int(take[id])
+	for id in give:
+		after -= Items.weight(id) * int(give[id])
+	if after > Items.CARRY_MAX and after > Items.carried():
+		return "Too heavy to carry"
 	var diff := Items.worth(take, false) - Items.worth(give, true)
 	if diff > Game.money:
 		return "You are %d RUB short" % (diff - Game.money)
@@ -331,6 +388,9 @@ func _why_not() -> String:
 
 ## A click on something, or it was dragged: move it to the other side.
 func move(id: String, key: String, n: int) -> void:
+	if stashing:
+		_stash_move(id, key, n)
+		return
 	if not trading:
 		return
 	var pile: Dictionary = give if key in ["mine", "give"] else take
@@ -344,7 +404,42 @@ func move(id: String, key: String, n: int) -> void:
 	Sfx.ui({"ammo": "get_ammo", "gun": "gun_up"}.get(Items.kind(id), "get_item"), -13.0)
 	_fill()
 
+## The stash: a click or a drag puts it on the other side at once.
+func _stash_move(id: String, key: String, n: int) -> void:
+	n = mini(n, int(_piles(key).get(id, 0)))
+	if n <= 0:
+		return
+	if Items.kind(id) == "quest":
+		Game.notify.emit("That one stays with you.")
+		Sfx.ui("pda_deny", -12.0)
+		return
+	if key == "mine":
+		Items.give(id, -n)
+		Game.stash[id] = int(Game.stash.get(id, 0)) + n
+	else:
+		if Items.kind(id) == "gun" and Game.guns.has(Items.rest(id)):
+			Game.notify.emit("You already carry one of those.")
+			Sfx.ui("pda_deny", -12.0)
+			return
+		n = room(id, n)
+		if n <= 0:
+			Game.notify.emit("Too heavy. Leave something.")
+			Sfx.ui("pda_deny", -12.0)
+			return
+		var found := Game.artifacts_found           # (taking one back is not finding it)
+		Items.give(id, n)
+		Game.artifacts_found = found
+		Game.stash[id] = int(Game.stash.get(id, 0)) - n
+		if Game.stash[id] <= 0:
+			Game.stash.erase(id)
+	Sfx.ui({"ammo": "get_ammo", "gun": "gun_up"}.get(Items.kind(id), "get_item"), -13.0)
+	if Game.player:
+		Game.player.recheck()
+	_fill()
+
 func can_drop(d, key: String) -> bool:
+	if stashing:
+		return typeof(d) == TYPE_DICTIONARY and {"mine": "his", "his": "mine"}.get(d.get("key", ""), "") == key
 	return trading and typeof(d) == TYPE_DICTIONARY and {"mine": "give", "give": "mine", "his": "take", "take": "his"}.get(d.get("key", ""), "") == key
 
 func deal() -> void:
@@ -381,7 +476,7 @@ func _some(id: String, n: int) -> String:
 
 ## In the backpack: a gun into your hands, a medkit into you.
 func use(id: String, second: bool) -> void:
-	if trading:
+	if trading or stashing:
 		return
 	match Items.kind(id):
 		"gun":
@@ -409,7 +504,7 @@ func point(id: String) -> void:
 		_info.remove_child(c)
 		c.queue_free()
 	if id == "":
-		var hint := "Click puts one thing (or one box of rounds) on the table; Shift + click puts all of it. You can also drag.\nHe buys guns and rounds for about half of what he asks. Mutant parts he takes at full price." if trading else "Left click a gun: it becomes your first gun. Right click: your second. Or drag it onto a place on the left.\nIn the field: 1, 2 and 3 (the knife), Q or the wheel to change over. Click a medkit to use it."
+		var hint := "Click puts one thing (or one box of rounds) on the other side; Shift + click moves all of it. You can also drag.\nNo one touches what is in here but you. Story things can't be left." if stashing else "Click puts one thing (or one box of rounds) on the table; Shift + click puts all of it. You can also drag.\nHe buys guns and rounds for about half of what he asks. Mutant parts he takes at full price." if trading else "Left click a gun: it becomes your first gun. Right click: your second. Or drag it onto a place on the left.\nIn the field: 1, 2 and 3 (the knife), Q or the wheel to change over. Click a medkit to use it."
 		var l := PropUi.label(hint, "mono", 21, DIM, 100)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -430,11 +525,18 @@ func point(id: String) -> void:
 	v.add_child(PropUi.label(Items.about(id), "mono", 20, Color(BONE, 0.75), 100))
 	var lot := Items.lot(id)
 	var pr: PackedStringArray = []
-	if Items.kind(id) != "up":
-		pr.append("Kuzmich gives %d" % int(Items.price(id, true) * lot))
-	if trading:
-		pr.append("Kuzmich asks %d" % ceili(Items.price(id, false) * lot))
-	v.add_child(PropUi.label("  /  ".join(pr) + (" RUB for %d" % lot if lot > 1 else " RUB"), "mono", 20, PropUi.AMBER))
+	var kg := Items.weight(id) * lot
+	if stashing:
+		v.add_child(PropUi.label("%.2f kg%s" % [kg, " each" if lot == 1 else " for %d" % lot], "mono", 20, PropUi.AMBER))
+	else:
+		if Items.kind(id) not in ["up", "def", "quest"]:
+			pr.append("Kuzmich gives %d" % int(Items.price(id, true) * lot))
+		if trading and Items.kind(id) != "quest":
+			pr.append("Kuzmich asks %d" % ceili(Items.price(id, false) * lot))
+		var txt := "  /  ".join(pr) + (" RUB for %d" % lot if lot > 1 else " RUB") if not pr.is_empty() else "Not for sale"
+		if kg > 0.0:
+			txt += "    %.2f kg" % kg
+		v.add_child(PropUi.label(txt, "mono", 20, PropUi.AMBER))
 	_info.add_child(v)
 	if gun:
 		var g := Guns.of(Items.rest(id))
@@ -496,7 +598,7 @@ class Cell extends Control:
 	func _gui_input(e: InputEvent) -> void:
 		if e is InputEventMouseButton and not e.pressed and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT] and Rect2(Vector2.ZERO, size).has_point(e.position):
 			accept_event()
-			if bag.trading:
+			if bag.trading or bag.stashing:
 				bag.move.call_deferred(id, key, n if e.shift_pressed else lot())
 			else:
 				bag.use.call_deferred(id, e.button_index == MOUSE_BUTTON_RIGHT)
@@ -519,7 +621,7 @@ class Cell extends Control:
 		bag.move.call_deferred(d["id"], d["key"], d["n"])
 	func _draw() -> void:
 		var kind := Items.kind(id)
-		var tone: Color = {"gun": Color(0.15, 0.14, 0.11), "ammo": Color(0.12, 0.13, 0.10), "medkit": Color(0.17, 0.10, 0.09), "part": Color(0.16, 0.08, 0.08), "up": Color(0.10, 0.12, 0.15)}.get(kind, Color(0.12, 0.12, 0.11))
+		var tone: Color = {"gun": Color(0.15, 0.14, 0.11), "ammo": Color(0.12, 0.13, 0.10), "medkit": Color(0.17, 0.10, 0.09), "part": Color(0.16, 0.08, 0.08), "up": Color(0.10, 0.12, 0.15), "def": Color(0.10, 0.12, 0.15), "art": Color(0.08, 0.14, 0.15), "quest": Color(0.17, 0.13, 0.07)}.get(kind, Color(0.12, 0.12, 0.11))
 		draw_rect(Rect2(Vector2.ZERO, size), Color(tone * (1.7 if _on else 1.0), 0.92))
 		draw_rect(Rect2(Vector2.ONE, size - Vector2.ONE * 2), PropUi.AMBER if _on else Color(Bag.METAL, 0.28), false, 2.0 if _on else 1.0)
 		var t := Bag.icon(id)

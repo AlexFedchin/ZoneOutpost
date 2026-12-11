@@ -237,6 +237,13 @@ func _make_features() -> void:
 	for n in features.values():
 		if n.has_method("ready_world"):
 			n.ready_world()
+	# the systems talk to each other
+	var an = features.get("Anomalies")
+	var jobs = features.get("Jobs")
+	if an and jobs:
+		an.anomaly_triggered.connect(func(a, by): if by is Bolt: jobs.bolt_in(a))
+	if features.has("Titles"):
+		features["Titles"].finished.connect(_to_main_menu)
 
 ## One system's own test: `--featuretest=<Name>` (prints [test] lines, then quits).
 func _run_featuretest() -> void:
@@ -338,7 +345,7 @@ func save_game() -> void:
 	d["player"] = {"x": p.x, "y": p.y, "z": p.z, "yaw": player.rotation.y, "hp": player.health}
 	d["bodies"] = Game.bodies.filter(func(b): return is_instance_valid(b)).map(func(b): return {"kind": b.kind, "x": b.global_position.x, "y": b.global_position.y, "z": b.global_position.z, "yaw": b.rotation.y})
 	d["crates"] = world.crates.map(func(c): return {"s": c.searched, "c": c.contents})
-	d["npcs"] = Game.npcs.map(func(n): return {"alive": n.alive, "hp": n.hp})
+	d["npcs"] = Game.npcs.map(func(n): return {"alive": n.alive, "hp": n.hp, "downed": n.downed})
 	var fs := {}
 	for k in features:
 		if features[k].has_method("save_state"):
@@ -375,6 +382,8 @@ func _load_game() -> void:
 			Game.npcs[i].alive = false
 			Game.npcs[i].visible = false
 			Game.npcs[i].collision_layer = 0
+		elif ns[i].get("downed", false):
+			Game.npcs[i].set_downed(true)
 	var fs: Dictionary = d.get("features", {})
 	for k in features:
 		if fs.has(k) and features[k].has_method("load_state"):
@@ -1554,7 +1563,7 @@ func _run_dialogtest() -> void:
 	_on_option(1)   # interrupt with another option
 	await get_tree().create_timer(8.0).timeout
 	get_viewport().get_texture().get_image().save_jpg("F:/VibecodeGames/ZoneOutpost/shots/10_dialogue_options.jpg", 0.9)
-	_on_option(4)   # bye
+	_on_option(_topics(_dialog_npc).map(func(x): return x.get("action", "")).find("bye"))   # bye
 	await get_tree().create_timer(8.0).timeout
 	print("[dtest] dialog open after bye: %s, pending voice: %d" % [hud.dialog_open(), Voice._utts.size()])
 	print("[dtest] events:

@@ -87,3 +87,6 @@ fox wolf:Idle_HitReact_Right
 fox infernal:Attack(2)
 fox infernal:Attack(3)_1 home
 fox hound:hhound_death1
+human fixing-kneeling loop
+human kneel loop
+human laytoidle

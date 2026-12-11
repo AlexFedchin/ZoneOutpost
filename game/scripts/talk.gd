@@ -19,14 +19,17 @@ static func system_for(npc) -> String:
 Right now: day %d, %s (%s), %s.
 Newbie: health %d/100, carries %d rubles, %d rounds of ammo, loot: %s. Mutants killed by Newbie: %d in total, %d tonight.
 Outpost barricades: %d%%. Stalkers still alive: %s.
+The story so far: %s
+Newbie's open tasks: %s.
 What happened recently (latest last):
 %s
 
-How to answer: you speak out loud, in character. 1-2 short sentences, at most 25 words. Gritty, natural spoken English with a little dark humour. Mention concrete recent events or Newbie's actions when it fits; don't invent big events that didn't happen. No narration, no actions, no asterisks, no quotes, no name prefix. You may occasionally put one sound tag in the line where it fits: [sigh], [chuckle], [laugh], [cough] or [groan].""" % [
+How to answer: you speak out loud, in character. 1-2 short sentences, at most 25 words. Gritty, natural spoken English with a little dark humour. Mention concrete recent events or Newbie's actions when it fits; don't invent big events that didn't happen. You may mention the story or a task when it fits, but only what is written above. No narration, no actions, no asterisks, no quotes, no name prefix. You may occasionally put one sound tag in the line where it fits: [sigh], [chuckle], [laugh], [cough] or [groan].""" % [
 		npc.npc_name, npc.persona, SETTING,
 		g.day, g.clock_text(), g.part_of_day(), situation,
 		hp, g.money, int(g.rounds.values().reduce(func(a, b): return a + b, 0)), g.loot_text(), g.total_kills, g.kills_tonight,
 		int(100.0 * g.base_hp / g.base_hp_max()), g.alive_npc_names(),
+		str(g.story.get("so_far", "nothing yet")), str(g.story.get("tasks", "")) if str(g.story.get("tasks", "")) != "" else "none",
 		g.recent_events(12),
 	]
 

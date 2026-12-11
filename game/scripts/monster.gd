@@ -3,30 +3,35 @@ extends CharacterBody3D
 
 # push: how far a bullet throws it; wind: how long it draws back before a blow
 const KINDS := {
-	"dog":   {"hp": 60.0,  "speed": 6.2, "dmg": 9.0,  "reward": 40,  "label": "a mutant dog", "size": 0.8, "reach": 1.9, "push": 4.5, "wind": 0.32},
-	"husk":  {"hp": 150.0, "speed": 3.4, "dmg": 16.0, "reward": 90,  "label": "a husk", "size": 1.0, "reach": 1.8, "push": 2.8, "wind": 0.5},
-	"snork": {"hp": 110.0, "speed": 5.0, "dmg": 18.0, "reward": 120, "label": "a snork", "size": 1.0, "reach": 2.0, "push": 3.2, "wind": 0.42},
-	"tushkano": {"hp": 26.0, "speed": 4.6, "dmg": 5.0, "reward": 20, "label": "a tushkano", "size": 1.0, "reach": 1.6, "push": 6.0, "wind": 0.38},
-	"brute": {"hp": 520.0, "speed": 2.7, "dmg": 34.0, "reward": 300, "label": "a brute", "size": 1.6, "reach": 2.7, "push": 0.6, "wind": 0.75},
+	"dog":   {"hp": 60.0,  "speed": 6.2, "dmg": 9.0,   "label": "a mutant dog", "size": 0.8, "reach": 1.9, "push": 4.5, "wind": 0.32},
+	"husk":  {"hp": 150.0, "speed": 3.4, "dmg": 16.0,  "label": "a husk", "size": 1.0, "reach": 1.8, "push": 2.8, "wind": 0.5},
+	"snork": {"hp": 110.0, "speed": 5.0, "dmg": 18.0, "label": "a snork", "size": 1.0, "reach": 2.0, "push": 3.2, "wind": 0.42},
+	"tushkano": {"hp": 26.0, "speed": 4.6, "dmg": 5.0, "label": "a tushkano", "size": 1.0, "reach": 1.6, "push": 6.0, "wind": 0.38},
+	"brute": {"hp": 520.0, "speed": 2.7, "dmg": 34.0, "label": "a brute", "size": 1.6, "reach": 2.7, "push": 0.6, "wind": 0.75},
+	"bloodsucker": {"hp": 900.0, "speed": 5.5, "dmg": 28.0, "label": "a bloodsucker", "size": 1.0, "reach": 2.1, "push": 0.8, "wind": 0.4},
 }
-const HEAD := {"husk": 1.42, "brute": 2.2, "snork": 0.95}      # shots above this count double
+const HEAD := {"husk": 1.42, "brute": 2.2, "snork": 0.95, "bloodsucker": 1.75}      # shots above this count double
 # its attacks: the clip, where in it to start, when the blow lands, where to stop; and how far it lunges
 const BITES := [["wolf:Attack", 0.05, 0.42, 1.33, 0.4], ["infernal:Attack(2)", 0.12, 0.5, 0.85, 0.35], ["infernal:Attack(3)_1", 0.08, 0.62, 1.17, 0.5]]
 const BLOW := {"dog": BITES, "tushkano": BITES,
 	"snork": [["man:zombie-scratch", 0.2, 0.66, 1.3, 0.75], ["man:two-handed-overhead-slam", 0.1, 0.55, 1.0, 0.75], ["infernal:Attack(3)_1", 0.08, 0.62, 1.17, 0.5]],
-	"husk": [["zombie-scratch", 0.0, 0.5, 1.75, 0.0]], "brute": [["two-handed-overhead-slam", 0.0, 0.55, 9.0, 0.0]]}
+	"husk": [["zombie-scratch", 0.0, 0.5, 1.75, 0.0]], "brute": [["two-handed-overhead-slam", 0.0, 0.55, 9.0, 0.0]],
+	"bloodsucker": [["zombie-scratch", 0.0, 0.5, 1.75, 0.0], ["two-handed-overhead-slam", 0.0, 0.55, 9.0, 0.0]]}
+const CLOAK_NEAR := 4.0          # the bloodsucker shows itself this close to its prey
+const GUARD_WAKE := 25.0         # a guard notices you this close
 const GAP := 0.95                # nothing stands closer to you than this
 
 var kind := "husk"
 var hp := 100.0
 var speed := 3.0
 var dmg := 10.0
-var reward := 50
 var label := ""
 var target: Node3D = null
 var fleeing := false
 var dead := false
 var shelter := 0
+var lair := false              # a daytime guard: never retreats at dawn
+var cloak := 0.0               # the bloodsucker: 1 when it shimmers unseen, 0 when it shows
 
 var agent: NavigationAgent3D
 var body: Node3D
@@ -58,6 +63,18 @@ var _detour_dir := Vector3.ZERO
 var _bitten := false             # this leap has already hurt somebody
 var _apart := Vector3.ZERO       # away from the others
 var _apart_cd := randf() * 0.2
+var _guard_at := Vector3.INF     # a guard stays near here until something comes
+var _guard_r := 8.0
+var _guard_goal := Vector3.INF
+var _guard_t := 0.0
+var _reveal := 0.0               # seconds the bloodsucker stays visible after a hit
+var _drain := 0                  # ticks of blood left to drink
+var _drain_t := 0.0
+var _eyes: Node3D
+var _eye_mat: StandardMaterial3D
+var _eye_cd := randf() * 0.1
+var _shimmer: ShaderMaterial
+var _skin: Array[MeshInstance3D] = []
 
 func setup(k: String) -> void:
 	kind = k
@@ -66,7 +83,6 @@ func setup(k: String) -> void:
 	_whole = hp
 	speed = d["speed"]
 	dmg = d["dmg"]
-	reward = d["reward"]
 	label = d["label"]
 
 func _ready() -> void:
@@ -79,6 +95,7 @@ func _ready() -> void:
 	match kind:
 		"husk": rig = Person.make("stzombie", "shamble", false)
 		"brute": rig = Person.make("brute", "brute", false)
+		"bloodsucker": rig = Person.make("bloodsucker", "stalk", false)
 		_: rig = Beast.make(kind)
 	body.add_child(rig)
 	var cs := CollisionShape3D.new()
@@ -102,6 +119,9 @@ func _ready() -> void:
 	agent.target_desired_distance = 1.2
 	agent.radius = 0.5
 	add_child(agent)
+	_make_eyes()
+	if kind == "bloodsucker":
+		_make_cloak()
 
 func hear_shot(_at: Vector3) -> void:
 	pass
@@ -109,6 +129,8 @@ func hear_shot(_at: Vector3) -> void:
 func hit(amount: float, by: Node, at := Vector3.INF, dir := Vector3.ZERO) -> void:
 	if dead:
 		return
+	_provoke()
+	_reveal = 1.5
 	var head: bool = at != Vector3.INF and at.y - global_position.y > HEAD.get(kind, 99.0)
 	if head:
 		amount *= 2.0
@@ -154,7 +176,7 @@ func hit(amount: float, by: Node, at := Vector3.INF, dir := Vector3.ZERO) -> voi
 
 ## This kind's growl, shout, yelp or last breath.
 func _voice(what: String, db: float, size := 9.0) -> void:
-	var who := "rat" if kind == "tushkano" else kind
+	var who: String = {"tushkano": "rat", "bloodsucker": "snork"}.get(kind, kind)
 	if kind == "tushkano" and what == "pain":
 		what = "idle"
 	Sfx.at("%s_%s" % [who, what], global_position + Vector3(0, 1.0, 0), db - 5.0, size, 0.1)
@@ -162,6 +184,11 @@ func _voice(what: String, db: float, size := 9.0) -> void:
 func _die(by: Node, dir := Vector3.ZERO) -> void:
 	dead = true
 	_voice("die", 6.0)
+	if _eyes:
+		_eyes.queue_free()
+		_eyes = null
+	cloak = 0.0
+	_show(0.0)
 	Sfx.at("bodyfall", global_position, 0.0 if kind != "tushkano" else -12.0, 6.0, 0.1, 0.8 if kind == "brute" else 1.0)
 	remove_from_group("monster")
 	Game.monsters.erase(self)
@@ -172,6 +199,7 @@ func _die(by: Node, dir := Vector3.ZERO) -> void:
 		get_parent().on_player_kill(self)
 	elif by and "npc_name" in by:
 		Game.npc_kills_tonight += 1
+	Game.killed.emit(self, by == Game.player)
 	Blackbox.note("kill", {"kind": kind, "by": "player" if by == Game.player else (by.npc_name if by and "npc_name" in by else "?"), "dist": int(global_position.distance_to(Game.player.global_position)) if Game.player else 0})
 	# thrown back, and down to the ground if it was in the air
 	var fall := global_position + dir.normalized() * minf(1.2, float(KINDS[kind]["push"]) * 0.22)
@@ -261,6 +289,9 @@ func lie_dead(yaw: float) -> void:
 	rotation.y = yaw
 	remove_from_group("monster")
 	Game.monsters.erase(self)
+	if _eyes:
+		_eyes.queue_free()
+		_eyes = null
 	rig.walk = 0.0
 	if rig is Person:
 		rig.pose = "dead"
@@ -281,16 +312,23 @@ func _pick_target() -> void:
 			best = p
 			best_d = d
 	for n in Game.npcs:
-		if is_instance_valid(n) and n.alive and not n.is_trader and n.global_position.y > -1.5:
+		if is_instance_valid(n) and n.alive and not n.downed and not n.is_trader and n.global_position.y > -1.5:
 			var d := global_position.distance_to(n.global_position)
 			if d < best_d * 0.7:
 				best = n
 				best_d = d
 	target = best
 
+## Barbed wire (defences.gd) holds them back.
+func _slow() -> float:
+	var f = get_parent().features.get("Defences") if "features" in get_parent() else null
+	return f.slow_at(global_position) if f else 1.0
+
 func _physics_process(delta: float) -> void:
 	if dead:
 		return
+	if lair:
+		fleeing = false
 	_attack_cd -= delta
 	_retarget -= delta
 	_growl_cd -= delta
@@ -299,6 +337,8 @@ func _physics_process(delta: float) -> void:
 		_bled = global_position
 		Fx.now.drip(global_position)
 	_leap -= delta
+	if _drain > 0:
+		_drink(delta)
 	if _growl_cd <= 0.0:
 		_growl_cd = randf_range(6.0, 14.0) if target == null else randf_range(2.0, 4.5)
 		if kind == "dog" and target == null and randf() < 0.3:
@@ -313,6 +353,10 @@ func _physics_process(delta: float) -> void:
 			Game.monsters.erase(self)
 			queue_free()
 			return
+	elif _guard_at != Vector3.INF:
+		_guard_think()
+		target = null
+		goal = _guard_goal
 	else:
 		if _retarget <= 0.0:
 			_retarget = 0.6
@@ -367,6 +411,8 @@ func _physics_process(delta: float) -> void:
 			_wind = d["wind"]
 			_voice("attack", 4.0)
 			_swing(_wind)
+	elif _guard_at != Vector3.INF and dist_goal < 1.0:
+		velocity = still
 	elif not fleeing and target == null and dist_goal < 4.0:
 		velocity = still
 		if _attack_cd <= 0.0:
@@ -376,7 +422,7 @@ func _physics_process(delta: float) -> void:
 			Sfx.at(["barricade", "imp_wood", "imp_metal"][randi() % 3], global_position, 0.0, 12.0)
 			get_parent().damage_base(dmg * 0.6, label)
 	else:
-		var v := to.normalized() * speed * (1.25 if fleeing else 1.0)
+		var v := to.normalized() * speed * (1.25 if fleeing else (0.3 if _guard_at != Vector3.INF else 1.0)) * _slow()
 		velocity.x = v.x
 		velocity.z = v.z
 		# caught on something: go round it for a moment, and over it
@@ -454,6 +500,9 @@ func _physics_process(delta: float) -> void:
 	if rig.walk > 0.6 and _blow != "" and _doing() == _blow:
 		_stop()           # off after its prey
 	rig.look = target.global_position + Vector3(0, 1.3, 0) if at_you else Vector3.INF
+	if kind == "bloodsucker":
+		_cloak_tick(delta, dist_goal)
+	_eyes_tick(delta)
 
 ## Strike, so that the blow lands after `wind` seconds.
 func _swing(wind: float) -> void:
@@ -489,7 +538,151 @@ func _bite() -> void:
 		return
 	if target == Game.player:
 		target.hurt(dmg, label, global_position)
+		if kind == "bloodsucker":       # it holds on and drinks
+			_drain = 4
+			_drain_t = 0.55
 	else:
 		target.hurt(dmg * 0.4, label)       # they wear armour, and fight back
 		Fx.now.blood(target.global_position + Vector3(0, 1.1, 0), (target.global_position - global_position).normalized())
 		Sfx.at("claw", target.global_position + Vector3(0, 1, 0), 0.0, 8.0)
+
+# ------------------------------------------------------------ guarding a lair
+## Stay within `r` of `at` (idle, wander slowly) and ignore the camp, until the
+## player or a stalker comes within 25 m or somebody shoots it. Then fight as usual.
+func guard(at: Vector3, r: float) -> void:
+	_guard_at = at
+	_guard_r = r
+	_guard_goal = at
+	_guard_t = randf_range(1.0, 4.0)
+	lair = true
+	fleeing = false
+
+func guarding() -> bool:
+	return _guard_at != Vector3.INF
+
+## Woken: from now on it hunts like the rest.
+func _provoke() -> void:
+	if _guard_at != Vector3.INF:
+		_guard_at = Vector3.INF
+		_retarget = 0.0
+		_growl_cd = 0.0
+
+func _guard_think() -> void:
+	if _retarget <= 0.0:                 # (counted down in _physics_process)
+		_retarget = 0.5
+		var p := Game.player
+		if p and not p.dead and global_position.distance_to(p.global_position) < GUARD_WAKE:
+			_provoke()
+			return
+		for n in Game.npcs:
+			if is_instance_valid(n) and n.alive and not n.is_trader and global_position.distance_to(n.global_position) < GUARD_WAKE:
+				_provoke()
+				return
+	_guard_t -= get_physics_process_delta_time()
+	if _guard_t <= 0.0:
+		_guard_t = randf_range(5.0, 12.0)
+		var a := randf() * TAU
+		_guard_goal = _guard_at + Vector3(cos(a), 0, sin(a)) * randf_range(0.0, _guard_r)
+
+# ------------------------------------------------------------ the bloodsucker
+## A refracting shimmer over the whole body, shown when it is stalking.
+func _make_cloak() -> void:
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;
+render_mode blend_mix, unshaded, depth_draw_never;
+uniform sampler2D screen : hint_screen_texture, filter_linear_mipmap;
+uniform float strength = 0.0;
+void fragment() {
+	vec3 n = normalize(NORMAL);
+	float f = pow(1.0 - clamp(dot(n, normalize(VIEW)), 0.0, 1.0), 2.0);
+	vec2 off = n.xy * (0.03 + 0.03 * sin(TIME * 3.0 + n.y * 9.0)) * strength;
+	ALBEDO = textureLod(screen, SCREEN_UV + off, 0.0).rgb + vec3(0.05) * f;
+	ALPHA = strength;
+}"""
+	_shimmer = ShaderMaterial.new()
+	_shimmer.shader = sh
+	for mi in rig.find_children("*", "MeshInstance3D", true, false):
+		_skin.append(mi)
+
+var _shown_c := 0.0
+
+## 0: as it is, 1: all but gone.
+func _show(c: float) -> void:
+	if _skin.is_empty() or (absf(c - _shown_c) < 0.01 and c != 0.0):
+		return
+	_shown_c = c
+	_shimmer.set_shader_parameter("strength", c)
+	for mi in _skin:
+		if is_instance_valid(mi):
+			mi.transparency = c * 0.96
+			mi.material_overlay = _shimmer if c > 0.02 else null
+
+func _cloak_tick(delta: float, dist_goal: float) -> void:
+	_reveal -= delta
+	var want := 1.0 if _reveal <= 0.0 and dist_goal > CLOAK_NEAR and _wind <= 0.0 and not fleeing else 0.0
+	cloak = move_toward(cloak, want, delta * (3.0 if want < cloak else 0.8))
+	_show(cloak)
+
+## Its grip: a few more bites, while you stay in its hands.
+func _drink(delta: float) -> void:
+	_drain_t -= delta
+	if _drain_t > 0.0:
+		return
+	_drain_t = 0.55
+	_drain -= 1
+	var p := Game.player
+	if p == null or p.dead or global_position.distance_to(p.global_position) > 3.2:
+		_drain = 0
+		return
+	p.hurt(dmg * 0.3, label, global_position)
+	hp = minf(_whole, hp + 15.0)
+	Fx.now.blood(p.global_position + Vector3(0, 1.2, 0), (p.global_position - global_position).normalized())
+
+# ------------------------------------------------------------ eyes in the torchlight
+func _make_eyes() -> void:
+	_eyes = Node3D.new()
+	_eyes.top_level = true
+	_eyes.visible = false
+	add_child(_eyes)
+	_eye_mat = StandardMaterial3D.new()
+	_eye_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_eye_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_eye_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	_eye_mat.albedo_color = Color(1.0, 0.45, 0.15, 0.0)
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * {"tushkano": 0.025, "dog": 0.04}.get(kind, 0.055)
+	q.material = _eye_mat
+	var gap: float = {"tushkano": 0.025, "dog": 0.05}.get(kind, 0.07)
+	for s in [-1.0, 1.0]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = q
+		mi.position = Vector3(gap * s, 0, 0)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_eyes.add_child(mi)
+
+## They glint when the flashlight is on them and they look at you; not by day.
+func _eyes_tick(delta: float) -> void:
+	_eye_cd -= delta
+	if _eye_cd > 0.0 or _eyes == null:
+		return
+	_eye_cd = 0.12
+	var pl := Game.player
+	var lit: bool = pl != null and pl.flashlight != null and pl.flashlight.visible and (Game.is_night() or Game.indoors > 0.5)
+	if not lit or not (rig._out.has("head") if rig is Beast else rig._x.has("head")):
+		_eyes.visible = false
+		return
+	var light: SpotLight3D = pl.flashlight
+	var head: Vector3 = rig.joint("head")
+	var to := head - light.global_position
+	var d := to.length()
+	var k := 0.0
+	if d < 45.0 and d > 0.5:
+		var cone := (-light.global_basis.z).dot(to / d)
+		var face := (-global_basis.z).dot(-to / d)
+		k = smoothstep(0.91, 0.98, cone) * clampf(1.0 - d / 45.0, 0.0, 1.0) * smoothstep(0.0, 0.5, face)
+	_eyes.visible = k > 0.02
+	if _eyes.visible:
+		var s: float = KINDS[kind]["size"]
+		_eyes.global_basis = global_basis
+		_eyes.global_position = head + (-global_basis.z) * 0.1 * s + Vector3(0, 0.03, 0)
+		_eye_mat.albedo_color.a = clampf(k * 1.8, 0.0, 1.0)

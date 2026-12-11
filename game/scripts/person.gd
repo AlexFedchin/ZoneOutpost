@@ -22,6 +22,7 @@ const MODELS := {
 	"mercst": ["res://assets/m/mercst.glb", "xr", 1.82],
 	"stzombie": ["res://assets/m/stzombie.glb", "xr", 1.82],
 	"brute": ["res://assets/m/brute.glb", "brute", 1.45],
+	"bloodsucker": ["res://assets/m/bloodsucker.glb", "xr", 2.0],
 	"merc": ["res://assets/models/stalker_clean.glb", "def", 1.82],
 }
 # our joints: hips spine chest neck head, then arm fore hand thigh shin foot toe per side (% = L/R)
@@ -29,7 +30,7 @@ const RIGS := {
 	"cc": ["Hip", "Waist", "Spine02", "NeckTwist01", "Head", "%_Upperarm", "%_Forearm", "%_Hand", "%_Thigh", "%_Calf", "%_Foot", "%_ToeBase"],
 	"def": ["DEF-spine", "DEF-spine.001", "DEF-spine.003", "DEF-spine.004", "DEF-spine.006", "DEF-upper_arm.%", "DEF-forearm.%", "DEF-hand.%", "DEF-thigh.%", "DEF-shin.%", "DEF-foot.%", "DEF-toe.%"],
 	# the bones of S.T.A.L.K.E.R. models ($ = l/r)
-	"xr": ["bip01_pelvis", "bip01_spine", "bip01_spine2|bip01_spine1", "bip01_neck", "bip01_head", "bip01_$_upperarm", "bip01_$_forearm", "bip01_$_hand", "bip01_$_thigh", "bip01_$_calf", "bip01_$_foot", "bip01_$_toe0"],
+	"xr": ["bip01_pelvis", "bip01_spine", "bip01_spine2|bip01_spine1", "bip01_neck", "bip01_head", "bip01_$_upperarm", "bip01_$_forearm", "bip01_$_hand", "bip01_$_thigh", "bip01_$_calf", "bip01_$_foot", "bip01_$_toe0|bip01_$_toe1"],
 	"brute": ["Pelvis", "Spine1", "Spine3", "Neck1", "Head", "Arm1.%", "Arm2.%", "Hand.%", "Leg1.%", "Leg2.%", "Leg3.%", "Foot1.%"],
 	"ozk": ["spine1", "spine2", "spine3", "neck", "head", "arm2.%", "arm3.%", "wrist.%", "leg1.%", "leg2.%", "leg3.%", "leg4.%"],
 }
@@ -51,6 +52,7 @@ const CLIPS := {
 	"counter": ["idle-rail", []],
 	"shamble": ["zombie-idle-2", ["zombie-walk", "zombie-run"]],
 	"brute": ["idle-hurt", ["walk-large", "zombie-run"]],
+	"stalk": ["tired-hunched", ["walk-cautious", "jog", "sprint"]],      # the bloodsucker
 	"dead": ["idle-subtle", []],
 }
 # recorded gestures for the poses worked out by hand
@@ -101,6 +103,7 @@ var _now_t := -1.0
 var _fret := 0.0             # where the left hand is on the guitar's neck
 var _hd := 0.0               # heading, smoothed
 var motion: Motion
+var _dropped: Node3D         # the rifle it let go of when it fell
 var test_clip := ""          # dev/anim.gd: play just this
 
 static func make(k: String, p := "stand", with_gun := true) -> Person:
@@ -340,6 +343,24 @@ func act(c: String, o := {}) -> void:
 	if not _dead:
 		motion.act(c, o)
 
+## Up again after lying as dead: the rifle in the hands, the lying clip gone.
+func revive() -> void:
+	if not _dead:
+		return
+	_dead = false
+	pose = "stand"
+	death = ""
+	motion.stop_act()
+	motion.lift = 0.0
+	if _dropped:
+		_dropped.queue_free()
+		_dropped = null
+	if armed:
+		gun = Person.rifle()
+		add_child(gun)
+		_grip = -1.0
+	act("laytoidle", {"in": 0.1})
+
 ## Jerk back from a hit.
 func flinch(head := false, strength := 1.0) -> void:
 	# armed, both hands stay on the rifle
@@ -512,6 +533,7 @@ func _pick(from: Variant, delta: float) -> String:
 ## Let go of the rifle.
 func _drop() -> void:
 	var g := gun
+	_dropped = g
 	gun = null
 	var tw := create_tween().set_parallel()
 	tw.tween_property(g, "position", Vector3(g.position.x + 0.35, 0.06, g.position.z - 0.25), 0.45).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)

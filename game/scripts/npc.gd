@@ -12,6 +12,7 @@ var bunker_door := Vector3(11.4, 0, -11.4)   # just outside the bunker door
 var voice_id := ""
 
 var alive := true
+var downed := false             # fallen, not dead: Vera (or a medkit) can get them up
 var hp := 150.0
 var shelter := 0
 var talking := false
@@ -40,6 +41,12 @@ var _side_dir := Vector3.ZERO
 var _shots := 0             # fired since it last reloaded
 var _burst := 0             # rounds left in this burst
 var _barrel: Node3D
+var _groan := 0.0
+var _saw_day := false           # the downed one has lived through a day (and dies at the next dusk)
+var _patient: Node3D            # Vera: the fallen one she is walking to
+var _kneel := 0.0               # and the seconds she has knelt
+var _medic_t := 0.0
+const KNEEL_TIME := 8.0
 
 func setup(n: String, p: String, h: Vector3, gp: Vector3, bk: Vector3, body: String, voice := "", trader := false) -> void:
 	npc_name = n
@@ -81,9 +88,20 @@ func _ready() -> void:
 func prompt() -> String:
 	if not alive:
 		return ""
+	if downed:
+		return "Get Vera up (medkit)" if npc_name == "Vera" else ""
 	return "Talk to " + npc_name + (" / trade" if is_trader else "")
 
 func interact(_player) -> void:
+	if downed:
+		if npc_name == "Vera":
+			if Game.medkits > 0:
+				Game.medkits -= 1
+				get_up(0.4)
+				Game.notify.emit("Vera is up again")
+			else:
+				Game.notify.emit("You need a medkit to get Vera up")
+		return
 	if alive:
 		get_tree().current_scene.open_dialogue(self)
 
@@ -98,28 +116,130 @@ func speak(text: String, radio := false, priority := false) -> void:
 	Voice.say(self, voice_id, text, radio, reveal, priority)
 
 func hurt(amount: float, by: String) -> void:
-	if not alive or is_trader or Game.test_mode:
+	if not alive or downed or is_trader or Game.test_mode:
 		return
 	hp -= amount
 	_calm = 0.0
 	Blackbox.count("stalker_damage", amount)
 	if hp <= 0.0:
-		alive = false
-		collision_layer = 0
-		Blackbox.note("stalker_died", {"who": npc_name, "by": by})
-		Game.log_event("%s was killed by %s. The outpost lost a friend." % [npc_name, by])
-		Game.notify.emit("%s is dead" % npc_name)
-		Sfx.at("death", global_position + Vector3(0, 1.4, 0), 0.0, 8.0)
-		Sfx.at("bodyfall", global_position, 0.0, 5.0)
-		model.death = ["death-a", "death-b", "death-d"][randi() % 3]
+		_fall(by)
+	else:
+		model.flinch()
+	if alive and not downed and _hurt_cd <= 0.0:
+		_hurt_cd = 6.0
+		speak(["Argh! It got me!", "Get it off me!", "I'm hit!"][randi() % 3])
+
+## At 0 hp a stalker goes down, not out.
+func _fall(by: String) -> void:
+	downed = true
+	_saw_day = not Game.is_night()
+	_patient = null
+	_kneel = 0.0
+	_groan = randf_range(3.0, 7.0)
+	talking = false
+	velocity = Vector3.ZERO
+	hp = 0.0
+	Blackbox.note("stalker_down", {"who": npc_name, "by": by})
+	Game.log_event("%s went down, hurt by %s. Someone has to get them up before night." % [npc_name, by])
+	Game.notify.emit("%s is down!" % npc_name)
+	Sfx.at("death", global_position + Vector3(0, 1.4, 0), -6.0, 8.0)
+	Sfx.at("bodyfall", global_position, 0.0, 5.0)
+	model.death = ["death-a", "death-b", "death-d"][randi() % 3]
+	model.pose = "dead"
+	model.walk = 0.0
+	model.look = Vector3.INF
+	Game.stalker_down.emit(self)
+
+## For a loaded game: lying or standing.
+func set_downed(on: bool) -> void:
+	if on == downed:
+		return
+	if on:
+		downed = true
+		_saw_day = not Game.is_night()
+		hp = 0.0
 		model.pose = "dead"
 		model.walk = 0.0
 		model.look = Vector3.INF
 	else:
-		model.flinch()
-	if alive and _hurt_cd <= 0.0:
-		_hurt_cd = 6.0
-		speak(["Argh! It got me!", "Get it off me!", "I'm hit!"][randi() % 3])
+		get_up(maxf(hp / 150.0, 0.4))
+
+## Up on their feet again, with a share of their health.
+func get_up(frac := 0.4) -> void:
+	if not downed or not alive:
+		return
+	downed = false
+	hp = 150.0 * frac
+	_calm = 0.0
+	_barrel = null
+	model.revive()
+	Blackbox.note("stalker_up", {"who": npc_name})
+	Game.log_event("%s is on their feet again." % npc_name)
+	Game.notify.emit("%s is up" % npc_name)
+
+## Not got up before night: gone for good.
+func _die_for_good() -> void:
+	downed = false
+	alive = false
+	collision_layer = 0
+	Blackbox.note("stalker_died", {"who": npc_name, "by": "their wounds"})
+	Game.log_event("%s died of their wounds: nobody got them up in time. The outpost lost a friend." % npc_name)
+	Game.notify.emit("%s is dead" % npc_name)
+
+## The fallen: groan now and then, and die if the day went by without help.
+func _lie(delta: float) -> void:
+	if not Game.is_night():
+		_saw_day = true
+	elif _saw_day:
+		_die_for_good()
+		return
+	_groan -= delta
+	if _groan <= 0.0:
+		_groan = randf_range(6.0, 14.0)
+		Sfx.at("groan", global_position + Vector3(0, 0.3, 0), -4.0, 6.0, 0.1)
+	model.walk = 0.0
+	model.look = Vector3.INF
+
+## Vera, by day: to the nearest fallen stalker, kneel by them for a while, get them up.
+## Returns the place she should walk to, or INF when she has no patient.
+func _medic(delta: float) -> Vector3:
+	if _patient and (not is_instance_valid(_patient) or not _patient.downed or not _patient.alive or Game.is_night() or Game.emission >= 1):
+		_stop_kneeling()
+		_patient = null
+	if _patient == null:
+		_medic_t -= delta
+		if _medic_t > 0.0 or Game.is_night() or Game.emission >= 1:
+			return Vector3.INF
+		_medic_t = 1.0
+		var best := 1e9
+		for n in Game.npcs:
+			if n != self and is_instance_valid(n) and n.alive and n.downed:
+				var d := global_position.distance_to(n.global_position)
+				if d < best:
+					best = d
+					_patient = n
+		if _patient == null:
+			return Vector3.INF
+		_kneel = 0.0
+	var at: Vector3 = _patient.global_position + (global_position - _patient.global_position).normalized() * 0.9
+	if global_position.distance_to(_patient.global_position) < 2.2:
+		if _kneel == 0.0:
+			model.act("fixing-kneeling", {"hold": true, "in": 0.25})
+		_kneel += delta
+		if _kneel >= KNEEL_TIME:
+			var p := _patient
+			_stop_kneeling()
+			_patient = null
+			p.get_up(0.4)
+			speak("Up you get.")
+		return global_position
+	_stop_kneeling()
+	return at
+
+func _stop_kneeling() -> void:
+	if _kneel > 0.0:
+		model.motion.stop_act()
+	_kneel = 0.0
 
 func _choose_goal() -> Vector3:
 	if is_trader:
@@ -127,11 +247,19 @@ func _choose_goal() -> Vector3:
 	if Game.emission >= 1:
 		return bunker
 	if Game.is_night():
+		var d = get_parent().features.get("Defences") if "features" in get_parent() else null
+		if d and npc_name == "Tolik 'Mute'":
+			var spot: Vector3 = d.tolik_post()
+			if spot != Vector3.INF:
+				return spot
 		return post
 	return home
 
 func _physics_process(delta: float) -> void:
 	if not alive:
+		return
+	if downed:
+		_lie(delta)
 		return
 	talking_cd = maxf(0.0, talking_cd - delta)
 	_hurt_cd = maxf(0.0, _hurt_cd - delta)
@@ -143,15 +271,20 @@ func _physics_process(delta: float) -> void:
 	var dp := global_position.distance_to(p.global_position) if p else 999.0
 
 	var base_goal := _choose_goal()
+	var tending := Vector3.INF
+	if npc_name == "Vera":
+		tending = _medic(delta)
+		if tending != Vector3.INF:
+			base_goal = tending
 	if base_goal != _goal and (base_goal.distance_to(_goal) > 3.0 or Game.emission >= 1):
 		_goal = base_goal
-	if not Game.is_night() and Game.emission == 0 and not is_trader:
+	if not Game.is_night() and Game.emission == 0 and not is_trader and tending == Vector3.INF:
 		_wander -= delta
 		if _wander <= 0.0:
 			_wander = randf_range(15.0, 40.0)
 			_goal = home + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3))
 
-	var run := Game.emission >= 1 or Game.is_night()
+	var run := Game.emission >= 1 or Game.is_night() or (tending != Vector3.INF and _kneel == 0.0)
 	var speed := 4.2 if run else 1.6
 	var face_dir := Vector3.ZERO
 	if talking and p:
@@ -188,6 +321,10 @@ func _physics_process(delta: float) -> void:
 				face_dir = p.global_position - global_position
 			elif is_trader:
 				face_dir = Vector3.RIGHT
+	if _kneel > 0.0 and is_instance_valid(_patient):        # kneeling by the fallen
+		velocity.x = 0
+		velocity.z = 0
+		face_dir = _patient.global_position - global_position
 	if not is_on_floor():
 		velocity.y -= 12.0 * delta
 	else:

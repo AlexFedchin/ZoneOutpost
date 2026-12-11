@@ -1,0 +1,175 @@
+{
+  "_about": "Everything the story and the jobs say (story.gd, jobs.gd, titles.gd). None of it is recorded yet: it shows as subtitles. Placeholders: {n} {what} {place} {mob} {pay}.",
+  "so_far": [
+    "The player arrived at the outpost today. The radio is dead, so the outpost is deaf; Belov wants it fixed.",
+    "The radio works again. Tonight it may catch something.",
+    "A year ago Vera's brother Sasha Orlov led a group into the power plant; his helicopter came down in the western forest. His notebook was on the dead pilot and it speaks of a lab under the school.",
+    "Sasha's notes say a thing called the Heart, an artifact in the unfinished cooling tower of the plant, calls the mutants every night, and that a dampener can kill it. Grisha can build one from three artifacts and two mutant glands.",
+    "The dampener is built. The way to the power plant is open: the Heart must be killed or taken.",
+    "The Heart is gone. The outpost is quiet."
+  ],
+  "so_far_siege": " The Heart feels the dampener: tonight it sends everything it has.",
+  "so_far_ready": " The outpost held through the siege. Belov says: go and end it.",
+  "radio": [
+    "...krrk... this is... Orlov...",
+    "...Unit Five... we are... in the tower...",
+    "...the heart... it is calling them... every night...",
+    "...don't come... do not... come..."
+  ],
+  "vera_radio": "[sigh] That's Sasha. That's my brother. Come and see me. Now.",
+  "belov_go": "We held. That is the whole answer. Go. End it, and come back.",
+  "belov_wait": "Not yet. The road is not ready.",
+  "belov_not_ready": "You're not ready. First you need the dampener, and a night to survive.",
+  "no_way": "The way isn't ready yet",
+  "jobs": {
+    "radio": {
+      "giver": "belov", "to": "grisha", "kind": "fetch", "pay": 200,
+      "need": {"old radio": 1, "scrap copper": 2},
+      "title": "Wake the radio",
+      "text": "The radio is dead. We are deaf out here, and deaf men die. Find an old radio and two scrap copper and take them to Grisha. He can fix it.",
+      "remind": "Grisha is waiting for an old radio and two scrap copper. Kuzmich may have a radio. Or the flats around the square.",
+      "done": "Give me ten minutes. Hear that? It's alive. Tonight it might even catch something."
+    },
+    "heli": {
+      "giver": "vera", "kind": "goto", "place": "heli_note", "item": "q:notebook", "pay": 400,
+      "title": "The crash in the forest",
+      "text": "A year ago my brother flew into the plant, and his helicopter came down in the western forest. I never went to look. You will. Bring back whatever he wrote.",
+      "remind": "The helicopter is in the western forest, by the dirt track. Look at the pilot. Sasha wrote everything down.",
+      "done": "That is his handwriting. [sigh] The last pages are about a lab under the school. Thank you. Go, I need a minute."
+    },
+    "bolts": {
+      "giver": "tolik", "kind": "bolts", "n": 3, "pay": 300,
+      "title": "Learn the bolts",
+      "text": "Bolts. Metal. You throw. The Zone shows you where it bites. Three places. Different. Press G.",
+      "remind": "Three different places that bite. Throw a bolt into each. G.",
+      "done": "Good. Now you live longer."
+    },
+    "lab": {
+      "giver": "vera", "kind": "goto", "place": "lab_notes", "item": "q:notes", "pay": 600,
+      "title": "Sasha's lab",
+      "text": "Sasha had a lab under the school. His notes are down there. Husks sleep in the corridor and the floor bites. Take a light.",
+      "remind": "The stair is in the school, ground floor. Husks in the corridor, an anomaly in the floor. His notes are on the desk.",
+      "done": "A dampener. And the Heart. So that's what calls them. Show these to Grisha. He can build it."
+    },
+    "dampener": {
+      "giver": "grisha", "kind": "fetch", "pay": 0,
+      "need": {"art:*": 3, "mutant gland": 2},
+      "title": "The dampener",
+      "text": "I can build it from Sasha's drawings. Three artifacts, any kind, and two mutant glands. It will cost a fortune and it will be worth it.",
+      "remind": "Three artifacts of any kind and two mutant glands. The fields are full of artifacts, if you don't mind being cooked.",
+      "done": "Good. Good! Now go away. Come back tomorrow morning, not before. Do not touch it."
+    },
+    "collect": {
+      "giver": "grisha", "kind": "fetch", "pay": 0, "items": {"q:dampener": 1},
+      "need": {},
+      "title": "Collect the dampener",
+      "text": "It's ready. Come and take it.",
+      "remind": "It's ready. Come and take it.",
+      "done": "There. Careful, it hums. Tonight the Heart will feel it and send everything it has. Hold the fence."
+    }
+  },
+  "ordinary": {
+    "belov.hunt": [
+      {"title": "Clear the {place}", "text": "{mob} are nesting at {place}. Put down {n} of them. Come back when it's done."},
+      {"title": "Thin out {place}", "text": "Scouts report {mob} at {place}. Kill {n}. Short bursts, don't waste ammo."}
+    ],
+    "vera.fetch": [
+      {"title": "Parts for the clinic", "text": "I need {what}. Don't ask what for. Bring it and I'll pay."},
+      {"title": "Restock the medical box", "text": "I'm running low: {what}. Bring it, and I'll make it worth the walk."}
+    ],
+    "kuzmich.fetch": [
+      {"title": "Kuzmich needs {what}", "text": "My friend, I need {what}. A customer is waiting. Bring it and the money is yours."}
+    ],
+    "kuzmich.art": [
+      {"title": "An artifact for a client", "text": "A client wants a {what}. One. Bring it to me and I will pay above the price. Above! Write it down."}
+    ],
+    "kuzmich.goto": [
+      {"title": "Package at {place}", "text": "A parcel is lying at {place}. Sealed. Do not open it. Bring it to me, quickly, my friend."}
+    ],
+    "grisha.measure": [
+      {"title": "Measure {place}", "text": "Take this sensor to {place}, stand there for five seconds and leave it. Don't poke the box, it is calibrated."}
+    ],
+    "grisha.fetch": [
+      {"title": "Spares for the box", "text": "I'm short of {what}. Bring it and I'll pay, or I'll pay you in stories. Money, I mean money."}
+    ],
+    "tolik.fetch": [
+      {"title": "Ammo for the gun", "text": "{what}. For the gun. Bring."}
+    ],
+    "tolik.bolts": [
+      {"title": "More bolts", "text": "Bolts. {n} places that bite. Different. Throw. Do not walk."}
+    ]
+  },
+  "none": {
+    "belov": ["Nothing for now. Man the fence.", "No orders today. Stay alive."],
+    "vera": ["Nothing today. If you bleed, come to me.", "Not today."],
+    "kuzmich": ["Today, my friend, I only sell. Come back tomorrow.", "No work today. Business is business."],
+    "grisha": ["Nothing right now. I'm thinking.", "No, no work. Not today."],
+    "tolik": ["No.", "Nothing. Tomorrow."]
+  },
+  "already": {
+    "belov": "You have your orders. Carry them out.",
+    "vera": "You already have a job from me.",
+    "kuzmich": "One thing at a time, my friend. You have my errand.",
+    "grisha": "Finish what I gave you first.",
+    "tolik": "You have a task. Go."
+  },
+  "remind": {
+    "belov": "Not done yet. ",
+    "vera": "Not yet. ",
+    "kuzmich": "It's not done yet, my friend. ",
+    "grisha": "Not yet! ",
+    "tolik": "No. "
+  },
+  "done": {
+    "belov": ["Good work. Here's your pay.", "Done and done. Your pay."],
+    "vera": ["Thank you. Here, take this.", "Good. That's your pay."],
+    "kuzmich": ["Ah, a pleasure! Here are your rubles, my friend.", "Excellent! A man of his word. Take your money."],
+    "grisha": ["You did it! Here, your cut.", "Great, great. Take your money."],
+    "tolik": ["Good. Take.", "Mm. Pay."]
+  },
+  "hints": {
+    "fetch": "Still need: {what}.",
+    "goto": "The thing is at {place}.",
+    "hunt": "{left} of them left, at {place}.",
+    "measure": "Stand in {place} with the sensor for five seconds.",
+    "bolts": "{left} more different places."
+  },
+  "epilogue": {
+    "quiet": "The dampener hummed once, and the pulse in the tower died. That night nothing came down the power line, and nothing came the night after. By spring people were walking the highway in daylight. There is no monument at the outpost, but Sasha Orlov's name is written on the wall by the fire, in Vera's hand.",
+    "greed": "The Heart is in your bag, warm, and louder than any engine. You sell the first piece in Kyiv and buy a house you never sleep in. The mutants stopped coming to the outpost. They follow you now, a few miles behind, patient. Every night the call is a little closer."
+  },
+  "fates": {
+    "belov": {
+      "alive_quiet": "Major Belov held the square for six more winters, then gave the keys to a man who had never seen the dark. He kept the radio.",
+      "alive_greed": "Major Belov never asked what you carried out of the tower. He held the square anyway, and listened to the road.",
+      "down": "Major Belov was carried out of the siege on a door. He lived. He does not say who carried him.",
+      "dead": "Major Belov did not see the morning. The square is still held in his name."
+    },
+    "vera": {
+      "alive_quiet": "Vera went home to Kyiv, to a ward with clean windows, and Sasha's notebook in her coat.",
+      "alive_greed": "Vera never forgave the choice. She stayed at the outpost and listened to the radio every night.",
+      "down": "Vera was hurt, and the others carried her out. She still insists she walked.",
+      "dead": "Vera lies first by the school, facing the plant. She would have called that sentimental."
+    },
+    "kuzmich": {
+      "alive_quiet": "Kuzmich raised his prices to celebrate the peace. A quiet Zone, it turns out, sells more than a loud one.",
+      "alive_greed": "Kuzmich named a price for what you carried. It had a lot of zeros. He is still waiting for your answer.",
+      "down": "Kuzmich fainted at the first shot and woke up rich. Nobody told him how.",
+      "dead": "Kuzmich's shop is still open in the bunker. A boy from the city keeps the scales, and the prices are, eh, fair."
+    },
+    "grisha": {
+      "alive_quiet": "Grisha tells the story of the Heart at every campfire. It grows a little every year. Only the ending stays the same.",
+      "alive_greed": "Grisha left the Zone the day after you did, and never says the word artifact.",
+      "down": "Grisha came to in the bunker with a lantern in his hand. He doesn't remember how it was lit.",
+      "dead": "Grisha's lantern still hangs by the fire. Nobody put it out."
+    },
+    "tolik": {
+      "alive_quiet": "Tolik sat on the fence for a week and watched the road. Nothing came. He said: good. It was his longest sentence of the year.",
+      "alive_greed": "Tolik still mans the gun at night. He says the Zone is watching. He is right.",
+      "down": "Tolik got up on his own and went back to the gun. Nobody argued.",
+      "dead": "Tolik's machine gun stands on its tripod by the north gate. Nobody has asked who will man it."
+    }
+  },
+  "end_line": "ZONE OUTPOST",
+  "thanks": "Thank you for playing."
+}

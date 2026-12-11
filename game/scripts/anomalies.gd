@@ -233,6 +233,9 @@ func take(a: Art) -> void:
 	if not is_instance_valid(a) or not arts.has(a):
 		return
 	var t := Items.title("art:" + a.id)
+	if Bag.room("art:" + a.id, 1) <= 0:
+		Game.notify.emit("Too heavy. Leave something.")
+		return
 	Items.give("art:" + a.id)
 	Sfx.at(Anomaly.snd("art_hum", "pda_on"), a.global_position, -2.0, 6.0)
 	Game.notify.emit("Found: " + t)

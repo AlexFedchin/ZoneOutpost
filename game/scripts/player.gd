@@ -46,7 +46,11 @@ var _drift := Vector3.ZERO   # a pull (a vortex) for this frame
 const BLOOM_MAX := 0.04
 const AIM_WALK := 2.1
 
+var _kg := 0.0                   # what you carry (Items.carried), rechecked now and then
+var _kg_t := 0.0
+
 func _ready() -> void:
+	Game.gained.connect(func(_i, _n): _kg_t = 0.0)
 	collision_layer = Game.LAYER_PLAYER
 	collision_mask = Game.LAYER_WORLD | Game.LAYER_NPC
 	var cs := CollisionShape3D.new()
@@ -430,6 +434,11 @@ func _climbing(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	hurt_flash = maxf(0.0, hurt_flash - delta)
+	_kg_t -= delta
+	if _kg_t <= 0.0:
+		_kg_t = 0.5
+		_kg = Items.carried()
+	var heavy := _kg > Items.CARRY_HEAVY
 	if dead:
 		return
 	fire_cd = maxf(0.0, fire_cd - delta)
@@ -452,8 +461,9 @@ func _physics_process(delta: float) -> void:
 	gun.aim = Input.is_action_pressed("aim") and not frozen and not healing and weapon != "knife" and not (weapon == "mosin" and fire_cd > 0.1)
 	# no running with the gun at your eye. While you reload it is not there
 	var aiming := reloading <= 0.0 and gun.aim
-	var sprint := Input.is_action_pressed("sprint") and input.y < 0.0 and not aiming
+	var sprint := Input.is_action_pressed("sprint") and input.y < 0.0 and not aiming and not heavy
 	var speed := SPRINT if sprint else (AIM_WALK if aiming else WALK)
+	speed *= 1.0 - 0.4 * clampf((_kg - Items.CARRY_EASY) / (Items.CARRY_SLOW - Items.CARRY_EASY), 0.0, 1.0)
 	var dir := (transform.basis * Vector3(input.x, 0, input.y)).normalized()
 	var accel := 10.0 if is_on_floor() else 2.0
 	if _climb > 0.0:
@@ -464,7 +474,7 @@ func _physics_process(delta: float) -> void:
 	velocity += _drift
 	if not is_on_floor():
 		velocity.y -= 12.0 * delta
-	elif Input.is_action_just_pressed("jump") and not frozen:
+	elif Input.is_action_just_pressed("jump") and not frozen and not heavy:
 		Sfx.play("cloth", -10.0)
 		if _vault(dir):
 			return

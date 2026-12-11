@@ -51,13 +51,21 @@ func interact(_player) -> void:
 		Game.notify.emit("Nothing left in here.")
 		return
 	var got: Array[String] = []
+	var left: Array = []                       # what the pack has no room for stays in the crate
 	for c in contents:
 		match c["kind"]:
 			"rounds", "ammo", "pm_ammo":          # (the last two: from old saves)
 				var cal: String = c.get("cal", "9x18" if c["kind"] == "pm_ammo" else "5.45x39")
-				Items.give("ammo:" + cal, int(c["n"]))
-				got.append("%d x %s" % [c["n"], Items.title("ammo:" + cal)])
+				var take := Bag.room("ammo:" + cal, int(c["n"]))
+				if take < int(c["n"]):
+					left.append({"kind": "rounds", "cal": cal, "n": int(c["n"]) - take})
+				if take > 0:
+					Items.give("ammo:" + cal, take)
+					got.append("%d x %s" % [take, Items.title("ammo:" + cal)])
 			"medkit":
+				if Bag.room("medkit", 1) < 1:
+					left.append(c)
+					continue
 				Game.medkits += 1
 				got.append("a medkit")
 			"money":
@@ -65,9 +73,17 @@ func interact(_player) -> void:
 				got.append("%d rubles" % c["n"])
 			"item":
 				var nm: String = c["name"]
+				if Bag.room(nm, 1) < 1:
+					left.append(c)
+					continue
 				Game.loot[nm] = int(Game.loot.get(nm, 0)) + 1
 				got.append(nm)
-	contents.clear()
+	contents = left
+	if not left.is_empty():
+		searched = false
+		Game.notify.emit("Too heavy. Leave something.")
+	if got.is_empty():
+		return
 	var txt := ", ".join(got)
 	Blackbox.note("loot", {"where": where, "got": txt})
 	Game.notify.emit("Found: " + txt)
