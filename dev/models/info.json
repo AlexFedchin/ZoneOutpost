@@ -1736,12 +1736,12 @@
   "faces": 4572
  },
  "switchgear": {
-  "uid": "9ad62dc3bd694bf880be78e43530008e",
-  "title": "Industrial Switchgear",
-  "author": "MADMOVIESINC",
+  "uid": "cbfb7619885c43a092712ae83bcf1be9",
+  "title": "Switchboard",
+  "author": "2met7cen",
   "licence": "CC Attribution",
-  "url": "https://sketchfab.com/3d-models/industrial-switchgear-9ad62dc3bd694bf880be78e43530008e",
-  "faces": 9996
+  "url": "https://sketchfab.com/3d-models/switchboard-cbfb7619885c43a092712ae83bcf1be9",
+  "faces": 15690
  },
  "elcab": {
   "uid": "e25417f2da1e4308ba4fcd3eda740b33",
@@ -1982,5 +1982,13 @@
   "licence": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/the-object-props-02c4a208dd6a4f75b2c5ea9912dfcc87",
   "faces": 12740
+ },
+ "medtent": {
+  "uid": "6f00cbd2cfd54743bad4c056d04ba236",
+  "title": "Medical Tent",
+  "author": "Aidan Callaghan",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/medical-tent-6f00cbd2cfd54743bad4c056d04ba236",
+  "faces": 38208
  }
 }

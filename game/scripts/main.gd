@@ -122,8 +122,7 @@ func _start() -> void:
 	add_child(Fx.new())
 	waves = Waves.new()
 	waves.main = self
-	waves.started.connect(_on_wave)
-	waves.beaten.connect(_on_wave_beaten)
+	waves.came.connect(_on_mutants)
 	add_child(waves)
 	world = WorldScript.new()
 	world.name = "World"
@@ -482,7 +481,7 @@ func _environment() -> void:
 	sun = DirectionalLight3D.new()
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 160.0
-	sun.light_angular_distance = 0.6
+	sun.light_angular_distance = 0.0         # soft shadows from further off let the sun in through walls
 	sun.light_specular = 0.25
 	sun.shadow_blur = 1.3
 	add_child(sun)
@@ -835,24 +834,26 @@ func _tick_emission(delta: float) -> void:
 			if n:
 				Talk.bark(n, "the emission has just ended and everyone survived it; say something relieved", "That's it, it's over. Everyone alive? Good.", n.global_position.distance_to(player.global_position) > 25.0)
 
-# ------------------------------------------------------------------ night waves
+# ------------------------------------------------------------------ the night
 func _tick_spawns(delta: float) -> void:
 	if nav_ready and not _testing():
 		waves.tick(delta)
 
-func _on_wave(n: int, of: int, where: String) -> void:
-	radar.shout("WAVE %d OF %d:  %s" % [n, of, where.to_upper()])
-	Game.log_event("Wave %d of %d tonight came from the %s." % [n, of, where])
+var _contact := 0.0              # when Belov last called out
+
+## Some more of them. Nobody counts; now and then somebody sees where from.
+func _on_mutants(kinds: Array, where: String) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	if kinds.size() < 2 and not "brute" in kinds or now - _contact < 40.0 / Game.time_scale:
+		return
+	_contact = now
+	Game.log_event("Mutants came at the outpost from the %s." % where)
 	var bel = _npc("Major Belov")
 	if bel and bel.alive:
-		bel.speak("Contact! They're coming from the %s!" % where, true, true)
-
-func _on_wave_beaten(n: int, of: int) -> void:
-	if not Game.is_night():
-		return
-	Sfx.ui("pda_beep", -8.0)
-	radar.shout("WAVE %d BEATEN" % n if n < of else "THAT WAS THE LAST OF THEM", 5.0)
-	Game.log_event("The outpost beat back wave %d of %d." % [n, of])
+		if "brute" in kinds:
+			bel.speak("Something big, from the %s!" % where, true, true)
+		else:
+			bel.speak(["Contact! From the %s!", "Movement to the %s!", "More of them, %s side!", "Eyes on the %s!"].pick_random() % where, true, true)
 
 func _spawn_monster(k: String, pos: Vector3) -> Node3D:
 	var m := MonsterScript.new()
@@ -1869,7 +1870,7 @@ func _run_battle(dir: String) -> void:
 		for i in 5:
 			_spawn_monster(["dog", "husk", "snork", "tushkano", "dog"][i], g.on(Vector3(-8 + i * 5, 0, -32 - i * 4)))
 		_spawn_monster("dog", g.on(Vector3(12, 0, 4)))
-		_on_wave(2, 3, "north")
+		_on_mutants(["dog", "husk"], "north")
 		player.hurt(4.0, "a test", g.on(Vector3(14, 0, 2)))
 		await _snap(dir, "wave", 50)
 		await get_tree().create_timer(3.0).timeout
@@ -1918,8 +1919,7 @@ func _run_nightsim() -> void:
 	player.global_position = world.ground.on(Vector3(4, 0.2, 8))
 	Engine.time_scale = 2.0
 	Engine.max_physics_steps_per_frame = 16
-	waves.started.connect(func(n, of, w): print("[night] %s wave %d/%d %s: %s" % [Game.clock_text(), n, of, w, waves.pack.filter(func(m): return is_instance_valid(m) and not m.dead).map(func(m): return m.kind)]))
-	waves.beaten.connect(func(n, of): print("[night] %s wave %d beaten in %.0f s; me %d hp, %d rounds; %s; base %d" % [Game.clock_text(), n, waves._since, player.health, Game.ammo + player.mag, Game.npcs.map(func(x): return int(x.hp) if x.alive else 0), Game.base_hp]))
+	waves.came.connect(func(kinds, w): print("[night] %s from the %s: %s; about %d; spent %d of %d; me %d hp, %d rounds; base %d" % [Game.clock_text(), w, kinds, waves.alive().size(), waves.spent, waves.budget(), player.health, Game.ammo + player.mag, Game.base_hp]))
 	player.died.connect(func(): print("[night] %s I died" % Game.clock_text()))
 	var cd := 0.0
 	while not (Game.minutes > 5.6 * 60.0 and Game.minutes < 20.0 * 60.0):
@@ -1970,6 +1970,45 @@ func _run_selftest() -> void:
 		if path.is_empty() or Vector2(path[-1].x - at.x, path[-1].z - at.z).length() > 0.9:
 			shut.append(sp[1])
 	print("[test] open flats: %d, rooms: %d, rooms that can't be reached: %s" % [world.interiors.flats, world.interiors.spots.size(), shut])
+	# on your own feet: up the bunker's stairs and out, at several speeds; then over a container
+	for run in [false, true]:
+		for z in [1.6, 2.0, 2.4]:
+			player.global_position = Vector3(-18.5, -3.9, z)
+			player.rotation.y = -PI / 2.0
+			Input.action_press("fwd")
+			if run:
+				Input.action_press("sprint")
+			for i in 420:
+				await get_tree().physics_frame
+				if player.global_position.x > -7.0:
+					break
+			Input.action_release("fwd")
+			Input.action_release("sprint")
+			print("[test] out of the bunker (z %.1f%s): %s" % [z, ", running" if run else "", "ok" if player.global_position.x > -7.0 else "STUCK at %s" % player.global_position])
+	for high in [0.8, 1.2, 1.5, 2.2]:
+		var block := StaticBody3D.new()
+		block.collision_layer = Game.LAYER_WORLD
+		var shape := CollisionShape3D.new()
+		shape.shape = BoxShape3D.new()
+		shape.shape.size = Vector3(2, high, 1.2)
+		block.add_child(shape)
+		add_child(block)
+		block.global_position = world.ground.on(Vector3(2, 0, 30), high / 2.0)
+		player.global_position = world.ground.on(Vector3(2, 0, 31.2), 0.1)
+		player.rotation.y = 0.0
+		for i in 20:
+			await get_tree().physics_frame
+		Input.action_press("jump")
+		Input.action_press("fwd")
+		var top := 0.0
+		for i in 120:
+			await get_tree().physics_frame
+			top = maxf(top, player.global_position.y)
+			if i == 2:
+				Input.action_release("jump")
+		Input.action_release("fwd")
+		print("[test] climbing %.1f m: up to %.2f, then at z %.1f (%s)" % [high, top, player.global_position.z, "over" if player.global_position.z < 29.2 else "not over"])
+		block.free()
 	# looting
 	for c in world.crates.slice(0, 4):
 		c.interact(player)

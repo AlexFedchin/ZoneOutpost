@@ -18,6 +18,7 @@ const BUNKER_DOOR := Vector3(-8.2, 0, 2)         # just outside its door (faces 
 const BUNKER_ALONG := Vector3(0, 0, 1)
 const BUNKER_INWARD := Vector3(-1, 0, 0)
 const TRADER := Vector3(-25.6, -4, 2)            # behind the counter
+const TENTS := [[Vector3(-6, 0, 20.5), 125.0], [Vector3(18, 0, 19), -121.0]]      # the two big ones, facing the fire
 const POSTS := [Vector3(-3, 0, -14.5), Vector3(3, 0, -14.5), Vector3(35, 0, -3), Vector3(35, 0, 3)]
 
 var rng := RandomNumberGenerator.new()
@@ -104,7 +105,8 @@ func put(model: String, opts: Dictionary, pos: Vector3, yaw := 0.0, solid := tru
 	Kit.add(it, Transform3D(lean, p))
 	var sz: Vector3 = it["size"]
 	if solid:
-		_solid(p + Vector3(0, sz.y * 0.5, 0), sz * 0.92, lean)
+		var up_to := sz.y * float(opts.get("low", 1.0))
+		_solid(p + lean * Vector3(0, up_to * 0.5, 0), Vector3(sz.x, up_to, sz.z) * 0.92, lean)
 	return sz
 
 func _solid(c: Vector3, size: Vector3, basis_ := Basis()) -> void:
@@ -238,6 +240,10 @@ func building(pos: Vector3, w: float, d: float, h: float, rot_y: float, wall: Ma
 	footprints.append([pos, Vector2(w / 2, d / 2), deg_to_rad(rot_y)])
 	var dressed := look != "" and _facade(b, w, d, h, look, doors)
 	_occluder(b, w, d, h)
+	var dry := GPUParticlesCollisionBox3D.new()       # no rain in here
+	dry.size = Vector3(w - 0.1, h, d - 0.1)
+	dry.position.y = h / 2.0
+	b.add_child(dry)
 	_blocked.append(Rect2(Vector2(minf(a.x, c.x), minf(a.z, c.z)) - Vector2(3, 3), Vector2(absf(a.x - c.x), absf(a.z - c.z)) + Vector2(6, 6)))
 
 	box(b, Vector3(0, 0.02, 0), Vector3(w, 0.04, d), m_floor)
@@ -261,12 +267,20 @@ func building(pos: Vector3, w: float, d: float, h: float, rot_y: float, wall: Ma
 		x0 = dx + dw / 2
 	if w / 2 - x0 > 0.05:
 		_stand_back(box(b, Vector3((x0 + w / 2) / 2, ih / 2, d / 2 - t / 2), Vector3(w / 2 - x0, ih, t), wall), Vector3(0, 0, skin), Vector3.FORWARD)
+	var shafts: Array[Rect2] = []       # the stairwells go on up (see Interiors._stairwell)
+	if dressed and (label.begins_with("Block") or label.begins_with("Khru") or label.begins_with("Tower")):
+		var front := d / 2 - t
+		var depth := minf(front * 2.0, 10.4)
+		for dx in ds:
+			shafts.append(Rect2(dx - 1.65, front - depth, 3.3, depth - 6.0))
 	if dressed:
-		box(b, Vector3(0, ih + 0.05, 0), Vector3(w - 2 * t + 0.1, 0.1, d - 2 * t + 0.1), m_concrete, false)   # ceiling
+		for q in _around(shafts, Rect2(-w / 2 + t - 0.05, -d / 2 + t - 0.05, w - 2 * t + 0.1, d - 2 * t + 0.1)):
+			box(b, Vector3(q.get_center().x, ih + 0.05, q.get_center().y), Vector3(q.size.x, 0.1, q.size.y), m_concrete, false)   # ceiling
 	if dressed and (h <= ih + 0.4 or (FACADES[look].has("s") and not FACADES[look].has("canopy"))):
 		_hide_outside(b, d)
 	if h > ih + 0.2:
-		box(b, Vector3(0, ih + (h - ih) / 2, 0), Vector3(w, h - ih, d), wall).visible = not dressed   # upper floors (solid)
+		for q in _around(shafts, Rect2(-w / 2, -d / 2, w, d)):
+			box(b, Vector3(q.get_center().x, ih + (h - ih) / 2, q.get_center().y), Vector3(q.size.x, h - ih, q.size.y), wall).visible = not dressed   # upper floors (solid)
 	else:
 		box(b, Vector3(0, ih + 0.15, 0), Vector3(w, 0.3, d), wall).visible = not dressed
 	if not dressed:
@@ -297,6 +311,23 @@ func building(pos: Vector3, w: float, d: float, h: float, rot_y: float, wall: Ma
 		rng.randf_range(0.0, 1.0)
 	interiors.furnish(b, w, d, h, t, ih, doors, label)
 	return b
+
+## What is left of a floor around a row of holes that share their front and back.
+func _around(holes: Array[Rect2], q: Rect2) -> Array[Rect2]:
+	if holes.is_empty():
+		return [q]
+	var out: Array[Rect2] = []
+	var z0 := holes[0].position.y
+	var z1 := holes[0].end.y
+	out.append(Rect2(q.position.x, z1, q.size.x, q.end.y - z1))
+	if z0 - q.position.y > 0.02:
+		out.append(Rect2(q.position.x, q.position.y, q.size.x, z0 - q.position.y))
+	var x := q.position.x
+	for h in holes:
+		out.append(Rect2(x, z0, h.position.x - x, z1 - z0))
+		x = h.end.x
+	out.append(Rect2(x, z0, q.end.x - x, z1 - z0))
+	return out
 
 ## Shrink what is seen of a wall towards the inside; its collision stays.
 func _stand_back(mi: MeshInstance3D, by: Vector3, inward: Vector3) -> void:
@@ -378,7 +409,7 @@ func _facade(b: Node3D, w: float, d: float, h: float, look: String, doors: Array
 				m.set_shader_parameter("to_local", b.global_transform.affine_inverse())
 				m.set_shader_parameter("clip", clip)
 				var back := 0.75 if f.has("s") else 0.3
-				m.set_shader_parameter("inner", Vector3(w / 2.0 - back, minf(3.25, h - 0.35), d / 2.0 - back))
+				m.set_shader_parameter("inner", Vector3(w / 2.0 - back, minf(3.35, h - 0.35), d / 2.0 - back))
 				m.set_shader_parameter("doors", dv)
 				mi.set_surface_override_material(si, m)
 	root.free()
@@ -524,6 +555,9 @@ func _buildings() -> void:
 	# in the outpost
 	_blocked.append(Rect2(-19, -1.5, 12, 7))      # the bunker's entrance
 	footprints.append([Vector3(-13.2, 0, 2), Vector2(4.2, 1.8), 0.0])
+	for t in TENTS:
+		footprints.append([t[0], Vector2(3.3, 3.4), deg_to_rad(t[1])])
+		_blocked.append(Rect2(t[0].x - 6, t[0].z - 6, 12, 12))
 
 ## A cross-shaped tower: the rooms are in one arm, the other one is solid.
 func _tower(pos: Vector3, rot: float, label: String, n: int) -> void:
@@ -648,8 +682,10 @@ func _outpost() -> void:
 	var sp := CAMP + Vector3(-6, 0, -3)
 	if put("cratesbarrels", _o(3.6, "x"), sp, 20) == Vector3.ZERO:
 		box(b, ground.on(sp, 0.4), Vector3(1.8, 0.8, 0.9), m_wood, true, Vector3(0, 20, 0))
-	for p in [Vector3(9, 0, 7), Vector3(-8, 0, 8), Vector3(12, 0, -4)]:
-		put("tent", _o(2.4, "y", {"moss": 0.2, "sat": 0.8}), CAMP + p, rng.randf_range(-40, 40))
+	for i in 3:          # (the dice again)
+		rng.randf_range(-40, 40)
+	for i in TENTS.size():
+		_tent(TENTS[i][0], TENTS[i][1], i == 1)
 	for p in [Vector3(-9, 0, -6), Vector3(-8.4, 0, -7), Vector3(14, 0, 2)]:
 		barrel(CAMP + p)
 	put("canister", _o(0.47, "y"), CAMP + Vector3(-4.2, 0, -2.2), 40, false)
@@ -690,6 +726,45 @@ func _outpost() -> void:
 			_solid(ground.on(p[0], 0.5), Vector3(1.8, 1.0, 0.8), Basis(Vector3.UP, deg_to_rad(p[1])))
 	_blocked.append(Rect2(CAMP.x - 11, CAMP.z - 10, 24, 20))
 
+## A big army tent you can walk into (its way in is +Z). One sleeps in it; in the medic's they bandage.
+func _tent(pos: Vector3, yaw: float, medic: bool) -> void:
+	var at := Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), ground.on(pos))
+	var it := Kit.item("medtent", _o(7.0, "x", {"pick": "Tent_High", "twosided": true, "dirt": 0.7, "sat": 0.6, "moss": 0.1, "bright": 0.8, "gi": false}))
+	Kit.add(it, at)
+	var sz: Vector3 = it["size"]
+	var wall := func(x: float, z: float, w: float, d: float) -> void:
+		_solid(at * Vector3(x, 1.2, z), Vector3(w, 2.4, d), at.basis)
+	var hx := sz.x / 2.0 - 0.45
+	var hz := sz.z / 2.0 - 0.45
+	var way := 1.15          # half the way in
+	wall.call(-hx, 0.0, 0.3, hz * 2.0)
+	wall.call(hx, 0.0, 0.3, hz * 2.0)
+	wall.call(0.0, -hz, hx * 2.0, 0.3)
+	for s in [-1.0, 1.0]:
+		wall.call(s * (way + hx) / 2.0, hz, hx - way, 0.3)
+	# boards underfoot
+	var n := _node(at.origin, yaw, "Tent")
+	box(n, Vector3(0, 0.02, 0), Vector3(hx * 2.0, 0.06, hz * 2.0), m_wood, false)
+	var stuff := [["bunkbed", 1.95, "x", -2.1, -1.2, 0.0, true], ["bunkbed", 1.95, "x", 2.1, -1.2, 0.0, true], ["sleepingbag", 1.9, "x", 0.2, -2.1, 5.0, false],
+		["weaponbox", 1.1, "x", -2.2, 0.9, 80.0, true], ["backpack", 0.55, "y", 2.1, 0.8, -40.0, false], ["stool", 0.45, "y", -0.9, 0.6, 20.0, false], ["ammobox", 0.5, "x", 2.2, 1.7, 70.0, false]]
+	if medic:
+		stuff = [["medcab", 1.6, "y", 0.0, -2.35, 0.0, true], ["sovtable", 0.75, "y", -2.0, -2.0, 0.0, true], ["bunkbed", 1.95, "x", 2.1, -0.9, 0.0, true], ["sleepingbag", 1.9, "x", -2.0, 0.6, 85.0, false],
+			["firstaid", 0.36, "x", 2.1, 1.4, -70.0, false], ["stool", 0.45, "y", -1.1, -1.5, 10.0, false], ["backpack", 0.5, "y", -2.3, 2.0, 60.0, false]]
+	for e in stuff:
+		var bed: bool = e[0] == "bunkbed"           # along the wall
+		put(e[0], _o(e[1], e[2], {"dirt": 0.5, "moss": 0.0, "range": 30.0}.merged({"yaw": 90.0} if bed else {})), at * Vector3(e[3], 0.05, e[4]), yaw + float(e[5]) + (90.0 if bed else 0.0), e[6])
+	if medic:
+		put("armymedkit", _o(0.30, "x", {"dirt": 0.3, "moss": 0.0}), at * Vector3(-2.0, 0.8, -2.0), yaw + 20.0, false)
+	put("lantern", _o(0.3, "y", {"dirt": 0.2, "moss": 0.0}), at * (Vector3(-0.9, 0.5, 0.6) if not medic else Vector3(-1.1, 0.5, -1.5)), yaw, false)
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.72, 0.42)
+	l.light_energy = 1.3
+	l.omni_range = 5.0
+	l.distance_fade_enabled = true
+	l.distance_fade_begin = 35.0
+	l.position = Vector3(0, 1.5, 0)
+	n.add_child(l)
+
 ## The bunker: a concrete wedge with a steel door in the yard, a flight of
 ## stairs, and one big room. Ground.HOLE is cut out of the land for the stairs.
 func _bunker() -> void:
@@ -699,7 +774,7 @@ func _bunker() -> void:
 	# ---- above ground: the sides fall away to the back, with the stairs
 	for z in [0.85, 3.15]:
 		_wedge(b, [Vector2(-17, -0.4), Vector2(-9.25, -0.4), Vector2(-9.25, 3.0), Vector2(-17, 0.55)], z, 0.3, wall)
-		box(b, Vector3(-13.2, -2.3, z), Vector3(7.7, 4.2, 0.3), wall)
+		box(b, Vector3(-13.2, -2.4, z), Vector3(7.7, 4.0, 0.3), wall)       # up to where the wedge begins
 	box(b, Vector3(-13.0, 1.93, 2), Vector3(8.6, 0.26, 3.1), m_concrete, true, Vector3(0, 0, rad_to_deg(atan2(2.45, 7.75))))      # roof
 	box(b, Vector3(-9.4, 2.66, 2), Vector3(0.5, 0.76, 3.0), wall)                 # over the door
 	box(b, Vector3(-8.95, 3.06, 2), Vector3(1.1, 0.14, 3.1), m_concrete, false)
@@ -707,7 +782,10 @@ func _bunker() -> void:
 		box(b, Vector3(-8.75, 0.6, z), Vector3(1.5, 1.2, 0.3), wall)
 	box(b, Vector3(-9.6, -0.13, 2), Vector3(2.8, 0.31, 2.0), m_floor)            # doorstep
 	# ---- stairs: a ramp to walk on, steps to look at
-	box(b, Vector3(-14 + 0.083, -2 - 0.125, 2), Vector3(7.25, 0.3, 2.0), m_floor, true, Vector3(0, 0, rad_to_deg(atan2(4.0, 6.0)))).visible = false
+	# (its top edge is flush with the doorstep: a lip there would stop you like a wall)
+	var fall := atan2(4.0, 6.0)
+	var edge := Vector3(-10.99, 0.027, 2) - Vector3(cos(fall), sin(fall), 0) * 3.63 + Vector3(sin(fall), -cos(fall), 0) * 0.15
+	box(b, edge, Vector3(7.26, 0.3, 2.0), m_floor, true, Vector3(0, 0, rad_to_deg(fall))).visible = false
 	for i in 20:
 		var top := -0.2 * i - 0.1
 		box(b, Vector3(-11.15 - 0.3 * i, top - 0.25, 2), Vector3(0.32, 0.5, 2.0), m_floor, false)
@@ -816,6 +894,7 @@ func _bunker() -> void:
 func _wedge(parent: Node3D, outline: Array, z: float, t: float, m: Material) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)            # flat sides
 	var pts := PackedVector3Array()
 	var tri := func(a: Vector3, b: Vector3, c: Vector3) -> void:
 		for p in [a, c, b]:             # Godot's front faces go clockwise
@@ -870,7 +949,6 @@ func _outpost_things() -> void:
 	put("outhouse", _o(2.5, "y", {"dirt": 0.7}), Vector3(-25, 0, 24), 90)
 	for e in [[Vector3(13.6, 0, -7.6), 0.0], [Vector3(13.9, 0, -7.3), 120.0], [Vector3(-8.2, 0, 5.6), 40.0]]:
 		put("gascyl", _o(1.15, "y"), e[0], e[1])
-	put("stbread", _o(0.3, "x", {"moss": 0.0}), Vector3(CAMP.x + 1.0, ground.at(CAMP.x + 1.0, CAMP.z - 5.5) + 0.46, CAMP.z - 5.5), 30, false)
 
 ## A wall of junk from a to b (x, z), leaving the given gaps (distances along it).
 func _barricade(a: Vector2, b: Vector2, gaps: Array) -> void:
@@ -900,7 +978,7 @@ func _barricade(a: Vector2, b: Vector2, gaps: Array) -> void:
 		if piece == 4.2:                     # wrecked car
 			car(mid, yaw + rng.randf_range(-6, 6), true)
 		elif piece == 1.9:                   # rubbish container
-			if put("dumpster", _o(1.8, "x", RUSTY), mid, yaw + 90.0) == Vector3.ZERO:
+			if put("dumpster", _o(1.8, "x", RUSTY.merged({"low": 0.56})), mid, yaw + 90.0) == Vector3.ZERO:
 				box(self, ground.on(mid, 0.65), Vector3(1.3, 1.3, 1.6), m_rust, true, Vector3(0, yaw, 0))
 		elif piece == 1.5:                   # tyres
 			if put_any([["tirestack", _o(1.1, "y")], ["tires", _o(1.5, "x")]], mid, rng.randf() * 360.0) == Vector3.ZERO:
@@ -961,7 +1039,7 @@ func _town() -> void:
 			if ground.kind(p.x, p.z) == "soil":
 				_junk(p)
 	for p in [Vector3(18, 0, -53), Vector3(20.2, 0, -53), Vector3(-36, 0, 46), Vector3(60, 0, 10), Vector3(-57.5, 0, 54), Vector3(73, 0, -58), Vector3(-30, 0, 70)]:
-		put("dumpster", _o(1.8, "x", RUSTY), p, rng.randf_range(-12, 12) + 90.0)
+		put("dumpster", _o(1.8, "x", RUSTY.merged({"low": 0.56})), p, rng.randf_range(-12, 12) + 90.0)
 	for spot in [[Vector3(-19, 0, -24.5), 90.0], [Vector3(-12, 0, -24.5), 92.0], [Vector3(14, 0, 24.5), 88.0],
 			[Vector3(24.5, 0, -12), 3.0], [Vector3(-30, 0, -37.5), 88.0], [Vector3(40, 0, -32.8), 95.0], [Vector3(-49.8, 0, 30), 4.0],
 			[Vector3(-54.3, 0, 88), 176.0], [Vector3(60, 0, 103), 92.0], [Vector3(71, 0, 50), -3.0], [Vector3(-88, 0, -32.5), 80.0],

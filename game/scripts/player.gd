@@ -236,6 +236,56 @@ func error() -> float:
 		e += 0.025
 	return (e + _bloom) * (1.0 - gun.ads)
 
+var _climb := 0.0                # seconds left of climbing over something
+var _climb_for := 1.0
+var _climb_from := Vector3.ZERO
+var _climb_to := Vector3.ZERO
+
+## Is there something in front too high to jump on, but low enough to climb (a car, a
+## rubbish container, tyres)? Then pull yourself up.
+func _vault(dir: Vector3) -> bool:
+	var ahead := dir if dir.length() > 0.1 else -transform.basis.z
+	var space := get_world_3d().direct_space_state
+	var feet := global_position
+	for reach in [0.6, 0.8, 1.0]:
+		var over: Vector3 = feet + ahead * reach + Vector3(0, 1.75, 0)
+		var q := PhysicsRayQueryParameters3D.create(over, over - Vector3(0, 1.4, 0), Game.LAYER_WORLD)
+		var hit := space.intersect_ray(q)
+		if hit.is_empty() or hit["normal"].y < 0.7:
+			continue
+		var to: Vector3 = hit["position"] + ahead * 0.15 + Vector3(0, 0.06, 0)
+		if not _room_at(to) or not _room_at(Vector3(feet.x, to.y, feet.z)):
+			continue
+		_climb_from = feet
+		_climb_to = to
+		_climb_for = 0.32 + 0.22 * (to.y - feet.y)
+		_climb = _climb_for
+		velocity = Vector3.ZERO
+		return true
+	return false
+
+## Could you stand here?
+func _room_at(p: Vector3) -> bool:
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.3
+	cap.height = 1.7
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = cap
+	q.transform.origin = p + Vector3(0, 0.88, 0)
+	q.collision_mask = Game.LAYER_WORLD
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+func _climbing(delta: float) -> void:
+	_climb = maxf(0.0, _climb - delta)
+	var k := 1.0 - _climb / _climb_for
+	var up := smoothstep(0.0, 0.75, k)          # up first, then over
+	var on := smoothstep(0.4, 1.0, k)
+	var p := _climb_from.lerp(_climb_to, on)
+	p.y = lerpf(_climb_from.y, _climb_to.y, up)
+	global_position = p
+	if _climb <= 0.0:
+		velocity = (_climb_to - _climb_from) * Vector3(1, 0, 1) * 2.0
+
 func _physics_process(delta: float) -> void:
 	hurt_flash = maxf(0.0, hurt_flash - delta)
 	if dead:
@@ -264,13 +314,18 @@ func _physics_process(delta: float) -> void:
 	var speed := SPRINT if sprint else (AIM_WALK if aiming else WALK)
 	var dir := (transform.basis * Vector3(input.x, 0, input.y)).normalized()
 	var accel := 10.0 if is_on_floor() else 2.0
+	if _climb > 0.0:
+		_climbing(delta)
+		return
 	velocity.x = lerpf(velocity.x, dir.x * speed, accel * delta)
 	velocity.z = lerpf(velocity.z, dir.z * speed, accel * delta)
 	if not is_on_floor():
 		velocity.y -= 12.0 * delta
 	elif Input.is_action_just_pressed("jump") and not frozen:
-		velocity.y = JUMP
 		Sfx.play("cloth", -10.0)
+		if _vault(dir):
+			return
+		velocity.y = JUMP
 	move_and_slide()
 	_steps(delta)
 

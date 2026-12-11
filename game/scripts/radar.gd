@@ -7,8 +7,6 @@ extends Control
 const SPAN := 1.45               # radians shown on each side of straight ahead
 const WIDE := 330.0              # half the strip, pixels
 const RED := Color(1.0, 0.26, 0.18)
-var head := ""                   # the wave's name, for a few seconds
-var _head_t := 0.0
 var _hits := []                  # [where from, seconds left]
 var _mark := 0.0
 var _mark_c := Color.WHITE
@@ -23,17 +21,12 @@ func _ready() -> void:
 		_mark = 0.34 if kill else 0.16
 		_mark_c = RED if kill else (Color(1, 0.85, 0.35) if hd else Color.WHITE))
 
-func shout(t: String, sec := 7.0) -> void:
-	head = t
-	_head_t = sec
-
 func _process(delta: float) -> void:
-	_head_t -= delta
 	_mark = maxf(0.0, _mark - delta)
 	for h in _hits:
 		h[1] -= delta
 	_hits = _hits.filter(func(h): return h[1] > 0.0)
-	var on := not Game.monsters.is_empty() or Game.is_night() or _head_t > 0.0
+	var on := not Game.monsters.is_empty() or Game.is_night()
 	_a = move_toward(_a, 1.0 if on else 0.55, delta)
 	queue_redraw()
 
@@ -125,5 +118,3 @@ func _draw() -> void:
 			var v := Vector2.from_angle(PI * 0.25 + i * PI * 0.5)
 			draw_line(mid + v * 8.0, mid + v * 18.0, Color(0, 0, 0, 0.5), 5.0, true)
 			draw_line(mid + v * 8.0, mid + v * 18.0, _mark_c, 2.5, true)
-	if _head_t > 0.0:
-		_text(head, Vector2(mid.x, 128), 30, Color(RED, clampf(_head_t, 0.0, 1.0)))

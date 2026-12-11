@@ -69,7 +69,6 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Gun Rack | Javier_Fernandez | CC Attribution | https://sketchfab.com/3d-models/gun-rack-394e6e2958e04c3bbc8bc7c305e48f4c |
 | Gym Props. Mat and push-up equipment | draakon_4d | CC Attribution | https://sketchfab.com/3d-models/gym-props-mat-and-push-up-equipment-4bd89c4f43374912b9421b2b127108b4 |
 | Hermetic protective door / LastLine game | Vladislav Horiainov | CC Attribution | https://sketchfab.com/3d-models/hermetic-protective-door-lastline-game-95f6f7d8904f4a719eabff7d38e022ee |
-| Industrial Switchgear | MADMOVIESINC | CC Attribution | https://sketchfab.com/3d-models/industrial-switchgear-9ad62dc3bd694bf880be78e43530008e |
 | Industrial Toolbox | LuddePudde | CC Attribution | https://sketchfab.com/3d-models/industrial-toolbox-5037b5bea4bf4bd7bf53d581d478bd90 |
 | Ivy | Daniel Gryningstjerna | CC Attribution | https://sketchfab.com/3d-models/ivy-d8991bd2a8c84e96b15a721a833bd4c3 |
 | Jersey Barrier | bilgehan.korkmaz | CC Attribution | https://sketchfab.com/3d-models/jersey-barrier-0c5443577a07489694fa295d01478388 |
@@ -87,6 +86,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Lukyanych | AleXey..Evdokimov | CC Attribution | https://sketchfab.com/3d-models/lukyanych-62f1629137dd4cc9871e13a737c23fd7 |
 | Makarov PM FPS animations | Cransh | CC Attribution | https://sketchfab.com/3d-models/makarov-pm-fps-animations-d02ebd58e3cf44acb7af73e3f156be28 |
 | Manhole | Sirenko | CC Attribution | https://sketchfab.com/3d-models/manhole-a657396d68fa43f0ac7da12a6403d59f |
+| Medical Tent | Aidan Callaghan | CC Attribution | https://sketchfab.com/3d-models/medical-tent-6f00cbd2cfd54743bad4c056d04ba236 |
 | Medkit_army | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/medkit-army-98b384895226421a9105d9d663212859 |
 | Medkit_low | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/medkit-low-d7ef295b68684fa39c1477b79879e890 |
 | Merc | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/merc-f0bebbaf0a9a4307a3c96bce776d2c99 |
@@ -193,6 +193,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Stop Bus USSR | gloomDelusion | CC Attribution | https://sketchfab.com/3d-models/stop-bus-ussr-807007d34e1244c4a9abbe5f002840e1 |
 | Stoyanka from STALKER | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/stoyanka-from-stalker-b2a65a57967a4b34976aba5deed93245 |
 | Stump in the meadow 3 | 3dhdscan | CC Attribution | https://sketchfab.com/3d-models/stump-in-the-meadow-3-e5317637f57d48b6ba0668cc7c074498 |
+| Switchboard | 2met7cen | CC Attribution | https://sketchfab.com/3d-models/switchboard-cbfb7619885c43a092712ae83bcf1be9 |
 | ta-57 field phone | kuszoid | CC Attribution | https://sketchfab.com/3d-models/ta-57-field-phone-035a08e0817943a6bef02f4eb9bd9684 |
 | Teddy Bear | Schmoldt5000 | CC Attribution | https://sketchfab.com/3d-models/teddy-bear-f7f6c575184e4b95b43f2e5fd9cebe4c |
 | Tent | VENIKAMEN | CC Attribution | https://sketchfab.com/3d-models/tent-979c0784868b4fdeb2b4563f65e0b5b4 |

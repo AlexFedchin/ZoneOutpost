@@ -19,6 +19,7 @@ static func has(name: String) -> bool:
 
 ## opts: size (metres along axis), axis "x"/"y"/"z", yaw (degrees), pick (node
 ## name part), skip (array of name parts), rust/moss/dirt/sat/bright, sway,
+## twosided, low (how much of the height is solid, for World.put),
 ## range (draw distance), shadow, rot (Euler degrees, to stand a model up)
 static func item(name: String, opts := {}) -> Dictionary:
 	var key := name + str(opts)
@@ -154,7 +155,7 @@ static func weather(src: Material, opts := {}, facade := false) -> Material:
 	if opts.get("grass", false):
 		defs.append("GRASS")
 	var m := ShaderMaterial.new()
-	m.shader = _shader(defs, "cull_disabled" if b.cull_mode == BaseMaterial3D.CULL_DISABLED or "SCISSOR" in defs else "cull_back")
+	m.shader = _shader(defs, "cull_disabled" if opts.get("twosided", false) or b.cull_mode == BaseMaterial3D.CULL_DISABLED or "SCISSOR" in defs else "cull_back")
 	m.set_shader_parameter("albedo_tex", b.albedo_texture)
 	var col := b.albedo_color
 	if b.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:

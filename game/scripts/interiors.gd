@@ -24,17 +24,18 @@ const THINGS := {
 	"crib": ["crib", 1.15, "x", 0], "teddy": ["teddy", 0.42, "x", 0], "gp5": ["gp5", 0.30, "y", 0], "gp5hose": ["gp5hose", 0.5, "x", 0],
 	"shopcounter": ["shoppack", 9.6, "x", -90, {"skip": ["floor"]}], "dispfridge": ["dispfridge", 2.3, "x", 0], "cart": ["cart", 0.95, "y", 0], "rack": ["shelf", 1.75, "y", 0],
 	"boiler": ["boiler", 2.7, "y", 0], "boiler2": ["boiler2", 2.4, "y", 0], "motor": ["motor", 0.9, "z", 0], "pump": ["pump", 1.3, "x", 90], "workbench": ["workbench", 2.6, "x", 0], "tools": ["tools", 1.4, "x", 0],
-	"toolbox": ["toolbox", 0.85, "y", 90], "switchgear": ["switchgear", 1.9, "y", -90], "elcab": ["elcab", 1.5, "y", 0], "jbox": ["jbox", 1.2, "y", -90],
+	"toolbox": ["toolbox", 0.85, "y", 90], "switchgear": ["switchgear", 1.95, "y", 0, {"rust": 0.35, "bright": 1.5}], "elcab": ["elcab", 1.5, "y", 0], "jbox": ["jbox", 1.2, "y", -90],
 	"officedesk": ["officedesk", 1.5, "x", 0], "filing": ["filing", 1.3, "x", 0], "comp": ["sovcomp", 0.5, "y", 90, {"sat": 0.35, "bright": 0.6}], "poster1": ["posters", 0.8, "y", 0, {"pick": "/1/default"}], "poster2": ["posters", 0.8, "y", 0, {"pick": "/2/default"}], "poster3": ["nodrink", 0.75, "y", -90, {"pick": "pPlane1_"}],
 	"poster4": ["posters2", 0.75, "y", 0, {"pick": "Material_011"}], "poster5": ["posters2", 0.75, "y", 0, {"pick": "Material_007"}], "poster6": ["posters2", 0.75, "y", 0, {"pick": "Material_004"}], "poster7": ["posters2", 0.75, "y", 0, {"pick": "Material_009"}],
 	"locker": ["locker", 1.85, "y", 0], "bunkbed": ["bunkbed", 1.95, "x", 90], "r354": ["r354", 0.6, "x", 0], "generator": ["generator", 1.6, "x", 90], "switchboard": ["switchboard", 1.1, "y", 0],
-	"potbelly": ["potbelly", 2.0, "y", 0], "gunrack": ["gunrack", 1.8, "y", 90], "hermdoor": ["hermdoor", 2.15, "y", -90], "medcab": ["medcab", 1.6, "y", 0], "notice": ["notice", 1.5, "x", 0],
+	"potbelly": ["potbelly", 2.0, "y", 0, {"skip": ["Plane_000"]}], "gunrack": ["gunrack", 1.8, "y", 90], "hermdoor": ["hermdoor", 2.15, "y", -90], "medcab": ["medcab", 1.6, "y", 0], "notice": ["notice", 1.5, "x", 0],
 	"sovdesk": ["sovdesk", 1.4, "x", -90], "jar": ["jar", 0.17, "y", 0], "mug": ["mug", 0.11, "y", 0], "ashtray": ["ashtray", 0.13, "x", 0], "ta57": ["ta57", 0.32, "x", 0], "fireshield": ["fireshield", 1.6, "y", -90],
 	"safe": ["safe", 0.95, "y", -90], "ammocrate": ["ammocrate", 0.95, "x", 0], "weaponbox": ["weaponbox", 1.1, "x", 0], "ammobox": ["ammobox", 0.5, "x", 0], "gascyl": ["gascyl", 1.15, "y", 0],
 	"pallets": ["pallets", 1.6, "x", 0], "tires": ["tirestack", 0.9, "y", 0], "canister": ["canister", 0.47, "y", 0], "barrel": ["barrels", 0.92, "y", 0, {"pick": "barrel_OLD", "rust": 0.5}], "bench": ["bench", 1.9, "x", 90],
 	"lantern": ["lantern", 0.3, "y", 0], "conserve": ["conserve", 0.10, "y", 0], "condmilk": ["condmilk", 0.085, "y", 0], "bread": ["stbread", 0.24, "x", 0], "water": ["stwater", 0.24, "y", 0], "vodka": ["vodka", 0.28, "y", 0],
 }
 const DOOR_H := 2.12
+const STOREYS := 3               # how many storeys of a stairwell can be seen from below
 const G := 0.075                  # half a wall
 const WOOD := Color(0.24, 0.15, 0.09)
 const PAINT := Color(0.52, 0.51, 0.46)
@@ -53,6 +54,10 @@ var spots: Array = []              # [place, name]: places one must be able to w
 var _holes: Array = []             # doorways: {"p": Vector2, "w": width, "h": height, "x": the wall runs along x}
 var _taken: Array[Rect2] = []      # floor that is taken
 var _high: Array[Rect2] = []       # in front of windows: nothing tall
+var _leaves: Array = []            # doors still to be hung: [place, width, along x, model]
+var _segs: Array = []              # every partition: [from, to]
+var _stairs: Array[Rect2] = []     # where no door can swing
+var _all := Rect2()                # inside the outer walls
 var _shell := {}                   # material -> SurfaceTool
 var _cloth: StandardMaterial3D
 var _pane: StandardMaterial3D
@@ -115,8 +120,11 @@ func furnish(node: Node3D, w: float, d: float, h: float, t: float, high: float, 
 		_holes.append({"p": Vector2(dx, iz), "w": 2.6, "h": 2.5, "x": true})
 		_taken.append(Rect2(dx - 1.3, iz - 2.2, 2.6, 2.4))
 	var all := Rect2(-ix, -iz, ix * 2.0, iz * 2.0)
+	_all = all
+	var tall := ih
 	if label.begins_with("Block") or label.begins_with("Khru") or label.begins_with("Tower"):
 		_block(all, doors, h)
+		tall = ih * STOREYS
 	elif label == "School No. 2":
 		_school(all)
 	elif label == "School gym":
@@ -136,7 +144,7 @@ func furnish(node: Node3D, w: float, d: float, h: float, t: float, high: float, 
 	else:
 		_office(all)
 	finish(Vector2(w, d).length() * 0.5 + 34.0)
-	_probe(Vector3(0, ih / 2.0, 0), Vector3(ix * 2.0 + 0.5, ih + 0.3, iz * 2.0 + 0.5), Color(0.72, 0.80, 0.86), true)
+	_probe(Vector3(0, tall / 2.0, 0), Vector3(ix * 2.0 + 0.5, tall + 0.3, iz * 2.0 + 0.5), Color(0.72, 0.80, 0.86), true)
 
 func begin(node: Node3D, high: float, floor_: float, seed_: String) -> void:
 	b = node
@@ -147,6 +155,10 @@ func begin(node: Node3D, high: float, floor_: float, seed_: String) -> void:
 	_taken.clear()
 	_high.clear()
 	_shell.clear()
+	_leaves.clear()
+	_segs.clear()
+	_stairs.clear()
+	_all = Rect2(-500, -500, 1000, 1000)
 
 ## No daylight comes through the walls: what is left is this.
 func _probe(at: Vector3, size: Vector3, c: Color, day: bool) -> void:
@@ -167,6 +179,7 @@ func _probe(at: Vector3, size: Vector3, c: Color, day: bool) -> void:
 
 ## Put up the walls drawn so far.
 func finish(far: float) -> void:
+	_hang_doors(Rect2(-500, -500, 1000, 1000))
 	var m := ArrayMesh.new()
 	for mat in _shell:
 		(_shell[mat] as SurfaceTool).commit(m)
@@ -267,15 +280,57 @@ func _door(at: Vector2, width: float, along_x: bool, leaf := "", high := DOOR_H)
 	for side in [-1.0, 1.0]:
 		_box(m, c + along * side * (width / 2.0 - 0.03) + Vector3(0, high / 2.0, 0), along * 0.07 + Vector3(0, high, 0) + th * 0.2)
 	_box(m, c + Vector3(0, high - 0.03, 0), along * width + Vector3(0, 0.07, 0) + th * 0.2)
-	if leaf != "" and Kit.has(THINGS[leaf][0]):      # standing open
-		var it := _item(leaf)
-		var side := 1.0 if r.randf() < 0.5 else -1.0
-		var into := 1.0 if r.randf() < 0.5 else -1.0
-		var hinge := c + along * side * (width / 2.0 - 0.05)
-		var dir := (along * -side).rotated(Vector3.UP, r.randf_range(2.95, 3.05) * into)
-		var tip := hinge + dir * 1.05
-		_taken.append(Rect2(minf(hinge.x, tip.x), minf(hinge.z, tip.z), 0.0, 0.0).expand(Vector2(maxf(hinge.x, tip.x), maxf(hinge.z, tip.z))).grow(0.1))
-		_put(it, hinge + dir * (it["size"] as Vector3).x * 0.5 + th * 0.09 * signf(dir.dot(th)), Basis(Vector3.UP, atan2(dir.x, dir.z) - PI / 2.0).scaled_local(Vector3(1, 1, 0.3)))
+	if leaf != "" and Kit.has(THINGS[leaf][0]):
+		_leaves.append([at, width, along_x, leaf])
+
+## Hang the doors in this part of the building, standing open. Do this once its walls are
+## known and before the furniture: a door swings only where there's nothing in its way.
+func _hang_doors(rc: Rect2) -> void:
+	for e in _leaves.duplicate():
+		if not rc.grow(0.3).has_point(e[0]):
+			continue
+		_leaves.erase(e)
+		var along := Vector3(1, 0, 0) if e[2] else Vector3(0, 0, 1)
+		var th := Vector3(0, 0, 1) if e[2] else Vector3(1, 0, 0)
+		var c := Vector3(e[0].x, deep, e[0].y)
+		var it := _item(e[3])
+		var long: float = (it["size"] as Vector3).x
+		var first := r.randi() % 4
+		for n in 4:
+			var side := 1.0 if (first + n) % 2 else -1.0
+			var into := 1.0 if (first + n) % 4 < 2 else -1.0
+			var hinge: Vector3 = c + along * side * (float(e[1]) / 2.0 - 0.05)
+			var dir := (along * -side).rotated(Vector3.UP, r.randf_range(2.95, 3.05) * into)
+			var out := th * 0.09 * signf(dir.dot(th))
+			var tip := hinge + dir * long
+			var q := Rect2(hinge.x + out.x, hinge.z + out.z, 0.0, 0.0).expand(Vector2(tip.x + out.x, tip.z + out.z)).grow(0.05)
+			if not _door_fits(q, e):
+				continue
+			_taken.append(q.grow(0.05))
+			_put(it, hinge + dir * long * 0.5 + out, Basis(Vector3.UP, atan2(dir.x, dir.z) - PI / 2.0).scaled_local(Vector3(1, 1, 0.3)))
+			break
+
+func _door_fits(q: Rect2, e: Array) -> bool:
+	if not _all.encloses(q):
+		return false
+	for s in _stairs:
+		if s.intersects(q):
+			return false
+	for s in _segs:
+		var p0: Vector2 = s[0]
+		var p1: Vector2 = s[1]
+		var is_x := absf(p1.x - p0.x) > absf(p1.y - p0.y)
+		if is_x == e[2] and absf((p0.y - e[0].y) if is_x else (p0.x - e[0].x)) < 0.2:
+			continue          # the wall it hangs on
+		if Rect2(p0, Vector2.ZERO).expand(p1).grow(G + 0.02).intersects(q):
+			return false
+	for h in _holes:
+		if h["p"] == e[0]:
+			continue
+		var half: Vector2 = Vector2(h["w"] / 2.0, 0.35) if h["x"] else Vector2(0.35, h["w"] / 2.0)
+		if Rect2(h["p"] - half, half * 2.0).intersects(q):
+			return false
+	return true
 
 func _in_wall(p0: Vector2, p1: Vector2) -> Array:
 	var out := []
@@ -310,6 +365,7 @@ func _pieces(p0: Vector2, p1: Vector2) -> Array:
 
 ## A partition to bump into; the rooms on either side bring the plaster.
 func _wall(p0: Vector2, p1: Vector2) -> void:
+	_segs.append([p0, p1])
 	var dir := (p1 - p0).normalized()
 	for e in _pieces(p0, p1):
 		var c: Vector2 = p0 + dir * (e[0] + e[1]) / 2.0
@@ -331,7 +387,7 @@ func _line(rc: Rect2, side: String) -> Array:      # [from, to, inward]
 		_: return [Vector2(rc.end.x, rc.position.y), rc.end, Vector2(-1, 0)]
 
 ## Paint a room.
-func _room(rc: Rect2, wm: Material, fm: Material) -> void:
+func _room(rc: Rect2, wm: Material, fm: Material, open_to := -INF) -> void:      # no ceiling as far as z = open_to
 	for side in ["N", "S", "W", "E"]:
 		var l := _line(rc, side)
 		var n := Vector3(l[2].x, 0, l[2].y)
@@ -341,7 +397,8 @@ func _room(rc: Rect2, wm: Material, fm: Material) -> void:
 			_quad(wm, Vector3(o.x, deep + e[2], o.y), Vector3(dir.x, 0, dir.y) * (e[1] - e[0]), Vector3(0, ih - e[2], 0), n)
 	var o3 := Vector3(rc.position.x, deep + 0.055, rc.position.y)
 	_quad(fm, o3, Vector3(rc.size.x, 0, 0), Vector3(0, 0, rc.size.y), Vector3.UP)
-	_quad(ceiling(), o3 + Vector3(0, ih - (0.085 if ih > 2.9 or deep < 0.0 else 0.25), 0), Vector3(rc.size.x, 0, 0), Vector3(0, 0, rc.size.y), Vector3.DOWN)
+	var from := maxf(rc.position.y, open_to)
+	_quad(ceiling(), Vector3(o3.x, o3.y + ih - (0.085 if ih > 2.9 or deep < 0.0 else 0.25), from), Vector3(rc.size.x, 0, 0), Vector3(0, 0, rc.end.y - from), Vector3.DOWN)
 
 # ---- things
 func _item(key: String) -> Dictionary:
@@ -446,8 +503,27 @@ func _hang(rc: Rect2, key: String, side: String, at: float, y: float) -> void:
 	if not it["ok"]:
 		return
 	var l := _line(rc, side)
-	var c: Vector2 = (l[0] as Vector2).lerp(l[1], at) + l[2] * (G + (it["size"] as Vector3).z / 2.0 + 0.012)
+	var u := _clear_of_doors(l, at, (it["size"] as Vector3).x, y)
+	if u < 0.0:
+		return
+	var c: Vector2 = (l[0] as Vector2).lerp(l[1], u) + l[2] * (G + (it["size"] as Vector3).z / 2.0 + 0.012)
 	_put(it, Vector3(c.x, deep + y, c.y), Basis(Vector3.UP, atan2(l[2].x, l[2].y)))
+
+## The nearest place on a wall (a share of its length) that's not across a doorway; -1 if there's none.
+func _clear_of_doors(l: Array, at: float, wide: float, y: float) -> float:
+	var long: float = (l[1] as Vector2).distance_to(l[0])
+	var half := wide / 2.0 + 0.12
+	var best := -1.0
+	for i in 81:
+		var u := at * long + 0.05 * ceilf(i / 2.0) * (1.0 if i % 2 else -1.0)
+		var ok := i == 0 or (u > half and u < long - half)
+		for h in _in_wall(l[0], l[1]):
+			if y < float(h[2]) and absf(u - float(h[0])) < float(h[1]) / 2.0 + half:
+				ok = false
+		if ok:
+			best = u / long
+			break
+	return best
 
 func _poster(rc: Rect2, side: String, at: float, y := 1.35) -> void:
 	_hang(rc, "poster%d" % (r.randi() % 7 + 1), side, at, y)
@@ -553,7 +629,7 @@ func _block(all: Rect2, doors: Array, h: float) -> void:
 	var depth := minf(all.size.y, 10.4)
 	var front := all.end.y
 	var back := front - depth
-	var stair := painted([Color(0.13, 0.22, 0.19), Color(0.12, 0.18, 0.26), Color(0.25, 0.18, 0.12), Color(0.16, 0.24, 0.16)][r.randi() % 4])
+	var ink: Color = [Color(0.13, 0.22, 0.19), Color(0.12, 0.18, 0.26), Color(0.25, 0.18, 0.12), Color(0.16, 0.24, 0.16)][r.randi() % 4]
 	# which flats are open: about half, at least one in every block
 	var n := ds.size() * 2
 	var open := []
@@ -576,15 +652,15 @@ func _block(all: Rect2, doors: Array, h: float) -> void:
 				_door(Vector2(s0 if k == 0 else s1, entry), 1.5, false, "wooddoor")
 		for x in [s0, s1]:
 			_wall(Vector2(x, back), Vector2(x, front))
-		_stairwell(Rect2(s0, back, 3.3, depth), stair, open[i * 2], open[i * 2 + 1], h)
+		_stairwell(Rect2(s0, back, 3.3, depth), ink, open[i * 2], open[i * 2 + 1], h)
 		for k in 2:
 			if open[i * 2 + k]:
 				_flat(Rect2(x0, back, s0 - x0, depth) if k == 0 else Rect2(s1, back, x1 - s1, depth), k == 1, entry)
 
-func _stairwell(rc: Rect2, m: Material, open_l: bool, open_r: bool, h: float) -> void:
+func _stairwell(rc: Rect2, ink: Color, open_l: bool, open_r: bool, h: float) -> void:
 	var x := rc.get_center().x
 	var f := rc.end.y
-	_room(rc, m, stone())
+	_room(rc, painted(ink), stone(), f - 6.0)
 	# shut doors
 	for k in 2:
 		if not (open_l if k == 0 else open_r):
@@ -600,7 +676,7 @@ func _stairwell(rc: Rect2, m: Material, open_l: bool, open_r: bool, h: float) ->
 		for s in [-1.0, 1.0]:
 			_box(Game.mat("Rust009", 1.5, Color(0.34, 0.36, 0.36)), Vector3(lx - 0.07, 1.03, f - 3.55 + s * 0.245), Vector3(0.05, 2.0, 0.47))
 		_box(Game.flat(Color(0.35, 0.05, 0.03), 0.6), Vector3(lx - 0.03, 1.2, f - 2.8), Vector3(0.04, 0.16, 0.1))
-	# the stairs: up along the left wall, a landing, then back; nobody gets any further
+	# the stairs: up along the left wall, a landing, then back, storey after storey; nobody gets any further
 	var top := 1.65
 	var run := 2.8
 	var z0 := f - 6.0
@@ -608,23 +684,44 @@ func _stairwell(rc: Rect2, m: Material, open_l: bool, open_r: bool, h: float) ->
 	var sm := Game.mat("Terrazzo012", 1.2, Color(0.36, 0.35, 0.33))
 	var slope := atan2(top, run)
 	var long := Vector2(top, run).length()
-	for i in steps:
-		var y := top * (i + 1) / steps
-		_box(sm, Vector3(x - 0.8, y - 0.11, z0 - run * (i + 0.5) / steps), Vector3(1.5, 0.22, run / steps + 0.02))
-		_box(sm, Vector3(x + 0.8, top + y - 0.11, z0 - run + run * (i + 0.5) / steps), Vector3(1.5, 0.22, run / steps + 0.02))
 	_solid(Vector3(x - 0.8, top / 2.0 - 0.13, z0 - run / 2.0), Vector3(1.56, 0.2, long), Basis(Vector3.RIGHT, slope))
 	_solid(Vector3(x + 0.8, top * 1.5 - 0.13, z0 - run / 2.0), Vector3(1.56, 0.2, long), Basis(Vector3.RIGHT, -slope))
 	var ld := z0 - run - rc.position.y
-	_box(sm, Vector3(x, top - 0.1, rc.position.y + ld / 2.0), Vector3(3.15, 0.2, ld))
 	_solid(Vector3(x, top - 0.1, rc.position.y + ld / 2.0), Vector3(3.15, 0.2, ld))
 	var rail := Game.flat(Color(0.07, 0.12, 0.10), 0.6)
-	for s in [0.0, 1.0]:
-		var at: float = x - 0.06 + 0.12 * s
-		_box(rail, Vector3(at, top * s + top / 2.0 + 0.85, z0 - run / 2.0), Vector3(0.05, 0.05, long), Basis(Vector3.RIGHT, slope if s == 0.0 else -slope))
-		for i in 5:
-			var t := (i + 0.5) / 5.0
-			_box(rail, Vector3(at, top * s + top * (t if s == 0.0 else 1.0 - t) + 0.42, z0 - run * t), Vector3(0.02, 0.85, 0.02))
+	for k in STOREYS:
+		var y0 := ih * k
+		for i in steps:
+			var y := y0 + top * (i + 1) / steps
+			_box(sm, Vector3(x - 0.8, y - 0.11, z0 - run * (i + 0.5) / steps), Vector3(1.5, 0.22, run / steps + 0.02))
+			_box(sm, Vector3(x + 0.8, top + y - 0.11, z0 - run + run * (i + 0.5) / steps), Vector3(1.5, 0.22, run / steps + 0.02))
+		_box(sm, Vector3(x, y0 + top - 0.1, rc.position.y + ld / 2.0), Vector3(3.15, 0.2, ld))
+		for s in [0.0, 1.0]:
+			var at: float = x - 0.06 + 0.12 * s
+			# (the way up falls to +Z, the way on to -Z)
+			_box(rail, Vector3(at, y0 + top * s + top / 2.0 + 0.85, z0 - run / 2.0), Vector3(0.05, 0.05, long), Basis(Vector3.RIGHT, slope if s == 0.0 else -slope))
+			for i in 5:
+				var t := (i + 0.5) / 5.0
+				_box(rail, Vector3(at, y0 + top * s + top * (t if s == 0.0 else 1.0 - t) + 0.42, z0 - run * t), Vector3(0.02, 0.85, 0.02))
+	for k in range(1, STOREYS):          # the storeys above
+		deep = ih * k
+		var wm := painted(ink)
+		for side in ["N", "S", "W", "E"]:
+			var l := _line(rc, side)
+			var o: Vector2 = l[0] + l[2] * G
+			var dir: Vector2 = l[1] - l[0]
+			_quad(wm, Vector3(o.x, deep, o.y), Vector3(dir.x, 0, dir.y), Vector3(0, ih, 0), Vector3(l[2].x, 0, l[2].y))
+		_box(sm, Vector3(x, deep - 0.14, z0 + 0.1), Vector3(3.15, 0.28, 0.2))         # the edge of the floor
+		_quad(stone(), Vector3(rc.position.x, deep, z0), Vector3(rc.size.x, 0, 0), Vector3(0, 0, f - z0), Vector3.UP)
+		if k > 1:
+			_quad(ceiling(), Vector3(rc.position.x, deep - 0.03, z0), Vector3(rc.size.x, 0, 0), Vector3(0, 0, f - z0), Vector3.DOWN)
+		for s in ["W", "E"]:
+			_hang(rc, "steeldoor", s, (rc.size.y - 5.05) / rc.size.y, 0.0)
+		_window(Rect2(rc.position.x, rc.position.y, rc.size.x, ld), "N", 0.3, 1.0, {"sill": top + 0.35, "h": 0.95, "radiator": false, "curtains": 0.0, "boards": 0.2})
+	deep = 0.0
+	_quad(ceiling(), Vector3(rc.position.x, ih * STOREYS - 0.03, rc.position.y), Vector3(rc.size.x, 0, 0), Vector3(0, 0, rc.size.y), Vector3.DOWN)
 	_taken.append(Rect2(rc.position.x, rc.position.y, rc.size.x, rc.size.y - 5.9))
+	_stairs.append(_taken[-1])
 	# what blocks the way up
 	_put(_item("mattress"), Vector3(x + 0.8, top + 0.25, z0 - run + 0.35), Basis.from_euler(Vector3(0.2, 0.4, 0.9)))
 	_put(_item("wardrobe"), Vector3(x + 0.85, top + 0.3, z0 - run + 0.9), Basis.from_euler(Vector3(-0.5, 2.9, 0.15)))
@@ -669,6 +766,7 @@ func _flat(rc: Rect2, right: bool, entry: float) -> void:
 		_wall(Vector2(u.call(us), h1), Vector2(u.call(us), f))
 	if uk < w:
 		_wall(Vector2(u.call(uk), back), Vector2(u.call(uk), h0))
+	_hang_doors(rc)
 	_spot(u.call(w * 0.5), entry, "hall")
 	_spot(u.call(ul), h1 + 1.0, "living room")
 	_spot(u.call(uc), h0 - 1.0, "kitchen")
@@ -764,6 +862,7 @@ func _school(all: Rect2) -> void:
 	for i in 3:
 		_door(Vector2((xs[i] + xs[i + 1]) / 2.0 + dx[i], z), 1.6, true, "wooddoor")
 	_wall(Vector2(x0, z), Vector2(all.end.x, z))
+	_hang_doors(all)
 	var hall := Rect2(x0, z, all.size.x, 2.8)
 	_room(hall, painted(Color(0.12, 0.20, 0.26)), stone())
 	for i in 3:
@@ -844,6 +943,7 @@ func _kindergarten(all: Rect2, doors: Array) -> void:
 	for x in [xa, xb]:
 		_door(Vector2(x, 0.4), 1.6, false, "wooddoor")
 		_wall(Vector2(x, all.position.y), Vector2(x, all.end.y))
+	_hang_doors(all)
 	var lobby := Rect2(xa, all.position.y, xb - xa, all.size.y)
 	var play := Rect2(all.position.x, all.position.y, xa - all.position.x, all.size.y)
 	var sleep := Rect2(xb, all.position.y, all.end.x - xb, all.size.y)
@@ -1003,6 +1103,7 @@ func _office(all: Rect2) -> void:
 	var x := minf(all.position.x + all.size.x * 0.36, -1.9)
 	_door(Vector2(x, 0.8), 1.6, false, "wooddoor")
 	_wall(Vector2(x, all.position.y), Vector2(x, all.end.y))
+	_hang_doors(all)
 	var desk := Rect2(all.position.x, all.position.y, x - all.position.x, all.size.y)
 	var wait := Rect2(x, all.position.y, all.end.x - x, all.size.y)
 	_room(wait, painted(Color(0.26, 0.20, 0.13), 1.4), stone())
@@ -1047,7 +1148,7 @@ func bunker(node: Node3D, main: Rect2, north: Rect2, south: Rect2, stairs: Vecto
 		_box(world.m_concrete, Vector3(-22.4, -4.0 + 2.15, z), Vector3(1.96, 0.10, 0.5))
 	# ---- the main room
 	_room(main.grow(0.065), painted(green, 1.45, Color(0.52, 0.51, 0.46)), bare())
-	var bed := _at("bunkbed", Vector2(-18.15, 5.4))
+	_at("bunkbed", Vector2(-18.15, 5.4))
 	_wall_rug(main, "S", 0.86, Vector2(2.0, 1.2), 1.15)
 	_rug(Vector2(-18.4, 4.1), Vector2(2.0, 1.1), REDS[0])
 	_at("medcab", Vector2(-17.35, 3.75), -90.0)
@@ -1061,14 +1162,12 @@ func bunker(node: Node3D, main: Rect2, north: Rect2, south: Rect2, stairs: Vecto
 	_hang(main, "notice", "N", 0.86, 1.25)
 	_hang(main, "poster4", "N", 0.885, 1.55)
 	_hang(main, "poster6", "N", 0.825, 1.5)
-	_at("locker", Vector2(-17.4, 0.0), -90.0)
+	_on(_at("locker", Vector2(-17.4, 0.0), -90.0), "quartz", 0.0, 0.0, 15.0)
 	_at("gunrack", Vector2(-20.4, -1.68))
 	_hang(main, "hermdoor", "N", 0.275, 0.05)
 	_at("ammocrate", Vector2(-19.7, -1.0), 80.0)
-	_hang(main, "fireshield", "S", 0.60, 0.1)
 	_at("bench", Vector2(-20.6, 5.2))
 	_hang(main, "poster1", "S", 0.72, 1.4)
-	_hang(main, "gp5hose", "E", 0.85, 1.6)
 	_hang(main, "elpanel", "E", 0.22, 1.3)
 	var tb := _at("table", Vector2(-21.4, -0.1))
 	_on(tb, "vodka", 0.1, 0.1)
@@ -1092,14 +1191,13 @@ func bunker(node: Node3D, main: Rect2, north: Rect2, south: Rect2, stairs: Vecto
 	_on(t, "vodka", -0.2, -0.25)
 	_at("chair", Vector2(north.end.x - 1.35, north.end.y - 0.9), 90.0)
 	_at("stool", Vector2(north.end.x - 0.6, north.end.y - 1.9))
-	_at("potbelly", Vector2(north.position.x + 1.35, north.end.y - 0.65), 180.0)
+	_at("potbelly", Vector2(north.position.x + 0.75, north.end.y - 0.7), 180.0)
 	_at("armchair", Vector2(north.end.x - 2.6, north.get_center().y + 0.2), -130.0)
 	_against(north, "locker", "N", 0.72)
 	_against(north, "locker", "N", 0.79)
 	_hang(north, "poster5", "W", 0.75, 1.4)
 	_hang(north, "poster3", "E", 0.6, 1.4)
 	_hang(north, "carpet", "S", 0.2, 0.8)
-	_on(bed, "quartz", 0.6, 0.0)
 	_at("suitcase", Vector2(north.position.x + 0.8, north.position.y + 2.7), 20.0, "", false)
 	_mess(north, 3)
 	# ---- the machine room
@@ -1116,9 +1214,11 @@ func bunker(node: Node3D, main: Rect2, north: Rect2, south: Rect2, stairs: Vecto
 	_against(south, "barrel", "N", 0.17)
 	_against(south, "canister", "NW")
 	_against(south, "canister", "NW")
-	_against(south, "gascyl", "N", 0.92)
+	_taken.append(Rect2(-21.6, south.position.y, 2.0, 0.6))      # the fire shield
+	_against(south, "gascyl", "E", 0.55)
 	_against(south, "tires", "E", 0.1)
-	_hang(south, "poster2", "N", 0.85, 1.4)
+	_hang(south, "fireshield", "N", 0.79, 0.1)
+	_hang(south, "poster2", "W", 0.72, 1.4)
 	for k in 2:
 		var pipe: MeshInstance3D = world.cyl(b, Vector3(south.get_center().x, -1.6 - 0.22 * k, south.end.y - 0.25), 0.09 - 0.02 * k, south.size.x - 0.2, world.m_rust, false)
 		pipe.rotation_degrees.z = 90.0
