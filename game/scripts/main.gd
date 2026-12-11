@@ -2194,6 +2194,9 @@ func _run_selftest() -> void:
 		await get_tree().physics_frame
 		if not NavigationServer3D.map_get_path(get_world_3d().navigation_map, Game.camp, Vector3(0, 0, -30), true).is_empty():
 			break
+	if world.has_method("check_places"):
+		for l in world.check_places():
+			print("[test] place ", l)
 	# can everyone walk from the camp to every shelter?
 	var map := get_world_3d().navigation_map
 	var cut: Array[String] = []

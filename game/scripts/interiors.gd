@@ -33,6 +33,7 @@ const THINGS := {
 	"safe": ["safe", 0.95, "y", -90], "ammocrate": ["ammocrate", 0.95, "x", 0], "weaponbox": ["weaponbox", 1.1, "x", 0], "ammobox": ["ammobox", 0.5, "x", 0], "gascyl": ["gascyl", 1.15, "y", 0],
 	"pallets": ["pallets", 1.6, "x", 0], "tires": ["tirestack", 0.9, "y", 0], "canister": ["canister", 0.47, "y", 0], "barrel": ["barrels", 0.92, "y", 0, {"pick": "barrel_OLD", "rust": 0.5}], "bench": ["bench", 1.9, "x", 90],
 	"lantern": ["lantern", 0.3, "y", 0], "conserve": ["conserve", 0.10, "y", 0], "condmilk": ["condmilk", 0.085, "y", 0], "bread": ["stbread", 0.24, "x", 0], "water": ["stwater", 0.24, "y", 0], "vodka": ["vodka", 0.28, "y", 0],
+	"labjar": ["lab_jar", 0.42, "y", 0, {"bright": 1.2}], "bigjar": ["lab_jar", 1.15, "y", 0, {"bright": 1.2}], "glassware": ["lab_glass", 0.5, "x", 0], "labcab": ["lab_cabinet", 1.45, "y", 0],
 }
 const DOOR_H := 2.12
 const STOREYS := 3               # how many storeys of a stairwell can be seen from below
@@ -387,7 +388,7 @@ func _line(rc: Rect2, side: String) -> Array:      # [from, to, inward]
 		_: return [Vector2(rc.end.x, rc.position.y), rc.end, Vector2(-1, 0)]
 
 ## Paint a room.
-func _room(rc: Rect2, wm: Material, fm: Material, open_to := -INF) -> void:      # no ceiling as far as z = open_to
+func _room(rc: Rect2, wm: Material, fm: Material, open_to := -INF, gap := Rect2()) -> void:      # no ceiling as far as z = open_to; no floor in gap
 	for side in ["N", "S", "W", "E"]:
 		var l := _line(rc, side)
 		var n := Vector3(l[2].x, 0, l[2].y)
@@ -396,7 +397,13 @@ func _room(rc: Rect2, wm: Material, fm: Material, open_to := -INF) -> void:     
 			var o: Vector2 = l[0] + dir * e[0] + l[2] * G
 			_quad(wm, Vector3(o.x, deep + e[2], o.y), Vector3(dir.x, 0, dir.y) * (e[1] - e[0]), Vector3(0, ih - e[2], 0), n)
 	var o3 := Vector3(rc.position.x, deep + 0.055, rc.position.y)
-	_quad(fm, o3, Vector3(rc.size.x, 0, 0), Vector3(0, 0, rc.size.y), Vector3.UP)
+	if gap.has_area():          # a stairwell down: the floor goes round it
+		for q in [Rect2(rc.position.x, rc.position.y, rc.size.x, gap.position.y - rc.position.y), Rect2(rc.position.x, gap.end.y, rc.size.x, rc.end.y - gap.end.y),
+				Rect2(rc.position.x, gap.position.y, gap.position.x - rc.position.x, gap.size.y), Rect2(gap.end.x, gap.position.y, rc.end.x - gap.end.x, gap.size.y)]:
+			if q.size.x > 0.01 and q.size.y > 0.01:
+				_quad(fm, Vector3(q.position.x, o3.y, q.position.y), Vector3(q.size.x, 0, 0), Vector3(0, 0, q.size.y), Vector3.UP)
+	else:
+		_quad(fm, o3, Vector3(rc.size.x, 0, 0), Vector3(0, 0, rc.size.y), Vector3.UP)
 	var from := maxf(rc.position.y, open_to)
 	_quad(ceiling(), Vector3(o3.x, o3.y + ih - (0.085 if ih > 2.9 or deep < 0.0 else 0.25), from), Vector3(rc.size.x, 0, 0), Vector3(0, 0, rc.end.y - from), Vector3.DOWN)
 
@@ -854,8 +861,12 @@ func _kitchen(rc: Rect2) -> void:
 	_mess(rc, 4)
 
 # ------------------------------------------------------------ the rest
+const SCHOOL_STAIR := Rect2(-1.25, -2.8, 2.5, 3.4)     # the way down to the lab: a hole in the library's floor, in front of its door (x, z; see World._lab)
+
 func _school(all: Rect2) -> void:
 	var z := all.end.y - 2.8          # corridor in front, classrooms behind it
+	_taken.append(SCHOOL_STAIR.grow(0.3))
+	_stairs.append(SCHOOL_STAIR.grow(0.3))
 	var x0 := all.position.x
 	var xs := [x0, x0 + all.size.x * 0.36, x0 + all.size.x * 0.64, all.end.x]
 	var dx := [2.2, 0.0, 0.0]
@@ -878,7 +889,7 @@ func _school(all: Rect2) -> void:
 		if i > 0:
 			_wall(rc.position, Vector2(rc.position.x, z))
 		_spot(rc.get_center().x + dx[i], z - 1.4, "room %d" % i)
-		_room(rc, painted(Color(0.18, 0.25, 0.18), 1.3), boards())
+		_room(rc, painted(Color(0.18, 0.25, 0.18), 1.3), boards(), -INF, SCHOOL_STAIR if i == 1 else Rect2())
 		for k in 2:
 			_window(rc, "N", 0.28 + 0.44 * k, 1.8, {"curtains": 0.2, "boards": 0.1})
 		if i == 1:             # the library, or what is left of it
@@ -1226,3 +1237,72 @@ func bunker(node: Node3D, main: Rect2, north: Rect2, south: Rect2, stairs: Vecto
 	_spot(-22.4, south.position.y + 1.2, "machine room")
 	_spot(-19.0, 0.4, "main room")
 	finish(60.0)
+
+## Sasha's lab under the school (World._lab builds the walls). The floor is at y = -2.5;
+## all coordinates are the map's. `way`: the corridor, `lab_`: the room with the desk,
+## `lair`: the other one. Returns where the notes lie.
+func lab(node: Node3D, way: Rect2, lab_: Rect2, lair: Rect2, doors: Array, stairs_z: float) -> Dictionary:
+	begin(node, 2.2, -2.5, "Lab")
+	var marks := {}
+	var sick := Color(0.13, 0.19, 0.17)
+	for dz in doors:                 # the doorways in the corridor's east wall
+		_door(Vector2(way.end.x + 0.15, dz), 1.4, false, "", 2.1)
+	_door(Vector2(way.end.x + 0.15, stairs_z), 2.5, false, "", 2.1)     # the stairs come in from the east
+	# ---- the corridor: nothing in the middle
+	_room(way.grow(0.065), painted(sick, 1.4, Color(0.50, 0.50, 0.46)), bare())
+	_hang(way, "notice", "W", 0.3, 1.4)
+	_hang(way, "elpanel", "W", 0.62, 1.3)
+	_hang(way, "poster3", "W", 0.9, 1.4)
+	_hang(way, "jbox", "W", 0.45, 1.1)
+	for k in 2:
+		var pipe: MeshInstance3D = world.cyl(b, Vector3(way.position.x + 0.5 + 0.35 * k, -0.85, way.get_center().y), 0.07 - 0.02 * k, way.size.y, world.m_rust, false)
+		pipe.rotation_degrees.x = 90.0
+	for z in [way.position.y + 2.5, way.position.y + 9.0, way.position.y + 16.5]:       # things that were dropped
+		_at("rubble", Vector2(way.position.x + 0.45, z), r.randf() * 360.0, "", false)
+	_mess(way, 8)
+	# ---- the lab
+	_room(lab_.grow(0.065), painted(Color(0.18, 0.24, 0.22), 1.45, Color(0.55, 0.55, 0.50)), tiles())
+	var desk := _against(lab_, "officedesk", "N", 0.28)
+	_on(desk, "lamp", -0.3, 0.0)
+	_on(desk, "comp", 0.4, 0.05, 20.0)
+	_on(desk, "mug", 0.05, 0.2)
+	if not desk.is_empty():
+		marks["notes"] = Vector3((desk["at"] as Vector3).x, desk["top"], (desk["at"] as Vector3).z)
+		_at("chair", Vector2((desk["at"] as Vector3).x, (desk["at"] as Vector3).z + 0.85), 180.0 + 20.0)
+	for k in 2:
+		_against(lab_, "labcab", "N", 0.62 + 0.15 * k)
+	_against(lab_, "labcab", "W", 0.2)
+	for k in 3:                          # specimens, big
+		_at("bigjar", Vector2(lab_.end.x - 0.55, lab_.position.y + 1.6 + 1.0 * k), 0.0)
+	var bench := _at("workbench", Vector2(lab_.get_center().x + 0.2, lab_.position.y + 3.6), 0.0)
+	_on(bench, "glassware", -0.7, 0.0, 20.0)
+	_on(bench, "glassware", 0.6, 0.1, -40.0)
+	for k in 3:
+		_on(bench, "labjar", -0.2 + 0.3 * k, -0.15, 0.0)
+	var bench2 := _at("workbench", Vector2(lab_.get_center().x + 0.2, lab_.position.y + 6.0), 180.0)
+	_on(bench2, "glassware", 0.1, 0.0, 70.0)
+	_on(bench2, "labjar", -0.8, 0.1)
+	_on(bench2, "labjar", -0.5, -0.1)
+	_on(bench2, "glassware", 0.8, 0.0, 10.0)
+	_against(lab_, "rack", "S", 0.3)
+	_against(lab_, "rack", "S", 0.75)
+	_against(lab_, "safe", "E", 0.9)
+	_hang(lab_, "notice", "W", 0.8, 1.5)
+	_hang(lab_, "poster2", "S", 0.5, 1.4)
+	_hang(lab_, "elpanel", "N", 0.1, 1.3)
+	_mess(lab_, 12, 2)
+	_spot(lab_.position.x + 1.3, 37.0, "lab")
+	# ---- the lair: a nest of mattresses and rubbish
+	_room(lair.grow(0.065), painted(Color(0.16, 0.15, 0.12), 1.2, Color(0.42, 0.40, 0.36)), bare())
+	_at("mattress", Vector2(lair.position.x + 1.4, lair.position.y + 1.2), 20.0, "", false)
+	_at("mattress", Vector2(lair.get_center().x + 0.5, lair.end.y - 1.1), -70.0, "", false)
+	_at("mattress", Vector2(lair.position.x + 1.6, lair.end.y - 1.6), 110.0, "", false)
+	_against(lair, "barrel", "W", 0.5)
+	_against(lair, "bucket", "N")
+	_against(lair, "brokenchair", "NSW")
+	_against(lair, "cardboard", "S")
+	_hang(lair, "poster4", "N", 0.7, 1.5)
+	_mess(lair, 14, 4)
+	marks["lair"] = Vector3(lair.get_center().x, -2.5, lair.get_center().y)
+	finish(60.0)
+	return marks

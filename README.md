@@ -27,9 +27,13 @@
 
 A playable prototype: an abandoned Soviet microdistrict with a stalker outpost in one of its yards.
 
-- **Day:** talk to the stalkers, loot crates in the buildings, sell the loot and buy upgrades.
-- **Night (21:00–05:30):** mutants come from the edges of the map and attack the outpost. Kills pay a bounty.
-- **Emissions:** some days the siren goes off. You have about 50 seconds to get inside any building before the storm hits. The first one comes on day 1 at 12:30.
+- **Day:** talk to the stalkers, take their jobs, loot crates in the buildings, hunt for artifacts in the anomaly fields, sell what you find and buy upgrades and defences.
+- **Night (21:00–05:30):** mutants come from the edges of the map and attack the outpost. Kills don't pay: cut up the bodies and sell the parts. Some nights are special (a dog pack, a horde down the highway, brutes in fog), and from night 5 a bloodsucker may come.
+- **Emissions:** some days the siren goes off. You have about 50 seconds to get inside any building before the storm hits. The first one comes on day 1 at 12:30. Afterwards new artifacts grow in the anomaly fields.
+- **The story:** fix the outpost's radio, and you'll hear a voice from the plant. It leads to a crashed helicopter, a lab under the school, a siege, and finally a trip to Unit 5's cooling tower. Then the end titles. The design is in `docs/campaign.md`.
+- **Stalkers** who fall aren't dead: Vera gets them up by day. Anyone still down at the next dusk dies. If Vera is down, get her up yourself with a medkit.
+- **Radiation:** hot spots, artifacts in your backpack, and the plant. X takes anti-rad (or vodka). Kuzmich sells a radiation suit once you know where you're going.
+- **Weight:** above 30 kg you slow down, above 50 kg you can't run or jump, 60 kg is the limit. Leave things in the stash, the locker in the bunker.
 
 The only time display is the clock: 24 in-game hours take 16 real minutes.
 
@@ -40,7 +44,7 @@ The only time display is the clock: 24 in-game hours take 16 real minutes.
 **Graphics settings** (main menu or pause menu): Low, Medium, High, Ultra. High is the default.
 
 ## Controls
-WASD move · Shift sprint · Space jump · LMB shoot · R reload · F flashlight · H medkit ·
+WASD move · Shift sprint · Space jump · LMB shoot · R reload · F flashlight · H medkit · G throw a bolt · X anti-rad ·
 E talk / search / trade · Tab PDA · V voices on/off · T (hold) fast-forward time · Esc pause
 
 ## Improvised speech

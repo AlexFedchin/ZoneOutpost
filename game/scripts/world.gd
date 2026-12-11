@@ -42,9 +42,28 @@ var m_wood: Material
 var m_window: Material
 var m_metal: Material
 
+# the campaign's places and changes (see the end of this file)
+const BOARDED := ["Block 6 (9 floors)", "Block 8 (5 floors)", "Block 10 (9 floors)", "Block 12 (9 floors)"]     # round the yard
+const RECESS := {"khrush2": Vector2(0.12, 0.34), "panelapt": Vector2(0.03, 0.30), "panelka": Vector2(0.02, 0.26)}   # how far a window sits back from the wall
+const HELI := Vector3(-132, 0, -24)               # 20 m off the dirt track, in the forest
+const DEADWOOD := Vector3(-92, 0, 98)
+var rh := RandomNumberGenerator.new()              # the dice for these places, apart from the map's own
+var _mine: Array[String] = []                      # the places made here
+var _flicker: Array = []                           # [light, base energy, phase]
+var _time := 0.0
+var _poll := 0.0
+var _camp_built := 1                               # the camp's props stand up to this day
+var _camp_root: Node3D
+var _bldgs := {}                                   # label -> building
+var _frames := {}                                  # label -> points on the sunken window frames of the ground floor
+var _wins := {}                                 # label -> [[centre, width, height]] (the building's own space)
+var _boards: MultiMeshInstance3D
+var _boards_level := 0
+
 
 func build() -> void:
 	rng.seed = 1986
+	rh.seed = 4242
 	m_wall = Game.mat("Plaster007", 4.0, Color(0.62, 0.6, 0.55))
 	m_wall2 = Game.mat("PaintedPlaster016", 4.0, Color(0.62, 0.59, 0.53))
 	m_wall3 = Game.mat("Bricks060", 2.6, Color(0.6, 0.58, 0.53))
@@ -74,18 +93,32 @@ func build() -> void:
 	ground.prepare(footprints, streets, spots)
 	add_child(ground)
 	ground.build(_body)
+	_cut_land(Rect2(-86, 40, 4, 4))              # in the school's library: the way down to the lab
 	_curbs()
 	await _stage(0.4, "Sneaking past the checkpoint")
 	_outpost()
 	_town()
 	_litter()
 	await _stage(0.55, "Cutting through the wire")
+	_lab()
+	_roof()
+	_depot()
+	_garage_den()
+	_radio_table()
 	_road()
 	_distant()
+	_heli()
+	_deadwood()
 	await _vegetation()
 	ground.finish()
 	_bounds()
 	Kit.flush(self)
+	grow_camp(Game.day)
+	board_windows(int(Game.upg["fence"]))
+	Game.dawn.connect(func() -> void: grow_camp(Game.day))
+	Game.gained.connect(func(id: String, _n: int) -> void:
+		if id == "up:fence":
+			board_windows(int(Game.upg["fence"])))
 	await _stage(0.9, "Almost there")
 
 signal progress(part: float, text: String)
@@ -138,7 +171,7 @@ func bake_async() -> void:
 	nm.agent_max_slope = 40.0
 	nm.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	nm.geometry_collision_mask = Game.LAYER_WORLD
-	nm.filter_baking_aabb = AABB(Vector3(-HALF, -6, -HALF), Vector3(HALF * 2, 10, HALF * 2))
+	nm.filter_baking_aabb = AABB(Vector3(-HALF, -6, -HALF), Vector3(HALF * 2, 16.75, HALF * 2))      # up to the boiler house roof (and its stairs)
 	navigation_mesh = nm
 	bake_finished.connect(_on_baked, CONNECT_ONE_SHOT)
 	bake_navigation_mesh(true)
@@ -246,7 +279,14 @@ func building(pos: Vector3, w: float, d: float, h: float, rot_y: float, wall: Ma
 	b.add_child(dry)
 	_blocked.append(Rect2(Vector2(minf(a.x, c.x), minf(a.z, c.z)) - Vector2(3, 3), Vector2(absf(a.x - c.x), absf(a.z - c.z)) + Vector2(6, 6)))
 
-	box(b, Vector3(0, 0.02, 0), Vector3(w, 0.04, d), m_floor)
+	_bldgs[label] = b
+	if label == "School No. 2":           # the stairs down to the lab
+		var gap: Array[Rect2] = [Interiors.SCHOOL_STAIR]
+		for q in _around(gap, Rect2(-w / 2, -d / 2, w, d)):
+			if q.size.x > 0.01 and q.size.y > 0.01:
+				box(b, Vector3(q.get_center().x, 0.02, q.get_center().y), Vector3(q.size.x, 0.04, q.size.y), m_floor)
+	else:
+		box(b, Vector3(0, 0.02, 0), Vector3(w, 0.04, d), m_floor)
 	_stand_back(box(b, Vector3(0, ih / 2, -d / 2 + t / 2), Vector3(w, ih, t), wall), Vector3(skin, 0, skin), Vector3.BACK)
 	_stand_back(box(b, Vector3(-w / 2 + t / 2, ih / 2, 0), Vector3(t, ih, d - 2 * t), wall), Vector3(skin, 0, 0), Vector3.RIGHT)
 	_stand_back(box(b, Vector3(w / 2 - t / 2, ih / 2, 0), Vector3(t, ih, d - 2 * t), wall), Vector3(skin, 0, 0), Vector3.LEFT)
@@ -401,6 +441,8 @@ func _facade(b: Node3D, w: float, d: float, h: float, look: String, doors: Array
 				mi.free()
 				continue
 			b.add_child(mi)
+			if BOARDED.has(str(b.get_meta("label"))) and RECESS.has(look):
+				_note_frames(str(b.get_meta("label")), mi, clip, RECESS[look], d / 2.0 + 0.05)
 			for si in mi.mesh.get_surface_count():
 				var m: ShaderMaterial = Kit.weather(mi.mesh.surface_get_material(si), opts, true)
 				var src := mi.mesh.surface_get_material(si) as BaseMaterial3D
@@ -1590,3 +1632,588 @@ func _bounds() -> void:
 		cs.position = s * (HALF + 1) + Vector3(0, 20, 0)
 		_body.add_child(cs)
 
+
+
+# ------------------------------------------------------------ the campaign: places and changes
+func _process(delta: float) -> void:
+	_time += delta
+	for e in _flicker:         # the lab's bad lamps
+		var l: Light3D = e[0]
+		var k := clampf(0.8 + 0.3 * sin(_time * 21.0 + float(e[2])) * sin(_time * 6.3 + float(e[2]) * 1.7), 0.1, 1.0)
+		if fmod(_time * 0.31 + float(e[2]), 1.0) > 0.94:
+			k = 0.05
+		l.light_energy = float(e[1]) * k
+	_poll -= delta
+	if _poll <= 0.0:           # a loaded game sets the day and the barricades after the map is built
+		_poll = 1.0
+		if Game.day > _camp_built:
+			grow_camp(Game.day)
+		if int(Game.upg["fence"]) != _boards_level:
+			board_windows(int(Game.upg["fence"]))
+
+func _place(id: String, pos: Vector3, label: String, r: float, rad := 0.0) -> void:
+	var d := {"pos": pos, "label": label, "r": r}
+	if rad > 0.0:
+		d["rad"] = rad
+	Game.places[id] = d
+	if not _mine.has(id):
+		_mine.append(id)
+
+## One line for each of these places: where it is and whether the navmesh leads there from the camp.
+func check_places() -> Array[String]:
+	var out: Array[String] = []
+	var map := get_world_3d().navigation_map
+	var from := Game.camp if Game.camp != Vector3.ZERO else CAMP
+	for id in _mine:
+		var p: Vector3 = Game.places[id]["pos"]
+		var path := NavigationServer3D.map_get_path(map, from, p, true)
+		var off := 999.0
+		if not path.is_empty():
+			var e: Vector3 = path[-1]
+			off = Vector2(e.x - p.x, e.z - p.z).length() if absf(e.y - p.y) < 1.6 else 998.0       # (a floor above or below is not "there")
+		out.append("%s %s r=%.0f: %s" % [id, p, Game.places[id]["r"], "reachable" if off <= 2.0 else "NOT reachable (path ends %.1f m away, %d points)" % [off, path.size()]])
+	return out
+
+## A soft-edged stain on the ground (it follows the land).
+func _patch(c: Vector3, r: float, col: Color, glow := 0.0, up := 0.07) -> void:
+	var rings := 6
+	var segs := 24
+	var jag: Array[float] = []
+	for j in segs:
+		jag.append(rh.randf_range(0.8, 1.15))
+	var pts: Array[Vector3] = []
+	for k in rings + 1:
+		for j in segs:
+			var a := TAU * j / segs
+			var rr := r * float(k) / rings * (jag[j] if k > 0 else 1.0)
+			var x := c.x + cos(a) * rr
+			var z := c.z + sin(a) * rr
+			pts.append(Vector3(x, ground.at(x, z) + up, z))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	for k in rings:
+		for j in segs:
+			var j2 := (j + 1) % segs
+			var i00 := k * segs + j
+			var i01 := k * segs + j2
+			var i10 := (k + 1) * segs + j
+			var i11 := (k + 1) * segs + j2
+			for i in [i00, i10, i11, i00, i11, i01]:
+				var f := float(i) / segs
+				st.set_color(Color(col.r, col.g, col.b, col.a * (1.0 - pow(floorf(f) / rings, 2.0))))
+				st.add_vertex(pts[i])
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.roughness = 0.9
+	if glow > 0.0:
+		m.emission_enabled = true
+		m.emission = Color(col.r, col.g, col.b)
+		m.emission_energy_multiplier = glow
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+## A plate to look at, and to stand on if `solid`.
+func _slab(c: Vector3, size: Vector3, bs: Basis, m: Material, solid := true, show := true) -> void:
+	if show:
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = size
+		mi.mesh = bm
+		mi.material_override = m
+		mi.transform = Transform3D(bs, c)
+		add_child(mi)
+	if solid:
+		_solid(c, size, bs)
+
+## A sloped walkway from a to b (its top edge runs through them), `w` wide, with treads. Walk up it.
+func _ramp(a: Vector3, b: Vector3, w: float, m: Material, steps: int, rails := true) -> void:
+	var d := b - a
+	var len := d.length()
+	var dir := d / len
+	var bs := Basis.looking_at(-dir, Vector3.UP)
+	var side := bs.x
+	var yaw := Basis.looking_at(-Vector3(dir.x, 0, dir.z).normalized(), Vector3.UP)
+	_slab((a + b) / 2.0 - bs.y * 0.15, Vector3(w, 0.3, len + 0.3), bs, m)
+	var treads: Array[Transform3D] = []
+	for i in steps:
+		var p := a + d * ((i + 0.5) / steps) + Vector3(0, 0.05, 0)
+		treads.append(Transform3D(yaw * Basis.from_scale(Vector3(w - 0.1, 0.04, 0.3)), p))
+	_mm(treads, BoxMesh.new(), m)
+	if rails:
+		for s in [-1.0, 1.0]:
+			var top: Vector3 = (a + b) / 2.0 + side * s * (w / 2.0 - 0.04) + Vector3(0, 0.95, 0)
+			_slab(top, Vector3(0.04, 0.04, len), bs, m_metal, false)
+			for t in [0.02, 0.5, 0.98]:
+				_slab(a + d * t + side * s * (w / 2.0 - 0.04) + Vector3(0, 0.47, 0), Vector3(0.04, 0.95, 0.04), Basis(), m_metal, false)
+
+## Take a hole out of the land, in whole metres: what you walk on and what you see.
+func _cut_land(hole: Rect2) -> void:
+	var inside := func(a: Vector3, b: Vector3, c: Vector3) -> bool:
+		return hole.has_point(Vector2((a.x + b.x + c.x) / 3.0, (a.z + b.z + c.z) / 3.0))
+	for body in get_children():
+		if not (body is StaticBody3D) or body == _body or body.get_child_count() == 0 or not (body.get_child(0) is CollisionShape3D):
+			continue
+		var sh := (body.get_child(0) as CollisionShape3D).shape as ConcavePolygonShape3D
+		if sh == null:
+			continue
+		var faces := sh.get_faces()
+		var row := (Ground.N - 1) * 6
+		var lo := maxi(0, (int(hole.position.y) + Ground.HALF) * row - 60)      # (the bunker's hole shifts it a little)
+		var hi := mini(faces.size(), (int(hole.end.y) + Ground.HALF) * row)
+		var out := faces.slice(0, lo)
+		for i in range(lo, hi, 3):
+			if not inside.call(faces[i], faces[i + 1], faces[i + 2]):
+				out.append_array(faces.slice(i, i + 3))
+		out.append_array(faces.slice(hi))
+		sh.set_faces(out)
+	for mi in ground.get_children():
+		if not (mi is MeshInstance3D) or not ((mi as MeshInstance3D).mesh is ArrayMesh):
+			continue
+		var m := (mi as MeshInstance3D).mesh as ArrayMesh
+		var bb := m.get_aabb()
+		if not Rect2(bb.position.x, bb.position.z, bb.size.x, bb.size.z).intersects(hole):
+			continue
+		var arr := m.surface_get_arrays(0)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+		var keep := PackedInt32Array()
+		for i in range(0, idx.size(), 3):
+			if not inside.call(v[idx[i]], v[idx[i + 1]], v[idx[i + 2]]):
+				keep.append_array(idx.slice(i, i + 3))
+		arr[Mesh.ARRAY_INDEX] = keep
+		var nm := ArrayMesh.new()
+		nm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		nm.surface_set_material(0, m.surface_get_material(0))
+		(mi as MeshInstance3D).mesh = nm
+
+# ---- the helicopter crash in the western forest
+func _heli() -> void:
+	var yaw := 20.0
+	var along := Vector3(cos(deg_to_rad(yaw)), 0, -sin(deg_to_rad(yaw)))
+	var perp := Vector3(sin(deg_to_rad(yaw)), 0, cos(deg_to_rad(yaw)))
+	var c := ground.on(HELI)
+	_blocked.append(Rect2(HELI.x - 15, HELI.z - 15, 30, 30))
+	var burnt := {"tint": Color(0.42, 0.38, 0.35), "bright": 0.65, "moss": 0.0}
+	_patch(c, 12.0, Color(0.02, 0.016, 0.012, 0.9))
+	_patch(c, 7.0, Color(0.0, 0.0, 0.0, 0.85), 0.0, 0.09)
+	var sz := put("heli_wreck", _o(18.0, "x", {"rust": 0.6, "dirt": 0.95, "sat": 0.5, "moss": 0.1, "bright": 0.8, "range": 300.0}), HELI, yaw, false, Vector3(0.03, 0, 0.08))
+	if sz != Vector3.ZERO:
+		_solid(c + Vector3(0, 1.3, 0), Vector3(10.0, 2.6, 2.6), Basis(Vector3.UP, deg_to_rad(yaw)))
+	# what flew off it
+	for k in 7:
+		var a := rh.randf() * TAU
+		var q := c + Vector3(cos(a), 0, sin(a)) * rh.randf_range(5.5, 11.0)
+		if (q - c).dot(perp) > 6.0 or (q - c).dot(perp) < -6.0 and (q - c).dot(along) > 2.0:
+			continue          # the burners' spots and the pilot stay clear
+		box(self, ground.on(q, 0.12), Vector3(rh.randf_range(0.9, 1.9), 0.06, rh.randf_range(0.6, 1.2)), m_rust, false, Vector3(rh.randf_range(-12, 12), rh.randf() * 360.0, rh.randf_range(-12, 12)))
+	box(self, ground.on(c + along * -10.5 + perp * 1.5, 0.5), Vector3(6.5, 0.06, 0.4), m_rust, false, Vector3(8, yaw + 70.0, 14))        # a rotor blade
+	put_any([["debris", _o(2.6, "x", {"dirt": 1.0, "bright": 0.6})], ["rubble1", _o(2.2, "x", {"dirt": 1.0, "bright": 0.6})]], c + along * 6.0 + perp * 1.5, rh.randf() * 360.0, false)
+	# burnt trees round the clearing
+	for k in 9:
+		var a := TAU * (k + rh.randf_range(-0.3, 0.3)) / 9.0
+		var q := c + Vector3(cos(a), 0, sin(a)) * rh.randf_range(12.5, 16.0)
+		put("deadtree", _o(rh.randf_range(5.0, 8.5), "y", burnt), q, rh.randf() * 360.0, false)
+		if k % 2 == 0:
+			_trunk_shape(Vector2(q.x, q.z), 0.28, 6.0)
+	for k in 2:
+		put("fallentree", _o(5.5, "x", burnt.merged({"sink": 0.75})), c + along * (8.0 - 16.0 * k) + perp * 9.5 * (1.0 if k == 0 else -1.0), rh.randf() * 360.0, false)
+	# the pilot, a little way from the wreck
+	var body := c + perp * -6.4 + along * 2.0
+	put("dead_stalker", _o(1.8, "x", {"dirt": 0.8, "bright": 0.9, "moss": 0.0}), body, yaw + 105.0, false)
+	var note := ground.on(body, 0.25)
+	_place("heli", ground.on(c + perp * 4.2 + along * 1.0), "the helicopter crash", 15.0)
+	_place("heli_note", note, "the dead pilot", 2.0)
+	Game.places["heli"]["spots"] = [ground.on(c + perp * 8.0 + along * -2.0), ground.on(c + perp * 8.0 + along * 7.0)]       # for the burners: 6-10 m from the wreck, kept free
+	for sp in Game.places["heli"]["spots"]:
+		_patch(sp, 2.2, Color(0.02, 0.016, 0.012, 0.7), 0.0, 0.08)
+
+# ---- the dead wood in the south-west
+func _deadwood() -> void:
+	var c := ground.on(DEADWOOD)
+	_blocked.append(Rect2(DEADWOOD.x - 16, DEADWOOD.z - 16, 32, 32))
+	var grey := {"tint": Color(0.62, 0.58, 0.52), "bright": 0.85, "moss": 0.0}
+	_patch(c, 17.0, Color(0.34, 0.31, 0.24, 0.5), 0.0, 0.05)
+	for k in 26:
+		var a := rh.randf() * TAU
+		var q := c + Vector3(cos(a), 0, sin(a)) * sqrt(rh.randf()) * 15.0
+		put("deadtree", _o(rh.randf_range(4.5, 8.5), "y", grey), q, rh.randf() * 360.0, false)
+		if k % 3 == 0:
+			_trunk_shape(Vector2(q.x, q.z), 0.25, 6.0)
+	for k in 5:
+		var a := rh.randf() * TAU
+		put_any([["fallentree", _o(5.0, "x", grey.merged({"sink": 0.75}))], ["stump", _o(1.5, "x", grey)]], c + Vector3(cos(a), 0, sin(a)) * rh.randf_range(3.0, 13.0), rh.randf() * 360.0, false)
+	put("radsign", _o(1.7, "y"), c + Vector3(-15.5, 0, -2.0), 70.0, false)
+	_place("deadwood", c, "the dead wood", 20.0, 0.8)
+
+# ---- the dog den between two garage rows
+func _garage_den() -> void:
+	var c := ground.on(Vector3(-29.6, 0, -86.5))
+	_patch(c, 3.4, Color(0.06, 0.045, 0.03, 0.95), 0.0, 0.06)
+	var earth := Game.flat(Color(0.14, 0.11, 0.08), 1.0)
+	for k in 9:           # the heaps of what they dug up
+		var a := TAU * k / 9.0 + rh.randf_range(-0.2, 0.2)
+		var q := c + Vector3(cos(a), 0, sin(a)) * rh.randf_range(2.6, 3.4)
+		var mi := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.5
+		sm.height = 1.0
+		sm.radial_segments = 8
+		sm.rings = 4
+		mi.mesh = sm
+		mi.material_override = earth
+		mi.scale = Vector3(rh.randf_range(0.8, 1.4), rh.randf_range(0.25, 0.4), rh.randf_range(0.7, 1.2))
+		mi.position = ground.on(q, 0.03)
+		add_child(mi)
+	var bone := Game.flat(Color(0.78, 0.74, 0.64), 0.85)
+	var bones: Array[Transform3D] = []
+	for k in 26:
+		var a := rh.randf() * TAU
+		var q := c + Vector3(cos(a), 0, sin(a)) * sqrt(rh.randf()) * 2.8
+		var bs := Basis(Vector3.UP, rh.randf() * TAU) * Basis(Vector3.RIGHT, PI / 2.0 + rh.randf_range(-0.2, 0.2))
+		bones.append(Transform3D(bs.scaled(Vector3(1, rh.randf_range(0.6, 1.4), 1)), ground.on(q, 0.04)))
+	_mm(bones, _cyl_mesh(0.022, 0.022, 0.32), bone)
+	for k in 3:
+		var sk := MeshInstance3D.new()
+		var sm2 := SphereMesh.new()
+		sm2.radius = 0.5
+		sm2.height = 1.0
+		sm2.radial_segments = 8
+		sm2.rings = 4
+		sk.mesh = sm2
+		sk.material_override = bone
+		sk.scale = Vector3(0.14, 0.11, 0.2)
+		var a := rh.randf() * TAU
+		sk.position = ground.on(c + Vector3(cos(a), 0, sin(a)) * rh.randf_range(0.5, 2.4), 0.08)
+		sk.rotation.y = rh.randf() * TAU
+		add_child(sk)
+	put("mattress", _o(1.9, "x", {"dirt": 1.0, "sat": 0.5}), c + Vector3(0.4, 0, 0.5), 30.0, false)
+	put("tires", _o(1.5, "x", {"dirt": 1.0}), c + Vector3(-2.2, 0, 1.6), 80.0, false)
+	put("pallets", _o(2.0, "x", {"dirt": 1.0}), c + Vector3(1.8, 0, -1.8), 15.0, false)
+	put("debris", _o(2.4, "x", {"dirt": 1.0}), c + Vector3(-1.0, 0, -2.2), 100.0, false)
+	put("barrels", _o(0.9, "y", {"rust": 0.6, "dirt": 1.0, "pick": "barrel_OLD"}), c + Vector3(2.6, 0, 1.2), 10.0, false)
+	_place("garages", c, "the dog den by the garages", 12.0)
+
+# ---- the leaking tanker at the bus depot
+func _depot() -> void:
+	var c := ground.on(Vector3(79.5, 0, 92.0))
+	truck(Vector3(76.5, 0, 86.0), 4.0, 0)
+	truck(Vector3(79.0, 0, 81.0), 90.0, 4)               # a bus
+	var tank := ground.on(Vector3(76.5, 0, 93.8))
+	var rust := Game.mat("Rust009", 1.5, Color(0.42, 0.40, 0.36))
+	var t := cyl(self, tank + Vector3(0, 1.45, 0), 1.0, 5.2, rust, false)
+	t.rotation_degrees = Vector3(90, 0, 0)
+	_solid(tank + Vector3(0, 1.4, 0), Vector3(2.0, 2.0, 5.2))
+	box(self, tank + Vector3(0, 2.5, 0.8), Vector3(0.6, 0.3, 0.6), m_metal, false)
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.7, 0.4]:
+			var w := cyl(self, tank + Vector3(sx * 1.05, 0.5, sz), 0.5, 0.35, Game.flat(Color(0.05, 0.05, 0.05), 0.9), false)
+			w.rotation_degrees = Vector3(0, 0, 90)
+	_patch(c + Vector3(-1.0, 0, 0.6), 3.4, Color(0.22, 0.6, 0.1, 0.8), 1.4, 0.06)
+	var l := OmniLight3D.new()
+	l.light_color = Color(0.4, 1.0, 0.25)
+	l.light_energy = 0.8
+	l.omni_range = 7.0
+	l.position = c + Vector3(-1.0, 0.5, 0.6)
+	add_child(l)
+	put("radsign", _o(1.7, "y"), c + Vector3(2.5, 0, 3.0), 200.0, false)
+	_place("depot", c, "the bus depot's leaking tanker", 8.0, 2.0)
+
+# ---- the boiler house roof: stairs, a weapons crate and a hot container
+func _roof() -> void:
+	var g := ground.at(87.75, 22.4)
+	var top := 9.0
+	var steel := m_metal
+	_ramp(Vector3(87.75, g + 0.02, 22.4), Vector3(87.75, 4.5, 28.6), 1.5, steel, 12)         # up the east wall,
+	_slab(Vector3(86.925, 4.35, 29.8), Vector3(3.15, 0.3, 2.4), Basis(), steel)             # a landing,
+	_ramp(Vector3(86.1, 4.5, 30.6), Vector3(86.1, top, 24.0), 1.5, steel, 13)               # and back along it
+	_slab(Vector3(85.85, top - 0.15, 23.0), Vector3(1.8, 0.3, 2.0), Basis(), steel)         # onto the roof
+	# what is up there
+	var crate := Vector3(82.2, top, 27.5)
+	var sz := put("weaponbox", _o(1.3, "x", {"dirt": 0.4, "moss": 0.0}), crate, 20.0, false)
+	var cr := StaticBody3D.new()
+	cr.set_script(CrateScript)
+	cr.collision_layer = Game.LAYER_WORLD
+	add_child(cr)
+	cr.position = crate + Vector3(0, maxf(sz.y, 0.4) / 2.0, 0)
+	cr.rotation.y = deg_to_rad(20.0)
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = Vector3(maxf(sz.x, 1.0), maxf(sz.y, 0.4), maxf(sz.z, 0.5))
+	cs.shape = sh
+	cr.add_child(cs)
+	cr.where = "Boiler house roof"
+	cr.what = "weapons crate"
+	cr.refill(true)
+	cr.contents = [{"kind": "gun", "id": "svd"}, {"kind": "rounds", "cal": "7.62x54R", "n": 20}]       # (see the hook for guns and the morning refill)
+	cr.set_meta("fixed", true)
+	crates.append(cr)
+	var rust := Game.mat("Rust009", 2.0, Color(0.36, 0.40, 0.34))
+	box(self, Vector3(79.0, top + 1.3, 36.0), Vector3(2.5, 2.6, 6.2), rust, true)          # the container
+	box(self, Vector3(79.0, top + 2.65, 36.0), Vector3(2.3, 0.1, 6.0), m_metal, false)
+	put("radsign", _o(1.3, "y"), Vector3(80.7, top, 33.3), 90.0, false)
+	put("barrels", _o(0.9, "y", {"rust": 0.6, "pick": "barrel_OLD"}), Vector3(80.8, top, 38.6), 10.0, false)
+	put("canister", _o(0.47, "y"), Vector3(81.6, top, 37.3), 60.0, false)
+	_place("roof", Vector3(80.6, top, 31.5), "the boiler house roof", 6.0, 1.5)
+
+# ---- the radio table in the camp, under a tarp
+func _radio_table() -> void:
+	var at := Vector3(13.5, 0, 5.5)
+	var c := ground.on(at)
+	var tb := put("workbench", _o(2.4, "x", {"dirt": 0.4, "moss": 0.0}), at, 90.0)
+	var h := tb.y if tb != Vector3.ZERO else 0.9
+	if tb == Vector3.ZERO:
+		box(self, c + Vector3(0, 0.45, 0), Vector3(0.9, 0.9, 2.2), m_wood)
+	put("radio_set", _o(0.62, "x", {"dirt": 0.3, "moss": 0.0}), c + Vector3(0, h, 0.4), 90.0, false)
+	put("lantern", _o(0.3, "y", {"moss": 0.0}), c + Vector3(0.1, h, -0.7), 0.0, false)
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.7, 1.7]:
+			cyl(self, c + Vector3(sx * 1.3, 1.2, sz), 0.04, 2.4, m_wood, false)
+	box(self, c + Vector3(0, 2.45, 0), Vector3(3.2, 0.04, 4.0), Game.flat(Color(0.30, 0.34, 0.23), 0.95), false, Vector3(0, 0, 5))        # the tarp
+	_place("radio", c + Vector3(0, h + 0.2, 0.4), "the radio", 4.0)
+
+# ---- the lab under the school
+## From the library's floor (cut open, in front of its door) a stair runs west and down to a corridor
+## along the school's west wall; the two rooms are east of that, under the classrooms. Floor y = -2.5.
+func _lab() -> void:
+	var b := _node(Vector3.ZERO, 0, "Lab")
+	b.set_meta("label", "Lab")
+	var wall := Game.mat("Concrete042C", 2.4, Color(0.55, 0.55, 0.52))
+	var fl := -2.5
+	var sz := 42.0                       # the stairs' middle (z)
+	box(b, Vector3(-83.5, fl - 0.15, 44.0), Vector3(10.2, 0.3, 20.6), m_floor)
+	var shaft: Array[Rect2] = [Rect2(-86.8, sz - 1.25, 4.4, 2.5)]       # no ceiling over the stairs: the library's floor is there
+	for q in _around(shaft, Rect2(-88.6, 33.7, 10.2, 20.6)):
+		if q.size.x > 0.01 and q.size.y > 0.01:
+			box(b, Vector3(q.get_center().x, -0.15, q.get_center().y), Vector3(q.size.x, 0.3, q.size.y), m_concrete)
+	var wy := -1.325                      # the walls stand from the floor to the ceiling
+	var wh := 2.65
+	var door_z := [37.0, 47.0]
+	# the corridor's east wall (x = -85.65): doorways to the rooms, and the way the stairs come in
+	for e in [[33.7, 36.3], [37.7, sz - 1.25], [sz + 1.25, 46.3], [47.7, 54.3]]:
+		box(b, Vector3(-85.65, wy, (e[0] + e[1]) / 2.0), Vector3(0.3, wh, e[1] - e[0]), wall)
+	for dz in door_z:
+		box(b, Vector3(-85.65, -0.2, dz), Vector3(0.3, 0.4, 1.4), wall, false)                # over the doors
+	box(b, Vector3(-88.45, wy, 44.0), Vector3(0.3, wh, 20.6), wall)                          # west wall
+	box(b, Vector3(-83.5, wy, 33.85), Vector3(10.2, wh, 0.3), wall)                           # north
+	box(b, Vector3(-83.5, wy, 54.15), Vector3(10.2, wh, 0.3), wall)                           # south
+	box(b, Vector3(-78.55, wy, 44.0), Vector3(0.3, wh, 20.6), wall)                          # east
+	box(b, Vector3(-81.95, wy, sz - 1.4), Vector3(7.1, wh, 0.3), wall)                       # between the lab and the stairs
+	box(b, Vector3(-81.95, wy, sz + 1.4), Vector3(7.1, wh, 0.3), wall)                       # between the stairs and the lair
+	box(b, Vector3(-82.25, wy, sz), Vector3(0.3, wh, 2.5), wall)                              # the stairs' end
+	# the stairs: their top edge is flush with the library's floor
+	_ramp(Vector3(-82.4, 0.03, sz), Vector3(-86.4, fl - 0.45, sz), 2.5, m_floor, 12, false)
+	# the dark: two lamps that don't quite work, and no daylight
+	for e in [[Vector3(-87.05, -0.75, 47.5), 1.4], [Vector3(-82.0, -0.75, 37.0), 1.2]]:
+		var bulb := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.06
+		sm.height = 0.12
+		bulb.mesh = sm
+		bulb.material_override = Game.flat(Color(0.8, 1.0, 0.8), 0.5, 4.0)
+		bulb.position = e[0]
+		b.add_child(bulb)
+		var l := OmniLight3D.new()
+		l.light_color = Color(0.75, 1.0, 0.8)
+		l.light_energy = e[1]
+		l.omni_range = 7.0
+		l.shadow_enabled = true
+		l.position = (e[0] as Vector3) - Vector3(0, 0.1, 0)
+		b.add_child(l)
+		_flicker.append([l, float(e[1]), rh.randf() * 6.0])
+	var probe := ReflectionProbe.new()
+	probe.position = Vector3(-83.5, -1.4, 44.0)
+	probe.size = Vector3(10.4, 2.4, 21.0)
+	probe.interior = true
+	probe.ambient_mode = ReflectionProbe.AMBIENT_COLOR
+	probe.ambient_color = Color(0.6, 0.75, 0.7)
+	probe.ambient_color_energy = 0.05
+	b.add_child(probe)
+	var area := Area3D.new()
+	area.name = "Shelter"
+	area.collision_layer = 0
+	area.collision_mask = Game.LAYER_PLAYER | Game.LAYER_NPC
+	var acs := CollisionShape3D.new()
+	var ash := BoxShape3D.new()
+	ash.size = Vector3(10.2, 2.2, 20.6)
+	acs.shape = ash
+	area.add_child(acs)
+	area.position = Vector3(-83.5, -1.4, 44.0)
+	b.add_child(area)
+	area.body_entered.connect(_shelter_in)
+	area.body_exited.connect(_shelter_out)
+	var marks := interiors.lab(b, Rect2(-88.3, 34.0, 2.5, 20.0), Rect2(-85.5, 34.0, 6.8, 6.45), Rect2(-85.5, 43.55, 6.8, 10.45), door_z, sz)
+	_place("lab", Vector3(-87.05, fl, sz), "the lab under the school", 12.0)
+	_place("lab_corridor", Vector3(-87.05, fl, 38.4), "the lab's corridor", 3.0)
+	var notes: Vector3 = marks.get("notes", Vector3(-82.0, fl + 0.8, 34.8))
+	_place("lab_notes", notes, "Sasha's desk", 2.0)
+	var lair: Vector3 = marks.get("lair", Vector3(-82.0, fl, 49.0))
+	_place("lab_lair", lair, "the lair in the lab", 5.0)
+	var bone := Game.flat(Color(0.78, 0.74, 0.64), 0.85)           # bones in the lair
+	var bones: Array[Transform3D] = []
+	for k in 30:
+		var q := Vector3(lair.x + rh.randf_range(-3.0, 3.0), fl + 0.06, lair.z + rh.randf_range(-4.5, 4.5))
+		bones.append(Transform3D(Basis(Vector3.UP, rh.randf() * TAU) * Basis(Vector3.RIGHT, PI / 2.0), q))
+	_mm(bones, _cyl_mesh(0.022, 0.022, 0.32), bone)
+
+# ---- the camp grows
+## Each day up to the seventh brings a few more things. Safe to call again with any day.
+func grow_camp(day: int) -> void:
+	var to := mini(day, 7)
+	if to <= _camp_built:
+		return
+	if _camp_root == null:
+		_camp_root = _node(Vector3.ZERO, 0, "CampGrowth")
+	for d in range(_camp_built + 1, to + 1):
+		_camp_day(d)
+	_camp_built = to
+	Kit.flush(self)
+
+func _camp_day(day: int) -> void:
+	var n := _camp_root
+	match day:
+		2:            # a washing line between the tents
+			var a := ground.on(Vector3(-0.5, 0, 24.0))
+			var z := ground.on(Vector3(9.0, 0, 24.4))
+			for p in [a, z]:
+				cyl(n, p + Vector3(0, 1.1, 0), 0.04, 2.2, m_wood, false)
+			var mid := (a + z) / 2.0 + Vector3(0, 2.0, 0)
+			var yaw := rad_to_deg(atan2(z.x - a.x, z.z - a.z))
+			box(n, mid, Vector3(0.012, 0.012, a.distance_to(z)), Game.flat(Color(0.5, 0.45, 0.35), 0.9), false, Vector3(0, yaw, 0))
+			for k in 4:
+				var q := a.lerp(z, 0.18 + 0.2 * k) + Vector3(0, 1.62, 0)
+				box(n, q, Vector3(0.015, 0.75, 0.5), Game.flat([Color(0.55, 0.5, 0.4), Color(0.3, 0.35, 0.28), Color(0.6, 0.58, 0.55), Color(0.4, 0.3, 0.25)][k], 0.95), false, Vector3(0, yaw + 90.0 + rh.randf_range(-6, 6), 0))
+		3:            # ammunition
+			var at := Vector3(14.0, 0, 25.5)
+			var y := 0.0
+			for k in 3:
+				var s := put("ammocrate", _o(0.95, "x", {"dirt": 0.4, "moss": 0.0}), at + Vector3(0, y, 0), 10.0 + 20.0 * k, k == 0)
+				y += s.y
+			put("ammocrate", _o(0.95, "x", {"dirt": 0.4, "moss": 0.0}), at + Vector3(1.2, 0, 0.3), -15.0, true)
+		4:            # more sandbags at the gates
+			for e in [[Vector3(-9.6, 0, -15.8), 3.0], [Vector3(9.6, 0, -15.8), -3.0], [Vector3(36.5, 0, -9.6), 90.0], [Vector3(36.5, 0, 9.6), 88.0]]:
+				put("sandbags", _o(5.0, "x"), e[0], e[1])
+		5:            # what the mutants left of themselves
+			for p in [Vector3(-6.5, 0, -13.2), Vector3(6.5, 0, -13.2), Vector3(34.4, 0, 7.5)]:
+				_skull(p, rh.randf_range(-30, 30))
+		6:            # a second table, with a lantern
+			var at := Vector3(11.0, 0, 21.0)
+			var s := put("sovtable", _o(0.8, "y"), at, 15.0)
+			put("lantern", _o(0.3, "y", {"moss": 0.0}), at + Vector3(0.1, s.y, 0.0), 0.0, false)
+			put("mug", _o(0.11, "y"), at + Vector3(-0.2, s.y, 0.2), 0.0, false)
+			put("stool", _o(0.45, "y"), at + Vector3(1.0, 0, 0.5), 30.0, false)
+		7:            # firewood for the winter
+			var at := ground.on(Vector3(4.0, 0, 26.0))
+			var logs: Array[Transform3D] = []
+			for row in 3:
+				for k in 4 - row:
+					var p := at + Vector3((k - (3 - row) / 2.0) * 0.21, 0.1 + row * 0.19, 0)
+					logs.append(Transform3D(Basis(Vector3.UP, rh.randf_range(-0.05, 0.05)) * Basis(Vector3.BACK, PI / 2.0), p))
+			_mm(logs, _cyl_mesh(0.09, 0.09, 1.3), m_wood)
+			_solid(at + Vector3(0, 0.3, 0), Vector3(1.4, 0.6, 0.8))
+
+## A dog's skull on a pole.
+func _skull(p: Vector3, yaw: float) -> void:
+	var g := ground.on(p)
+	cyl(_camp_root, g + Vector3(0, 1.0, 0), 0.035, 2.0, m_wood, false)
+	var bone := Game.flat(Color(0.76, 0.72, 0.62), 0.85)
+	var sk := Node3D.new()
+	sk.position = g + Vector3(0, 2.06, 0)
+	sk.rotation_degrees.y = yaw
+	_camp_root.add_child(sk)
+	var parts := [[Vector3(0.2, 0.17, 0.28), Vector3(0, 0, 0), bone], [Vector3(0.1, 0.07, 0.2), Vector3(0, -0.07, 0.17), bone],
+		[Vector3(0.05, 0.05, 0.05), Vector3(-0.065, 0.03, 0.11), Game.flat(Color(0.03, 0.03, 0.03))], [Vector3(0.05, 0.05, 0.05), Vector3(0.065, 0.03, 0.11), Game.flat(Color(0.03, 0.03, 0.03))]]
+	for e in parts:
+		var mi := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.5
+		sm.height = 1.0
+		sm.radial_segments = 8
+		sm.rings = 4
+		mi.mesh = sm
+		mi.material_override = e[2]
+		mi.scale = e[0]
+		mi.position = e[1]
+		sk.add_child(mi)
+
+# ---- boarded windows round the yard
+## Remember the sunken ground-floor window frames of a facade (in the building's own space), on the side that faces the yard.
+func _note_frames(label: String, mi: MeshInstance3D, clip: Vector4, recess: Vector2, front: float) -> void:
+	var pts: PackedVector3Array = _frames.get(label, PackedVector3Array())
+	for si in mi.mesh.get_surface_count():
+		var v := mi.transform * (mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+		for q in v:
+			if q.y > 1.0 and q.y < 4.3 and q.z < front - recess.x and q.z > front - recess.y and q.x >= clip.x and q.x <= clip.y and q.y >= clip.z and q.y <= clip.w:
+				pts.append(q)
+	_frames[label] = pts
+
+## The windows of a building: [centre, width, height], found from the frames.
+func _windows_of(label: String) -> Array:
+	if _wins.has(label):
+		return _wins[label]
+	var pts: Array = Array(_frames.get(label, PackedVector3Array()))
+	pts.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.x < b.x)
+	var groups := []
+	for q in pts:
+		var p: Vector3 = q
+		if groups.is_empty() or p.x - groups[-1][1] > 0.85:
+			groups.append([p.x, p.x, p.y, p.y, p.z])
+		else:
+			groups[-1][1] = p.x
+			groups[-1][2] = minf(groups[-1][2], p.y)
+			groups[-1][3] = maxf(groups[-1][3], p.y)
+			groups[-1][4] = maxf(groups[-1][4], p.z)
+	var out := []
+	for g in groups:
+		var wd: float = g[1] - g[0]
+		if wd < 1.0 or wd > 3.4 or g[2] < 1.45:         # (a doorway starts lower)
+			continue
+		out.append([Vector3((g[0] + g[1]) / 2.0, (g[2] + g[3]) / 2.0, g[4]), wd + 0.35, g[3] - g[2] + 0.25])
+	_wins[label] = out
+	print("[world] windows to board on %s: %d" % [label, out.size()])
+	return out
+
+## Boards over the ground-floor windows round the yard: level 1 a third of them, 2 two thirds, 3 all.
+func board_windows(level: int) -> void:
+	_boards_level = level
+	if _boards != null:
+		_boards.queue_free()
+		_boards = null
+	if level <= 0:
+		return
+	var xf: Array[Transform3D] = []
+	var n := 0
+	for label in BOARDED:
+		if not _bldgs.has(label):
+			continue
+		var bld: Node3D = _bldgs[label]
+		for e in _windows_of(label):
+			n += 1
+			if level < 3 and (n % 3 == 0 or (level == 1 and n % 3 == 2)):
+				continue
+			var c: Vector3 = e[0]
+			var w: float = e[1]
+			var h: float = e[2]
+			for k in 4:
+				var ph := h / 4.0
+				var p := Vector3(c.x + rh.randf_range(-0.07, 0.07), c.y - h / 2.0 + ph * (k + 0.5), c.z + 0.05 + 0.015 * (k % 2))
+				var bs := Basis.from_euler(Vector3(0, 0, rh.randf_range(-0.08, 0.08))).scaled(Vector3(w + rh.randf_range(-0.12, 0.12), ph * 0.93, 0.05))
+				xf.append(bld.global_transform * Transform3D(bs, p))
+	if xf.is_empty():
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = BoxMesh.new()
+	mm.instance_count = xf.size()
+	for i in xf.size():
+		mm.set_instance_transform(i, xf[i])
+	_boards = MultiMeshInstance3D.new()
+	_boards.multimesh = mm
+	_boards.material_override = m_wood
+	_boards.visibility_range_end = 140.0
+	add_child(_boards)

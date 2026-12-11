@@ -8,6 +8,8 @@ var contents: Array = []     # [{"kind": "item"/"money"/"ammo"/"medkit", ...}]
 var searched := false
 
 func refill(first := false) -> void:
+	if has_meta("fixed"):
+		return              # placed by hand (the rifle on the boiler house roof)
 	if not first and not searched:
 		return
 	if not first and randf() < 0.4:
@@ -62,6 +64,15 @@ func interact(_player) -> void:
 				if take > 0:
 					Items.give("ammo:" + cal, take)
 					got.append("%d x %s" % [take, Items.title("ammo:" + cal)])
+			"gun":
+				var gid := "gun:" + str(c["id"])
+				if Game.guns.has(str(c["id"])):
+					continue
+				if Bag.room(gid, 1) < 1:
+					left.append(c)
+					continue
+				Items.give(gid, 1)
+				got.append(Items.title(gid))
 			"medkit":
 				if Bag.room("medkit", 1) < 1:
 					left.append(c)
