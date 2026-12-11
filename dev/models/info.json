@@ -288,12 +288,12 @@
   "faces": 5360
  },
  "sandbags": {
-  "uid": "8cda4370170746d393aa311a7c080c50",
-  "title": "Sandbags",
-  "author": "Evan",
+  "uid": "593800671c8e45eca93b8b7c765c0f77",
+  "title": "Sandbag Barrier (Ready for Unreal Engine)",
+  "author": "G4AGamingLabs",
   "licence": "CC Attribution",
-  "url": "https://sketchfab.com/3d-models/sandbags-8cda4370170746d393aa311a7c080c50",
-  "faces": 5824
+  "url": "https://sketchfab.com/3d-models/sandbag-barrier-ready-for-unreal-engine-593800671c8e45eca93b8b7c765c0f77",
+  "faces": 19975
  },
  "debris": {
   "uid": "2279242bd91743f8833dfd651e681d59",
@@ -2182,5 +2182,93 @@
   "licence": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/medical-syringe-5023e275effa44478fca80d2ea3260d0",
   "faces": 6053
+ },
+ "bloodsucker": {
+  "uid": "5fae8abcfb5e4498a5509202cd05fb48",
+  "title": "S.T.A.L.K.E.R. - Bloodsucker/Krovosos RETEXTURE",
+  "author": "patryg4",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/stalker-bloodsuckerkrovosos-retexture-5fae8abcfb5e4498a5509202cd05fb48",
+  "faces": 17056
+ },
+ "dshk": {
+  "uid": "241e63baecbc42b8b8cd6abe610d85a3",
+  "title": "DShK Metro 2033 Redux",
+  "author": "Rika",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/dshk-metro-2033-redux-241e63baecbc42b8b8cd6abe610d85a3",
+  "faces": 6413
+ },
+ "dshk_tripod": {
+  "uid": "070de1ca5d664160b3fd489c412f871e",
+  "title": "dshk",
+  "author": "hensyu_leader",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/dshk-070de1ca5d664160b3fd489c412f871e",
+  "faces": 18828
+ },
+ "wire_coil": {
+  "uid": "b51abfa01a434fe2b619b7d9774c35a5",
+  "title": "Circular Barbed Wire",
+  "author": "GameDevMoot",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/circular-barbed-wire-b51abfa01a434fe2b619b7d9774c35a5",
+  "faces": 4848
+ },
+ "hedgehog": {
+  "uid": "cfa712e8851a4881989ea890bfc6910e",
+  "title": "Rusted Czech Hedgehog",
+  "author": "Kane Griffiths",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/rusted-czech-hedgehog-cfa712e8851a4881989ea890bfc6910e",
+  "faces": 1972
+ },
+ "flare": {
+  "uid": "3b85d4d0368242f0a0deb15182e434eb",
+  "title": "Flare",
+  "author": "FrodoUndead",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/flare-3b85d4d0368242f0a0deb15182e434eb",
+  "faces": 216
+ },
+ "art_thorns": {
+  "uid": "999b363c1d3d4ee2b004f83140407ea2",
+  "title": "S.T.A.L.K.E.R. Artefact «Forest's Thorns»",
+  "author": "Bohdan",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/stalker-artefact-forests-thorns-999b363c1d3d4ee2b004f83140407ea2",
+  "faces": 2076
+ },
+ "art_cyan": {
+  "uid": "0077b6c8d2984a8cb79fa213d1a438b0",
+  "title": "Cyan Artifact",
+  "author": "RadTheZealot",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/cyan-artifact-0077b6c8d2984a8cb79fa213d1a438b0",
+  "faces": 20087
+ },
+ "art_brain": {
+  "uid": "1ea92a6901b04b048afb8760188a4f46",
+  "title": "STALKER BRAIN ARTEFACT",
+  "author": "volde.mar",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/stalker-brain-artefact-1ea92a6901b04b048afb8760188a4f46",
+  "faces": 9985
+ },
+ "art_crystal": {
+  "uid": "5cfc211a49164bf2835a121b5069ee08",
+  "title": "Glowing Crystal",
+  "author": "RunemarkStudio",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/glowing-crystal-5cfc211a49164bf2835a121b5069ee08",
+  "faces": 933
+ },
+ "heli_wreck": {
+  "uid": "5dee3e95fe7047249b4bcdc616686312",
+  "title": "Crashed Helicopter",
+  "author": "anantvijaysingh",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/crashed-helicopter-5dee3e95fe7047249b4bcdc616686312",
+  "faces": 3923
  }
 }

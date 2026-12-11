@@ -1,6 +1,6 @@
 """Download the Sketchfab models listed in models.txt into tools/sketchfab (not in git).
 
-    python dev/models/fetch.py
+    python dev/models/fetch.py [name ...]     (only those, if given)
 
 Needs SKETCHFAB_TOKEN. Skips what is already there. Only CC0 / CC BY models are
 accepted. Writes info.json (author, licence, link) next to this file.
@@ -27,6 +27,8 @@ def main():
         if not line:
             continue
         name, uid = line.split()[:2]
+        if sys.argv[1:] and name not in sys.argv[1:]:
+            continue
         dst = OUT / (name + ".glb")
         if dst.exists() and name in info and info[name]["uid"] == uid:
             continue

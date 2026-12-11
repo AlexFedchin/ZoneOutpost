@@ -16,15 +16,44 @@ const PARTS := {
 	"dog claw": [45, "Scientists pay by the dozen."], "tushkano carcass": [22, "So small that you take the whole of it."], "husk hand": [95, "The fingers close by themselves."],
 	"snork foot": [125, "All tendon. That's how they jump."], "brute heart": [320, "The size of a bucket. It takes a while to stop."],
 	"mutant eye": [70, "It shrinks from the light."], "mutant gland": [110, "Nobody asks what Kuzmich does with these."],
+	"bloodsucker tentacle": [400, "Still twitches when you touch it."],
 }
-const DROPS := {"dog": "dog claw", "tushkano": "tushkano carcass", "husk": "husk hand", "snork": "snork foot", "brute": "brute heart"}
-const UPS := {"mag": ["Long magazine", 250, "Ten more rounds in any Kalashnikov."], "armor": ["Armour plates", 350, "Sewn into your jacket: every blow hurts 15 % less."], "fence": ["Barricade materials", 400, "Kuzmich's men build the outpost's walls higher."]}
+const DROPS := {"dog": "dog claw", "tushkano": "tushkano carcass", "husk": "husk hand", "snork": "snork foot", "brute": "brute heart", "bloodsucker": "bloodsucker tentacle"}
+const UPS := {"mag": ["Long magazine", 250, "Ten more rounds in any Kalashnikov."], "armor": ["Armour plates", 350, "Sewn into your jacket: every blow hurts 15 % less."], "fence": ["Barricade materials", 400, "Kuzmich's men build the outpost's walls higher."],
+	"suit": ["Radiation suit", 1500, "Rubberised, with a sealed hood: you take 70 % less radiation."]}
+const UP_MAX := {"mag": 3, "armor": 3, "fence": 3, "suit": 1}
+# artifacts: price, what it is, radiation it gives off while you carry it (dose per game minute), kg
+const ARTS := {
+	"thorns": ["Thorn knot", 900, "A knot of brown thorns that never stops growing. It pricks through gloves.", 0.04, 0.6],
+	"cyan": ["Cold moon", 1400, "A stone with veins of cold light. Frost forms on it in summer.", 0.02, 0.9],
+	"brain": ["Grey matter", 1100, "Soft, warm, and it pulses when nobody is looking.", 0.06, 0.7],
+	"crystal": ["Ember glass", 700, "Glass that glows like a coal. It hums against your ear.", 0.03, 0.4],
+}
+# defences Kuzmich's men build: title, price, what it does
+const DEFS := {
+	"wire": ["Barbed wire", 450, "Wire and hedgehogs across the gates: mutants get caught and cut."],
+	"mg": ["DShK at the north gate", 1800, "A heavy machine gun on a tripod. Man it yourself, or Tolik will."],
+	"flares": ["Tripwire flares", 300, "Six flares on the approaches. They light up whatever trips them."],
+	"lights": ["Generator", 700, "Brighter floodlights all night, and a searchlight on the north road."],
+}
+# story things: title, what it is (never sold)
+const QUEST := {
+	"notebook": ["Sasha's notebook", "Water-stained. The last pages are about a lab under the school."],
+	"notes": ["Sasha's notes", "Diagrams of a dampener, and of something he calls the Heart."],
+	"dampener": ["Dampener", "Grisha's work: three artifacts in a cage of copper and glands."],
+	"package": ["Sealed package", "Kuzmich said not to open it. It's heavy for its size."],
+	"sensor": ["Anomaly sensor", "Grisha's box of wires. Leave it in a field and it measures."],
+}
 
 static func kind(id: String) -> String:
 	if id.begins_with("gun:"): return "gun"
 	if id.begins_with("ammo:"): return "ammo"
 	if id.begins_with("up:"): return "up"
+	if id.begins_with("art:"): return "art"
+	if id.begins_with("def:"): return "def"
+	if id.begins_with("q:"): return "quest"
 	if id == "medkit": return "medkit"
+	if id == "anti-rad": return "medkit"
 	return "part" if PARTS.has(id) else "thing"
 
 static func rest(id: String) -> String:
@@ -34,8 +63,14 @@ static func title(id: String) -> String:
 	match kind(id):
 		"gun": return Guns.title(rest(id))
 		"ammo": return rest(id) + (" shells" if "gauge" in id else " rounds")
-		"up": return "%s %s" % [UPS[rest(id)][0], ["I", "II", "III", ""][mini(3, int(Game.upg[rest(id)]))]]
-		"medkit": return "Medkit"
+		"up":
+			if UP_MAX[rest(id)] == 1:
+				return UPS[rest(id)][0]
+			return "%s %s" % [UPS[rest(id)][0], ["I", "II", "III", ""][mini(3, int(Game.upg[rest(id)]))]]
+		"art": return ARTS[rest(id)][0]
+		"def": return DEFS[rest(id)][0] + (" (rearm)" if rest(id) == "flares" and Game.defences.has("flares") else "")
+		"quest": return QUEST[rest(id)][0]
+		"medkit": return "Anti-rad" if id == "anti-rad" else "Medkit"
 	return id.capitalize() if id[0] != id[0].to_upper() else id
 
 static func about(id: String) -> String:
@@ -48,7 +83,10 @@ static func about(id: String) -> String:
 					l.append(Guns.ALL[g]["name"])
 			return "For: %s." % ", ".join(l)
 		"up": return UPS[rest(id)][2]
-		"medkit": return "Puts back 55 health. Press H."
+		"art": return ARTS[rest(id)][2]
+		"def": return DEFS[rest(id)][2]
+		"quest": return QUEST[rest(id)][1]
+		"medkit": return "Flushes out the radiation. Press X." if id == "anti-rad" else "Puts back 55 health. Press H."
 		"part": return PARTS[id][1]
 	return THINGS.get(id, [0, ""])[1]
 
@@ -62,7 +100,13 @@ static func price(id: String, mine: bool) -> float:
 		"gun": return float(Guns.of(rest(id))["price"]) * (0.45 if mine else 1.0)
 		"ammo": return float(AMMO[rest(id)][1]) / lot(id) * (0.5 if mine else 1.0)
 		"up": return float(UPS[rest(id)][1]) * (int(Game.upg[rest(id)]) + 1)
-		"medkit": return 70.0 if mine else 120.0
+		"art": return float(ARTS[rest(id)][1]) * (1.0 if mine else 1.5)
+		"def": return float(DEFS[rest(id)][1])
+		"quest": return 0.0
+		"medkit":
+			if id == "anti-rad":
+				return 45.0 if mine else 80.0
+			return 70.0 if mine else 120.0
 		"part": return PARTS[id][0]
 	return THINGS.get(id, [10, ""])[0] * (1.0 if mine else 1.6)
 
@@ -76,8 +120,8 @@ static func count(id: String) -> int:
 	match kind(id):
 		"gun": return 1 if Game.guns.has(rest(id)) else 0
 		"ammo": return int(Game.rounds.get(rest(id), 0))
-		"medkit": return Game.medkits
-		"up": return 0
+		"medkit": return Game.medkits if id == "medkit" else int(Game.loot.get(id, 0))
+		"up", "def": return 0
 	return int(Game.loot.get(id, 0))
 
 ## Give the player some, or take it away (n < 0).
@@ -102,15 +146,26 @@ static func give(id: String, n := 1) -> void:
 			Game.rounds[k] = int(Game.rounds.get(k, 0)) + n
 			if Game.rounds[k] <= 0:
 				Game.rounds.erase(k)
-		"medkit": Game.medkits += n
+		"medkit":
+			if id == "medkit":
+				Game.medkits += n
+			else:
+				Game.loot[id] = int(Game.loot.get(id, 0)) + n
+				if Game.loot[id] <= 0:
+					Game.loot.erase(id)
 		"up":
 			Game.upg[k] = int(Game.upg[k]) + 1
 			if k == "fence":
 				Game.base_hp += 500.0
+		"def":
+			Game.defences[k] = int(Game.defences.get(k, 0)) + 1
 		_:
 			Game.loot[id] = int(Game.loot.get(id, 0)) + n
 			if Game.loot[id] <= 0:
 				Game.loot.erase(id)
+	if kind(id) == "art" and n > 0:
+		Game.artifacts_found += n
+	Game.gained.emit(id, n)
 
 ## All the player carries, guns first.
 static func mine() -> Dictionary:
@@ -147,8 +202,51 @@ static func restock() -> void:
 	s["medkit"] = randi_range(3, 5)
 	for k in ["canned food", "vodka"]:
 		s[k] = randi_range(1, 4)
+	s["anti-rad"] = randi_range(2, 5)
 	for u in UPS:
-		if int(Game.upg[u]) < 3:
+		if int(Game.upg[u]) < UP_MAX[u] and (u != "suit" or bool(Game.story.get("suit_for_sale", false))):
 			s["up:" + u] = 1
+	for d in DEFS:
+		if not Game.defences.has(d) or d == "flares":
+			s["def:" + d] = 1
 	Game.stock = s
 	Game.trader_money = 2500 + 800 * Game.day + randi_range(0, 500)
+
+# ------------------------------------------------------------------ weight
+const CARRY_EASY := 30.0          # kg: above this you slow down
+const CARRY_SLOW := 45.0          # 60 % speed here
+const CARRY_HEAVY := 50.0         # no sprinting or jumping above this
+const CARRY_MAX := 60.0           # nothing more goes in
+
+const _KG := {"scrap copper": 1.5, "canned food": 0.4, "vodka": 0.6, "old radio": 2.5, "gas mask filter": 0.3, "Soviet medals": 0.1,
+	"anomalous crystal": 0.5, "dog claw": 0.3, "tushkano carcass": 1.2, "husk hand": 1.5, "snork foot": 2.0, "brute heart": 6.0,
+	"mutant eye": 0.2, "mutant gland": 0.6, "bloodsucker tentacle": 1.4, "anti-rad": 0.05, "medkit": 0.3}
+const _ROUND_KG := {"12 gauge": 0.045, "7.62x54R": 0.024, "9x39": 0.023, "7.62x39": 0.017, "5.45x39": 0.011, "5.56x45": 0.012,
+	"9x18": 0.01, "7.62x25": 0.011, "7.62x38": 0.013}
+
+## Kilograms of one of it.
+static func weight(id: String) -> float:
+	match kind(id):
+		"gun":
+			var g: Dictionary = Guns.of(rest(id))
+			return float(g.get("kg", 3.6 if g.get("long", false) else 0.9))
+		"ammo": return float(_ROUND_KG.get(rest(id), 0.012))
+		"art": return float(ARTS[rest(id)][4])
+		"up", "def", "quest": return 0.0
+	return float(_KG.get(id, 0.5))
+
+## What the player carries, in kilograms.
+static func carried() -> float:
+	var kg := 0.0
+	var all := mine()
+	for id in all:
+		kg += weight(id) * int(all[id])
+	return kg
+
+## Radiation the carried artifacts give off, dose per game minute.
+static func art_rad() -> float:
+	var r := 0.0
+	for id in Game.loot:
+		if kind(id) == "art":
+			r += float(ARTS[rest(id)][3]) * int(Game.loot[id])
+	return r

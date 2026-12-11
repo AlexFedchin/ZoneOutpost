@@ -6,6 +6,14 @@ signal notify(text: String)          # small HUD message
 signal hurt_from(at: Vector3)        # something hit the player from there
 signal hit_marked(kill: bool, head: bool)   # the player hit a mutant
 signal say(speaker: String, text: String, radio: bool)  # subtitle line
+# the campaign (docs/campaign.md)
+signal dusk
+signal dawn
+signal emission_started
+signal emission_ended
+signal killed(m: Node3D, by_player: bool)   # a mutant died
+signal stalker_down(npc: Node3D)            # a stalker fell (they can be got up again)
+signal gained(id: String, n: int)           # the player got (or lost, n < 0) something
 
 const MIN_PER_SEC := 1.5             # game minutes per real second (24 h = 16 min)
 const DAWN := 5.5 * 60.0
@@ -30,9 +38,18 @@ var trader_money := 0
 var bodies: Array = []             # dead mutants nobody has cut up yet
 var medkits := 1
 var loot := {}                     # item name -> count
-var upg := {"mag": 0, "armor": 0, "fence": 0}
+var upg := {"mag": 0, "armor": 0, "fence": 0, "suit": 0}
 
 var base_hp := 1000.0
+var rad := 0.0                     # radiation dose, 0…100
+var stash := {}                    # what lies in the locker in the bunker: item -> count
+var defences := {}                 # what has been built: "wire", "mg", "flares", "lights" -> level
+var night_kind := ""               # tonight: "", "pack", "horde", "fog", "siege"
+var mist_override := -1.0          # forces the mist (a fog night), -1: weather decides
+var places := {}                   # name -> {"pos": Vector3, "label": String, "r": float, ["rad": per second]}
+var story := {"chapter": 0}       # the story's flags (story.gd)
+var artifacts_found := 0
+var jobs_done := 0
 var kills_tonight := 0
 var npc_kills_tonight := 0
 var total_kills := 0
@@ -78,8 +95,17 @@ func reset() -> void:
 	bodies.clear()
 	medkits = 1
 	loot = {}
-	upg = {"mag": 0, "armor": 0, "fence": 0}
+	upg = {"mag": 0, "armor": 0, "fence": 0, "suit": 0}
 	base_hp = 1000.0
+	rad = 0.0
+	stash = {}
+	defences = {}
+	night_kind = ""
+	mist_override = -1.0
+	places = {}
+	story = {"chapter": 0}
+	artifacts_found = 0
+	jobs_done = 0
 	kills_tonight = 0
 	total_kills = 0
 	events.clear()
@@ -101,15 +127,19 @@ func reset() -> void:
 ## Everything worth keeping between sessions.
 func save_state() -> Dictionary:
 	var d := {}
-	for k in ["minutes", "day", "money", "guns", "slots", "rounds", "stock", "trader_money", "medkits", "loot", "upg", "base_hp", "kills_tonight", "npc_kills_tonight", "total_kills", "events", "emission_at"]:
+	for k in ["minutes", "day", "money", "guns", "slots", "rounds", "stock", "trader_money", "medkits", "loot", "upg", "base_hp", "kills_tonight", "npc_kills_tonight", "total_kills", "events", "emission_at",
+			"rad", "stash", "defences", "night_kind", "artifacts_found", "jobs_done", "story"]:
 		d[k] = get(k)
 	return d
 
 func load_state(d: Dictionary) -> void:
-	for k in ["minutes", "money", "trader_money", "medkits", "base_hp", "emission_at", "day", "kills_tonight", "npc_kills_tonight", "total_kills"]:
+	for k in ["minutes", "money", "trader_money", "medkits", "base_hp", "emission_at", "day", "kills_tonight", "npc_kills_tonight", "total_kills",
+			"rad", "artifacts_found", "jobs_done"]:
 		if d.has(k):
 			set(k, int(d[k]) if typeof(get(k)) == TYPE_INT else float(d[k]))
-	for k in ["loot", "upg", "guns", "rounds", "stock"]:
+	night_kind = str(d.get("night_kind", ""))
+	story = d.get("story", {"chapter": 0}) if d.get("story") is Dictionary else {"chapter": 0}
+	for k in ["loot", "upg", "guns", "rounds", "stock", "stash", "defences"]:
 		if not d.has(k):
 			continue
 		var out := {}
@@ -123,7 +153,7 @@ func load_state(d: Dictionary) -> void:
 		for i in int(upg.get("damage", 0)):      # nobody sells heavier rounds any more
 			money += 300 * (i + 1)
 	upg.erase("damage")
-	for u in ["mag", "armor", "fence"]:
+	for u in ["mag", "armor", "fence", "suit"]:
 		upg[u] = int(upg.get(u, 0))
 	events.clear()
 	for e in d.get("events", []):

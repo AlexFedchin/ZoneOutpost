@@ -51,6 +51,11 @@ var _shots_dir := ""
 var _menu_shots := ""
 var _views_file := ""
 var _prewarmed := false
+var _featuretest := ""
+
+## The campaign's systems (docs/campaign.md): each is created if its script exists.
+const FEATURES := ["anomalies", "jobs", "story", "defences", "stash", "radio", "titles"]
+var features := {}             # node name -> node
 # kept in memory, so that a wave at night doesn't have to read them from disk
 var _keep := ["stzombie", "snork", "tushkano"].map(func(n): return load("res://assets/m/%s.glb" % n))
 const EMISSION_OVER := "It's over. The emission has passed. Everyone, back to work."
@@ -98,6 +103,9 @@ func _read_args() -> void:
 			menu.SAVE = "user://save_test.json"      # never touch the player's own save
 		if a.begins_with("--views="):
 			_views_file = a.substr(8)
+		if a.begins_with("--featuretest="):
+			_featuretest = a.substr(14)
+			_shots_dir = "featuretest"
 
 ## The night camp with the main menu. Nothing of the city is loaded yet.
 func _open_camp() -> void:
@@ -164,6 +172,7 @@ func _start() -> void:
 	hud.bag.dealt.connect(_on_dealt)
 	hud.bag.closed.connect(_on_bag_closed)
 	hud.trade_toggled.connect(_on_trade_toggled)
+	_make_features()
 
 	drone = _loop("low_rumble", -80.0)
 	siren = AudioStreamPlayer.new()
@@ -185,7 +194,9 @@ func _start() -> void:
 		menu.show_page("")
 	if _shots_dir == "edgetest":
 		_run_edgetest()
-	if _shots_dir == "selftest":
+	if _shots_dir == "featuretest":
+		_run_featuretest()
+	elif _shots_dir == "selftest":
 		_run_selftest()
 	elif _shots_dir == "voicetest":
 		_run_voicetest()
@@ -205,6 +216,38 @@ func _start() -> void:
 		_run_views()
 	elif _shots_dir != "" and _shots_dir != "edgetest":
 		_run_shots()
+
+# ------------------------------------------------------------------ the campaign's systems
+func _make_features() -> void:
+	for f in FEATURES:
+		var path := "res://scripts/%s.gd" % f
+		if not ResourceLoader.exists(path):
+			continue
+		var n: Node = load(path).new()
+		n.name = f.capitalize().replace(" ", "")
+		if "main" in n:
+			n.main = self
+		add_child(n)
+		features[n.name] = n
+	for n in features.values():
+		if n.has_method("ready_world"):
+			n.ready_world()
+
+## One system's own test: `--featuretest=<Name>` (prints [test] lines, then quits).
+func _run_featuretest() -> void:
+	Game.test_mode = true
+	started = true
+	while not nav_ready:
+		await get_tree().process_frame
+	var f = features.get(_featuretest)
+	if f == null:
+		print("[test] no feature called ", _featuretest, "; there are ", features.keys())
+	elif not f.has_method("selftest"):
+		print("[test] ", _featuretest, " has no selftest()")
+	else:
+		await f.selftest()
+	print("[test] done")
+	get_tree().quit()
 
 # ------------------------------------------------------------------ menus and saving
 func _testing() -> bool:
@@ -291,6 +334,11 @@ func save_game() -> void:
 	d["bodies"] = Game.bodies.filter(func(b): return is_instance_valid(b)).map(func(b): return {"kind": b.kind, "x": b.global_position.x, "y": b.global_position.y, "z": b.global_position.z, "yaw": b.rotation.y})
 	d["crates"] = world.crates.map(func(c): return {"s": c.searched, "c": c.contents})
 	d["npcs"] = Game.npcs.map(func(n): return {"alive": n.alive, "hp": n.hp})
+	var fs := {}
+	for k in features:
+		if features[k].has_method("save_state"):
+			fs[k] = features[k].save_state()
+	d["features"] = fs
 	var f := FileAccess.open(menu.SAVE, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(d))
@@ -322,6 +370,10 @@ func _load_game() -> void:
 			Game.npcs[i].alive = false
 			Game.npcs[i].visible = false
 			Game.npcs[i].collision_layer = 0
+	var fs: Dictionary = d.get("features", {})
+	for k in features:
+		if fs.has(k) and features[k].has_method("load_state"):
+			features[k].load_state(fs[k])
 	_update_sky(0.0)
 
 ## Pictures of every menu page, and a save/load check (testing).
@@ -717,7 +769,9 @@ func _on_dusk() -> void:
 			b.vanish()
 	Game.bodies.clear()
 	Blackbox.note("dusk", Blackbox.state())
-	Talk.bark(_npc("Major Belov"), "night has just fallen, mutants will come soon; give Newbie an order where to stand", "Night's here. Positions, everyone. Newbie, watch the north gate.", true)
+	Game.dusk.emit()
+	if Game.night_kind == "":     # a special night is announced by the waves
+		Talk.bark(_npc("Major Belov"), "night has just fallen, mutants will come soon; give Newbie an order where to stand", "Night's here. Positions, everyone. Newbie, watch the north gate.", true)
 
 func _on_dawn() -> void:
 	for m in Game.monsters:
@@ -731,6 +785,7 @@ func _on_dawn() -> void:
 	for c in world.crates:
 		c.refill()
 	Game.emission_at = randf_range(9.0, 17.0) * 60.0 if randf() < 0.55 else -1.0
+	Game.dawn.emit()
 	save_game()
 	var bel = _npc("Major Belov")
 	if bel and bel.alive:
@@ -830,6 +885,7 @@ func _tick_emission(delta: float) -> void:
 			Game.emission_at = -1.0
 			siren.play()
 			Game.log_event("The sirens went off: an emission is coming. Everyone ran for the bunker and the buildings.")
+			Game.emission_started.emit()
 			var bel = _npc("Major Belov")
 			if bel and bel.alive:
 				bel.speak(EMISSION_ALARM, true, true)
@@ -856,6 +912,7 @@ func _tick_emission(delta: float) -> void:
 			Game.emission_t = 0.0
 			Sfx.ui("em_end", -5.0)
 			Game.log_event("The emission passed. The sky cleared.")
+			Game.emission_ended.emit()
 			var bel2 = _npc("Major Belov")
 			if bel2 and bel2.alive:
 				bel2.speak(EMISSION_OVER, true, true)
@@ -1014,7 +1071,14 @@ func _load_dialogue() -> void:
 	_dialogue = d if d is Dictionary else {}
 
 func _topics(npc) -> Array:
-	return _dialogue.get("npcs", {}).get(npc.voice_id, [])
+	var out: Array = _dialogue.get("npcs", {}).get(npc.voice_id, []).duplicate()
+	var bye = out.pop_back() if not out.is_empty() and out[-1].get("action", "") == "bye" else null
+	for f in features.values():
+		if f.has_method("topics"):
+			out.append_array(f.topics(npc))
+	if bye != null:
+		out.append(bye)
+	return out
 
 func open_dialogue(npc) -> void:
 	if _dialog_npc or not npc.alive:
@@ -1060,17 +1124,22 @@ func _on_option(i: int) -> void:
 	Voice.stop(npc)
 	Voice.stop(player)
 	var action: String = t.get("action", "")
-	var reply = t["say"]
-	if reply is Array:
+	var reply = t.get("say", "")
+	if action.begins_with("f:"):      # one of the campaign's systems answers
+		var f = features.get(action.get_slice(":", 1))
+		reply = f.on_option(npc, t) if f else "..."
+		action = ""
+	elif reply is Array:
 		reply = reply[randi() % reply.size()]
 	elif reply is Dictionary:      # Vera's heal
-		var hurt: bool = player.health < 99.0
+		var hurt: bool = player.health < 99.0 or Game.rad > 5.0
 		reply = reply["hurt"] if hurt else reply["fine"]
 		if hurt and action == "heal":
 			player.health = 100.0
+			Game.rad = 0.0
 			Game.notify.emit("Vera patched you up")
 			Game.log_event("Vera patched Newbie up.")
-	if not npc.asked.has(t["id"]) and action == "":
+	if not npc.asked.has(t["id"]) and action == "" and not str(t.get("action", "")).begins_with("f:"):
 		Game.log_event("Newbie asked %s: \"%s\"" % [npc.npc_name, t["ask"]])
 	npc.asked[t["id"]] = true
 	var ask: String = t["ask"]
