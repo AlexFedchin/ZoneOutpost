@@ -288,12 +288,12 @@
   "faces": 5360
  },
  "sandbags": {
-  "uid": "593800671c8e45eca93b8b7c765c0f77",
-  "title": "Sandbag Barrier (Ready for Unreal Engine)",
-  "author": "G4AGamingLabs",
+  "uid": "8cda4370170746d393aa311a7c080c50",
+  "title": "Sandbags",
+  "author": "Evan",
   "licence": "CC Attribution",
-  "url": "https://sketchfab.com/3d-models/sandbag-barrier-ready-for-unreal-engine-593800671c8e45eca93b8b7c765c0f77",
-  "faces": 19975
+  "url": "https://sketchfab.com/3d-models/sandbags-8cda4370170746d393aa311a7c080c50",
+  "faces": 5824
  },
  "debris": {
   "uid": "2279242bd91743f8833dfd651e681d59",
@@ -2270,5 +2270,45 @@
   "licence": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/crashed-helicopter-5dee3e95fe7047249b4bcdc616686312",
   "faces": 3923
+ },
+ "radio_set": {
+  "uid": "c932a023509848a0ad284abdc2b1e047",
+  "title": "RBM. Radio station (USSR)",
+  "author": "Lyskilde",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/rbm-radio-station-ussr-c932a023509848a0ad284abdc2b1e047",
+  "faces": 6189
+ },
+ "lab_jar": {
+  "uid": "96e12eb5891a46fca80207b73263bc6c",
+  "title": "Octopus in jar",
+  "author": "Philip Osborne",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/octopus-in-jar-96e12eb5891a46fca80207b73263bc6c",
+  "faces": 3814
+ },
+ "lab_glass": {
+  "uid": "18910c5df5134de784ed6811407e2a05",
+  "title": "Lab Glassware",
+  "author": "thelegokid4455",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/lab-glassware-18910c5df5134de784ed6811407e2a05",
+  "faces": 2278
+ },
+ "lab_cabinet": {
+  "uid": "bea0fc94bec448e8a778c2b5685cd5ed",
+  "title": "Retro Industrial Control Cabinet",
+  "author": "meipal",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/retro-industrial-control-cabinet-bea0fc94bec448e8a778c2b5685cd5ed",
+  "faces": 4347
+ },
+ "dead_stalker": {
+  "uid": "95a4585dfffa488e84a05207979c96fe",
+  "title": "The Dead Stalker",
+  "author": "Septim",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/the-dead-stalker-95a4585dfffa488e84a05207979c96fe",
+  "faces": 22455
  }
 }

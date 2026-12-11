@@ -20,7 +20,26 @@ const LOOKS := {
 	"shelter":  [1.35, 0.50, 1.14, 0.90, 0.02, 1.2, Color(1.08, 0.92, 0.90), Color(1.10, 0.96, 0.86)],
 }
 var v := {}
+var pulse := 0.0                  # the storm's slow throb, 0..1
+var wave := 0.0                   # the light that sweeps over the ground as the storm hits, 1 -> 0
+var _storm_t := 0.0
+var _last_em := 0
+const PULSE_SECONDS := 4.0
+const WAVE_SECONDS := 3.5
 var fill: OmniLight3D             # what your eyes make out in a dark room
+
+## Steps the storm's throb and the arrival wave; call once a frame.
+func storm_tick(delta: float) -> void:
+	if Game.emission == 2:
+		_storm_t += delta
+		pulse = 0.5 - 0.5 * cos(_storm_t * TAU / PULSE_SECONDS)
+		if _last_em != 2:
+			wave = 1.0
+	else:
+		_storm_t = 0.0
+		pulse = move_toward(pulse, 0.0, delta)
+	wave = move_toward(wave, 0.0, delta / WAVE_SECONDS)
+	_last_em = Game.emission
 
 func _mix(a: Array, b: Array, k: float) -> Array:
 	var out := []
@@ -54,16 +73,16 @@ func apply(delta: float, env: Environment, lens: ShaderMaterial, player: Node3D,
 	var n: Array = fast
 	var low: float = smoothstep(0.3, 1.0, player.hurting())
 	var rush: float = player.rush          # what was in the syringe
-	env.tonemap_exposure = 1.12 * n[0] * (1.0 + 0.4 * rush)
+	env.tonemap_exposure = 1.12 * n[0] * (1.0 + 0.4 * rush) * (1.0 + 0.7 * wave * wave)
 	env.adjustment_saturation = n[1] * (1.0 - low * 0.65) * (1.0 + 0.35 * rush)
 	env.adjustment_contrast = n[2] + low * 0.08
 	env.glow_bloom = 0.02 + 0.02 * Game.mist + (0.06 if Game.emission == 2 else 0.0)
 	lens.set_shader_parameter("vignette", n[3] + low * 0.2)
 	lens.set_shader_parameter("grain", n[4])
-	lens.set_shader_parameter("aberration", n[5] + low * 1.5 + player.hurt_flash * 8.0 + Game.edge + rush * 5.0)
 	lens.set_shader_parameter("hurt", player.hurting() if not player.dead else 0.0)
 	lens.set_shader_parameter("shadows", Vector3(n[6].r, n[6].g, n[6].b))
 	lens.set_shader_parameter("lights", Vector3(n[7].r, n[7].g, n[7].b))
+	lens.set_shader_parameter("aberration", n[5] + low * 1.5 + player.hurt_flash * 8.0 + Game.edge + rush * 5.0 + wave * 6.0)
 	lens.set_shader_parameter("drops", Game.rain * (1.0 - Game.indoors))
 	lens.set_shader_parameter("noise_burst", Game.edge * 0.5 + (0.35 * (1.0 - Game.indoors) if Game.emission == 2 else 0.0))
 	if fill == null:

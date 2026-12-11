@@ -27,6 +27,7 @@ var kind := "clear"
 var fixed := false               # tests: stay as it is
 var _left := 150.0               # game minutes until it changes
 var _bolt := 10.0
+var _mist_hold := 0.0            # seconds left of easing the mist back after a fog night
 var _rain: GPUParticles3D
 var _mesh_mat: StandardMaterial3D
 var _roof: GPUParticlesCollisionHeightField3D
@@ -85,7 +86,8 @@ func _blend(k: float) -> void:
 	Game.rain = lerpf(Game.rain, float(t[0]) * (1.0 - em), k)
 	Game.wind = lerpf(Game.wind, lerpf(t[1], 1.0, em), k)
 	Game.overcast = lerpf(Game.overcast, t[2], k)
-	Game.mist = lerpf(Game.mist, float(t[3]) * (1.0 - em), k)
+	if Game.mist_override < 0.0 and _mist_hold <= 0.0:
+		Game.mist = lerpf(Game.mist, float(t[3]) * (1.0 - em), k)
 
 func tick(delta: float, player: Node3D, dayness: float) -> void:
 	var dm := delta * Game.MIN_PER_SEC * Game.time_scale
@@ -96,6 +98,14 @@ func tick(delta: float, player: Node3D, dayness: float) -> void:
 			change(l[randi() % l.size()])
 			if kind != "storm" and Game.minutes > 300.0 and Game.minutes < 450.0 and randf() < 0.5:
 				change("mist")
+	# a fog night forces the mist over ~20 s, and the weather takes it back the same way
+	if Game.mist_override >= 0.0:
+		_mist_hold = 20.0
+		Game.mist = move_toward(Game.mist, Game.mist_override, delta / 20.0)
+	elif _mist_hold > 0.0:
+		_mist_hold -= delta
+		var em := 1.0 if Game.emission == 2 else (clampf(Game.emission_t / 75.0, 0.0, 1.0) * 0.7 if Game.emission == 1 else 0.0)
+		Game.mist = move_toward(Game.mist, float(KINDS[kind][3]) * (1.0 - em), delta / 20.0)
 	_blend(clampf(dm * 0.03, 0.0, 1.0))
 	Game.wet = move_toward(Game.wet, 1.0 if Game.rain > 0.25 else 0.0, dm * (0.04 if Game.rain > 0.25 else 0.008))
 	RenderingServer.global_shader_parameter_set("zone_wet", Game.wet)

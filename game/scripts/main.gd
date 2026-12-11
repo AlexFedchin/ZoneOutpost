@@ -129,6 +129,7 @@ func _start() -> void:
 	mood = Mood.new()
 	add_child(Fx.new())
 	waves = Waves.new()
+	waves.name = "Waves"
 	waves.main = self
 	waves.came.connect(_on_mutants)
 	add_child(waves)
@@ -239,7 +240,7 @@ func _run_featuretest() -> void:
 	started = true
 	while not nav_ready:
 		await get_tree().process_frame
-	var f = features.get(_featuretest)
+	var f = features.get(_featuretest, get_node_or_null(_featuretest))
 	if f == null:
 		print("[test] no feature called ", _featuretest, "; there are ", features.keys())
 	elif not f.has_method("selftest"):
@@ -546,6 +547,12 @@ func _environment() -> void:
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 0.95
 	env.adjustment_contrast = 1.07
+	# reflections in the puddles: _update_sky switches them on when it is wet (High and Ultra)
+	env.ssr_enabled = false
+	env.ssr_max_steps = 64
+	env.ssr_fade_in = 0.15
+	env.ssr_fade_out = 2.0
+	env.ssr_depth_tolerance = 0.3
 	var we := WorldEnvironment.new()
 	we.environment = env
 	we.add_to_group("world_env")
@@ -821,18 +828,24 @@ func _update_sky(delta: float) -> void:
 	var dull := clampf((Game.overcast - 0.25) / 0.75, 0.0, 1.0)
 	hor = hor.lerp(grey, dull * 0.75)
 	top = top.lerp(grey * 0.72, dull * 0.85)
-	top = top.lerp(Color(0.07, 0.025, 0.05), e)
-	hor = hor.lerp(Color(0.42, 0.17, 0.12), e)
+	# the warning reddens the sky slowly; the storm is deep red-orange and throbs
+	mood.storm_tick(delta)
+	var pulse: float = mood.pulse
+	var wave: float = mood.wave
+	var warn := clampf(Game.emission_t / 75.0, 0.0, 1.0) if Game.emission == 1 else (1.0 if Game.emission == 2 else 0.0)
+	top = top.lerp(Color(0.16, 0.035, 0.03), e).lerp(Color(0.28, 0.06, 0.03), warn * 0.2)
+	hor = hor.lerp(Color(0.62, 0.20, 0.08), e)
+	hor = hor * (1.0 + 0.3 * pulse * float(Game.emission == 2)) + Color(0.5, 0.12, 0.04) * wave * 0.5
 	sky_mat.set_shader_parameter("top", top)
 	sky_mat.set_shader_parameter("horizon", hor)
 	sky_mat.set_shader_parameter("night", 1.0 - dayness)
 	sky_mat.set_shader_parameter("storm", e)
 	sky_mat.set_shader_parameter("cover", lerpf(0.52, 0.95, maxf(e, dull)) + sin(Game.day * 1.7 + m * 0.004) * 0.16)
-	var sky_energy := lerpf(0.4, 1.1, dayness) * (1.0 - e * 0.25) * (1.0 - dull * 0.05)
+	var sky_energy := lerpf(0.4, 1.1, dayness) * (1.0 - e * 0.25) * (1.0 - dull * 0.05) * (1.0 + 0.3 * pulse) * (1.0 + wave * 0.8)
 	if _lightning > 0.0:
 		sky_energy += 2.5 * _lightning / 0.18
 	sky_mat.set_shader_parameter("energy", sky_energy)
-	env.fog_light_color = hor.darkened(0.1)
+	env.fog_light_color = hor.darkened(0.1) * (1.0 + 0.2 * pulse)
 	env.fog_density = lerpf(0.007, 0.0016, dayness) + e * 0.0025 + Game.mist * 0.010 + Game.rain * 0.0035 + Game.forest * 0.0008
 	# mist lies low in the morning and the evening
 	env.fog_height = 1.5
@@ -840,8 +853,9 @@ func _update_sky(delta: float) -> void:
 	env.volumetric_fog_density = lerpf(0.013, 0.0020, dayness) + golden * 0.006 + e * 0.006 + Game.mist * 0.02 + Game.rain * 0.001
 	env.volumetric_fog_density *= 1.0 - Game.indoors * 0.6
 	env.volumetric_fog_albedo = Color(1, 1, 1).lerp(Color(0.9, 0.55, 0.5), e)
-	env.volumetric_fog_emission = Color(0.0, 0.0, 0.0)
-	env.ambient_light_energy = lerpf(1.6, 1.0, dayness)
+	env.volumetric_fog_emission = Color(1.0, 0.32, 0.12) * (wave * 0.25 + pulse * 0.02)
+	env.ambient_light_energy = lerpf(1.6, 1.0, dayness) * (1.0 + 0.12 * pulse + wave * 1.2)
+	env.ssr_enabled = Settings.graphics >= 2 and Game.wet > 0.2
 	# outdoors by day the shade needs light from the sky
 	env.sdfgi_energy = lerpf(1.7, 1.95, dayness * (1.0 - Game.indoors))
 
@@ -864,8 +878,12 @@ func _update_sky(delta: float) -> void:
 	_lightning = maxf(0.0, _lightning - delta)
 	if _lightning > 0.0:
 		sun.visible = true
-		sun.light_energy += 5.0 * _lightning / 0.18
-		sun.light_color = Color(1.0, 0.5, 0.45)
+		var storm := Game.emission == 2
+		sun.light_energy += (8.0 if storm else 5.0) * _lightning / 0.18
+		sun.light_color = Color(1.0, 0.6, 0.52) if storm else Color(1.0, 0.5, 0.45)
+		if storm:
+			# low and behind: things stand out black against the sky
+			sun.rotation_degrees = Vector3(-14.0, az + 180.0, 0.0)
 
 	mood.apply(delta, env, lens, player, dayness, golden)
 	var lights_on := dayness < 0.35

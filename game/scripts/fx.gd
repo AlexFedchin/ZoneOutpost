@@ -19,6 +19,7 @@ var _blood := {}                  # kind -> [[colour, normal, orm], ...]
 var _tex := {}
 var _tracers: Array[MeshInstance3D] = []
 var _tracer_mat: StandardMaterial3D
+var _lights: Array[OmniLight3D] = []
 
 func _ready() -> void:
 	now = self
@@ -86,6 +87,16 @@ func _ready() -> void:
 		m.visible = false
 		add_child(m)
 		_tracers.append(m)
+	for i in 6:
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.78, 0.48)
+		l.omni_range = 8.0
+		l.omni_attenuation = 1.2
+		l.shadow_enabled = false
+		l.light_energy = 0.0
+		l.visible = false
+		add_child(l)
+		_lights.append(l)
 	for k in BLOOD:
 		_blood[k] = []
 		for i in BLOOD[k]:
@@ -389,6 +400,21 @@ func tracer(from: Vector3, to: Vector3, bright := 1.0) -> void:
 	m.set_meta("tw", tw)
 	tw.tween_method(put, minf(2.0, d), d + len, (d + len) / SPEED)
 	tw.tween_callback(func() -> void: m.visible = false)
+
+## A short warm burst of light at a muzzle: for shots by anyone, so the dark shows what is there.
+func muzzle_light(pos: Vector3, strength := 1.0) -> void:
+	var l := _lights[0]
+	_lights.remove_at(0)
+	_lights.append(l)
+	if l.has_meta("tw") and (l.get_meta("tw") as Tween).is_valid():
+		(l.get_meta("tw") as Tween).kill()
+	l.global_position = pos
+	l.light_energy = 4.5 * strength
+	l.visible = true
+	var tw := create_tween()
+	l.set_meta("tw", tw)
+	tw.tween_property(l, "light_energy", 0.0, 0.05)
+	tw.tween_callback(func() -> void: l.visible = false)
 
 ## A flash to fix on the end of a barrel (which points along -Z).
 static func make_flash(size := 1.0) -> Node3D:
