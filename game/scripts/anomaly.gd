@@ -36,10 +36,6 @@ var _flash_t := 0.0
 static var _soft: Texture2D
 static var _haze: Shader
 
-## A sound by its real name, or the stand-in until the recording is there.
-static func snd(name: String, stand_in: String) -> String:
-	return name if Sfx.has(name) else stand_in
-
 static func make(k: String, at: Vector3, lab := "") -> Anomaly:
 	var a := Anomaly.new()
 	a.kind = k
@@ -119,7 +115,7 @@ func _drag(delta: float, inside: Array) -> void:
 	_hum -= delta
 	if _hum <= 0.0:
 		_hum = 2.5
-		Sfx.at(snd("anom_vortex", "low_rumble"), global_position, -4.0, 14.0)
+		Sfx.at("anom_vortex", global_position, -4.0, 14.0)
 	for b in inside:
 		var to: Vector3 = global_position - b.global_position
 		to.y = 0.0
@@ -140,7 +136,7 @@ func _snap(inside: Array) -> void:
 	fired += 1
 	_hit.clear()
 	triggered.emit(inside[0])
-	Sfx.at(snd("anom_vortex", "impact_deep"), global_position, 2.0, 18.0)
+	Sfx.at("anom_snap", global_position, 2.0, 18.0)
 	_burst.restart()
 	_burst.emitting = true
 	for b in inside:
@@ -161,7 +157,6 @@ func _soak(delta: float, inside: Array) -> void:
 			if _cough <= 0.0:
 				_cough = 1.8
 				Sfx.play("hurt", -9.0)
-				Sfx.at(snd("anom_acid", "squelch"), global_position, -4.0, 8.0)
 		elif b.is_in_group("monster"):
 			b.hit(amount, self)
 		elif b.is_in_group("npc"):
@@ -210,7 +205,7 @@ func _process(delta: float) -> void:
 			_sparks.restart()
 			_sparks.emitting = true
 			if randf() < 0.5:
-				Sfx.at(snd("anom_electro", "ricochet"), global_position, -14.0, 6.0, 0.1, 1.4)
+				Sfx.at("anom_electro", global_position, -16.0, 6.0, 0.1, 1.25)
 
 func _on() -> void:
 	match kind:
@@ -218,13 +213,13 @@ func _on() -> void:
 			_jet.emitting = true
 			_light.visible = true
 			_flash_t = LASTS["burner"]
-			Sfx.at(snd("anom_fire", "whiz"), global_position, 2.0, 16.0, 0.08, 0.6)
+			Sfx.at("anom_fire", global_position, 2.0, 16.0)
 		"electro":
 			_light.visible = true
 			_arcs.visible = true
 			_draw_arcs()
 			_flash_t = LASTS["electro"]
-			Sfx.at(snd("anom_electro", "ricochet"), global_position, 3.0, 18.0, 0.08, 0.8)
+			Sfx.at("anom_electro", global_position, 3.0, 18.0)
 
 func _off() -> void:
 	if kind == "burner":
@@ -443,6 +438,7 @@ func _build_electro() -> void:
 	add_child(_arcs)
 
 func _build_acid() -> void:
+	Sfx.source(self, "anom_acid", -12.0, 3.0, Vector3(0, 0.2, 0))
 	_disc(r * 1.05, Color(0.1, 0.15, 0.05, 0.6), 0.4)
 	_disc(r * 0.92, Color(0.25, 0.65, 0.1, 0.8), 0.1, Color(0.1, 0.45, 0.04)).position.y = 0.05
 	var bp := _pmat(Vector2(0.25, 0.6), Vector3.UP, 15.0)

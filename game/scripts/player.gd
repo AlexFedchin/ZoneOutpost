@@ -539,7 +539,7 @@ func _radiation(delta: float) -> void:
 		hurt(0.5 * delta, "radiation sickness", Vector3.INF, true)
 	# the counter
 	if rate > 0.0 and randf() < (1.5 + rate * 6.0) * delta:
-		Sfx.ui("pda_tick", minf(-22.0 + rate * 2.0, -12.0), 0.3)
+		Sfx.ui("geiger_tick", minf(-20.0 + rate * 2.0, -10.0), 0.1)
 	if rate > 3.0 and (_crazy == null or not is_instance_valid(_crazy)):
 		_crazy = Sfx.play("geiger_crazy", -14.0, 0.0)
 

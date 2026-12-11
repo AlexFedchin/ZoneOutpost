@@ -312,8 +312,7 @@ func shoot(by: Node, dir: Vector3) -> void:
 	shots += 1
 	fired.emit(by)
 	var from := muzzle_pos()
-	var snd := "dshk" if Sfx.has("dshk") else "g_svd"
-	Sfx.at(snd, from, -2.0, 60.0, 0.04, 1.0 if snd == "dshk" else 0.72)
+	Sfx.at("dshk", from, -2.0, 60.0, 0.04)
 	if _flash:
 		Fx.fire_flash(_flash, 2.2)
 		_light.light_energy = 9.0

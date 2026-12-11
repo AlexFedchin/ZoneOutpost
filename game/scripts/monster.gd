@@ -177,7 +177,7 @@ func hit(amount: float, by: Node, at := Vector3.INF, dir := Vector3.ZERO) -> voi
 
 ## This kind's growl, shout, yelp or last breath.
 func _voice(what: String, db: float, size := 9.0) -> void:
-	var who: String = {"tushkano": "rat", "bloodsucker": "snork"}.get(kind, kind)
+	var who: String = {"tushkano": "rat"}.get(kind, kind)
 	if kind == "tushkano" and what == "pain":
 		what = "idle"
 	Sfx.at("%s_%s" % [who, what], global_position + Vector3(0, 1.0, 0), db - 5.0, size, 0.1)
@@ -637,6 +637,7 @@ func _drink(delta: float) -> void:
 		return
 	p.hurt(dmg * 0.3, label, global_position)
 	hp = minf(_whole, hp + 15.0)
+	Sfx.at("bloodsucker_drink", p.global_position + Vector3(0, 1.4, 0), 0.0, 6.0)
 	Fx.now.blood(p.global_position + Vector3(0, 1.2, 0), (p.global_position - global_position).normalized())
 
 # ------------------------------------------------------------ eyes in the torchlight

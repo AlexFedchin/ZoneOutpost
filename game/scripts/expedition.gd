@@ -999,8 +999,8 @@ func _tick_hold(delta: float) -> void:
 		Game.notify.emit("You have no dampener. Hold E to take the Heart.")
 
 func _beat_sound(near_player: bool) -> void:
-	var name := "heart_pulse" if Sfx.has("heart_pulse") else "heartbeat_fast"
-	var pitch := 1.0 if name == "heart_pulse" else 0.55
+	var name := "heart_pulse"
+	var pitch := 1.0
 	if near_player and is_instance_valid(Game.player):
 		var p := AudioStreamPlayer.new()
 		p.stream = Sfx.pick(name)

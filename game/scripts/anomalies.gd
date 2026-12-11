@@ -257,6 +257,7 @@ func _put_art(n: int, id: String, at: Vector3) -> Art:
 			mat.emission = col
 			mat.emission_energy_multiplier = 0.9
 			mesh.set_surface_override_material(s, mat)
+	Sfx.source(a, "art_hum", -12.0, 2.0, Vector3(0, 0.4, 0))
 	var l := OmniLight3D.new()
 	l.light_color = col
 	l.light_energy = 0.7
@@ -274,7 +275,7 @@ func take(a: Art) -> void:
 		Game.notify.emit("Too heavy. Leave something.")
 		return
 	Items.give("art:" + a.id)
-	Sfx.at(Anomaly.snd("art_hum", "pda_on"), a.global_position, -2.0, 6.0)
+	Sfx.at("get_item", a.global_position, -2.0, 6.0)
 	Game.notify.emit("Found: " + t)
 	Game.log_event("Newbie took a %s out of %s." % [t, NAMES[a.field]])
 	arts.erase(a)

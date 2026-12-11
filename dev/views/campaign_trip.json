@@ -1,0 +1,20 @@
+[
+ {"name": "trip_start", "hour": 6.8, "at": "ground", "from": [-154, 2.2, -144], "look": [-100, 3, -96]},
+ {"name": "trip_corridor", "hour": 7, "at": "ground", "from": [-116, 1.8, -112], "look": [-76, 6, -76]},
+ {"name": "trip_pylon", "hour": 7.2, "at": "ground", "from": [-66, 1.9, -60], "look": [-56, 2, -80]},
+ {"name": "trip_bog", "hour": 7.5, "at": "ground", "from": [-30, 1.9, -33], "look": [0, 0.3, -8]},
+ {"name": "trip_acid", "hour": 7.6, "at": "place:field_1", "from": [9, 2.2, 8], "look": [0, 0.3, 0]},
+ {"name": "trip_bog2", "hour": 7.6, "at": "ground", "from": [8, 2, -4], "look": [38, 1, 26]},
+ {"name": "trip_army", "hour": 8, "at": "place:trip_army", "from": [-15, 1.9, -7], "look": [5, 2.5, 3]},
+ {"name": "trip_tower_far", "hour": 8, "at": "ground", "from": [92, 2, 52], "look": [113, 26, 120]},
+ {"name": "trip_fence", "hour": 8.2, "at": "ground", "from": [111, 1.8, 50], "look": [114.5, 2, 68]},
+ {"name": "trip_tower", "hour": 8.5, "at": "ground", "from": [114.5, 1.8, 71], "look": [115, 14, 122]},
+ {"name": "trip_door", "hour": 8.5, "at": "ground", "from": [115, 1.8, 76], "look": [115, 2.6, 84]},
+ {"name": "trip_inside", "hour": 9, "at": "ground", "from": [115, 1.8, 86], "look": [115, 9, 122]},
+ {"name": "trip_up", "hour": 9, "at": "ground", "from": [112, 1.7, 102], "look": [117, 55, 130]},
+ {"name": "heart_far", "hour": 9, "at": "heart", "from": [2, -1.4, -13], "look": [0, 0, 0]},
+ {"name": "heart", "hour": 9, "at": "heart", "from": [3.6, -0.9, -4.6], "look": [0, 0, 0]},
+ {"name": "heart_close", "hour": 9, "at": "heart", "from": [1.6, 0, -3.2], "look": [0, 0, 0]},
+ {"name": "sasha", "hour": 9, "at": "heart", "from": [7.2, -1.2, 5.4], "look": [4.4, -2.9, 3.4]},
+ {"name": "trip_night", "hour": 22.5, "at": "ground", "from": [114.5, 1.8, 71], "look": [115, 14, 122]}
+]

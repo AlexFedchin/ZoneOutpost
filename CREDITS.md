@@ -326,6 +326,41 @@ Asphalt025C, Asphalt026C, Asphalt031, Bricks060, Bricks070, Concrete035, Concret
 
 Most interface, weather, ambience, foley and mutant sounds: [Sonniss.com](https://sonniss.com/gameaudiogdc) (royalty-free). Libraries by 344 Audio, Alexander Kopeikin, Cinematic Sound Design, Epic Stock Media, Federico Soler, InMotionAudio, Jake Fielding, Just Sound Effects, SoundBits, Sonic Bat and The Noisery, among others.
 
+### Freesound: anomalies, the DShK, flares, the Heart, the Geiger counter and the bloodsucker
+
+Cut and layered by `dev/audio/build.py`.
+
+| Sound | Author | Licence | Link |
+|---|---|---|---|
+| powereddy1.wav | Calmarius | CC BY | https://freesound.org/s/66089/ |
+| Hot Bubbling Mud | Breviceps | CC0 | https://freesound.org/s/456806/ |
+| Copper Fitting on Table Top.wav | lonemonk | CC BY | https://freesound.org/s/196581/ |
+| Copper Fitting on Table Top 2.wav | lonemonk | CC BY | https://freesound.org/s/196582/ |
+| Copper Fitting on Table Top 3.wav | lonemonk | CC BY | https://freesound.org/s/196583/ |
+| Glass Harp - Singing Vibration | Vrymaa | CC0 | https://freesound.org/s/797583/ |
+| Road Flare1 | theshaggyfreak | CC BY | https://freesound.org/s/317834/ |
+| Air Defense Artillery Avenger Training .50cal (tH4YBTw8vk8).flac | qubodup | CC0 | https://freesound.org/s/160355/ |
+| 50 Cal MG | qubodup | CC0 | https://freesound.org/s/239138/ |
+| Slow Heartbeat - Deep Steady Pulse | gionui | CC0 | https://freesound.org/s/877805/ |
+| KB_Heartbeat.wav | KaBlazik_Samples | CC0 | https://freesound.org/s/588575/ |
+| old fashioned geiger counter clicks | Jon5515 | CC BY | https://freesound.org/s/870330/ |
+| Creature Breath 2 | jacobalcook | CC BY | https://freesound.org/s/195572/ |
+| berserker_fate_heavens_feel_or_hulk_low_gutteral_roar_sound_01012026 | Artninja | CC BY | https://freesound.org/s/840634/ |
+| heavy_breathing_beast | perspektywa_tn | CC0 | https://freesound.org/s/844096/ |
+| Monster growl 1 | giddster | CC BY | https://freesound.org/s/464934/ |
+| Monster growl 4 | giddster | CC BY | https://freesound.org/s/464939/ |
+| Monster growl 3 | giddster | CC BY | https://freesound.org/s/464940/ |
+| Monster growl 2 | giddster | CC BY | https://freesound.org/s/464941/ |
+| monster pain | soundmast123 | CC BY | https://freesound.org/s/571974/ |
+| dyingBeast | QuantumFellow | CC0 | https://freesound.org/s/734841/ |
+| slurp 3s A.aif | volivieri | CC BY | https://freesound.org/s/80141/ |
+| flame burst ignite bbq barbecue.flac | kyles | CC0 | https://freesound.org/s/637533/ |
+| Flamethrower | SamsterBirdies | CC0 | https://freesound.org/s/490166/ |
+| Gas Torch Light | SyntaxSeed | CC0 | https://freesound.org/s/244229/ |
+| JacobsLadderSingle1.flac | Halleck | CC BY | https://freesound.org/s/19486/ |
+| JacobsLadderSingle2.flac | Halleck | CC BY | https://freesound.org/s/19487/ |
+| Taser/High Voltage discharge | The_Chemical_Workshop | CC0 | https://freesound.org/s/403252/ |
+
 ### Freesound recordings, from the [FSD50K](https://zenodo.org/records/4060432) dataset
 
 Cut and layered by `dev/audio/build.py`.

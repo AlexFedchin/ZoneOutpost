@@ -2236,7 +2236,7 @@ func _run_selftest() -> void:
 	print("[test] shelters that can't be reached: ", cut)
 	# and into every open room?
 	var shut: Array[String] = []
-	for sp in world.interiors.spots:
+	for sp in (world.interiors.spots if world.interiors else []):
 		var at: Vector3 = sp[0]
 		var path := NavigationServer3D.map_get_path(map, Game.camp, at, true)
 		if path.is_empty() or Vector2(path[-1].x - at.x, path[-1].z - at.z).length() > 0.9:
@@ -2431,7 +2431,10 @@ func _run_views() -> void:
 	Game.emission_at = -1.0
 	while not nav_ready:
 		await get_tree().process_frame
-	for sp in world.interiors.spots:
+	var st: Node = load("res://dev/views.gd").new()
+	st.main = self
+	add_child(st)
+	for sp in (world.interiors.spots if world.interiors else []):
 		print("[spot] %s %s" % [sp[1], (sp[0] as Vector3).snapped(Vector3.ONE * 0.1)])
 	var cam := Camera3D.new()
 	cam.far = 4000.0
@@ -2443,6 +2446,8 @@ func _run_views() -> void:
 		for m in Game.monsters:
 			m.queue_free()
 		Game.monsters.clear()
+		cam.current = true
+		await st.stage(v)
 		var top: bool = v.has("ortho")
 		if v["name"] == "mutants":
 			for i in 5:
@@ -2451,7 +2456,7 @@ func _run_views() -> void:
 				mm.rotation.y = PI + 0.2 + i * 0.12
 		Game.emission = int(v.get("emission", 0))
 		weather.change(v.get("weather", "clear"), true)
-		Game.emission_t = 5.0
+		Game.emission_t = float(v.get("emission_t", 5.0))
 		if v.has("detail"):                # draw distances, to compare near and far trees
 			Kit.detail = v["detail"]
 			RenderingServer.global_shader_parameter_set("zone_detail", Kit.detail)
@@ -2460,6 +2465,7 @@ func _run_views() -> void:
 		var at: Array = v["from"]
 		player.health = 100.0
 		player.gun.visible = false
+		player.frozen = v.has("at") or v.has("torch")
 		player.global_position = Vector3(at[0], float(at[1]) - 1.6, at[2])     # so that the place is felt as if you stood there
 		hud.visible = v.has("hud")
 		if v.has("hud"):
@@ -2494,7 +2500,10 @@ func _run_views() -> void:
 			else:
 				var look: Array = v["look"]
 				cam.look_at(Vector3(look[0], look[1], look[2]))
-		await _snap(_shots_dir, str(v["name"]), 90)
+		await st.settle(v, _shots_dir)
+		if not v.has("titles"):
+			await _snap(_shots_dir, str(v["name"]), 0)
+		st.done(v)
 		var vp := get_viewport().get_viewport_rid()
 		RenderingServer.viewport_set_measure_render_time(vp, true)
 		var gpu := 0.0

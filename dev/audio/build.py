@@ -93,11 +93,12 @@ def loop(name, s, t0, dur, rms=-24.0, xf=3.0, ch=2, q=3, af=""):
     save(name, y, q)
 
 def mix(name, parts, dur, v=-1.5, out=0.4, drive=1.0):
-    """Layers: (source, t0, gain dB, speed, delay s)."""
+    """Layers: (source, t0, gain dB, speed, delay s[, seconds of the source to use])."""
     if ONLY not in name: return
     y = np.zeros((int(dur * SR), 1))
-    for s, t0, g, r, at in parts:
-        x = speed(src(s)[int(t0 * SR):int((t0 + dur * r + 0.1) * SR)], r)
+    for s, t0, g, r, at, *use in parts:
+        x = src(s)[int(t0 * SR):int((t0 + (use[0] if use else dur * r + 0.1)) * SR)]
+        x = speed(fade(x, 0, 0.04) if use else x, r)
         x = x / max(1e-6, np.abs(x).max()) * db(g)
         o = int(at * SR); m = min(len(x), len(y) - o)
         y[o:o + m] += x[:m]
@@ -179,6 +180,31 @@ def main():
     hits("drip", "f:418009", 6, 0.6, 0.4); hits("knock", "s:METLImpt_Metal_Bangs", 5, 3.0, 2.0, t=(60, 180)); hits("thump", "s:WOODImpt_Wooden_Hit", 4, 3.5, 3.0)
     one("creak_1", "f:390124"); one("creak_2", "f:429130", 2.9, 1.8, 0.5); one("creak_3", "f:429130", 6.5, 2.0, 0.5); one("creak_4", "f:399453", 0.1, 3.2, 0.6); one("creak_5", "f:31236", 1.0, 2.4, 0.5)
     one("groan_1", "s:DSGNTonl_Metal_Scrape", 0.3, 6, 1.5); one("groan_2", "s:DSGNTonl_Designed_Metal_Bowed", 1.5, 10, 3.0); one("pipe_1", "f:31236", 7.2, 3.5, 0.8)
+    # ---- anomalies, bolts, the detector
+    mix("anom_fire_1", [("f:637533", 0.08, -2, 1.0, 0), ("f:490166", 1.0, 0, 0.9, 0.05), ("s:FIREWhsh", 0.0, -6, 0.8, 0)], 1.9, out=0.8)
+    mix("anom_fire_2", [("f:637533", 0.08, -2, 0.85, 0), ("f:244229", 7.2, 0, 0.95, 0.04), ("f:490166", 6.0, -5, 0.8, 0.08)], 2.0, out=0.8)
+    mix("anom_electro_1", [("f:19486", 0.05, 0, 1.0, 0), ("s:ELECArc_ArcDesign15", 0.0, -5, 1.0, 0)], 1.5, out=0.3)
+    mix("anom_electro_2", [("f:19487", 0.05, 0, 0.95, 0), ("f:403252", 0.75, -4, 1.0, 0.02)], 1.4, out=0.3)
+    one("anom_electro_3", "f:403252", 0.75, 1.3, 0.3)
+    one("anom_vortex_1", "f:66089", 2.0, 3.4, 1.2, 0.6, -4); one("anom_vortex_2", "f:66089", 8.0, 3.2, 1.2, 0.5, -4)
+    mix("anom_snap_1", [("s:EffectiveTrailer_Booms_Vol2_075", 0.0, 0, 1.0, 0), ("s:WINDDsgn_Wind_Rush", 0.0, -4, 0.7, 0)], 2.6, out=1.2)
+    loop("anom_acid", "f:456806", 0.3, 8, -24, ch=1, xf=2)
+    for i, (f, a) in enumerate([("196581", 0.1), ("196582", 0.08), ("196583", 0.1), ("196581", 2.4)]): one(f"bolt_hit_{i+1}", "f:" + f, a, 0.42, 0.15)
+    loop("art_hum", "f:797583", 14, 10, -26, ch=1, xf=4)
+    hits("geiger_tick", "f:870330", 5, 0.07, 0.05, v=-6, pre=0.004)
+    loop("flare_hiss", "f:317834", 2.0, 8, -24, ch=1, xf=2)
+    # ---- the DShK: a .50 from a training film, under our own rifles
+    for i, (b, t0, use, r) in enumerate([("f:239138", 0.385, 0.7, 0.92), ("f:239138", 1.595, 1.0, 0.9), ("f:160355", 2.265, 0.9, 0.95)]):
+        mix(f"dshk_{i+1}", [(b, t0, 0, r, 0, use), ("f:432366", 0.075, -4, 0.62, 0), ("f:410260", 0.0, -8, 0.6, 0)], 1.4, out=0.7, drive=1.5)
+    # ---- the Heart
+    mix("heart_pulse", [("f:588575", 0.2, 0, 0.6, 0, 0.3), ("f:877805", 0.28, -3, 0.6, 0, 0.3), ("f:588575", 0.9, -4, 0.55, 0.5, 0.25), ("f:877805", 0.86, -6, 0.55, 0.5, 0.28)], 1.9, out=0.6)
+    # ---- the bloodsucker: wet breath, a throat full of it
+    one("bloodsucker_idle_1", "f:195572", 0.3, 3.2, 0.5, 0.85); one("bloodsucker_idle_2", "f:844096", 0.6, 3.0, 0.6, 0.85); one("bloodsucker_idle_3", "f:840634", 0.4, 3.2, 0.6, 0.9)
+    mix("bloodsucker_attack_1", [("f:464939", 0.0, 0, 0.9, 0), ("f:195572", 1.4, -6, 1.1, 0)], 2.3); mix("bloodsucker_attack_2", [("f:464941", 0.05, 0, 0.88, 0), ("f:195572", 0.4, -6, 1.1, 0)], 2.1)
+    mix("bloodsucker_attack_3", [("f:464940", 0.5, 0, 0.9, 0), ("f:195572", 2.1, -6, 1.0, 0)], 2.0)
+    one("bloodsucker_pain_1", "f:571974", 0.0, 1.2, 0.3); one("bloodsucker_pain_2", "f:571974", 1.3, 0.8, 0.25, 0.92); one("bloodsucker_pain_3", "f:464941", 0.1, 0.9, 0.3, 1.2)
+    mix("bloodsucker_die", [("f:734841", 0.0, 0, 0.8, 0), ("f:464934", 0.2, -4, 0.8, 0), ("f:571974", 0.4, -6, 0.75, 0.1)], 4.6, out=1.2)
+    hits("bloodsucker_drink", "f:80141", 3, 0.6, 0.3)
     # ---- loops
     loop("lp_wind", "s:ChimneyWind05", 50, 45, -26, af="lowpass=2600")           # inside
     loop("lp_wind_hard", "s:WINDTonl_Wind_Strong", 20, 60, -22)

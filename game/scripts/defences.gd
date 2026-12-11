@@ -247,10 +247,7 @@ func _on_flare_touched(body: Node3D, i: int) -> void:
 	f["t"] = BURN
 	f["light"].visible = true
 	var pos: Vector3 = f["at"]
-	if Sfx.has("flare_hiss"):
-		f["hiss"] = Sfx.source(f["node"], "flare_hiss", -10.0, 8.0)
-	else:
-		Sfx.at("torch", pos, 0.0, 14.0, 0.1, 0.55)
+	f["hiss"] = Sfx.source(f["node"], "flare_hiss", -10.0, 8.0)
 	Game.log_event("A tripwire flare went up %d metres from the outpost." % int(pos.length()))
 	tripped.emit(pos)
 

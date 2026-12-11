@@ -74,7 +74,7 @@ func _on_hit(_b: Node) -> void:
 	if _clink > 0.0 or linear_velocity.length() < 1.0:
 		return
 	_clink = 0.12
-	Sfx.at(Anomaly.snd("bolt_hit", "imp_metal"), global_position, -4.0, 6.0, 0.15, randf_range(1.2, 1.6))
+	Sfx.at("bolt_hit", global_position, -6.0, 6.0, 0.15)
 
 func _physics_process(delta: float) -> void:
 	_clink = maxf(0.0, _clink - delta)
