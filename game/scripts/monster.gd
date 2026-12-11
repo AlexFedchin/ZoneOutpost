@@ -650,11 +650,12 @@ func _make_eyes() -> void:
 	_eye_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_eye_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_eye_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	_eye_mat.albedo_color = Color(1.0, 0.45, 0.15, 0.0)
+	_eye_mat.albedo_texture = Anomaly._soft_tex()
+	_eye_mat.albedo_color = Color(1.0, 0.6, 0.25, 0.0)
 	var q := QuadMesh.new()
-	q.size = Vector2.ONE * {"tushkano": 0.025, "dog": 0.04}.get(kind, 0.055)
+	q.size = Vector2.ONE * {"tushkano": 0.03, "dog": 0.045}.get(kind, 0.05)
 	q.material = _eye_mat
-	var gap: float = {"tushkano": 0.025, "dog": 0.05}.get(kind, 0.07)
+	var gap: float = {"tushkano": 0.02, "dog": 0.035}.get(kind, 0.034)
 	for s in [-1.0, 1.0]:
 		var mi := MeshInstance3D.new()
 		mi.mesh = q
@@ -687,5 +688,5 @@ func _eyes_tick(delta: float) -> void:
 	if _eyes.visible:
 		var s: float = KINDS[kind]["size"]
 		_eyes.global_basis = global_basis
-		_eyes.global_position = head + (-global_basis.z) * 0.1 * s + Vector3(0, 0.03, 0)
+		_eyes.global_position = head + (-global_basis.z) * (0.1 if rig is Beast else 0.21) * s + Vector3(0, 0.03 if rig is Beast else -0.02, 0)
 		_eye_mat.albedo_color.a = clampf(k * 1.8, 0.0, 1.0)
