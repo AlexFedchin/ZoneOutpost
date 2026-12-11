@@ -213,7 +213,7 @@ func _on() -> void:
 			_jet.emitting = true
 			_light.visible = true
 			_flash_t = LASTS["burner"]
-			Sfx.at("anom_fire", global_position, 2.0, 16.0)
+			Sfx.at("anom_fire", global_position, -3.0, 16.0)
 		"electro":
 			_light.visible = true
 			_arcs.visible = true
@@ -376,7 +376,7 @@ func _build_burner() -> void:
 
 func _build_vortex() -> void:
 	_disc(r * 0.55, Color(0.2, 0.17, 0.13, 0.5), 1.0)
-	_bend(r * 2.2, 3.4, 0.003, 1.1)
+	_bend(r * 2.2, 3.4, 0.004, 0.9)
 	var pm := _pmat(Vector2(0.2, 0.6), Vector3.UP, 8.0)
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
 	pm.emission_ring_axis = Vector3.UP
@@ -391,7 +391,7 @@ func _build_vortex() -> void:
 	pm.scale_min = 0.4
 	pm.scale_max = 1.2
 	pm.color_ramp = _ramp([Color(0.55, 0.48, 0.36, 0), Color(0.55, 0.48, 0.36, 0.5), Color(0.4, 0.33, 0.2, 0)])
-	_parts(36, 2.6, 0.4, _glow(false), pm)
+	_parts(60, 2.6, 0.5, _glow(false), pm)
 	var lv := _pmat(Vector2(0.2, 0.5), Vector3.UP, 8.0)
 	lv.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
 	lv.emission_ring_axis = Vector3.UP
@@ -404,11 +404,11 @@ func _build_vortex() -> void:
 	lv.tangential_accel_max = 4.0
 	lv.gravity = Vector3(0, 0.6, 0)
 	lv.color_ramp = _ramp([Color(0.5, 0.4, 0.15, 1), Color(0.4, 0.3, 0.1, 1), Color(0.3, 0.2, 0.05, 0)])
-	_parts(10, 2.4, 0.09, _glow(false, false), lv)
+	_parts(24, 2.4, 0.06, _glow(false, false), lv)
 	var bp := _pmat(Vector2(4.0, 7.0), Vector3.UP, 70.0)
 	bp.gravity = Vector3(0, -6.0, 0)
 	bp.color_ramp = _ramp([Color(0.6, 0.5, 0.35, 0.8), Color(0.5, 0.4, 0.25, 0)])
-	_burst = _parts(30, 1.0, 0.3, _glow(false), bp, false)
+	_burst = _parts(60, 1.2, 0.45, _glow(false), bp, false)
 	_burst.one_shot = true
 	_burst.explosiveness = 1.0
 
