@@ -12,7 +12,17 @@ new = ["| Asset | Author | Licence | Link |", "|---|---|---|---|",
        "| Stalker (Mercenary) | KpecT18 | CC Attribution | https://sketchfab.com/3d-models/stalker-mercenary-4d1c5aa051aa4914b973596e576577af |"]
 for n, v in rows:
     new.append("| %s | %s | %s | %s |" % (n.replace("|", "/"), v["author"].replace("|", "/"), v["licence"], v["url"]))
-t = re.sub(r"(## 3D models \(Sketchfab\)\n\n).*?(?=\n## )", lambda m: m.group(1) + "\n".join(new) + "\n\nMost models were simplified or had their textures reduced, and are weathered by a shader. The first-person arms and AK-74M combine work by creationwasteland (rifle), DJMaesen (arms) and ccransh (animation). The pistol is animated by Cransh.\n", t, flags=re.S)
+NOTE = "Most models were simplified or had their textures reduced, and are weathered by a shader. The first-person arms and AK-74M combine work by creationwasteland (rifle), DJMaesen (arms) and ccransh (animation). The pistol is animated by Cransh."
+t = re.sub(r"(## 3D models \(Sketchfab\)\n\n).*?(?=\n## )", lambda m: m.group(1) + "\n".join(new) + "\n\n" + NOTE + "\n", t, flags=re.S)
 t = re.sub(r"(## Textures\n\n).*?(?=\n## )", lambda m: m.group(1) + ", ".join(sorted({p.name.split("_")[0] for p in (R / "game/assets/tex").glob("*_Color.jpg")})) + ": [ambientCG](https://ambientcg.com) (CC0).\n", t, flags=re.S)
 (R / "CREDITS.md").write_text(t, "utf-8", newline="\n")
 print(len(rows) + 2, "models credited")
+
+# the end titles scroll a plain-text copy (game/data/credits.txt): refresh its model list
+txt = R / "game/data/credits.txt"
+if txt.exists():
+    lines = ["%s - %s - %s" % (c[1].strip(), c[2].strip(), c[3].strip()) for c in
+             (r.split("|") for r in "\n".join(new).splitlines()[2:])]
+    s = txt.read_text("utf-8")
+    s = re.sub(r"(3D MODELS \(SKETCHFAB\)\n\n).*?(?=\n\n[A-Z0-9 ()&,.-]+\n)", lambda m: m.group(1) + "\n".join(lines) + "\n\n" + NOTE, s, flags=re.S)
+    txt.write_text(s, "utf-8", newline="\n")

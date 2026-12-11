@@ -16,6 +16,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Abandoned Garage Block Rusty Ruined Game-Ready | olegolegperepelica | CC Attribution | https://sketchfab.com/3d-models/abandoned-garage-block-rusty-ruined-game-ready-a1959927a98e4752bdb01b6e1f7f7d26 |
 | Abandoned Generic Sedan 1 - Game Ready | Rashad Ibrahimli | CC Attribution | https://sketchfab.com/3d-models/abandoned-generic-sedan-1-game-ready-6a2169dafc254f399387a679305bb1bf |
 | Abandoned Playground | sergeilihandristov | CC Attribution | https://sketchfab.com/3d-models/abandoned-playground-fee40d7bf3e24de5b694d7aa3486066a |
+| Abandoned Soviet Garages Pack Game-Ready | olegolegperepelica | CC Attribution | https://sketchfab.com/3d-models/abandoned-soviet-garages-pack-game-ready-fcf453872c2d4cfbad12197d072fbfc4 |
 | AKMN | suspensy | CC Attribution | https://sketchfab.com/3d-models/akmn-8a32337fe2eb4d528f82021d44e13bc8 |
 | AKS-74U / Minimal Wear Condition | Argentavisss | CC Attribution | https://sketchfab.com/3d-models/aks-74u-minimal-wear-condition-02fcc4ffb75d468ea303a21a8d634022 |
 | antiradiation suit - ozk | sanyaork | CC Attribution | https://sketchfab.com/3d-models/antiradiation-suit-ozk-2e815542505d48d8be91e9f7dbebfd0a |
@@ -39,12 +40,15 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Cans - Dirty and Crumpled 3 Piece Set | Sunbox Games | CC Attribution | https://sketchfab.com/3d-models/cans-dirty-and-crumpled-3-piece-set-5f4c354cf4474c58bad147b346399a5f |
 | Carpet "Lenin" | BronzeSmurf | CC Attribution | https://sketchfab.com/3d-models/carpet-lenin-3c90f607735348e98399dc4a2afbfd90 |
 | Chernobyl Nuclear Power Plant | rosser12345678910 | CC Attribution | https://sketchfab.com/3d-models/chernobyl-nuclear-power-plant-3e08b24bd2d64f1098c3f2c0ecd7a001 |
+| Circular Barbed Wire | GameDevMoot | CC Attribution | https://sketchfab.com/3d-models/circular-barbed-wire-b51abfa01a434fe2b619b7d9774c35a5 |
 | Condensed_milk | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/condensed-milk-1667f977023746f29c2c90b16248c31a |
 | Conserve | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/conserve-e55622db71af482cb943c71bd5be811b |
 | Cooking Utensils | Valeria Gerontopoulos | CC Attribution | https://sketchfab.com/3d-models/cooking-utensils-6a8f050c7f374df1819d388495f2ad05 |
 | Crashed Abandoned Car - Game Ready | Rashad Ibrahimli | CC Attribution | https://sketchfab.com/3d-models/crashed-abandoned-car-game-ready-66ef51a84c9843dda53bf0b4b9020011 |
+| Crashed Helicopter | anantvijaysingh | CC Attribution | https://sketchfab.com/3d-models/crashed-helicopter-5dee3e95fe7047249b4bcdc616686312 |
 | Crates And Barrels | SpatialNeglect | CC Attribution | https://sketchfab.com/3d-models/crates-and-barrels-5ae3c72285474862a89d69c2f2ad2246 |
 | Crushed Van | Giallovero | CC Attribution | https://sketchfab.com/3d-models/crushed-van-97175219685b4fa39990e1708c03a98a |
+| Cyan Artifact | RadTheZealot | CC Attribution | https://sketchfab.com/3d-models/cyan-artifact-0077b6c8d2984a8cb79fa213d1a438b0 |
 | Dead Tree | MaX3Dd | CC Attribution | https://sketchfab.com/3d-models/dead-tree-33ccce6111604656a4b5709483670ec3 |
 | Debris Pack Concrete and Props Low poly 3D model | pranavy94 | CC Attribution | https://sketchfab.com/3d-models/debris-pack-concrete-and-props-low-poly-3d-model-2279242bd91743f8833dfd651e681d59 |
 | Degtyarov | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/degtyarov-d6f2e5dbf65843b483fa7d0748b74b1c |
@@ -54,6 +58,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Dirty Crumpled Pieces of Paper - 6 Piece Set | Sunbox Games | CC Attribution | https://sketchfab.com/3d-models/dirty-crumpled-pieces-of-paper-6-piece-set-7f8b8e5eeb74428f9f326a398baccb5d |
 | Document Clipboard with Pen - Game Ready | Marko3D | CC Attribution | https://sketchfab.com/3d-models/document-clipboard-with-pen-game-ready-7acd0bdc343b409f9cd6085bf4b9fadf |
 | Double Barrel Shotgun | Connor S. Nielsen | CC Attribution | https://sketchfab.com/3d-models/double-barrel-shotgun-3a47daa893194d618fbd2cdefbbaa4f9 |
+| DShK Metro 2033 Redux | Rika | CC Attribution | https://sketchfab.com/3d-models/dshk-metro-2033-redux-241e63baecbc42b8b8cd6abe610d85a3 |
 | Dumpster Low poly | Be-Ru | CC Attribution | https://sketchfab.com/3d-models/dumpster-low-poly-8028d24584684a288b0c2dc35d820765 |
 | Ecolog | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/ecolog-5fa579d6ab0b4e949061d40617dda763 |
 | Electric Motor | Scarecrow_original | CC Attribution | https://sketchfab.com/3d-models/electric-motor-f1234b63306c44aeb32fbbe0661275f9 |
@@ -63,6 +68,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Ferns lowpoly model | adam127 | CC Attribution | https://sketchfab.com/3d-models/ferns-lowpoly-model-34fffcb1f90d4bb2a3bd362f38abbe80 |
 | Fire shield / The Object | Vladislav Horiainov | CC Attribution | https://sketchfab.com/3d-models/fire-shield-the-object-735ebb534f55408ba4cc32ed5f904f53 |
 | First Aid Kit Box first aid | meipal | CC Attribution | https://sketchfab.com/3d-models/first-aid-kit-box-first-aid-9be7228c7dfa4ec08e8dbfea5cbd5b39 |
+| Flare | FrodoUndead | CC Attribution | https://sketchfab.com/3d-models/flare-3b85d4d0368242f0a0deb15182e434eb |
 | FPS AK-74m animations | Cransh | CC Attribution | https://sketchfab.com/3d-models/fps-ak-74m-animations-94be8385c402474cacd39bc096c6ca14 |
 | FREE Lowpoly Barrels Set | Gamefruit | CC Attribution | https://sketchfab.com/3d-models/free-lowpoly-barrels-set-18860cfaa1054b33a5c99bca9250e8da |
 | Fuel canister | Vitaliy Kovalchuk | CC Attribution | https://sketchfab.com/3d-models/fuel-canister-129af32ca91e4d07bdae08dd5db037dd |
@@ -78,6 +84,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Jersey Barrier | bilgehan.korkmaz | CC Attribution | https://sketchfab.com/3d-models/jersey-barrier-0c5443577a07489694fa295d01478388 |
 | Kolbasa | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/kolbasa-8da25e47933c46b7924658fabc759c31 |
 | KS-23 Shotgun | Sassiska | CC Attribution | https://sketchfab.com/3d-models/ks-23-shotgun-4eb00431f389451fb010c9f34f5a497b |
+| Lab Glassware | thelegokid4455 | CC Attribution | https://sketchfab.com/3d-models/lab-glassware-18910c5df5134de784ed6811407e2a05 |
 | LAZ-699 Soviet Bus | spacelynxcanfly | CC Attribution | https://sketchfab.com/3d-models/laz-699-soviet-bus-5ce9ec9d67fd4160b0dcf1edf5c15452 |
 | Lenin Statue | spacelynxcanfly | CC Attribution | https://sketchfab.com/3d-models/lenin-statue-6f3183e077cd4a059493287f7b481741 |
 | LESNIK FROM STALKER | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/lesnik-from-stalker-b85f50bab0984850a0d90e2dd15ae776 |
@@ -105,6 +112,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | nine-story building of the post soviet | vladySLAVE | CC Attribution | https://sketchfab.com/3d-models/nine-story-building-of-the-post-soviet-33a2b2901adc4b38ab83021b0837cd10 |
 | No Drink [Soviet poster] #1 | Vector | CC Attribution | https://sketchfab.com/3d-models/no-drink-soviet-poster-1-baed0522b0b046cca0837a8f159b9de0 |
 | NonStop | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/nonstop-2dc10c297a9643ae8643528bd36ff815 |
+| Octopus in jar | Philip Osborne | CC Attribution | https://sketchfab.com/3d-models/octopus-in-jar-96e12eb5891a46fca80207b73263bc6c |
 | Old Acoustic Guitar | Raphael Escamilla | CC Attribution | https://sketchfab.com/3d-models/old-acoustic-guitar-a1ad2734fdf14d0b90e90aea8a6c1dad |
 | Old Baby Crib | Rukas | CC Attribution | https://sketchfab.com/3d-models/old-baby-crib-b945651a5fa841b7aef4ea4da81fcc39 |
 | Old Bath (Старая ванна) | Tekila_ | CC Attribution | https://sketchfab.com/3d-models/old-bath-22aae6ce90824172ba9b9e44225107a8 |
@@ -160,17 +168,21 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | PSX Low Poly Old Wooden Village Bench | Rakalyse | CC Attribution | https://sketchfab.com/3d-models/psx-low-poly-old-wooden-village-bench-162b888103154d5ebbba57797f29aa19 |
 | Radiation Sign Dirty Destroyed | seba0456 | CC Attribution | https://sketchfab.com/3d-models/radiation-sign-dirty-destroyed-e483a3a18aa344a8808ee8656dec9e1b |
 | Radio_Vostok | olegolegperepelica | CC Attribution | https://sketchfab.com/3d-models/radio-vostok-e2343a38510f4ff78e9eaca9babc5969 |
+| RBM. Radio station (USSR) | Lyskilde | CC Attribution | https://sketchfab.com/3d-models/rbm-radio-station-ussr-c932a023509848a0ad284abdc2b1e047 |
 | Real Bush | Marbles studio | CC Attribution | https://sketchfab.com/3d-models/real-bush-62618c3260b142cfb7ef499d75a8d21a |
 | Realistic Human Heart | neshallads | CC Attribution | https://sketchfab.com/3d-models/realistic-human-heart-3f8072336ce94d18b3d0d055a1ece089 |
 | Red Army Knife | tnnv | CC Attribution | https://sketchfab.com/3d-models/red-army-knife-4e878f4ce94b4a858ac87fe76e0a28de |
 | Red Brick Pile Rubble Debris | 3DWALKABOUT | CC Attribution | https://sketchfab.com/3d-models/red-brick-pile-rubble-debris-a61ea99ff8da40c8998741afb8a57a84 |
 | Retro Display Fridge | Coozy | CC Attribution | https://sketchfab.com/3d-models/retro-display-fridge-02db5309fbb24c3888841b483c85f485 |
+| Retro Industrial Control Cabinet | meipal | CC Attribution | https://sketchfab.com/3d-models/retro-industrial-control-cabinet-bea0fc94bec448e8a778c2b5685cd5ed |
 | Russian school desk | Neerofler | CC Attribution | https://sketchfab.com/3d-models/russian-school-desk-7887c57f8e86477ca0d1dce8d2b87f56 |
+| Rusted Czech Hedgehog | Kane Griffiths | CC Attribution | https://sketchfab.com/3d-models/rusted-czech-hedgehog-cfa712e8851a4881989ea890bfc6910e |
 | Rusted Generator | Sousinho | CC Attribution | https://sketchfab.com/3d-models/rusted-generator-4cb081e6c3b3401b82a856a0b4c05e2c |
 | Rusty fence near Pripyat | grs | CC Attribution | https://sketchfab.com/3d-models/rusty-fence-near-pripyat-14d60380bb5d40fdaa0e3e75a626c46f |
 | Rusty Industrial Wardrobe | Nikoleta.Zhecheva | CC Attribution | https://sketchfab.com/3d-models/rusty-industrial-wardrobe-4543aa4f542c46c3945c22568423cade |
 | Rusty Kerosene Lamp | Sanket Pushkar | CC Attribution | https://sketchfab.com/3d-models/rusty-kerosene-lamp-9b2f494cd0b542b49df065559d3c5be9 |
 | S.T.A.L.K.E.R PDA | kogu20083 | CC Attribution | https://sketchfab.com/3d-models/stalker-pda-1cff27a8222340fb83228e02ac4b6c6d |
+| S.T.A.L.K.E.R. - Bloodsucker/Krovosos RETEXTURE | patryg4 | CC Attribution | https://sketchfab.com/3d-models/stalker-bloodsuckerkrovosos-retexture-5fae8abcfb5e4498a5509202cd05fb48 |
 | Safe for documents / The Object | Vladislav Horiainov | CC Attribution | https://sketchfab.com/3d-models/safe-for-documents-the-object-e690a32635544f6b8c72ab84ec9bf831 |
 | Saiga-12 | 42manako | CC Attribution | https://sketchfab.com/3d-models/saiga-12-2f2cce6204f14a9e8f7812141e8d63a4 |
 | Sandbags | Evan | CC Attribution | https://sketchfab.com/3d-models/sandbags-8cda4370170746d393aa311a7c080c50 |
@@ -214,6 +226,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Teddy Bear | Schmoldt5000 | CC Attribution | https://sketchfab.com/3d-models/teddy-bear-f7f6c575184e4b95b43f2e5fd9cebe4c |
 | Tent | VENIKAMEN | CC Attribution | https://sketchfab.com/3d-models/tent-979c0784868b4fdeb2b4563f65e0b5b4 |
 | Tent | IDALGAME | CC Attribution | https://sketchfab.com/3d-models/tent-a9a65d0cd58f4bf58969ef4a8c5ad877 |
+| The Dead Stalker | Septim | CC Attribution | https://sketchfab.com/3d-models/the-dead-stalker-95a4585dfffa488e84a05207979c96fe |
 | Three-Head Baby Mutant | LxNazarov | CC Attribution | https://sketchfab.com/3d-models/three-head-baby-mutant-a769a92a263d47488b8fb2136c2759fb |
 | Toilet from STALKER | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/toilet-from-stalker-3ad61515a3454df6ad716157d9f61c1c |
 | Tools Pack | MadeByYeshe | CC Attribution | https://sketchfab.com/3d-models/tools-pack-9b5b474257fd4a789353556bf8134b14 |
@@ -235,6 +248,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Warn Notice Board | cjmitchell | CC Attribution | https://sketchfab.com/3d-models/warn-notice-board-3dc81b6579e346ee8bfc73d5c287d1ec |
 | Water | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/water-934e5df46d044f51bcd95654e5fb9864 |
 | Water Tower Water Tanker_14_MB | Mehdi Shahsavan | CC Attribution | https://sketchfab.com/3d-models/water-tower-water-tanker-14-mb-69811beb5b2d4c31901b3c99e1fcf219 |
+| Weathered Concrete Barriers | Guy in a Poncho | CC Attribution | https://sketchfab.com/3d-models/weathered-concrete-barriers-58b198cf6f054a68882852924c6a2a2c |
 | Whiskey and Wine Low-Poly Bottles | Helyeouka | CC Attribution | https://sketchfab.com/3d-models/whiskey-and-wine-low-poly-bottles-99999f032f624e8cb05651f041dbf8eb |
 | Workbench | JJ Chalupnik | CC Attribution | https://sketchfab.com/3d-models/workbench-9634d6a81a494925a909512c8048f446 |
 | ZARYA FROM STALKER | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/zarya-from-stalker-eb09d342305e4ed3a014ab4a65c16774 |
