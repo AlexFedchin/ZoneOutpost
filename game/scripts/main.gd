@@ -233,6 +233,9 @@ func _start() -> void:
 # ------------------------------------------------------------------ the trip to the plant
 ## Belov lets you go: the outpost is saved and the way to the plant is loaded.
 func start_expedition() -> void:
+	if Game.test_mode:
+		print("[test] start_expedition() called")
+		return
 	save_game()
 	Game.launch = "expedition"
 	Game.log_event("Newbie left the outpost for the plant at dawn.")

@@ -274,7 +274,7 @@ func selftest() -> void:
 	Game.day = day0
 	# the bloodsucker
 	Game.minutes = 23.0 * 60.0
-	var b = main._spawn_monster("bloodsucker", NavigationServer3D.map_get_closest_point(map, pl + Vector3(32, 0, 0)))
+	var b = main._spawn_monster("bloodsucker", NavigationServer3D.map_get_closest_point(map, pl + Vector3(70, 0, 0)))
 	var kills := [0]
 	var on_kill := func(_m: Node3D, _by: bool) -> void:
 		kills[0] += 1
@@ -282,7 +282,7 @@ func selftest() -> void:
 	var clips: Dictionary = b.rig.motion.kit["clips"]
 	print("[waves] bloodsucker: hp %d, speed %.1f, rig %s, %d clips, has scratch %s" % [b.hp, b.speed, b.rig.kind, clips.size(), b.rig.motion.has("zombie-scratch")])
 	var hp0: float = Game.player.health
-	for i in 70:
+	for i in 100:
 		await get_tree().physics_frame
 	print("[waves] bloodsucker stalking at %.1f m: cloak %.2f, clip %s" % [b.global_position.distance_to(pl), b.cloak, b.rig.motion.clip])
 	b.global_position = pl + Vector3(2.0, 0, 0)

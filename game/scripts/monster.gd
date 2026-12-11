@@ -130,7 +130,8 @@ func hit(amount: float, by: Node, at := Vector3.INF, dir := Vector3.ZERO) -> voi
 	if dead:
 		return
 	_provoke()
-	_reveal = 1.5
+	if by == Game.player or (by and "npc_name" in by):      # an anomaly's sting doesn't unmask it
+		_reveal = 1.5
 	var head: bool = at != Vector3.INF and at.y - global_position.y > HEAD.get(kind, 99.0)
 	if head:
 		amount *= 2.0
