@@ -26,3 +26,25 @@ if txt.exists():
     s = txt.read_text("utf-8")
     s = re.sub(r"(3D MODELS \(SKETCHFAB\)\n\n).*?(?=\n\n[A-Z0-9 ()&,.-]+\n)", lambda m: m.group(1) + "\n".join(lines) + "\n\n" + NOTE, s, flags=re.S)
     txt.write_text(s, "utf-8", newline="\n")
+
+    # the sound part: every "## Sounds" section, paragraph and table row of CREDITS.md, as plain text
+    def plain(x):
+        x = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", x)
+        return x.replace("`", "")
+    m = re.search(r"## Sounds \(Freesound\)\n\n(.*?)(?=\n## )", t, flags=re.S)
+    out, first = [], True
+    for ln in m.group(1).split("\n"):
+        if ln.startswith("###"):
+            out.append(plain(ln.lstrip("# ")).upper())
+            out.append("")
+        elif ln.startswith("|"):
+            c = [x.strip() for x in ln.strip().strip("|").split("|")]
+            if c[0] in ("File", "Sound") or set(c[0]) <= {"-"}:
+                continue
+            out.append(" - ".join(c[:-1]))
+        else:
+            out.append(plain(ln))
+    body = re.sub(r"\n{3,}", "\n\n", "\n".join(out)).strip("\n")
+    s = txt.read_text("utf-8")
+    s = re.sub(r"(SOUNDS \(FREESOUND\)\n\n).*?(?=\n\nMUSIC\n)", lambda m: m.group(1) + body, s, flags=re.S)
+    txt.write_text(s, "utf-8", newline="\n")

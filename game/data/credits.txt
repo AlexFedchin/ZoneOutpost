@@ -322,6 +322,39 @@ SONNISS GDC 2026 GAME AUDIO BUNDLE
 
 Most interface, weather, ambience, foley and mutant sounds: Sonniss.com (royalty-free). Libraries by 344 Audio, Alexander Kopeikin, Cinematic Sound Design, Epic Stock Media, Federico Soler, InMotionAudio, Jake Fielding, Just Sound Effects, SoundBits, Sonic Bat and The Noisery, among others.
 
+FREESOUND: ANOMALIES, THE DSHK, FLARES, THE HEART, THE GEIGER COUNTER AND THE BLOODSUCKER
+
+Cut and layered by dev/audio/build.py.
+
+powereddy1.wav - Calmarius - CC BY
+Hot Bubbling Mud - Breviceps - CC0
+Copper Fitting on Table Top.wav - lonemonk - CC BY
+Copper Fitting on Table Top 2.wav - lonemonk - CC BY
+Copper Fitting on Table Top 3.wav - lonemonk - CC BY
+Glass Harp - Singing Vibration - Vrymaa - CC0
+Road Flare1 - theshaggyfreak - CC BY
+Air Defense Artillery Avenger Training .50cal (tH4YBTw8vk8).flac - qubodup - CC0
+50 Cal MG - qubodup - CC0
+Slow Heartbeat - Deep Steady Pulse - gionui - CC0
+KB_Heartbeat.wav - KaBlazik_Samples - CC0
+old fashioned geiger counter clicks - Jon5515 - CC BY
+Creature Breath 2 - jacobalcook - CC BY
+berserker_fate_heavens_feel_or_hulk_low_gutteral_roar_sound_01012026 - Artninja - CC BY
+heavy_breathing_beast - perspektywa_tn - CC0
+Monster growl 1 - giddster - CC BY
+Monster growl 4 - giddster - CC BY
+Monster growl 3 - giddster - CC BY
+Monster growl 2 - giddster - CC BY
+monster pain - soundmast123 - CC BY
+dyingBeast - QuantumFellow - CC0
+slurp 3s A.aif - volivieri - CC BY
+flame burst ignite bbq barbecue.flac - kyles - CC0
+Flamethrower - SamsterBirdies - CC0
+Gas Torch Light - SyntaxSeed - CC0
+JacobsLadderSingle1.flac - Halleck - CC BY
+JacobsLadderSingle2.flac - Halleck - CC BY
+Taser/High Voltage discharge - The_Chemical_Workshop - CC0
+
 FREESOUND RECORDINGS, FROM THE FSD50K DATASET
 
 Cut and layered by dev/audio/build.py.
