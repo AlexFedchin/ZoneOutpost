@@ -45,8 +45,12 @@ func ready_world() -> void:
 	_build_fields()
 	_extras()
 	if arts.is_empty():                  # day 1: a couple lie about already
-		_grow(0)
-		_grow(2)
+		if main.expedition:
+			for i in mini(2, fields.size()):
+				_grow(i)
+		else:
+			_grow(0)
+			_grow(2)
 	Game.emission_ended.connect(_on_emission_end)
 
 func _ground() -> Ground:
@@ -79,6 +83,9 @@ func _open(p: Vector2, margin: float) -> bool:
 	return true
 
 func _build_fields() -> void:
+	if main.expedition:
+		_build_trip_fields()
+		return
 	for i in ANCHORS.size():
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 4100 + i * 31
@@ -100,6 +107,36 @@ func _build_fields() -> void:
 		f["r"] = reach + 2.0
 		fields.append(f)
 		Game.places["field_%d" % i] = {"pos": f["pos"], "label": NAMES[i], "r": f["r"]}
+
+## The trip to the plant: the fields expedition.gd lists ({"pos", "label", "kinds", "r"}).
+func _build_trip_fields() -> void:
+	var defs: Array = main.world.trip_fields()
+	for i in defs.size():
+		var d: Dictionary = defs[i]
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 7100 + i * 31
+		var c := Vector2(d["pos"].x, d["pos"].z)
+		var spots := []
+		for k in d["kinds"]:
+			var rr: float = Anomaly.RADIUS[k]
+			for t in 80:
+				var q := c + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.0, maxf(0.0, float(d["r"]) - rr))
+				var clear := true
+				for s in spots:
+					if q.distance_to(s[0]) < rr + float(Anomaly.RADIUS[s[1]]) + 1.5:
+						clear = false
+				if clear:
+					spots.append([q, k])
+					break
+		var f := {"n": i, "label": d["label"], "pos": d["pos"], "r": float(d["r"]) + 2.0, "list": []}
+		for s in spots:
+			var a := Anomaly.make(s[1], _ground().on(Vector3(s[0].x, 0, s[0].y)), d["label"])
+			add_child(a)
+			a.triggered.connect(func(by: Node) -> void: anomaly_triggered.emit(a, by))
+			anomalies.append(a)
+			f["list"].append(a)
+		fields.append(f)
+		Game.places["field_%d" % i] = {"pos": f["pos"], "label": d["label"], "r": f["r"]}
 
 ## Spots for one field: [[Vector2, kind], ...], three to six of them, the same every run.
 func _find(i: int, rng: RandomNumberGenerator) -> Array:

@@ -171,5 +171,21 @@
     }
   },
   "end_line": "ZONE OUTPOST",
-  "thanks": "Thank you for playing."
+  "thanks": "Thank you for playing.",
+  "trip": {
+    "pda": [
+      "This is Sasha Orlov. If you are hearing this, you got further than we did.",
+      "I found it. The Heart. It sits in the middle of the tower and it beats. Every night it calls them.",
+      "The others are gone. I stayed, and kept the PDA running, so that somebody would know.",
+      "The dampener was my idea. Use it. Don't carry the Heart out of here, whatever it shows you.",
+      "Vera. I'm sorry. I should have told you where I was going.",
+      "It beats faster now. Go home."
+    ],
+    "heart_use": "use the dampener",
+    "heart_none": "no dampener",
+    "heart_take": "hold E: take the Heart",
+    "sign": "STOP - RADIATION",
+    "start": "The way to the plant. Follow the power line.",
+    "arrive": "The cooling tower of Unit 5. Something is beating in there."
+  }
 }
