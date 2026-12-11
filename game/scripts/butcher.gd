@@ -353,7 +353,8 @@ func _events() -> void:
 	# how far the cut has gone
 	var k := clampf((_t - PLUNGE) / (TEAR - PLUNGE), 0.0, 1.0)
 	var flat := Vector3(1.0, 0.35, 0.7) if body.kind == "brute" else Vector3.ONE
-	_wound.scale = flat * _radius * lerpf(0.5, 1.15, k)
+	if not _torn:
+		_wound.scale = flat * _radius * lerpf(0.5, 1.15, k)
 
 func _tear() -> void:
 	_torn = true
