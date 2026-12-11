@@ -1719,12 +1719,12 @@ func _run_battle(dir: String) -> void:
 			player.skin(m)
 			if rolling:
 				print("[film] %s from frame %d" % [kind, Engine.get_frames_drawn()])
-				await get_tree().create_timer(6.2).timeout
+				await get_tree().create_timer(3.0).timeout
 				film += 1
 				continue
 			var t0 := Time.get_ticks_msec()
 			for i in 12:
-				while Time.get_ticks_msec() - t0 < 300 + i * 420:
+				while Time.get_ticks_msec() - t0 < 100 + i * 180:
 					await get_tree().process_frame
 				await _snap(dir, "%s_%02d" % [kind, i], 0)
 			await get_tree().create_timer(1.5).timeout

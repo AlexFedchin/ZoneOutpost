@@ -28,7 +28,7 @@ func _ready() -> void:
 	var wet := _mat(null)
 	wet.roughness = 0.25
 	wet.emission_enabled = true          # so that it shows at night
-	wet.emission = Color(0.10, 0.004, 0.0)
+	wet.emission = Color(0.032, 0.001, 0.0)
 	var stone := _mat(null)
 	var spark := StandardMaterial3D.new()
 	spark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -64,10 +64,10 @@ func _ready() -> void:
 	_make("clods", 12, 0.9, Vector2(1.5, 5.0), 35.0, -9.8, Vector2(0.01, 0.035), chip, stone, C.call(0.15, 0.11, 0.07), 0.0, 7)
 	_make("splinters", 12, 0.9, Vector2(1.2, 5.0), 40.0, -9.8, Vector2(0.008, 0.03), chip, stone, C.call(0.42, 0.31, 0.19), 0.0, 5)
 	_make("sparks", 14, 0.35, Vector2(3.0, 11.0), 55.0, -8.0, Vector2(0.5, 1.2), line, spark, C.call(1, 1, 1), 0.0, 6, 2.0, true)
-	_make("gore", 22, 0.75, Vector2(1.2, 5.5), 40.0, -9.8, Vector2(0.012, 0.05), drop, wet, C.call(0.30, 0.012, 0.008), 0.0, 8, 0.5)
-	_make("squirt", 16, 0.7, Vector2(0.3, 1.7), 38.0, -9.8, Vector2(0.005, 0.02), drop, wet, C.call(0.30, 0.012, 0.008), 0.0, 8, 0.5)
-	_make("drop", 3, 0.7, Vector2(0.02, 0.2), 30.0, -9.8, Vector2(0.006, 0.013), drop, wet, C.call(0.28, 0.01, 0.008), 0.0, 6)
-	_make("mist", 7, 0.45, Vector2(0.4, 2.2), 45.0, -1.0, Vector2(0.16, 0.36), q, blood_mist, C.call(0.34, 0.015, 0.01, 0.6), 2.0, 8, 3.0)
+	_make("gore", 22, 0.75, Vector2(1.2, 5.5), 40.0, -9.8, Vector2(0.012, 0.05), drop, wet, C.call(0.17, 0.005, 0.004), 0.0, 8, 0.5)
+	_make("squirt", 16, 0.7, Vector2(0.3, 1.7), 38.0, -9.8, Vector2(0.005, 0.02), drop, wet, C.call(0.17, 0.005, 0.004), 0.0, 8, 0.5)
+	_make("drop", 3, 0.7, Vector2(0.02, 0.2), 30.0, -9.8, Vector2(0.006, 0.013), drop, wet, C.call(0.12, 0.004, 0.004), 0.0, 6)
+	_make("mist", 7, 0.45, Vector2(0.4, 2.2), 45.0, -1.0, Vector2(0.16, 0.36), q, blood_mist, C.call(0.16, 0.006, 0.005, 0.6), 2.0, 8, 3.0)
 	_make("muzzle", 5, 0.8, Vector2(1.0, 4.0), 14.0, 0.5, Vector2(0.05, 0.14), q, smoke, C.call(0.6, 0.6, 0.6, 0.16), 4.0, 8, 5.0)
 	_make("shell", 1, 0.8, Vector2(2.4, 3.4), 10.0, -9.8, Vector2(0.6, 0.7), shell, brass, C.call(1, 1, 1), 0.0, 12)
 	_tracer_mat = StandardMaterial3D.new()
@@ -335,12 +335,12 @@ func stain(kind: String, at: Vector3, normal: Vector3, size: Vector2, flow: Vect
 	d.texture_orm = t[2]
 	d.normal_fade = 0.0 if ground else 0.3          # the grass gets it too
 	d.size = Vector3(size.x, 0.7 if ground else 0.4, size.y)
-	d.modulate = Color.WHITE
+	d.modulate = Color(0.76, 0.52, 0.46)
 	d.global_transform = Transform3D(Basis(normal.cross(z), normal, z), at + z * size.y * from)
 	# it dries
 	var tw := create_tween()
 	d.set_meta("tw", tw)
-	tw.tween_property(d, "modulate", Color(0.6, 0.5, 0.48), 60.0).set_delay(15.0)
+	tw.tween_property(d, "modulate", Color(0.46, 0.33, 0.29), 60.0).set_delay(15.0)
 	return d
 
 func _down(at: Vector3) -> Dictionary:

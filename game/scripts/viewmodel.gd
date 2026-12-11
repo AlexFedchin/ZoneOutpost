@@ -450,6 +450,7 @@ var _cut_l := Transform3D()
 var _cut_w := 0.0
 var _cut_turn := INF               # how the knife is turned in the hand
 var _rights: Array = []
+var _left_turn := Quaternion()
 var _lefts: Array = []
 var _hand_l := -1
 var _blood := 0.0
@@ -459,6 +460,11 @@ const BLADE_MID := 0.25            # from the middle of the handle
 func begin_cut() -> void:
 	_cutting = true
 	_cut_turn = INF
+	_left_turn = Quaternion()
+	weapon = "knife"                # at once: there's no time to lose
+	_want = "knife"
+	_lower = 0.0
+	show_gun()
 	_cut_w = 0.0
 	if _rights.is_empty():
 		for p in _pairs:
@@ -505,7 +511,7 @@ func _reach() -> void:
 			if _arms.get_bone_name(i).begins_with("Forearm_R"):
 				elbow = i
 		var cam_in: Basis = inv.basis * get_parent().global_transform.basis
-		var want: Vector3 = (cam_in * Vector3(0.50, -0.42, 0.76)).normalized()
+		var want: Vector3 = (cam_in * Vector3(0.12, -0.68, 0.72)).normalized()
 		for a in 24:
 			var turn := a * TAU / 24.0
 			var b := to.basis * Basis(Vector3.BACK, turn)
@@ -524,7 +530,13 @@ func _reach() -> void:
 	for i in _rights:
 		_arms.set_bone_global_pose(i, d * was[i])
 	var palm: Vector3 = was[_hand_l] * Vector3(0, 0.10, 0)
-	var rot: Basis = (inv.basis * _cut_l.basis * get_parent().global_transform.basis.inverse() * s.basis).orthonormalized()
+	if _left_turn == Quaternion():      # and the left one from the lower left
+		for i in _lefts:
+			if _arms.get_bone_name(i).begins_with("Forearm_L"):
+				var arm: Vector3 = (was[i].origin - palm).normalized()
+				var want: Vector3 = (inv.basis * get_parent().global_transform.basis * Vector3(-0.42, -0.45, 0.79)).normalized()
+				_left_turn = Quaternion(arm, want)
+	var rot: Basis = (inv.basis * _cut_l.basis * get_parent().global_transform.basis.inverse() * s.basis).orthonormalized() * Basis(_left_turn)
 	var dl := Transform3D(rot, inv * _cut_l.origin - rot * palm)
 	for i in _lefts:
 		_arms.set_bone_global_pose(i, dl * was[i])
@@ -718,7 +730,7 @@ func _process(delta: float) -> void:
 		Vector3(lag.x * -0.12 + side * 0.006, lag.y * 0.1 + dip * 0.005, 0))
 	transform = free * _hip
 	if _cutting and weapon == "knife":
-		transform = Transform3D(Basis().scaled(Vector3.ONE * lerpf(1.0, Butcher.SIZE, smoothstep(0.0, 0.3, _cut_w))), _hip.origin * (1.0 - _cut_w))
+		transform = Transform3D(Basis().scaled(Vector3.ONE * lerpf(1.0, Butcher.SIZE, _cut_w)), _hip.origin * (1.0 - _cut_w))
 		_follow()
 	if ads > 0.0 and _sights.has(weapon) and not Guns.of(weapon).get("zoom", false):
 		# the eye goes behind the sights. What moves now is the whole picture,
