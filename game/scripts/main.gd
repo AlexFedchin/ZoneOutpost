@@ -58,6 +58,7 @@ const FEATURES := ["anomalies", "jobs", "story", "defences", "stash", "radio", "
 const TRIP_FEATURES := ["anomalies", "titles"]     # what runs on the way to the plant
 const ExpeditionPath := "res://scripts/expedition.gd"
 var expedition := false        # this is the trip to the plant (expedition.gd), not the outpost
+var _trip := false
 var features := {}             # node name -> node
 # kept in memory, so that a wave at night doesn't have to read them from disk
 var _keep := ["stzombie", "snork", "tushkano"].map(func(n): return load("res://assets/m/%s.glb" % n))
@@ -106,6 +107,8 @@ func _read_args() -> void:
 			menu.SAVE = "user://save_test.json"      # never touch the player's own save
 		if a.begins_with("--views="):
 			_views_file = a.substr(8)
+		if a == "--trip":               # load the way to the plant (with a test)
+			_trip = true
 		if a.begins_with("--featuretest="):
 			_featuretest = a.substr(14)
 			_shots_dir = "featuretest"
@@ -136,7 +139,7 @@ func _start() -> void:
 	waves.main = self
 	waves.came.connect(_on_mutants)
 	add_child(waves)
-	expedition = Game.launch == "expedition" or _shots_dir == "expedition"
+	expedition = Game.launch == "expedition" or _trip
 	world = load(ExpeditionPath).new() if expedition else WorldScript.new()
 	world.name = "World"
 	add_child(world)

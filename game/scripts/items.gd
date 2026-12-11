@@ -43,6 +43,7 @@ const QUEST := {
 	"dampener": ["Dampener", "Grisha's work: three artifacts in a cage of copper and glands."],
 	"package": ["Sealed package", "Kuzmich said not to open it. It's heavy for its size."],
 	"sensor": ["Anomaly sensor", "Grisha's box of wires. Leave it in a field and it measures."],
+	"pda": ["Sasha's PDA", "Cracked screen. The last recording is still on it."],
 }
 
 static func kind(id: String) -> String:
