@@ -2326,5 +2326,53 @@
   "licence": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/searchlight-45dc771c96e44e438c1d92f70858be19",
   "faces": 13718
+ },
+ "deadtree2": {
+  "uid": "3cb4d59eb4844dc4802480e9ee53785e",
+  "title": "Old tree",
+  "author": "evolveduk",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-tree-3cb4d59eb4844dc4802480e9ee53785e",
+  "faces": 8107
+ },
+ "deadtree3": {
+  "uid": "5bed8d70d0004c17b9ba319a4d9ed581",
+  "title": "Dead Tree",
+  "author": "hayabuzaa",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/dead-tree-5bed8d70d0004c17b9ba319a4d9ed581",
+  "faces": 5820
+ },
+ "deadtree4": {
+  "uid": "13f9ba3636dd41db9c28e322ab22862d",
+  "title": "Leafless tree",
+  "author": "fernandezabiuso24",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/leafless-tree-13f9ba3636dd41db9c28e322ab22862d",
+  "faces": 47130
+ },
+ "radsign2": {
+  "uid": "8196a304a204428c8506fcc3b99437a7",
+  "title": "radiation_sign",
+  "author": "b4_cobra",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/radiation-sign-8196a304a204428c8506fcc3b99437a7",
+  "faces": 448
+ },
+ "deadtree5": {
+  "uid": "9156f0dfc1ca400da83df4e7473890ec",
+  "title": "Dry Tree",
+  "author": "alejandro_carpente",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/dry-tree-9156f0dfc1ca400da83df4e7473890ec",
+  "faces": 30144
+ },
+ "deadtree6": {
+  "uid": "84b73e8b6efb4ca7b47409c89689927a",
+  "title": "Mid Poly Dead Pine Tree",
+  "author": "sujirour",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/mid-poly-dead-pine-tree-84b73e8b6efb4ca7b47409c89689927a",
+  "faces": 6329
  }
 }

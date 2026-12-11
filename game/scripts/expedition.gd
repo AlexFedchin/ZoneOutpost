@@ -270,23 +270,8 @@ func _water_material() -> StandardMaterial3D:
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return m
 
-func _put_sign(pos: Vector3, yaw: float, text := "") -> void:
-	var p := ground.on(pos)
-	if text == "":
-		text = str(_story_d.get("sign", "STOP - RADIATION")).replace(" - ", "\n")
-	box(self, p + Vector3(0, 1.1, 0), Vector3(0.09, 2.2, 0.09), m_wood, false)
-	var board := box(self, p + Vector3(0, 1.85, 0.06), Vector3(1.3, 0.75, 0.05), m_rust, false, Vector3(0, yaw, 0))
-	for side in [1.0, -1.0]:
-		var l := Label3D.new()
-		l.text = text
-		l.font_size = 72
-		l.pixel_size = 0.0042
-		l.modulate = Color(0.78, 0.18, 0.1)
-		l.outline_size = 0
-		l.position = Vector3(0, 0, 0.03 * side)
-		l.rotation.y = 0.0 if side > 0.0 else PI
-		l.double_sided = false
-		board.add_child(l)
+func _put_sign(pos: Vector3, yaw: float, _text := "") -> void:
+	put("radsign2", _o(2.0, "y"), pos, yaw, false)
 
 func _campfire(pos: Vector3) -> void:
 	var c := ground.on(pos)
@@ -487,7 +472,8 @@ func _bog() -> void:
 			if _way_at(q).y < 3.0 or ground.kind(q.x, q.y) == "dirt":
 				continue
 			var tilt := Vector3(rng.randf_range(-0.3, 0.3), 0, rng.randf_range(-0.3, 0.3))
-			put("deadtree", _o(rng.randf_range(4.5, 8.0), "y", grey), Vector3(q.x, 0, q.y), rng.randf() * 360.0, false, tilt)
+			var _t := dead_tree(rng)
+			put(_t, tree_o(_t, rng.randf_range(4.5, 8.0), grey), Vector3(q.x, 0, q.y), rng.randf() * 360.0, false, tilt)
 	# two hot spots, and an acid field to one side
 	_place("trip_bog1", _on_way(_wt(3) + 4.0), "the bog", 12.0, 1.0)
 	_place("trip_bog2", _on_way(_wt(4) - 6.0), "the deep bog", 14.0, 1.8)
@@ -832,6 +818,7 @@ void fragment() {
 	add_child(sp)
 	for e in [[0.9, 0.0], [2.8, 0.0], [4.4, 0.0]]:
 		var l := OmniLight3D.new()
+		l.shadow_enabled = true
 		l.light_color = Color(1.0, 0.72, 0.4)
 		l.light_energy = 0.9
 		l.omni_range = 9.0
@@ -896,6 +883,7 @@ func _heart_build() -> void:
 			mesh.set_surface_override_material(s, mat)
 			_heart_mat.append(mat as StandardMaterial3D)
 	_heart_light = OmniLight3D.new()
+	_heart_light.shadow_enabled = true
 	_heart_light.light_color = Color(0.3, 0.8, 1.0)
 	_heart_light.light_energy = 6.0
 	_heart_light.omni_range = 34.0
@@ -1191,7 +1179,8 @@ func _vegetation() -> void:
 			if bog > 0.0 and rng.randf() < bog * 0.85:
 				if out < HALF and r < 0.5:
 					var tilt := Vector3(rng.randf_range(-0.28, 0.28), 0, rng.randf_range(-0.28, 0.28))
-					put("deadtree", _o(rng.randf_range(4.5, 8.5), "y", grey), Vector3(p.x, 0, p.y), rng.randf() * 360.0, false, tilt)
+					var _t := dead_tree(rng)
+					put(_t, tree_o(_t, rng.randf_range(4.5, 8.5), grey), Vector3(p.x, 0, p.y), rng.randf() * 360.0, false, tilt)
 				continue
 			n += 1
 			if r > 0.6 and r < 0.64 and edge < 40.0:
@@ -1205,7 +1194,7 @@ func _vegetation() -> void:
 			if out < HALF:
 				_trunk_shape(p, 0.28, 6.0)
 				if edge < 45.0 and rng.randf() < 0.07 and ground.kind(p.x, p.y + 2.5) == "soil":
-					put_any([["fallentree", _o(5.0, "z", {"moss": 1.0, "sink": 0.12})], ["stump", _o(1.6, "x", {"moss": 1.0})], ["deadtree", _o(7.0, "y")]], Vector3(p.x, 0, p.y + 2.5), rng.randf() * 360.0, false)
+					put_any([["fallentree", _o(5.0, "z", {"moss": 1.0, "sink": 0.12})], ["stump", _o(1.6, "x", {"moss": 1.0})], ["deadtree2", tree_o("deadtree2", 7.0)]], Vector3(p.x, 0, p.y + 2.5), rng.randf() * 360.0, false)
 				if edge < 70.0 and rng.randf() < 0.22:
 					_grow(scrub[rng.randi() % scrub.size()], p + Vector2(rng.randf_range(-2.5, 2.5), rng.randf_range(-2.5, 2.5)), rng.randf_range(0.6, 1.2))
 				if edge < 70.0 and rng.randf() < 0.035:
@@ -1217,7 +1206,8 @@ func _vegetation() -> void:
 	for k in 30:
 		var p := _on_way(rng.randf_range(0.0, _cum[-1]), (1.0 if rng.randf() < 0.5 else -1.0) * rng.randf_range(9.0, 26.0))
 		if _way_at(Vector2(p.x, p.z)).y > 5.0 and Vector2(p.x - TOWER.x, p.z - TOWER.z).length() > TOWER_R + 6.0:
-			put("deadtree", _o(rng.randi_range(5, 8) * 1.0, "y", grey), p, rng.randf() * 360.0, false, Vector3(rng.randf_range(-0.2, 0.2), 0, rng.randf_range(-0.2, 0.2)))
+			var _t := dead_tree(rng)
+			put(_t, tree_o(_t, rng.randi_range(5, 8) * 1.0, grey), p, rng.randf() * 360.0, false, Vector3(rng.randf_range(-0.2, 0.2), 0, rng.randf_range(-0.2, 0.2)))
 	print("[expedition] trees: ", n)
 	await _stage(0.75, "Walking through the forest")
 	_grass(leaf)

@@ -49,7 +49,8 @@ void sky() {
 		float star = step(0.9965, st) * smoothstep(0.42, 0.05, length(fract(d * 190.0) - 0.5));
 		col += vec3(0.75, 0.82, 1.0) * star * night * (0.6 + 0.4 * sin(TIME * (1.0 + st * 3.0) + st * 900.0)) * fade * 0.9 / max(energy, 0.2);
 		col = mix(col, cc, dens * fade * 0.93);
-		// the sun's disc, dimmed by cloud
+		// the sun's disc, dimmed by cloud (not in the reflections: they know no shadows, and wet ground in the shade would mirror it)
+		if (!AT_CUBEMAP_PASS)
 		col += sc * smoothstep(0.9993, 0.9998, s) * 3.0 * (1.0 - dens * 0.92) * lit;
 	}
 	COLOR = col * energy;

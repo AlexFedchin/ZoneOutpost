@@ -222,6 +222,7 @@ func _build_flares() -> void:
 		light.light_color = Color(1.0, 0.18, 0.1)
 		light.light_energy = 9.0
 		light.omni_range = 24.0
+		light.shadow_enabled = true             # (or it shines through walls)
 		light.visible = false
 		set_.add_child(light)
 		light.position = Vector3(-1.4, 0.5, 0.1)

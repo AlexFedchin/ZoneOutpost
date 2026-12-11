@@ -685,6 +685,33 @@ func _o(size: float, axis: String, extra := {}) -> Dictionary:
 	o.merge(extra)
 	return o
 
+## One of the dead-tree models, by chance: use it with tree_o().
+func dead_tree(r: RandomNumberGenerator = null) -> String:
+	var f := (r if r != null else rng).randf()
+	if f < 0.35: return "deadtree2"
+	if f < 0.70: return "deadtree5"
+	if f < 0.85: return "deadtree6"
+	return "deadtree3"      # (deadtree4 is left out: its bark is nearly black)
+
+## Options for a dead tree of the requested height: each model's own scale and how deep its roots sink.
+func tree_o(model: String, size: float, extra := {}) -> Dictionary:
+	var o := {"axis": "y", "size": size}
+	o.merge(extra)
+	# the weathering's dirt, moss and tints are for walls and cars: on bark they multiply it down to black
+	o.erase("tint")
+	o["dirt"] = 0.1
+	o["moss"] = 0.0
+	o["bright"] = float(extra.get("bright", 1.0)) * 1.15
+	match model:
+		"deadtree2": o["sink"] = size * 0.07
+		"deadtree3": o["size"] = size * 0.55
+		"deadtree4": o["bright"] = float(extra.get("bright", 1.0)) * 1.6
+		"deadtree5": o["sink"] = size * 0.03
+		"deadtree6":
+			o["size"] = size * 1.3
+			o["sink"] = size * 0.03
+	return o
+
 ## Any of the abandoned cars.
 func car(pos: Vector3, yaw: float, wrecks_only := false) -> void:
 	var c := {"rust": 0.4, "dirt": 1.0, "sat": 0.5, "moss": 0.9, "bright": 0.85}
@@ -1108,7 +1135,7 @@ func _town() -> void:
 	for i in 4:
 		put("chainlink", _o(5.6, "z"), Vector3(64.0, 0, 20.0 + i * 5.7), 0.0, i != 1)
 	for p in [Vector3(-108, 0, -32), Vector3(101, 0, -30), Vector3(-20, 0, -90.5), Vector3(-3, 0, 120)]:
-		put("radsign", _o(1.7, "y"), p, rng.randf() * 360.0, false)
+		put("radsign2", _o(2.0, "y"), p, rng.randf() * 360.0, false)
 	for i in 36:
 		var p := Vector3(rng.randf_range(-98, 94), 0, rng.randf_range(-84, 104))
 		if ground.kind(p.x, p.z) in ["soil", "pave"] and Vector2(p.x - CAMP.x, p.z - CAMP.z).length() > 16.0 and not _near_door(p):
@@ -1322,7 +1349,7 @@ func _vegetation() -> void:
 			if out < HALF:
 				_trunk_shape(p, 0.28, 6.0)
 				if edge < 45.0 and rng.randf() < 0.07 and ground.kind(p.x, p.y + 2.5) == "soil":
-					put_any([["fallentree", _o(5.0, "z", {"moss": 1.0, "sink": 0.12})], ["stump", _o(1.6, "x", {"moss": 1.0})], ["deadtree", _o(7.0, "y")]], Vector3(p.x, 0, p.y + 2.5), rng.randf() * 360.0, false)
+					put_any([["fallentree", _o(5.0, "z", {"moss": 1.0, "sink": 0.12})], ["stump", _o(1.6, "x", {"moss": 1.0})], ["deadtree2", tree_o("deadtree2", 7.0)]], Vector3(p.x, 0, p.y + 2.5), rng.randf() * 360.0, false)
 				if edge < 70.0 and rng.randf() < 0.22:
 					_grow(scrub[rng.randi() % scrub.size()], p + Vector2(rng.randf_range(-2.5, 2.5), rng.randf_range(-2.5, 2.5)), rng.randf_range(0.6, 1.2))
 				if edge < 70.0 and rng.randf() < 0.035:
@@ -1334,7 +1361,8 @@ func _vegetation() -> void:
 	for k in 14:
 		var q := Vector2(rng.randf_range(dist.position.x, dist.end.x), rng.randf_range(dist.position.y, dist.end.y))
 		if _free(q):
-			put("deadtree", _o(rng.randi_range(5, 8) * 1.0, "y"), Vector3(q.x, 0, q.y), rng.randf() * 360.0, false)
+			var _t := dead_tree(rng)
+			put(_t, tree_o(_t, rng.randi_range(5, 8) * 1.0), Vector3(q.x, 0, q.y), rng.randf() * 360.0, false)
 	print("[world] trees: ", n + planted)
 	await _stage(0.75, "Walking through the forest")
 	_grass(leaf)
@@ -1819,7 +1847,8 @@ func _heli() -> void:
 	for k in 9:
 		var a := TAU * (k + rh.randf_range(-0.3, 0.3)) / 9.0
 		var q := c + Vector3(cos(a), 0, sin(a)) * rh.randf_range(12.5, 16.0)
-		put("deadtree", _o(rh.randf_range(5.0, 8.5), "y", burnt), q * FLAT, rh.randf() * 360.0, false)
+		var _t := dead_tree(rh)
+		put(_t, tree_o(_t, rh.randf_range(5.0, 8.5), burnt), q * FLAT, rh.randf() * 360.0, false)
 		if k % 2 == 0:
 			_trunk_shape(Vector2(q.x, q.z), 0.28, 6.0)
 	for k in 2:
@@ -1843,13 +1872,14 @@ func _deadwood() -> void:
 	for k in 26:
 		var a := rh.randf() * TAU
 		var q := c + Vector3(cos(a), 0, sin(a)) * sqrt(rh.randf()) * 15.0
-		put("deadtree", _o(rh.randf_range(4.5, 8.5), "y", grey), q * FLAT, rh.randf() * 360.0, false)
+		var _t := dead_tree(rh)
+		put(_t, tree_o(_t, rh.randf_range(4.5, 8.5), grey), q * FLAT, rh.randf() * 360.0, false)
 		if k % 3 == 0:
 			_trunk_shape(Vector2(q.x, q.z), 0.25, 6.0)
 	for k in 5:
 		var a := rh.randf() * TAU
 		put_any([["fallentree", _o(5.0, "z", grey.merged({"sink": 0.12}))], ["stump", _o(1.5, "x", grey)]], (c + Vector3(cos(a), 0, sin(a)) * rh.randf_range(3.0, 13.0)) * FLAT, rh.randf() * 360.0, false)
-	put("radsign", _o(1.7, "y"), (c + Vector3(-15.5, 0, -2.0)) * FLAT, 70.0, false)
+	put("radsign2", _o(2.0, "y"), (c + Vector3(-15.5, 0, -2.0)) * FLAT, 70.0, false)
 	_place("deadwood", c, "the dead wood", 20.0, 0.8)
 
 # ---- the dog den between two garage rows
@@ -1922,7 +1952,7 @@ func _depot() -> void:
 	l.omni_range = 7.0
 	l.position = c + Vector3(-1.0, 0.5, 0.6)
 	add_child(l)
-	put("radsign", _o(1.7, "y"), c + Vector3(2.5, 0, 3.0), 200.0, false)
+	put("radsign2", _o(2.0, "y"), c + Vector3(2.5, 0, 3.0), 20.0, false)
 	_place("depot", c, "the bus depot's leaking tanker", 8.0, 1.4)
 
 # ---- the boiler house roof: stairs, a weapons crate and a hot container
@@ -1957,7 +1987,7 @@ func _roof() -> void:
 	var rust := Game.mat("Rust009", 2.0, Color(0.36, 0.40, 0.34))
 	box(self, Vector3(79.0, top + 1.3, 36.0), Vector3(2.5, 2.6, 6.2), rust, true)          # the container
 	box(self, Vector3(79.0, top + 2.65, 36.0), Vector3(2.3, 0.1, 6.0), m_metal, false)
-	put("radsign", _o(1.3, "y"), Vector3(80.7, top, 33.3), 90.0, false)
+	put("radsign2", _o(1.7, "y"), Vector3(80.7, top, 33.3), 90.0, false)
 	put("barrels", _o(0.9, "y", {"rust": 0.6, "pick": "barrel_OLD"}), Vector3(80.8, top, 38.6), 10.0, false)
 	put("canister", _o(0.47, "y"), Vector3(81.6, top, 37.3), 60.0, false)
 	_place("roof", Vector3(80.6, top, 31.5), "the boiler house roof", 6.0, 1.1)

@@ -165,7 +165,7 @@ static func weather(src: Material, opts := {}, facade := false) -> Material:
 	if facade and b.albedo_texture == null and col.get_luminance() > 0.5:
 		col = Color(0.05, 0.055, 0.06)      # untextured white panes: dark, dirty glass
 	m.set_shader_parameter("albedo", col)
-	if b.normal_enabled and b.normal_texture:
+	if b.normal_enabled and b.normal_texture and not opts.get("no_normal", false):
 		m.set_shader_parameter("normal_tex", b.normal_texture)
 	if b.roughness_texture:
 		m.set_shader_parameter("rough_tex", b.roughness_texture)

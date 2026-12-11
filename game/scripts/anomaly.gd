@@ -368,6 +368,7 @@ func _build_burner() -> void:
 	jp.color_ramp = _ramp([Color(1, 0.95, 0.6, 1), Color(1, 0.5, 0.1, 0.9), Color(0.25, 0.04, 0.0, 0)])
 	_jet = _parts(36, 0.65, 0.7, _glow(true), jp, false)
 	_light = OmniLight3D.new()
+	_light.shadow_enabled = true
 	_light.light_color = Color(1.0, 0.55, 0.2)
 	_light.omni_range = 9.0
 	_light.position.y = 1.2
@@ -421,6 +422,7 @@ func _build_electro() -> void:
 	_sparks.one_shot = true
 	_sparks.explosiveness = 0.9
 	_light = OmniLight3D.new()
+	_light.shadow_enabled = true
 	_light.light_color = Color(0.6, 0.8, 1.0)
 	_light.omni_range = 12.0
 	_light.position.y = 1.2
