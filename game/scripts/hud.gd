@@ -31,6 +31,8 @@ var _log: RichTextLabel
 var _opts: VBoxContainer
 var bag: Bag                 # the backpack, and the trade
 var _money: Label
+var dose: Label              # the radiation dose
+var det: Label               # what the detector shows
 
 ## Embossed plastic tape, the kind they labelled everything with.
 class Tape extends PanelContainer:
@@ -134,6 +136,9 @@ void fragment() {
 	center.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_outline(center, 10)
 
+	dose = _readout(root, -150)
+	det = _readout(root, -116)
+
 	notes = VBoxContainer.new()
 	notes.position = Vector2(28, 296)
 	notes.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -174,6 +179,21 @@ func _label(parent: Control, t: String, size: int, align := HORIZONTAL_ALIGNMENT
 	parent.add_child(l)
 	return l
 
+## A small amber reading in the bottom left corner.
+func _readout(root: Control, y: float) -> Label:
+	var l := _label(root, "", 24)
+	_place(l, 0.0, 1.0, 28, y, 420, 30)
+	l.add_theme_font_override("font", PropUi.font("mono"))
+	l.add_theme_color_override("font_color", GunMark.TONE)
+	_outline(l, 8)
+	l.visible = false
+	return l
+
+## What the detector shows ("" for nothing).
+func detector(t: String) -> void:
+	det.text = t
+	det.visible = t != ""
+
 func _outline(l: Control, w: int) -> void:
 	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	l.add_theme_constant_override("outline_size", w)
@@ -190,6 +210,11 @@ func update(p, info: Dictionary) -> void:
 	if hands:
 		minimap.map = hands.amber
 	cross.visible = false        # the crosshair is drawn in radar.gd
+	var rr: float = p.rad_rate
+	dose.visible = Game.rad > 0.05 or rr > 0.0
+	if dose.visible:
+		dose.text = "RAD  %d%s" % [int(Game.rad), ("   +%.1f/s" % rr) if rr > 0.0 else ""]
+		dose.add_theme_color_override("font_color", GunMark.HOT if Game.rad > 50.0 else GunMark.TONE)
 	# a name appears only for the person you look at, close up
 	var n = info.get("who")
 	if n and not p.frozen:

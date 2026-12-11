@@ -224,7 +224,11 @@ func _make_features() -> void:
 		var path := "res://scripts/%s.gd" % f
 		if not ResourceLoader.exists(path):
 			continue
-		var n: Node = load(path).new()
+		var script = load(path)
+		if script == null or not script.can_instantiate():
+			push_error("feature %s doesn't load" % f)     # one broken system mustn't stop the rest
+			continue
+		var n: Node = script.new()
 		n.name = f.capitalize().replace(" ", "")
 		if "main" in n:
 			n.main = self

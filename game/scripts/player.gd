@@ -37,6 +37,12 @@ var _since := 9.0            # seconds since the last shot
 var _kick := Vector2.ZERO    # how fast recoil is turning the view: yaw, pitch
 var _pull := 0.0             # to which side the gun climbs just now
 var last_dir := Vector3.ZERO # where the last bullet went
+var rad_rate := 0.0          # radiation dose you are taking in, per second
+var _extra_rad := 0.0
+var _geiger := 0.0
+var _crazy: AudioStreamPlayer
+var _bolt_cd := 0.0
+var _drift := Vector3.ZERO   # a pull (a vortex) for this frame
 const BLOOM_MAX := 0.04
 const AIM_WALK := 2.1
 
@@ -79,6 +85,13 @@ func _ready() -> void:
 	add_child(legs)
 
 	take(Game.slots[0] if Game.slots[0] != "" else "knife")
+	var keys := {"bolt": KEY_G, "antirad": KEY_X}
+	for a in keys:
+		if not InputMap.has_action(a):
+			InputMap.add_action(a)
+			var ev := InputEventKey.new()
+			ev.physical_keycode = keys[a]
+			InputMap.action_add_event(a, ev)
 
 func _unhandled_input(e: InputEvent) -> void:
 	if dead or frozen or skinning:
@@ -96,6 +109,10 @@ func _unhandled_input(e: InputEvent) -> void:
 		_reload()
 	elif e.is_action_pressed("medkit"):
 		use_medkit()
+	elif e.is_action_pressed("bolt"):
+		throw_bolt()
+	elif e.is_action_pressed("antirad"):
+		use_antirad()
 	elif e.is_action_pressed("weapon1"):
 		take(Game.slots[0])
 	elif e.is_action_pressed("weapon2"):
@@ -108,6 +125,46 @@ func _unhandled_input(e: InputEvent) -> void:
 		var hit := _ray(3.2, Game.LAYER_WORLD | Game.LAYER_NPC | Game.LAYER_BODY)
 		if hit and hit.collider.has_method("interact"):
 			hit.collider.interact(self)
+
+## A steel bolt, to find the anomalies with.
+func throw_bolt() -> bool:
+	if dead or healing or skinning or frozen or _bolt_cd > 0.0:
+		return false
+	_bolt_cd = 0.35
+	Sfx.play("cloth", -14.0)
+	Bolt.throw(cam, get_parent(), -cam.global_transform.basis.z, velocity)
+	return true
+
+## Something against the radiation: an anti-rad, else vodka.
+func use_antirad() -> bool:
+	if dead or healing or skinning:
+		return false
+	if int(Game.loot.get("anti-rad", 0)) > 0:
+		Items.give("anti-rad", -1)
+		Game.rad = maxf(0.0, Game.rad - 60.0)
+		Sfx.play("medkit_pills", -6.0)
+		Game.notify.emit("Anti-rad: the dose goes down")
+	elif int(Game.loot.get("vodka", 0)) > 0:
+		Items.give("vodka", -1)
+		Game.rad = maxf(0.0, Game.rad - 15.0)
+		Sfx.play("medkit_pills", -10.0)
+		Game.notify.emit("Vodka: a little less radiation")
+	else:
+		Game.notify.emit("Nothing against radiation")
+		return false
+	return true
+
+## Take in radiation this frame: `rate` is dose per second (call it every frame).
+func irradiate(rate: float) -> void:
+	_extra_rad += rate
+
+## Thrown: an impulse in m/s.
+func push(v: Vector3) -> void:
+	velocity += v
+
+## Pulled along for this frame only, in m/s.
+func pull(v: Vector3) -> void:
+	_drift = v
 
 func use_medkit() -> bool:
 	if dead or healing or skinning or Game.medkits <= 0 or health >= 100.0:
@@ -404,6 +461,7 @@ func _physics_process(delta: float) -> void:
 		return
 	velocity.x = lerpf(velocity.x, dir.x * speed, accel * delta)
 	velocity.z = lerpf(velocity.z, dir.z * speed, accel * delta)
+	velocity += _drift
 	if not is_on_floor():
 		velocity.y -= 12.0 * delta
 	elif Input.is_action_just_pressed("jump") and not frozen:
@@ -412,6 +470,8 @@ func _physics_process(delta: float) -> void:
 			return
 		velocity.y = JUMP
 	move_and_slide()
+	velocity -= _drift
+	_drift = Vector3.ZERO
 	_steps(delta)
 
 	# weapon sway / bob / recoil
@@ -440,12 +500,38 @@ func _physics_process(delta: float) -> void:
 		elif Input.is_action_pressed("fire") if g().get("auto", false) else Input.is_action_just_pressed("fire"):
 			_fire()
 
+	_bolt_cd = maxf(0.0, _bolt_cd - delta)
+	_radiation(delta)
+
 	# emission damage outside shelters
 	if Game.emission == 2 and shelter <= 0:
 		hurt(9.0 * delta, "the emission")
 
 	if global_position.length() > 32.0:
 		last_outside_base = Time.get_ticks_msec() / 1000.0
+
+## The dose: hot places, the artifacts in your pockets, and whatever else calls irradiate().
+func _radiation(delta: float) -> void:
+	var rate := _extra_rad
+	_extra_rad = 0.0
+	for k in Game.places:
+		var pl: Dictionary = Game.places[k]
+		if pl.has("rad") and global_position.distance_to(pl["pos"]) < float(pl.get("r", 5.0)):
+			rate += float(pl["rad"])
+	rate += Items.art_rad() * Game.MIN_PER_SEC * Game.time_scale
+	if int(Game.upg.get("suit", 0)) >= 1:
+		rate *= 0.3
+	rad_rate = rate
+	Game.rad = clampf(Game.rad + rate * delta, 0.0, 100.0)
+	if Game.rad > 80.0:
+		hurt(2.0 * delta, "radiation sickness", Vector3.INF, true)
+	elif Game.rad > 50.0:
+		hurt(0.5 * delta, "radiation sickness", Vector3.INF, true)
+	# the counter
+	if rate > 0.0 and randf() < (1.5 + rate * 6.0) * delta:
+		Sfx.ui("pda_tick", minf(-22.0 + rate * 2.0, -12.0), 0.3)
+	if rate > 3.0 and (_crazy == null or not is_instance_valid(_crazy)):
+		_crazy = Sfx.play("geiger_crazy", -14.0, 0.0)
 
 var _scoped := false
 var _cycle := 0.0                # seconds until you work the pump or the bolt
@@ -610,13 +696,13 @@ func _steps(delta: float) -> void:
 			Sfx.play("cloth", -24.0, 0.1)
 
 ## `from` is where it came from, if from anywhere.
-func hurt(amount: float, by: String, from := Vector3.INF) -> void:
+func hurt(amount: float, by: String, from := Vector3.INF, quiet := false) -> void:
 	if dead:
 		return
 	if from != Vector3.INF:
 		Game.hurt_from.emit(from)
 		_shake = 1.6
-	if _hurt_snd <= (1.1 if amount > 3.0 else 0.0):
+	if not quiet and _hurt_snd <= (1.1 if amount > 3.0 else 0.0):
 		_hurt_snd = 1.6
 		Sfx.play("hurt" if randf() < 0.5 else "hurtb", -6.0)
 		if amount > 3.0:
