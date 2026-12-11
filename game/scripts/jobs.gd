@@ -11,6 +11,23 @@ const PLURAL := {"dog": "dogs", "husk": "husks", "tushkano": "tushkanos", "snork
 const HUNT_PAY := {"dog": 60, "husk": 90, "tushkano": 40, "snork": 140}
 const NEAR_LAIR := 60.0                    # the mutants of a hunt appear when you come this close
 const MEASURE_SEC := 5.0
+# what each of them may ask for: thing, from how many, to how many
+const FETCH := {
+	"vera": [["dog claw", 3, 5], ["husk hand", 2, 3], ["mutant gland", 1, 2], ["mutant eye", 2, 4], ["vodka", 2, 3], ["tushkano carcass", 3, 4]],
+	"kuzmich": [["scrap copper", 3, 5], ["old radio", 1, 1], ["gas mask filter", 2, 3], ["Soviet medals", 1, 2], ["canned food", 3, 5]],
+	"grisha": [["gas mask filter", 2, 3], ["old radio", 1, 1], ["scrap copper", 3, 4]],
+}
+const PARCELS := ["depot", "garages", "roof", "deadwood"]          # (and the anomaly fields)
+const LAIRS := {"garages": ["dog"], "deadwood": ["dog", "husk"], "lab_lair": ["husk"]}
+const FIELD_MOBS := ["dog", "tushkano"]
+# how it is said aloud: every line is recorded (voice/bake_vo.py)
+const NUMBERS := ["no", "one", "two", "three", "four", "five", "six"]
+const SAID := {"dog claw": ["one dog claw", "dog claws"], "husk hand": ["one husk hand", "husk hands"], "mutant gland": ["one mutant gland", "mutant glands"],
+	"mutant eye": ["one mutant eye", "mutant eyes"], "vodka": ["one bottle of vodka", "bottles of vodka"], "tushkano carcass": ["one tushkano carcass", "tushkano carcasses"],
+	"scrap copper": ["one piece of scrap copper", "pieces of scrap copper"], "old radio": ["an old radio", "old radios"], "gas mask filter": ["one gas mask filter", "gas mask filters"],
+	"Soviet medals": ["one set of Soviet medals", "sets of Soviet medals"], "canned food": ["one can of food", "cans of food"]}
+const SAID_CAL := {"5.45x39": "five forty five", "7.62x39": "seven sixty two short", "5.56x45": "five fifty six", "9x39": "nine by thirty nine", "12 gauge": "twelve gauge shells",
+	"7.62x54R": "seven sixty two long", "9x18": "Makarov rounds", "7.62x25": "Tokarev rounds", "7.62x38": "Nagant rounds"}
 
 var main: Node
 var offers: Array = []                     # jobs waiting for "Got any work?"
@@ -131,11 +148,19 @@ func _tpl(key: String, rep: Dictionary) -> Dictionary:
 	if list.is_empty():
 		return {"title": "Job", "text": "Work."}
 	var t: Dictionary = list.pick_random()
-	return {"title": _fill(t["title"], rep), "text": _fill(t["text"], rep)}
+	var aloud := rep.duplicate()
+	if aloud.has("say"):
+		aloud["what"] = aloud["say"]
+	return {"title": _fill(t["title"], rep), "text": _fill(t["text"], aloud)}
+
+func _cap(s: String) -> String:
+	return s.left(1).to_upper() + s.substr(1)
 
 func _fill(s: String, rep: Dictionary) -> String:
 	for k in rep:
-		s = s.replace("{%s}" % k, str(rep[k]))
+		var v := str(rep[k])
+		s = s.replace("{%s}" % k, v)
+		s = s.replace("{%s}" % _cap(str(k)), _cap(v))
 	return s
 
 func _job(vid: String, kind: String, key: String, rep: Dictionary) -> Dictionary:
@@ -164,17 +189,13 @@ func _value(need: Dictionary) -> float:
 	return v
 
 func _b_fetch(vid: String) -> Dictionary:
-	var pool: Array = {
-		"vera": [["dog claw", 3, 5], ["husk hand", 2, 3], ["mutant gland", 1, 2], ["mutant eye", 2, 4], ["vodka", 2, 3], ["tushkano carcass", 3, 4]],
-		"kuzmich": [["scrap copper", 3, 5], ["old radio", 1, 1], ["gas mask filter", 2, 3], ["Soviet medals", 1, 2], ["canned food", 3, 5]],
-		"grisha": [["gas mask filter", 2, 3], ["old radio", 1, 1], ["scrap copper", 3, 4]],
-	}.get(vid, [])
+	var pool: Array = FETCH.get(vid, [])
 	if pool.is_empty():
 		return {}
 	var p: Array = pool.pick_random()
 	var n := randi_range(p[1], p[2])
 	var need := {p[0]: n}
-	var j := _job(vid, "fetch", vid + ".fetch", {"what": _need_text(need)})
+	var j := _job(vid, "fetch", vid + ".fetch", {"what": _need_text(need), "say": _aloud(need)})
 	j["need"] = need
 	j["reward"] = {"money": _money(_value(need)), "items": _bonus() if vid == "vera" else {}}
 	return j
@@ -199,7 +220,7 @@ func _b_ammo(vid: String) -> Dictionary:
 		return {}
 	var cal: String = cals.pick_random()
 	var need := {"ammo:" + cal: Items.lot("ammo:" + cal) * randi_range(2, 3)}
-	var j := _job(vid, "fetch", "tolik.fetch", {"what": _need_text(need)})
+	var j := _job(vid, "fetch", "tolik.fetch", {"what": _need_text(need), "say": _aloud(need)})
 	j["need"] = need
 	var back := {"ammo:" + cal: Items.lot("ammo:" + cal)} if randf() < 0.6 else {"medkit": 1}
 	j["reward"] = {"money": _money(_value(need) + 100.0), "items": back}
@@ -207,7 +228,7 @@ func _b_ammo(vid: String) -> Dictionary:
 
 func _b_goto(vid: String) -> Dictionary:
 	var spots: Array = []
-	for p in ["depot", "garages", "roof", "deadwood"] + _places("field_"):
+	for p in PARCELS + _places("field_"):
 		if Game.places.has(p):
 			spots.append(p)
 	if spots.is_empty():
@@ -222,14 +243,14 @@ func _b_goto(vid: String) -> Dictionary:
 
 func _b_hunt(vid: String) -> Dictionary:
 	var spots: Array = []                      # place -> kinds that suit it
-	var kinds := {"garages": ["dog"], "deadwood": ["dog", "husk"]}
-	if Game.day >= 2:
-		kinds["lab_lair"] = ["husk"]
+	var kinds := LAIRS.duplicate()
+	if Game.day < 2:
+		kinds.erase("lab_lair")
 	for p in kinds:
 		if Game.places.has(p):
 			spots.append([p, kinds[p]])
 	for p in _places("field_"):
-		spots.append([p, ["dog", "tushkano"]])
+		spots.append([p, FIELD_MOBS])
 	if spots.is_empty():
 		return {}
 	var s: Array = spots.pick_random()
@@ -258,7 +279,7 @@ func _b_bolts(vid: String) -> Dictionary:
 	if _places("field_").is_empty():
 		return {}
 	var n := randi_range(2, 3)
-	var j := _job(vid, "bolts", "tolik.bolts", {"n": n})
+	var j := _job(vid, "bolts", "tolik.bolts", {"n": NUMBERS[n]})
 	j["n"] = n
 	j["seen"] = []
 	j["reward"] = {"money": 150 + 40 * n, "items": _bonus()}
@@ -270,6 +291,21 @@ func _need_text(need: Dictionary) -> String:
 	for k in need:
 		var t := "artifacts (any kind)" if k == "art:*" else Items.title(k)
 		out.append("%d x %s" % [int(need[k]), t])
+	return ", ".join(out)
+
+## The same, the way a stalker says it: "three dog claws".
+func _aloud(need: Dictionary) -> String:
+	var out: PackedStringArray = []
+	for k in need:
+		var n := int(need[k])
+		if Items.kind(k) == "ammo":
+			out.append("%s boxes of %s" % [NUMBERS[n / Items.lot(k)], SAID_CAL[Items.rest(k)]])
+		elif SAID.has(k):
+			out.append(SAID[k][0] if n == 1 else "%s %s" % [NUMBERS[n], SAID[k][1]])
+		elif k == "art:*":
+			out.append("%s artifacts of any kind" % NUMBERS[n])
+		else:
+			out.append(Items.title(k).to_lower())
 	return ", ".join(out)
 
 func _have(need: Dictionary) -> bool:
@@ -426,10 +462,52 @@ func _about(vid: String) -> String:
 		return hand_in(j)
 	var hint := str(j.get("remind", ""))
 	if hint == "" or not j.get("story", false):
-		var h: String = _d.get("hints", {}).get(str(j["kind"]), "")
-		hint = _fill(h, {"what": _need_text(j.get("need", {})), "place": _label(str(j.get("place", ""))), "left": int(j.get("left", 0)) if j["kind"] == "hunt" else int(j.get("n", 0)) - j.get("seen", []).size(),
-			"n": int(j.get("n", 0))}) if not is_ready(j) else "Go to %s." % NAMES[j["to"]]
+		hint = _hint(str(j["kind"]), {"what": _aloud(j.get("need", {})), "place": _label(str(j.get("place", ""))),
+			"left": NUMBERS[clampi(int(j.get("n", 0)) - j.get("seen", []).size(), 0, 6)]}) if not is_ready(j) else "Go to %s." % NAMES[j["to"]]
 	return str(_d.get("remind", {}).get(vid, "")) + hint
+
+func _hint(kind: String, rep: Dictionary) -> String:
+	return _fill(_d.get("hints", {}).get(kind, ""), rep)
+
+## Every line the stalkers can say about jobs, for voice/bake_vo.py: [[voice, text], ...].
+func spoken() -> Array:
+	var out: Array = [["newbie", "Got any work?"], ["newbie", "About the job..."]]
+	var pre: Dictionary = _d["remind"]
+	for id in _d["jobs"]:
+		var j: Dictionary = _d["jobs"][id]
+		var to: String = j.get("to", j["giver"])
+		out.append([j["giver"], j["text"]])
+		out.append([to, j["done"]])
+		for vid in ([to] if to == j["giver"] else [j["giver"], to]):
+			out.append([vid, pre[vid] + str(j["remind"])])
+	for k in ["none", "done"]:
+		for vid in _d[k]:
+			for s in _d[k][vid]:
+				out.append([vid, s])
+	var say := func(vid: String, key: String, kind: String, rep: Dictionary) -> void:
+		for t in _d["ordinary"][key]:
+			out.append([vid, _fill(t["text"], rep)])
+		out.append([vid, pre[vid] + _hint(kind, rep)])
+	for vid in FETCH:
+		for p in FETCH[vid]:
+			for n in range(p[1], p[2] + 1):
+				say.call(vid, vid + ".fetch", "fetch", {"what": _aloud({p[0]: n})})
+	for a in Items.ARTS:
+		say.call("kuzmich", "kuzmich.art", "fetch", {"what": _aloud({"art:" + a: 1})})
+	for c in Items.AMMO:
+		for n in [2, 3]:
+			say.call("tolik", "tolik.fetch", "fetch", {"what": _aloud({"ammo:" + c: Items.lot("ammo:" + c) * n})})
+	for p in PARCELS + _places("field_"):
+		say.call("kuzmich", "kuzmich.goto", "goto", {"place": _label(p)})
+	for p in LAIRS.keys() + _places("field_"):
+		for m in LAIRS.get(p, FIELD_MOBS):
+			say.call("belov", "belov.hunt", "hunt", {"place": _label(p), "mob": PLURAL[m]})
+	for p in _places("field_"):
+		say.call("grisha", "grisha.measure", "measure", {"place": _label(p)})
+	for n in [2, 3]:
+		say.call("tolik", "tolik.bolts", "bolts", {"n": NUMBERS[n], "left": NUMBERS[n]})
+	out.append(["tolik", pre["tolik"] + _hint("bolts", {"left": NUMBERS[1]})])
+	return out
 
 ## Take what the job needs, pay, and say the stalker's line.
 func hand_in(j: Dictionary) -> String:

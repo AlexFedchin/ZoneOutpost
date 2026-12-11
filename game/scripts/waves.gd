@@ -25,6 +25,7 @@ const ANNOUNCE := {
 	"fog": "Thick fog's rolling in. You won't see them till they're at the wire. Brutes in there too, I'd bet.",
 	"siege": "This is it. Everything they've got, and something worse in the dark. Nobody sleeps tonight.",
 }
+const BOSS := "Bloodsucker! Watch for a shimmer in the air, don't let it near!"
 const FROM := 21.0 * 60.0        # they come from this time...
 const TO := 28.3 * 60.0          # ...to this (4:18)
 const MOST := 11                 # at once
@@ -205,7 +206,7 @@ func _spawn() -> void:
 		spent -= cost                      # the boss comes on top of the night's strength
 		var bel = main._npc("Major Belov")
 		if bel and bel.alive:
-			bel.speak("Bloodsucker! Watch for a shimmer in the air, don't let it near!", true, true)
+			bel.speak(BOSS, true, true)
 	if _quiet <= 0.0 and ("brute" in _next or randf() < 0.45):
 		_quiet = randf_range(15.0, 40.0)
 		_roar(origin, randi_range(1, 2), 4.0)

@@ -132,8 +132,17 @@ func _radio() -> void:
 		Sfx.at("squelch", at, 2.0, 14.0)
 		Sfx.at("radio_static", at, -4.0, 10.0)
 		await get_tree().create_timer(1.3 * k, false).timeout
-		Game.say.emit("Radio", str(line), true)
-		await get_tree().create_timer(4.2 * k, false).timeout
+		if Game.player and Voice.recorded("sasha", str(line)) != "":
+			var over := [false]
+			Voice.say(Game.player, "sasha", str(line), true, func() -> void: Game.say.emit("Radio", str(line), true), true, func() -> void: over[0] = true)
+			var t := 0.0
+			while not over[0] and t < 10.0:
+				t += get_process_delta_time()
+				await get_tree().process_frame
+			await get_tree().create_timer(0.8 * k, false).timeout
+		else:
+			Game.say.emit("Radio", str(line), true)
+			await get_tree().create_timer(4.2 * k, false).timeout
 	Sfx.at("squelch", at, 0.0, 14.0)
 	var v = main._npc("Vera")
 	if v and v.alive:
@@ -155,6 +164,13 @@ func on_option(_npc, _t: Dictionary) -> String:
 		return str(_d.get("belov_wait", "Not yet."))
 	_go.call_deferred()
 	return str(_d.get("belov_go", "Go."))
+
+## What the story says aloud, for voice/bake_vo.py: [[voice, text], ...].
+func spoken() -> Array:
+	var out: Array = [["newbie", "I'm ready to go to the plant."], ["vera", _d["vera_radio"]], ["belov", _d["belov_go"]], ["belov", _d["belov_wait"]]]
+	for s in _d["radio"] + _d["trip"]["pda"]:
+		out.append(["sasha", s])
+	return out
 
 func _go() -> void:
 	await get_tree().create_timer(2.5, false).timeout

@@ -1,5 +1,5 @@
 {
-  "_about": "Everything the story and the jobs say (story.gd, jobs.gd, titles.gd). None of it is recorded yet: it shows as subtitles. Placeholders: {n} {what} {place} {mob} {pay}.",
+  "_about": "Everything the story and the jobs say (story.gd, jobs.gd, titles.gd). Spoken lines are recorded by voice/bake_vo.py. Placeholders: {n} {what} {place} {mob} {Mob}. Keep amounts out of the spoken text where you can: every value is one more recording.",
   "so_far": [
     "The player arrived at the outpost today. The radio is dead, so the outpost is deaf; Belov wants it fixed.",
     "The radio works again. Tonight it may catch something.",
@@ -70,8 +70,8 @@
   },
   "ordinary": {
     "belov.hunt": [
-      {"title": "Clear the {place}", "text": "{mob} are nesting at {place}. Put down {n} of them. Come back when it's done."},
-      {"title": "Thin out {place}", "text": "Scouts report {mob} at {place}. Kill {n}. Short bursts, don't waste ammo."}
+      {"title": "Clear {place}", "text": "{Mob} are nesting at {place}. Put them down. Come back when it's done."},
+      {"title": "Thin out {place}", "text": "Scouts report {mob} at {place}. Kill them all. Short bursts, don't waste ammo."}
     ],
     "vera.fetch": [
       {"title": "Parts for the clinic", "text": "I need {what}. Don't ask what for. Bring it and I'll pay."},
@@ -93,10 +93,10 @@
       {"title": "Spares for the box", "text": "I'm short of {what}. Bring it and I'll pay, or I'll pay you in stories. Money, I mean money."}
     ],
     "tolik.fetch": [
-      {"title": "Ammo for the gun", "text": "{what}. For the gun. Bring."}
+      {"title": "Ammo for the gun", "text": "{What}. For the gun. Bring."}
     ],
     "tolik.bolts": [
-      {"title": "More bolts", "text": "Bolts. {n} places that bite. Different. Throw. Do not walk."}
+      {"title": "More bolts", "text": "Bolts. {N} places that bite. Different. Throw. Do not walk."}
     ]
   },
   "none": {
@@ -130,9 +130,9 @@
   "hints": {
     "fetch": "Still need: {what}.",
     "goto": "The thing is at {place}.",
-    "hunt": "{left} of them left, at {place}.",
+    "hunt": "Some of them are still alive, at {place}.",
     "measure": "Stand in {place} with the sensor for five seconds.",
-    "bolts": "{left} more different places."
+    "bolts": "{Left} more to go. Different places."
   },
   "epilogue": {
     "quiet": "The dampener hummed once, and the pulse in the tower died. That night nothing came down the power line, and nothing came the night after. By spring people were walking the highway in daylight. There is no monument at the outpost, but Sasha Orlov's name is written on the wall by the fire, in Vera's hand.",

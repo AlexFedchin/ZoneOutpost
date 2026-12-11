@@ -91,7 +91,7 @@ func _on_coming(_dir: Vector3) -> void:
 		Sfx.distant_call(_dir, main.waves.get("_next") if main.waves.get("_next") != null else [])
 
 func _on_down(npc: Node3D) -> void:
-	say_event("down", {"name": str(npc.npc_name).split(" ")[0].split("'")[0]}, npc, 5.0, 1.0)
+	say_event("down", {"name": str(npc.voice_id).capitalize()}, npc, 5.0, 1.0)
 
 func _on_tripped(where: Vector3) -> void:
 	say_event("flare", {"side": _side_of(where)}, null, 12.0, 1.0)
@@ -122,13 +122,33 @@ func say_event(ev: String, vars: Dictionary, except, cd: float, chance: float, w
 		return false
 	var n = cands[randi() % cands.size()]
 	var text: String = (lines[ev][n.voice_id] as Array).pick_random()
-	var side: String = vars.get("side", "")
-	text = text.replace("{side}", side).replace("{Side}", side.capitalize()).replace("{name}", str(vars.get("name", "")))
+	text = _fill(text, vars)
 	_last = now
 	_cd[ev] = now + cd / Game.time_scale
 	log_lines.append([n.voice_id, text])
 	n.speak(text, true, false)
 	return true
+
+func _fill(text: String, vars: Dictionary) -> String:
+	var side: String = vars.get("side", "")
+	return text.replace("{side}", side).replace("{Side}", side.capitalize()).replace("{name}", str(vars.get("name", "")))
+
+## Every line they can call out, for voice/bake_vo.py: [[voice, text], ...].
+func spoken() -> Array:
+	var out: Array = []
+	for ev in lines:
+		for who in lines[ev]:
+			for t in lines[ev][who]:
+				if "{name}" in t:
+					for n in ["belov", "vera", "grisha", "tolik"]:
+						if n != who:
+							out.append([who, _fill(t, {"name": n.capitalize()})])
+				elif "{side}" in t or "{Side}" in t:
+					for s in Waves.SIDES:
+						out.append([who, _fill(t, {"side": s[0]})])
+				else:
+					out.append([who, t])
+	return out
 
 # ------------------------------------------------------------ test
 func selftest() -> void:

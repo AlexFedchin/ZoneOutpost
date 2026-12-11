@@ -24,6 +24,9 @@ VOICES = {
     "tolik": ("A huge Russian man in his forties speaking English with a heavy Russian accent. "
               "Very deep bass voice, slow, few words, flat and rumbling.",
               "Night is coming. Zone is angry today. I take the south gate. You, stay close. Do not run."),
+    "sasha": ("A young Ukrainian man of twenty seven, a scientist, speaking English with a light Eastern European accent. "
+              "Adult male light baritone voice, exhausted and hoarse, quiet, slow, short of breath, sad but calm, close to the microphone.",
+              "I have been awake for three days now. The instruments still work, so I keep writing everything down. Somebody should know what happened to us here."),
 }
 
 m = Qwen3TTSModel.from_pretrained(os.path.join(MODELS, "Qwen3-TTS-12Hz-1.7B-VoiceDesign"), device_map="cuda:0",

@@ -46,6 +46,7 @@ var _saw_day := false           # the downed one has lived through a day (and di
 var _patient: Node3D            # Vera: the fallen one she is walking to
 var _kneel := 0.0               # and the seconds she has knelt
 var _medic_t := 0.0
+const UP := "Up you get."
 const KNEEL_TIME := 8.0
 
 func setup(n: String, p: String, h: Vector3, gp: Vector3, bk: Vector3, body: String, voice := "", trader := false) -> void:
@@ -231,7 +232,7 @@ func _medic(delta: float) -> Vector3:
 			_stop_kneeling()
 			_patient = null
 			p.get_up(0.4)
-			speak("Up you get.")
+			speak(UP)
 		return global_position
 	_stop_kneeling()
 	return at

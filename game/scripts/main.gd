@@ -62,6 +62,8 @@ var _trip := false
 var features := {}             # node name -> node
 # kept in memory, so that a wave at night doesn't have to read them from disk
 var _keep := ["stzombie", "snork", "tushkano"].map(func(n): return load("res://assets/m/%s.glb" % n))
+const BIG := "Something big, from the %s!"
+const CONTACT := ["Contact! From the %s!", "Movement to the %s!", "More of them, %s side!", "Eyes on the %s!"]
 const EMISSION_OVER := "It's over. The emission has passed. Everyone, back to work."
 const EMISSION_ALARM := "Emission! Everyone inside, now! Newbie, find cover. Any building, the bunker, anything with a roof!"
 
@@ -109,6 +111,8 @@ func _read_args() -> void:
 			_views_file = a.substr(8)
 		if a == "--trip":               # load the way to the plant (with a test)
 			_trip = true
+		if a.begins_with("--voicelines="):
+			_shots_dir = "lines:" + a.substr(13)
 		if a.begins_with("--featuretest="):
 			_featuretest = a.substr(14)
 			_shots_dir = "featuretest"
@@ -217,6 +221,8 @@ func _start() -> void:
 		_run_dialogtest()
 	elif _shots_dir == "perftest":
 		_run_perftest()
+	elif _shots_dir.begins_with("lines:"):
+		_list_lines(_shots_dir.substr(6))
 	elif _shots_dir.begins_with("sound:"):
 		_run_soundtest(_shots_dir.substr(6))
 	elif _shots_dir.begins_with("battle:"):
@@ -1028,9 +1034,9 @@ func _on_mutants(kinds: Array, where: String) -> void:
 	var bel = _npc("Major Belov")
 	if bel and bel.alive:
 		if "brute" in kinds:
-			bel.speak("Something big, from the %s!" % where, true, true)
+			bel.speak(BIG % where, true, true)
 		else:
-			bel.speak(["Contact! From the %s!", "Movement to the %s!", "More of them, %s side!", "Eyes on the %s!"].pick_random() % where, true, true)
+			bel.speak(CONTACT.pick_random() % where, true, true)
 
 func _spawn_monster(k: String, pos: Vector3) -> Node3D:
 	var m := MonsterScript.new()
@@ -1735,6 +1741,23 @@ func _run_perftest() -> void:
 
 ## Records what each situation sounds like to WAV files, silently (run headless;
 ## then: python dev/audio/levels.py <folder>).
+## Every line of the campaign that somebody speaks, as JSON [[voice, text], ...] (voice/bake_vo.py).
+func _list_lines(file: String) -> void:
+	var out: Array = [["vera", load("res://scripts/npc.gd").UP], ["belov", Waves.BOSS]]
+	for k in Waves.ANNOUNCE:
+		out.append(["belov", Waves.ANNOUNCE[k]])
+	for s in Waves.SIDES:
+		for t in CONTACT + [BIG]:
+			out.append(["belov", t % s[0]])
+	for f in features.values():
+		if f.has_method("spoken"):
+			out.append_array(f.spoken())
+	var fa := FileAccess.open(file, FileAccess.WRITE)
+	fa.store_string(JSON.stringify(out, " "))
+	fa.close()
+	print("[lines] %d" % out.size())
+	get_tree().quit()
+
 func _run_soundtest(dir: String) -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	Game.test_mode = true

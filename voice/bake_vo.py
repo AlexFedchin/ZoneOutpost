@@ -1,8 +1,13 @@
-"""Pre-record every scripted line in game/data/dialogue.json with VoxCPM2.
+"""Pre-record every scripted line with VoxCPM2: game/data/dialogue.json, and voice/lines.json (the
+campaign's lines: story, jobs, radio; with every placeholder filled in).
+
+Step 0 (any python):   python bake_vo.py list
+    Asks the game for all the campaign's lines and writes voice/lines.json.
 
 Step 1 (VoxCPM venv):  python bake_vo.py record [takes]
     Clones each speaker from voice/refs/<voice>.wav + its transcript (continuation mode) and writes
     takes to voice/takes/<voice>_<key>_t<n>.wav. Lines that already have a final file are skipped.
+    One take is enough at first: "pick" leaves out the lines that read poorly, and "record 4" then gives those more.
 Step 2 (Qwen venv, has Whisper):  python bake_vo.py pick
     Transcribes every take, keeps the one closest to the script, normalises it and writes
     game/assets/vo/<voice>_<key>.ogg. Prints lines whose best take still reads poorly.
@@ -26,6 +31,19 @@ TAKES = os.path.join(HERE, "takes")
 FFMPEG = r"C:\ffmpeg\bin\ffmpeg.exe" if os.path.exists(r"C:\ffmpeg\bin\ffmpeg.exe") else "ffmpeg"
 
 
+LINES = os.path.join(HERE, "lines.json")
+
+
+def list_lines():
+    exe = glob.glob(os.path.join(ROOT, "engine", "Godot_*win64_console.exe"))[0]
+    subprocess.run([exe, "--headless", "--path", os.path.join(ROOT, "game"), "--audio-driver", "Dummy", "--",
+                    "--no-llm", "--no-voice", "--no-autostart", "--voicelines=" + LINES], check=True, stdout=subprocess.DEVNULL)
+    d = json.load(open(LINES, encoding="utf-8"))
+    uniq = [list(x) for x in dict.fromkeys(map(tuple, d))]
+    json.dump(uniq, open(LINES, "w", encoding="utf-8", newline="\n"), indent=0, ensure_ascii=False)
+    print(f"[list] {len(uniq)} lines")
+
+
 def key(voice, text):
     return hashlib.sha1(f"{voice}|{text}".encode("utf-8")).hexdigest()[:12]
 
@@ -43,6 +61,8 @@ def lines():
         out.append((v, s))
     for f in d.get("fixed", []):
         out.append((f["voice"], f["say"]))
+    if os.path.exists(LINES):
+        out += [tuple(x) for x in json.load(open(LINES, encoding="utf-8"))]
     seen, uniq = set(), []
     for v, s in out:
         if (v, s) not in seen:
@@ -52,7 +72,9 @@ def lines():
 
 
 def spoken(text):
-    return re.sub(r"\s*\[[^\]]*\]\s*", " ", text).strip()   # Chatterbox-style tags are not for VoxCPM
+    t = re.sub(r"\s*\[[^\]]*\]\s*", " ", text)          # Chatterbox-style tags are not for VoxCPM
+    t = re.sub(r"\.\.\.\s*krrk\s*\.\.\.", "", t)            # (the radio adds its own noise)
+    return re.sub(r"^\W+", "", t).strip()
 
 
 def record(n_takes):
@@ -103,20 +125,24 @@ def pick():
             score = difflib.SequenceMatcher(None, norm_words(spoken(s)), norm_words(heard)).ratio()
             if score > best_score:
                 best, best_score, best_heard = f, score, heard
+        if best_score < 0.9:
+            weak.append((best_score, v, s, best_heard))
+            if len(takes) < 4:       # more takes first: "record 4", then "pick" again
+                continue
         # loudness-normalise and encode
         subprocess.run([FFMPEG, "-loglevel", "error", "-y", "-i", best, "-af",
                         "silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse,loudnorm=I=-16:TP=-1.5",
                         "-ar", "44100", "-ac", "1", "-c:a", "libvorbis", "-q:a", "6", dst], check=True)
         print(f"[pick] {best_score:.2f} {v}: {s[:70]}", flush=True)
-        if best_score < 0.9:
-            weak.append((best_score, v, s, best_heard))
     for sc, v, s, h in weak:
         print(f"[weak] {sc:.2f} {v}\n   script: {s}\n   heard:  {h}")
     print("[pick] done")
 
 
 if __name__ == "__main__":
-    if sys.argv[1] == "record":
+    if sys.argv[1] == "list":
+        list_lines()
+    elif sys.argv[1] == "record":
         record(int(sys.argv[2]) if len(sys.argv) > 2 else 2)
     else:
         pick()

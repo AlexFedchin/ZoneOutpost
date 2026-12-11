@@ -960,8 +960,18 @@ func _take_pda(_who = null) -> void:
 		Sfx.ui("pda_on", -6.0)
 	for line in _story_d.get("pda", []):
 		var s := str(line)
-		Game.say.emit("Sasha (PDA)", s, true)
-		await get_tree().create_timer(clampf(1.0 + s.length() * 0.03, 2.0, 4.2) * _scale()).timeout
+		var reveal := func() -> void: Game.say.emit("Sasha (PDA)", s, true)
+		if Voice.recorded("sasha", s) != "" and not Game.test_mode:
+			var over := [false]
+			Voice.say(Game.player, "sasha", s, true, reveal, true, func() -> void: over[0] = true)
+			var t := 0.0
+			while not over[0] and t < 15.0:
+				t += get_process_delta_time()
+				await get_tree().process_frame
+			await get_tree().create_timer(0.5).timeout
+		else:
+			reveal.call()
+			await get_tree().create_timer(clampf(1.0 + s.length() * 0.03, 2.0, 4.2) * _scale()).timeout
 
 # ------------------------------------------------------------ the choice
 ## E was pressed on the Heart: let go in time and it is the dampener, hold it and you take the Heart.
