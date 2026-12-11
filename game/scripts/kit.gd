@@ -12,6 +12,7 @@ static var _batches := {}
 static var _mats := {}
 static var _shaders := {}
 static var _noise: Texture2D
+static var low_shadows := true     # grass and small plants cast shadows too (High and Ultra)
 static var detail := 1.0          # scales draw distances (graphics settings)
 
 static func has(name: String) -> bool:
@@ -231,10 +232,18 @@ static func flush(parent: Node3D) -> void:
 			mi.set_meta("pad", float(o.get("cell", CELL)) * 0.72)
 			fit_range(mi)
 			mi.gi_mode = GeometryInstance3D.GI_MODE_STATIC if o.get("gi", sz > 3.0) else GeometryInstance3D.GI_MODE_DISABLED
-			if not o.get("shadow", sz > 0.6):  # small things cast none
+			if not o.get("shadow", sz > 0.6):  # small things cast none, grass only on the better settings
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				if sz < 3.0:
+					mi.set_meta("low", true)
+					fit_shadow(mi)
 			parent.add_child(mi)
 	_batches.clear()
+
+## Grass and small plants: shadows or not, by the graphics settings.
+static func fit_shadow(mi: GeometryInstance3D) -> void:
+	if mi.get_meta("low", false):
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if low_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 ## Draw distances follow the graphics settings.
 static func fit_range(mi: GeometryInstance3D) -> void:

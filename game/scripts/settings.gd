@@ -59,6 +59,8 @@ func graphics_to(vp: Viewport, we: WorldEnvironment) -> void:
 		e.ssao_enabled = g >= 1
 		e.ssil_enabled = g >= 2
 	Kit.detail = [0.55, 0.8, 1.0, 1.5][g]
+	Kit.low_shadows = g >= 2 and not "--no-low-shadows" in OS.get_cmdline_user_args()      # (the flag: to measure what they cost)
 	RenderingServer.global_shader_parameter_set("zone_detail", Kit.detail)
 	for n in get_tree().get_nodes_in_group("kit"):
 		Kit.fit_range(n)
+		Kit.fit_shadow(n)
