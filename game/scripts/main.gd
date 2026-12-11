@@ -296,7 +296,7 @@ func _make_features() -> void:
 	if an and jobs:
 		an.anomaly_triggered.connect(func(a, by): if by is Bolt: jobs.bolt_in(a))
 	if features.has("Titles"):
-		features["Titles"].finished.connect(_to_main_menu)
+		features["Titles"].finished.connect(func() -> void: if not Game.test_mode: _to_main_menu())
 
 ## One system's own test: `--featuretest=<Name>` (prints [test] lines, then quits).
 func _run_featuretest() -> void:
