@@ -1706,6 +1706,31 @@ func _run_battle(dir: String) -> void:
 			await _snap(dir, w + "_4", 70)
 			Input.action_release("aim")
 		clear.call()
+	if only in ["cut"]:
+		var film := 0               # with --film: one after another, for --write-movie
+		var rolling := "--film" in OS.get_cmdline_user_args()
+		for kind in (_pick.split(",") if _pick != "" else PackedStringArray(["husk", "snork", "dog", "brute", "tushkano"])):
+			var m := _spawn_monster(kind, g.on(Vector3(3 - film * 5, 0, -4)))
+			await _frames_drawn(5)
+			m.hit(9999.0, player, m.global_position + Vector3(0, 0.5, 0), Vector3(0, 0, -1))
+			await get_tree().create_timer(6.0).timeout
+			go.call(16.5, g.on(Vector3(3.6 - film * 5, 0, -2.4), 1.65), m.middle())
+			await _frames_drawn(20)
+			player.skin(m)
+			if rolling:
+				print("[film] %s from frame %d" % [kind, Engine.get_frames_drawn()])
+				await get_tree().create_timer(6.2).timeout
+				film += 1
+				continue
+			var t0 := Time.get_ticks_msec()
+			for i in 12:
+				while Time.get_ticks_msec() - t0 < 300 + i * 420:
+					await get_tree().process_frame
+				await _snap(dir, "%s_%02d" % [kind, i], 0)
+			await get_tree().create_timer(1.5).timeout
+			go.call(16.5, player.global_position + Vector3(0, 1.65, 0), m.middle() if is_instance_valid(m) else player.global_position - player.global_basis.z)
+			await _snap(dir, "%s_99" % kind, 5)
+			print("[battle] cut ", kind, ": ", Game.loot, " holding ", player.weapon)
 	if only in ["", "guns", "knife"]:
 		player.take("knife")
 		go.call(11.0, g.on(Vector3(-2, 0, 30), 1.65), g.on(Vector3(-8, 0, 18), 1.2))
@@ -2118,7 +2143,7 @@ func _run_selftest() -> void:
 	player.rotation.y = 0.0
 	var parts := str(Game.loot)
 	m.interact(player)
-	await get_tree().create_timer(3.4).timeout
+	await get_tree().create_timer(6.0).timeout
 	print("[test] cut it up: loot %s -> %s, bodies %d, holding %s, free again %s" % [parts, Game.loot, Game.bodies.size(), player.weapon, player.skinning == null])
 	var near := _spawn_monster("dog", player.global_position - player.global_transform.basis.z * 1.4)
 	near.set_physics_process(false)

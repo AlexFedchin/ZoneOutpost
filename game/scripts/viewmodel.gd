@@ -344,7 +344,9 @@ func _bone(i: int) -> Transform3D:
 func _follow() -> void:
 	for p in _pairs:
 		_arms.set_bone_global_pose(p[0], _bone(p[1]))
-	if weapon == "knife":              # one hand will do: the other one is behind your back
+	if weapon == "knife" and _cutting and _cut_w > 0.0:
+		_reach()
+	elif weapon == "knife":              # one hand will do: the other one is behind your back
 		for i in _hide_arm:
 			_arms.set_bone_global_pose(i, Transform3D(Basis().scaled(Vector3.ONE * 0.01), Vector3(0.6, 1.5, -2.0)))
 	var sk := _arms.global_transform
@@ -441,6 +443,92 @@ func _make_knife() -> void:
 # where the knife sits on the right hand's bone
 var knife_at := Transform3D(Basis.from_euler(Vector3(0, 0, 0)), Vector3(0, 0.10, 0.0))
 
+# cutting up a body: where the knife and the left hand should be, in the world
+var _cutting := false
+var _cut_k := Transform3D()
+var _cut_l := Transform3D()
+var _cut_w := 0.0
+var _cut_turn := INF               # how the knife is turned in the hand
+var _rights: Array = []
+var _lefts: Array = []
+var _hand_l := -1
+var _blood := 0.0
+var _blood_mat: ShaderMaterial
+const BLADE_MID := 0.25            # from the middle of the handle
+
+func begin_cut() -> void:
+	_cutting = true
+	_cut_turn = INF
+	_cut_w = 0.0
+	if _rights.is_empty():
+		for p in _pairs:
+			var n := _arms.get_bone_name(p[0])
+			if ".L" in n or "_L" in n:
+				_lefts.append(p[0])
+				if n.begins_with("Hand_L"):
+					_hand_l = p[0]
+			elif ".R" in n or "_R" in n:
+				_rights.append(p[0])
+
+func cut(knife: Transform3D, left: Transform3D, w: float) -> void:
+	_cut_k = knife
+	_cut_l = left
+	_cut_w = w
+
+func end_cut() -> void:
+	_cutting = false
+
+## Blood on the hands and the knife, 0 to 1. It dries and wears off.
+func bloody(k: float) -> void:
+	_blood = maxf(_blood, minf(k, 1.0))
+	if _blood_mat == null:
+		_blood_mat = ShaderMaterial.new()
+		_blood_mat.shader = load("res://shaders/bloody.gdshader")
+		_blood_mat.set_shader_parameter("noise_tex", Kit.noise())
+		for n in [_pm, _ak, _guns["knife"]]:
+			for mi in n.find_children("*", "MeshInstance3D", true, false):
+				if n == _guns["knife"] or mi.get_aabb().size.x > 0.5:      # hands, not guns
+					mi.material_overlay = _blood_mat
+
+## Both arms, moved stiffly so that the blade and the palm are where they should be.
+func _reach() -> void:
+	var s := _arms.global_transform
+	var inv := s.affine_inverse()
+	var kn := (_arms.get_bone_global_pose(_hands_right) * knife_at).orthonormalized()
+	var to := inv * _cut_k
+	to.basis = to.basis.orthonormalized()
+	if _cut_turn == INF:
+		# turn the knife about its own length until the arm comes in from the lower right
+		var best := -INF
+		var elbow := _arms.find_bone(_arms.get_bone_name(_rights[0]))
+		for i in _rights:
+			if _arms.get_bone_name(i).begins_with("Forearm_R"):
+				elbow = i
+		var cam_in: Basis = inv.basis * get_parent().global_transform.basis
+		var want: Vector3 = (cam_in * Vector3(0.50, -0.42, 0.76)).normalized()
+		for a in 24:
+			var turn := a * TAU / 24.0
+			var b := to.basis * Basis(Vector3.BACK, turn)
+			var arm := (b * kn.basis.inverse() * (_arms.get_bone_global_pose(elbow).origin - kn.origin)).normalized()
+			var off := minf(absf(wrapf(turn, -PI, PI)), absf(wrapf(turn - PI, -PI, PI)))      # the edge should be underneath
+			var score := arm.dot(want) - 0.12 * off
+			if score > best:
+				best = score
+				_cut_turn = turn
+	to.basis = to.basis * Basis(Vector3.BACK, _cut_turn)
+	to.origin += to.basis.z * BLADE_MID
+	var d := kn.interpolate_with(to, _cut_w) * kn.affine_inverse()
+	var was := {}                  # (moving one bone moves those on it: so first see where they all are)
+	for i in _rights + _lefts:
+		was[i] = _arms.get_bone_global_pose(i)
+	for i in _rights:
+		_arms.set_bone_global_pose(i, d * was[i])
+	var palm: Vector3 = was[_hand_l] * Vector3(0, 0.10, 0)
+	var rot: Basis = (inv.basis * _cut_l.basis * get_parent().global_transform.basis.inverse() * s.basis).orthonormalized()
+	var dl := Transform3D(rot, inv * _cut_l.origin - rot * palm)
+	for i in _lefts:
+		_arms.set_bone_global_pose(i, dl * was[i])
+
 ## A slash across, or a stab.
 func slash(deep: bool) -> void:
 	_deep = deep
@@ -510,6 +598,9 @@ func reload_length(empty: bool) -> float:
 
 func animate(delta: float, moving: float, floor: bool, reloading: bool, reload_time: float, empty: bool) -> void:
 	heat = maxf(0.0, heat - delta * 0.11)
+	if _blood_mat:
+		_blood = maxf(0.0, _blood - delta * 0.012)
+		_blood_mat.set_shader_parameter("amount", _blood)
 	_work = maxf(0.0, _work - delta)
 	_slash = maxf(0.0, _slash - delta)
 	var shells: bool = Guns.of(weapon).get("shells", false) or Guns.of(weapon).get("reload", "") == "break"
@@ -626,6 +717,9 @@ func _process(delta: float) -> void:
 	var free := Transform3D(Basis.from_euler(Vector3(lag.y + dip * 0.006, lag.x + side * 0.011, lag.x * 0.7 - side * 0.016)),
 		Vector3(lag.x * -0.12 + side * 0.006, lag.y * 0.1 + dip * 0.005, 0))
 	transform = free * _hip
+	if _cutting and weapon == "knife":
+		transform = Transform3D(Basis().scaled(Vector3.ONE * lerpf(1.0, Butcher.SIZE, smoothstep(0.0, 0.3, _cut_w))), _hip.origin * (1.0 - _cut_w))
+		_follow()
 	if ads > 0.0 and _sights.has(weapon) and not Guns.of(weapon).get("zoom", false):
 		# the eye goes behind the sights. What moves now is the whole picture,
 		# turning about the eye, so that the sights stay in line

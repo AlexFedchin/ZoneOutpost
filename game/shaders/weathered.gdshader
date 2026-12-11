@@ -10,6 +10,9 @@ uniform sampler2D rough_tex : hint_default_white, filter_linear_mipmap_anisotrop
 uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform sampler2D rust_tex : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
 global uniform float zone_wet;
+#ifdef GRASS
+global uniform vec4 zone_clear;
+#endif
 uniform float rough = 1.0;
 uniform float metal = 0.0;
 uniform float rust = 0.0;
@@ -58,6 +61,10 @@ void vertex() {
 	if (v_fade >= 1.0) VERTEX = vec3(0.0);
 #endif
 #ifdef GRASS
+	{       // trodden down where you are at work (zone_clear: a place and how far round it)
+		float near = zone_clear.w - distance(MODEL_MATRIX[3].xz, zone_clear.xz);
+		VERTEX *= 1.0 - 0.9 * smoothstep(0.0, 0.35, near);
+	}
 	NORMAL = normalize(inverse(mat3(MODEL_MATRIX)) * vec3(0.0, 1.0, 0.0));
 #endif
 	wn = normalize(mat3(MODEL_MATRIX) * NORMAL);

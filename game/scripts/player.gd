@@ -262,7 +262,7 @@ func _out_of_ammo() -> void:
 ## Recoil turns the view.
 func _process(delta: float) -> void:
 	_since += delta
-	if not dead:
+	if not dead and skinning == null:
 		rotate_y(_kick.x * delta)
 		cam.rotation.x = clampf(cam.rotation.x + _kick.y * delta, -1.45, 1.45)
 	_kick *= exp(-14.0 * delta)
@@ -340,9 +340,7 @@ func _physics_process(delta: float) -> void:
 			_loaded()
 
 	var input := Vector2.ZERO
-	if skinning:
-		_skin(delta)
-	elif not frozen:
+	if skinning == null and not frozen:
 		input = Input.get_vector("left", "right", "fwd", "back")
 	if _cycle > 0.0:
 		_cycle -= delta
@@ -381,7 +379,7 @@ func _physics_process(delta: float) -> void:
 		gun.visible = not through
 	var lv := transform.basis.inverse() * velocity
 	legs.heading = atan2(-lv.x, -lv.z) if moving > 0.15 else 0.0
-	legs.visible = cam.rotation.x < -0.35 and not frozen      # only worth drawing when you look down
+	legs.visible = cam.rotation.x < -0.35 and not frozen and skinning == null      # only worth drawing when you look down
 	_shake = lerpf(_shake, 0.0, clampf(delta * 14.0, 0.0, 1.0))
 	cam.rotation.z = sin(Time.get_ticks_msec() * 0.07) * _shake * (0.012 + 0.008 * gun.ads)
 	cam.fov = lerpf(75.0, float(g().get("fov", 75.0)), smoothstep(0.0, 1.0, gun.ads)) + _shake * 0.9 * (1.0 - 0.6 * gun.ads)
@@ -515,57 +513,33 @@ func _stab(deep: bool) -> void:
 	if w:
 		get_parent().bullet_hit(w, fwd)
 
-const SKIN_TIME := 2.6
-var _skin_t := 0.0
-var _skin_step := 0
 var _skin_back := ""             # the gun you put away for it
 
-## Kneel by a dead mutant and cut off what is worth something.
+## Kneel by a dead mutant and cut off what is worth something (see butcher.gd).
 func skin(body: Node3D) -> void:
-	if skinning or dead or frozen:
+	if skinning or dead or frozen or not is_on_floor():
 		return
 	skinning = body
-	_skin_t = 0.0
-	_skin_step = 0
 	_skin_back = weapon
 	reloading = 0.0
 	velocity = Vector3.ZERO
 	take("knife")
+	flashlight.visible = flashlight.visible or Game.is_night() or global_position.y < -1.5
+	Butcher.start(self, body)
 
-func _skin(delta: float) -> void:
-	if not is_instance_valid(skinning) or dead:
-		_skin_over()
-		return
-	_skin_t += delta
-	var k := clampf(_skin_t / 0.5, 0.0, 1.0)
-	cam.position.y = lerpf(cam.position.y, 0.95, clampf(delta * 6.0, 0.0, 1.0))
-	var at: Vector3 = skinning.middle()
-	var d := at - cam.global_position
-	rotation.y = lerp_angle(rotation.y, atan2(-d.x, -d.z), clampf(delta * 7.0 * k, 0.0, 1.0))
-	cam.rotation.x = lerpf(cam.rotation.x, clampf(atan2(d.y, Vector2(d.x, d.z).length()), -1.1, 0.0), clampf(delta * 7.0 * k, 0.0, 1.0))
-	var when := [0.62, 1.12, 1.6, 2.1]
-	if _skin_step < when.size() and _skin_t > when[_skin_step]:
-		var last := _skin_step == when.size() - 1
-		_skin_step += 1
-		gun.slash(_skin_step % 2 == 0)
-		Sfx.later(0.12, "stab" if _skin_step == 1 else ("rip" if last else "cut"), -2.0 if not last else -5.0)
-		if last:
-			Sfx.later(0.2, "gore", -9.0)
-		_spurt(at)
-	if _skin_t > SKIN_TIME:
-		skinning.skinned()
-		_skin_over()
-
-func _spurt(at: Vector3) -> void:
-	await get_tree().create_timer(0.15, false).timeout
-	_shake = 0.6
-	Fx.now.blood(at + Vector3(randf_range(-0.15, 0.15), 0.1, randf_range(-0.15, 0.15)), Vector3(randf_range(-0.5, 0.5), 1.0, randf_range(-0.5, 0.5)).normalized(), false)
-
+## Done, or something is at you: on your feet.
 func _skin_over() -> void:
+	if skinning == null:
+		return
 	skinning = null
-	if not dead:
-		create_tween().tween_property(cam, "position:y", 1.65, 0.35).set_trans(Tween.TRANS_SINE)
-		take(_skin_back)
+	if dead:
+		return
+	var here := cam.global_transform
+	rotation.y = atan2(here.basis.z.x, here.basis.z.z)
+	cam.global_transform = here
+	cam.rotation = Vector3(clampf(cam.rotation.x, -1.2, 1.2), 0, 0)
+	create_tween().tween_property(cam, "position", Vector3(0, 1.65, 0), 0.3).set_trans(Tween.TRANS_SINE)
+	take(_skin_back)
 
 ## Feet: a step for every stride, and a thud when you land.
 func _steps(delta: float) -> void:

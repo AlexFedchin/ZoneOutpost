@@ -65,6 +65,8 @@ func _ready() -> void:
 	_make("splinters", 12, 0.9, Vector2(1.2, 5.0), 40.0, -9.8, Vector2(0.008, 0.03), chip, stone, C.call(0.42, 0.31, 0.19), 0.0, 5)
 	_make("sparks", 14, 0.35, Vector2(3.0, 11.0), 55.0, -8.0, Vector2(0.5, 1.2), line, spark, C.call(1, 1, 1), 0.0, 6, 2.0, true)
 	_make("gore", 22, 0.75, Vector2(1.2, 5.5), 40.0, -9.8, Vector2(0.012, 0.05), drop, wet, C.call(0.30, 0.012, 0.008), 0.0, 8, 0.5)
+	_make("squirt", 16, 0.7, Vector2(0.3, 1.7), 38.0, -9.8, Vector2(0.005, 0.02), drop, wet, C.call(0.30, 0.012, 0.008), 0.0, 8, 0.5)
+	_make("drop", 3, 0.7, Vector2(0.02, 0.2), 30.0, -9.8, Vector2(0.006, 0.013), drop, wet, C.call(0.28, 0.01, 0.008), 0.0, 6)
 	_make("mist", 7, 0.45, Vector2(0.4, 2.2), 45.0, -1.0, Vector2(0.16, 0.36), q, blood_mist, C.call(0.34, 0.015, 0.01, 0.6), 2.0, 8, 3.0)
 	_make("muzzle", 5, 0.8, Vector2(1.0, 4.0), 14.0, 0.5, Vector2(0.05, 0.14), q, smoke, C.call(0.6, 0.6, 0.6, 0.16), 4.0, 8, 5.0)
 	_make("shell", 1, 0.8, Vector2(2.4, 3.4), 10.0, -9.8, Vector2(0.6, 0.7), shell, brass, C.call(1, 1, 1), 0.0, 12)

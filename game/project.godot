@@ -42,6 +42,11 @@ common/max_physics_steps_per_frame=3
 
 [shader_globals]
 
+zone_clear={
+"type": "vec4",
+"value": Vector4(0, -1000, 0, 0)
+}
+
 zone_detail={
 "type": "float",
 "value": 1.0
