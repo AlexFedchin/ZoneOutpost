@@ -55,6 +55,9 @@ var _featuretest := ""
 
 ## The campaign's systems (docs/campaign.md): each is created if its script exists.
 const FEATURES := ["anomalies", "jobs", "story", "defences", "stash", "radio", "titles"]
+const TRIP_FEATURES := ["anomalies", "titles"]     # what runs on the way to the plant
+const ExpeditionPath := "res://scripts/expedition.gd"
+var expedition := false        # this is the trip to the plant (expedition.gd), not the outpost
 var features := {}             # node name -> node
 # kept in memory, so that a wave at night doesn't have to read them from disk
 var _keep := ["stzombie", "snork", "tushkano"].map(func(n): return load("res://assets/m/%s.glb" % n))
@@ -133,7 +136,8 @@ func _start() -> void:
 	waves.main = self
 	waves.came.connect(_on_mutants)
 	add_child(waves)
-	world = WorldScript.new()
+	expedition = Game.launch == "expedition" or _shots_dir == "expedition"
+	world = load(ExpeditionPath).new() if expedition else WorldScript.new()
 	world.name = "World"
 	add_child(world)
 	var t0 := Time.get_ticks_msec()
@@ -149,13 +153,18 @@ func _start() -> void:
 	player.global_position = WorldScript.CAMP + Vector3(-1, 0.2, 7)
 	player.rotation.y = 0.0
 	Game.camp = WorldScript.CAMP
+	if expedition:
+		player.global_position = world.START + Vector3(0, 0.2, 0)
+		player.rotation.y = world.START_YAW
+		Game.camp = world.START
 	player.died.connect(_on_player_died)
 	Game.player = player
 
-	var door: Node3D = load("res://scripts/bunker_door.gd").new()
-	add_child(door)
-	door.global_position = Vector3(-9.35, 0.02, 2)
-	_spawn_npcs()
+	if not expedition:
+		var door: Node3D = load("res://scripts/bunker_door.gd").new()
+		add_child(door)
+		door.global_position = Vector3(-9.35, 0.02, 2)
+		_spawn_npcs()
 	_drift()
 	_sound_sources()
 
@@ -218,9 +227,47 @@ func _start() -> void:
 	elif _shots_dir != "" and _shots_dir != "edgetest":
 		_run_shots()
 
+# ------------------------------------------------------------------ the trip to the plant
+## Belov lets you go: the outpost is saved and the way to the plant is loaded.
+func start_expedition() -> void:
+	save_game()
+	Game.launch = "expedition"
+	Game.log_event("Newbie left the outpost for the plant at dawn.")
+	await menu.fade(func() -> void: menu.show_page("loading"), 0.8, 0.0)
+	for k in ["npcs", "monsters", "shelters", "bodies"]:
+		Game.get(k).clear()
+	Game.places = {}
+	get_tree().reload_current_scene()
+
+func _begin_trip() -> void:
+	Game.launch = ""
+	Sfx.mode = "game"
+	player.cam.current = true
+	player.frozen = false
+	hud.visible = true
+	started = true
+	Game.minutes = 6.7 * 60.0
+	Game.emission = 0
+	Game.emission_at = -1.0
+	_was_night = false
+	menu.show_page("")
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	Game.notify.emit("The way to the plant. Follow the power line.")
+
+## The end of the story: "quiet" (the Heart is dead) or "greed" (you took it).
+func end_game(ending: String) -> void:
+	Game.story["ending"] = ending
+	Game.story["chapter"] = 5
+	Game.log_event("The story ended: " + ending)
+	player.frozen = true
+	if features.has("Titles"):
+		features["Titles"].play(ending)
+	else:
+		_to_main_menu()
+
 # ------------------------------------------------------------------ the campaign's systems
 func _make_features() -> void:
-	for f in FEATURES:
+	for f in (TRIP_FEATURES if expedition else FEATURES):
 		var path := "res://scripts/%s.gd" % f
 		if not ResourceLoader.exists(path):
 			continue
@@ -295,6 +342,9 @@ func _on_play(continued: bool) -> void:
 	await menu.fade(func() -> void: _begin(continued), 0.5, 1.2)
 
 func _begin(continued: bool) -> void:
+	if expedition:
+		_begin_trip()
+		return
 	Game.launch = ""
 	Sfx.mode = "game"
 	player.cam.current = true
@@ -338,6 +388,8 @@ func _notification(what: int) -> void:
 		_quit()
 
 func save_game() -> void:
+	if expedition:
+		return          # the save stays at the outpost, at the dawn before the trip
 	if _testing() and _menu_shots == "" or not started or player.dead or Game.emission != 0:
 		return      # no saving halfway through an emission or a death
 	var d: Dictionary = Game.save_state()
@@ -764,6 +816,8 @@ func _tick_time(delta: float) -> void:
 	var ts := 1.0
 	if Input.is_action_pressed("fast") and not player.frozen and started:
 		ts = 30.0
+	if expedition:
+		ts = 0.0            # one grey morning, however long the walk takes
 	Game.time_scale = ts
 	Game.minutes += delta * Game.MIN_PER_SEC * ts
 	if Game.minutes >= 1440.0:
@@ -953,7 +1007,7 @@ func _tick_emission(delta: float) -> void:
 
 # ------------------------------------------------------------------ the night
 func _tick_spawns(delta: float) -> void:
-	if nav_ready and not _testing():
+	if nav_ready and not _testing() and not expedition:
 		waves.tick(delta)
 
 var _contact := 0.0              # when Belov last called out
@@ -1237,6 +1291,11 @@ func _on_player_died() -> void:
 	hud.big("You blacked out…")
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	await get_tree().create_timer(4.0).timeout
+	if expedition:
+		player.respawn(world.checkpoint(player.global_position) + Vector3(0, 0.3, 0))
+		hud.big("")
+		Game.notify.emit("You came to, further back along the way.")
+		return
 	var lost := Game.money / 10
 	Game.money -= lost
 	player.respawn(WorldScript.BUNKER + Vector3(0, 0.3, 0))
@@ -1253,7 +1312,7 @@ const EDGE_WARN := 146.0
 const EDGE := 159.0
 
 func _tick_edge(_delta: float, info: Dictionary) -> void:
-	if not started or player.dead or _testing() and _shots_dir != "edgetest":
+	if not started or player.dead or expedition or _testing() and _shots_dir != "edgetest":
 		return
 	var p := player.global_position
 	var out := maxf(absf(p.x), absf(p.z))

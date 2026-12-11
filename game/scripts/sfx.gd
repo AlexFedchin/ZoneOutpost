@@ -24,8 +24,11 @@ var _track: AudioStreamPlayer
 var _track_state := ""
 var _song := ""
 var _silence := 4.0              # seconds until the next piece of music
-var _combat := 0.0               # seconds of fight music left
-var _fight_cd := 0.0
+var _combat := 0.0               # seconds a nudge from fight() still counts
+var _threat := 0.0               # 0...1: how bad things are right now
+var _fighting := false           # the fight music is on (with hysteresis)
+var _calm_t := 0.0               # how long the threat has been low
+var _last_call := -100.0         # when the last distant call was
 var _breath := 0.0
 
 func _ready() -> void:
@@ -202,8 +205,46 @@ func surface(pos: Vector3, inside: bool) -> String:
 	return "step_mud" if Game.wet > 0.6 and randf() < 0.6 else "step_grass"
 
 # ------------------------------------------------------------ events others report
+## A nudge: counts as a moderate threat for `sec` seconds.
 func fight(sec := 14.0) -> void:
 	_combat = maxf(_combat, sec)
+
+## How bad it is: mutants alive within 60 m (more and nearer count more), the
+## nearest one, and your health. Smoothed in _music.
+func threat_now(p: Node3D) -> float:
+	var sum := 0.0
+	var near := 0.0
+	for m in Game.monsters:
+		if not is_instance_valid(m) or m.dead or m.fleeing:
+			continue
+		var d: float = m.global_position.distance_to(p.global_position)
+		if d >= 60.0:
+			continue
+		var k := 1.0 - d / 60.0
+		sum += 0.15 + 0.6 * k
+		near = maxf(near, pow(k, 1.5))
+	var t := maxf(1.0 - exp(-sum * 1.3), near * 0.9)
+	t *= 1.0 + (1.0 - clampf(p.health / 100.0, 0.0, 1.0)) * 0.5
+	return clampf(maxf(t, 0.4 if _combat > 0.0 else 0.0), 0.0, 1.0)
+
+## A far-off howl or roar from `dir` (a direction on the ground), now and then.
+func distant_call(dir: Vector3, kinds: Array = []) -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	if mode != "game" or not is_instance_valid(Game.player) or now - _last_call < 25.0 or dir.length() < 0.01:
+		return
+	var what: Array = ["dog_howl_far", "roar", "creature_growls", "monster_big", "horde"]
+	if "brute" in kinds:
+		what = ["monster_big", "roar"]
+	elif kinds.all(func(k): return k in ["dog"]) and not kinds.is_empty():
+		what = ["dog_howl_far", "dogs_far"]
+	elif "snork" in kinds or "husk" in kinds:
+		what = ["creature_growls", "roar", "horde"]
+	var n: String = what[randi() % what.size()]
+	if not has(n):
+		return
+	_last_call = now
+	var pos: Vector3 = Game.player.global_position + dir.normalized() * randf_range(90.0, 120.0) + Vector3(0, 3, 0)
+	at(n, pos, -7.0, 70.0, 0.05, randf_range(0.85, 1.0))
 
 func thunder(dist: float) -> void:
 	await get_tree().create_timer(clampf(dist / 343.0, 0.05, 4.0), false).timeout
@@ -328,13 +369,6 @@ func _body(delta: float, p: Node3D) -> void:
 	var run: bool = not p.dead and Vector2(p.velocity.x, p.velocity.z).length() > 6.0
 	_breath = clampf(_breath + delta * (0.14 if run else -0.22), 0.0, 1.0)
 	_layer("breath", "World", _lv(smoothstep(0.55, 1.0, _breath), -19.0), delta, 1.0)
-	_fight_cd -= delta
-	if _fight_cd <= 0.0:
-		_fight_cd = 0.5
-		for m in Game.monsters:
-			if is_instance_valid(m) and not m.dead and not m.fleeing and m.global_position.distance_to(p.global_position) < 24.0:
-				fight(9.0)
-				break
 
 # ------------------------------------------------------------ music
 ## Pieces for a mood: assets/music/<mood>_1.ogg, _2…
@@ -343,6 +377,21 @@ func _score(mood: String) -> Array:
 
 func _music(delta: float, live: bool, p) -> void:
 	_combat = maxf(0.0, _combat - delta)
+	if live and not p.dead:
+		var t := threat_now(p)
+		_threat = move_toward(_threat, t, delta * (1.0 if t > _threat else 0.2))
+	else:
+		_threat = move_toward(_threat, 0.0, delta)
+	# on above 0.25; off only once it has stayed under 0.12 for a while
+	if _threat > 0.25:
+		_fighting = true
+		_calm_t = 0.0
+	elif _threat < 0.12:
+		_calm_t += delta
+		if _calm_t > 6.0:
+			_fighting = false
+	else:
+		_calm_t = 0.0
 	var st := ""
 	if mode == "menu":
 		st = "menu"
@@ -351,7 +400,7 @@ func _music(delta: float, live: bool, p) -> void:
 	elif live and not p.dead:
 		if Game.emission == 2:
 			st = "emission"
-		elif _combat > 0.0 and Game.emission == 0:
+		elif _fighting and Game.emission == 0:
 			st = "fight"
 		elif Game.emission == 1:
 			st = ""
@@ -365,8 +414,10 @@ func _music(delta: float, live: bool, p) -> void:
 	if _track and _track.playing and st in ["camp", "day"] and _track_state in ["camp", "day"]:
 		st = _track_state
 	var pressing := st in ["menu", "fight", "emission"]
+	if _track and _track_state == "fight" and st == "fight":     # fades in over ~2 s
+		_track.volume_db = move_toward(_track.volume_db, 5.0, delta * 24.0)
 	if st != _track_state:
-		_fade_out(2.0 if pressing else 5.0)
+		_fade_out(8.0 if _track_state == "fight" else (2.0 if pressing else 5.0))
 		_track_state = st
 		_silence = 0.0 if pressing else randf_range(6.0, 20.0)
 	if st != "" and (_track == null or not _track.playing):
@@ -377,7 +428,7 @@ func _music(delta: float, live: bool, p) -> void:
 			if l.size() > 1:
 				l.erase(_song)
 			if not l.is_empty():
-				_start(l[randi() % l.size()], 1.2 if pressing else 5.0, pressing)
+				_start(l[randi() % l.size()], 2.0 if st == "fight" else (1.2 if pressing else 5.0), pressing)
 
 func _start(n: String, fade: float, loop: bool) -> void:
 	var s := AudioStreamOggVorbis.load_from_file(MUSIC + n + ".ogg")
@@ -392,6 +443,8 @@ func _start(n: String, fade: float, loop: bool) -> void:
 	_track.volume_db = -40.0
 	add_child(_track)
 	_track.play()
+	if _track_state == "fight":      # _music brings it up
+		return
 	create_tween().tween_property(_track, "volume_db", {"menu": 4.0, "fight": 5.0, "emission": 3.0}.get(_track_state, 0.0), fade).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 
 func _fade_out(sec: float) -> void:

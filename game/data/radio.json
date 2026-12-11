@@ -1,0 +1,47 @@
+{
+	"contact": {
+		"grisha": ["Contact! {side} side!", "Something's coming from the {side}!", "I see them, {side}! Oh, I see them!", "Movement, {side}! Is that movement?"],
+		"vera": ["Contact, {side} side.", "Company from the {side}.", "More of them, {side}. Try to look surprised."],
+		"tolik": ["{Side}. Contact.", "Coming. {Side}.", "{Side}. Many."]
+	},
+	"brute": {
+		"grisha": ["Big one! Big one! {side}!", "That's huge! Coming from the {side}!"],
+		"vera": ["Big one, {side} side. Aim for the head.", "Brute from the {side}. Stand firm."],
+		"tolik": ["Big one.", "Brute. {Side}.", "Big. Heavy."],
+		"belov": ["Brute at the {side}! Concentrate fire!", "Big one on the {side}! Hold your ground!"]
+	},
+	"bloodsucker": {
+		"grisha": ["Bloodsucker! It's invisible, watch the shadows!", "Bloodsucker! Watch the shadows, it's invisible!"],
+		"vera": ["Bloodsucker. You'll only see it move, watch the shadows."],
+		"tolik": ["Bloodsucker. Shadows.", "Invisible one. Watch."],
+		"belov": ["Bloodsucker! Watch the shadows, don't let it close!"]
+	},
+	"reload": {
+		"grisha": ["Reloading!", "Changing mags, cover me!", "Reloading, reloading!"],
+		"vera": ["Reloading.", "Changing magazine.", "Reloading. Cover me."],
+		"tolik": ["Reloading.", "Mag.", "Cover."]
+	},
+	"down": {
+		"grisha": ["Man down! {name} is down!", "{name} is down! Somebody help!", "Oh no, {name}! {name} is down!"],
+		"vera": ["Man down. {name} is down, I'm going.", "{name} is down. Cover me, I'm moving.", "Man down. {name}."],
+		"tolik": ["{name} down.", "Man down.", "{name}. Down."],
+		"belov": ["Man down! {name} is down! Cover him!", "{name} is hit! Keep your heads, hold the line!"]
+	},
+	"flare": {
+		"grisha": ["Flare up, {side}!", "The flare's gone up, {side}! Something's there!", "Flare, {side}! They're at the wire!"],
+		"vera": ["Flare up, {side}.", "Flare on the {side} side. Something's out there."],
+		"tolik": ["Flare. {Side}.", "{Side}. Flare up.", "Flare. Wire."],
+		"belov": ["Flare up, {side}! Eyes there!", "Flare on the {side}! Watch your sectors!"]
+	},
+	"kill": {
+		"grisha": ["Got one!", "Got one. Did you see that?"],
+		"vera": ["Got one.", "One down."],
+		"tolik": ["Got one.", "Down.", "Dead."]
+	},
+	"lull": {
+		"grisha": ["Clear on my side.", "Nothing on my side. Is it over?", "All clear here. I think."],
+		"vera": ["Clear on my side.", "Quiet here.", "Nothing on my side."],
+		"tolik": ["Clear.", "Quiet.", "Clear on my side."],
+		"belov": ["Hold your posts. Eyes open.", "Report if you see anything. Stay sharp."]
+	}
+}
