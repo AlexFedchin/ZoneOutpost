@@ -10,6 +10,7 @@ uniform float speed = 0.35;           // how fast the noise drifts
 uniform float scale = 1.2;            // noise size over the surface
 uniform float swirl = 0.0;            // 0 rises like heat, 1 turns around the centre (uv 0.5)
 uniform float edge = 0.35;            // fade towards the border of the uv square
+uniform float ball = 0.0;             // 1 on a sphere: fades out towards its outline
 uniform vec4 tint : source_color = vec4(1.0, 1.0, 1.0, 0.0);   // a for how much colour is added
 
 void fragment() {
@@ -20,9 +21,9 @@ void fragment() {
 	vec2 a = texture(noise_tex, uv * scale + t).rg;
 	vec2 b = texture(noise_tex, uv * scale * 1.7 - t * 0.6 + 0.37).rg;
 	vec2 n = (a + b) - 1.0;
-	float fade = 1.0 - smoothstep(0.5 - edge, 0.5, length(c));
+	float fade = ball > 0.5 ? clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0) : 1.0 - smoothstep(0.5 - edge, 0.5, length(c));
 	vec2 suv = SCREEN_UV + n * strength * fade;
 	vec3 col = textureLod(screen, suv, 0.0).rgb;
 	ALBEDO = mix(col, col * tint.rgb, tint.a * fade);
-	ALPHA = 1.0;
+	ALPHA = mix(1.0, smoothstep(0.05, 0.75, dot(normalize(NORMAL), normalize(VIEW))), ball);
 }

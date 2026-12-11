@@ -245,7 +245,7 @@ func _put_art(n: int, id: String, at: Vector3) -> Art:
 		m = sm
 	a.pivot.add_child(m)
 	var box := Game.local_aabb(m)
-	var k := 0.18 / maxf(0.01, maxf(box.size.x, maxf(box.size.y, box.size.z)))
+	var k := 0.28 / maxf(0.01, maxf(box.size.x, maxf(box.size.y, box.size.z)))
 	m.scale = Vector3.ONE * k
 	m.position = -box.get_center() * k
 	for mi in m.find_children("*", "MeshInstance3D", true, false) + ([m] if m is MeshInstance3D else []):
@@ -255,12 +255,14 @@ func _put_art(n: int, id: String, at: Vector3) -> Art:
 			var mat: BaseMaterial3D = (src.duplicate() as BaseMaterial3D) if src is BaseMaterial3D else StandardMaterial3D.new()
 			mat.emission_enabled = true
 			mat.emission = col
-			mat.emission_energy_multiplier = 0.9
+			mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+			mat.emission_texture = mat.albedo_texture
+			mat.emission_energy_multiplier = 1.2
 			mesh.set_surface_override_material(s, mat)
 	Sfx.source(a, "art_hum", -12.0, 2.0, Vector3(0, 0.4, 0))
 	var l := OmniLight3D.new()
 	l.light_color = col
-	l.light_energy = 0.7
+	l.light_energy = 1.1
 	l.omni_range = 2.5
 	l.position.y = 0.45
 	a.add_child(l)

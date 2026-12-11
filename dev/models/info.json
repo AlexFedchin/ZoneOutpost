@@ -2310,5 +2310,21 @@
   "licence": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/the-dead-stalker-95a4585dfffa488e84a05207979c96fe",
   "faces": 22455
+ },
+ "genset": {
+  "uid": "0f11d8e9b59b431295e42ddf579c38ce",
+  "title": "Abandoned Soviet Generator (Game Ready UE5 Prop)",
+  "author": "olegolegperepelica",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/abandoned-soviet-generator-game-ready-ue5-prop-0f11d8e9b59b431295e42ddf579c38ce",
+  "faces": 15128
+ },
+ "searchlight": {
+  "uid": "45dc771c96e44e438c1d92f70858be19",
+  "title": "Searchlight",
+  "author": "Kuba \"Volant\" Wójcik",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/searchlight-45dc771c96e44e438c1d92f70858be19",
+  "faces": 13718
  }
 }

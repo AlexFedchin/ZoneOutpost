@@ -77,7 +77,7 @@ func settle(v: Dictionary, dir: String) -> void:
 		defs.flares[int(v["flare"])]["t"] = defs.BURN
 		defs.flares[int(v["flare"])]["light"].visible = true
 	if v.get("man", "") == "player":
-		main.player.gun.visible = false
+		main.player.frozen = false
 		defs.turret.mount(main.player)
 		main.player.cam.current = true
 		main.hud.visible = true
@@ -104,6 +104,7 @@ func settle(v: Dictionary, dir: String) -> void:
 	for e in mobs:
 		e[0]._eye_cd = 0.0
 		e[0]._eyes_tick(0.1)
+	await frames(4)                 # (what was just changed has to be drawn first)
 
 ## Set the anomaly off, as if a bolt had gone in.
 func fire() -> void:

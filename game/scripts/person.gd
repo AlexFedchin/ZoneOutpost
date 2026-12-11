@@ -52,7 +52,7 @@ const CLIPS := {
 	"counter": ["idle-rail", []],
 	"shamble": ["zombie-idle-2", ["zombie-walk", "zombie-run"]],
 	"brute": ["idle-hurt", ["walk-large", "zombie-run"]],
-	"stalk": ["tired-hunched", ["walk-cautious", "jog", "sprint"]],      # the bloodsucker
+	"stalk": ["zombie-idle-2", ["walk-cautious", "jog", "sprint"]],      # the bloodsucker
 	"dead": ["idle-subtle", []],
 }
 # recorded gestures for the poses worked out by hand

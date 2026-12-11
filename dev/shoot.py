@@ -2,7 +2,7 @@
 
     python dev/shoot.py <views.json> <folder> [names,or,prefixes*] [game arguments, such as --trip]
 """
-import json, pathlib, subprocess, sys, tempfile
+import json, os, pathlib, subprocess, sys, tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 views, out = json.load(open(sys.argv[1], encoding="utf8")), pathlib.Path(sys.argv[2]).resolve()
 rest = sys.argv[3:]
@@ -12,7 +12,7 @@ if want:
     views = [v for v in views if any(v["name"] == w or w.endswith("*") and v["name"].startswith(w[:-1]) for w in want)]
 out.mkdir(parents=True, exist_ok=True)
 for i in range(0, len(views), 24):
-    f = pathlib.Path(tempfile.gettempdir()) / f"views_{i}.json"
+    f = pathlib.Path(tempfile.gettempdir()) / f"views_{os.getpid()}_{i}.json"
     f.write_text(json.dumps(views[i:i + 24]), "utf8")
     subprocess.run([sys.executable, str(HERE / "hidden.py"), f"--views={f}", f"--shots={out}", *args])
     log = (HERE / "hidden.log").read_text("utf8", "replace")

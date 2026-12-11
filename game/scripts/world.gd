@@ -45,6 +45,7 @@ var m_metal: Material
 # the campaign's places and changes (see the end of this file)
 const BOARDED := ["Block 6 (9 floors)", "Block 8 (5 floors)", "Block 10 (9 floors)", "Block 12 (9 floors)"]     # round the yard
 const RECESS := {"khrush2": Vector2(0.12, 0.34), "panelapt": Vector2(0.03, 0.30), "panelka": Vector2(0.02, 0.26)}   # how far a window sits back from the wall
+const FLAT := Vector3(1, 0, 1)                    # (put() finds the ground itself where y is 0)
 const HELI := Vector3(-132, 0, -24)               # 20 m off the dirt track, in the forest
 const DEADWOOD := Vector3(-92, 0, 98)
 var rh := RandomNumberGenerator.new()              # the dice for these places, apart from the map's own
@@ -1321,7 +1322,7 @@ func _vegetation() -> void:
 			if out < HALF:
 				_trunk_shape(p, 0.28, 6.0)
 				if edge < 45.0 and rng.randf() < 0.07 and ground.kind(p.x, p.y + 2.5) == "soil":
-					put_any([["fallentree", _o(5.0, "x", {"moss": 1.0, "sink": 0.75})], ["stump", _o(1.6, "x", {"moss": 1.0})], ["deadtree", _o(7.0, "y")]], Vector3(p.x, 0, p.y + 2.5), rng.randf() * 360.0, false)
+					put_any([["fallentree", _o(5.0, "z", {"moss": 1.0, "sink": 0.12})], ["stump", _o(1.6, "x", {"moss": 1.0})], ["deadtree", _o(7.0, "y")]], Vector3(p.x, 0, p.y + 2.5), rng.randf() * 360.0, false)
 				if edge < 70.0 and rng.randf() < 0.22:
 					_grow(scrub[rng.randi() % scrub.size()], p + Vector2(rng.randf_range(-2.5, 2.5), rng.randf_range(-2.5, 2.5)), rng.randf_range(0.6, 1.2))
 				if edge < 70.0 and rng.randf() < 0.035:
@@ -1802,7 +1803,7 @@ func _heli() -> void:
 	var burnt := {"tint": Color(0.42, 0.38, 0.35), "bright": 0.65, "moss": 0.0}
 	_patch(c, 12.0, Color(0.02, 0.016, 0.012, 0.9))
 	_patch(c, 7.0, Color(0.0, 0.0, 0.0, 0.85), 0.0, 0.09)
-	var sz := put("heli_wreck", _o(18.0, "x", {"rust": 0.6, "dirt": 0.95, "sat": 0.5, "moss": 0.1, "bright": 0.8, "range": 300.0}), HELI, yaw, false, Vector3(0.03, 0, 0.08))
+	var sz := put("heli_wreck", _o(18.0, "x", {"rust": 0.35, "dirt": 0.95, "sat": 0.6, "moss": 0.1, "bright": 0.7, "tint": Color(0.42, 0.45, 0.33), "range": 300.0}), HELI, yaw, false, Vector3(0.03, 0, 0.08))
 	if sz != Vector3.ZERO:
 		_solid(c + Vector3(0, 1.3, 0), Vector3(10.0, 2.6, 2.6), Basis(Vector3.UP, deg_to_rad(yaw)))
 	# what flew off it
@@ -1813,19 +1814,19 @@ func _heli() -> void:
 			continue          # the burners' spots and the pilot stay clear
 		box(self, ground.on(q, 0.12), Vector3(rh.randf_range(0.9, 1.9), 0.06, rh.randf_range(0.6, 1.2)), m_rust, false, Vector3(rh.randf_range(-12, 12), rh.randf() * 360.0, rh.randf_range(-12, 12)))
 	box(self, ground.on(c + along * -10.5 + perp * 1.5, 0.5), Vector3(6.5, 0.06, 0.4), m_rust, false, Vector3(8, yaw + 70.0, 14))        # a rotor blade
-	put_any([["debris", _o(2.6, "x", {"dirt": 1.0, "bright": 0.6})], ["rubble1", _o(2.2, "x", {"dirt": 1.0, "bright": 0.6})]], c + along * 6.0 + perp * 1.5, rh.randf() * 360.0, false)
+	put_any([["debris", _o(2.6, "x", {"dirt": 1.0, "bright": 0.6})], ["rubble1", _o(2.2, "x", {"dirt": 1.0, "bright": 0.6})]], (c + along * 6.0 + perp * 1.5) * FLAT, rh.randf() * 360.0, false)
 	# burnt trees round the clearing
 	for k in 9:
 		var a := TAU * (k + rh.randf_range(-0.3, 0.3)) / 9.0
 		var q := c + Vector3(cos(a), 0, sin(a)) * rh.randf_range(12.5, 16.0)
-		put("deadtree", _o(rh.randf_range(5.0, 8.5), "y", burnt), q, rh.randf() * 360.0, false)
+		put("deadtree", _o(rh.randf_range(5.0, 8.5), "y", burnt), q * FLAT, rh.randf() * 360.0, false)
 		if k % 2 == 0:
 			_trunk_shape(Vector2(q.x, q.z), 0.28, 6.0)
 	for k in 2:
-		put("fallentree", _o(5.5, "x", burnt.merged({"sink": 0.75})), c + along * (8.0 - 16.0 * k) + perp * 9.5 * (1.0 if k == 0 else -1.0), rh.randf() * 360.0, false)
+		put("fallentree", _o(5.5, "z", burnt.merged({"sink": 0.12})), (c + along * (8.0 - 16.0 * k) + perp * 9.5 * (1.0 if k == 0 else -1.0)) * FLAT, rh.randf() * 360.0, false)
 	# the pilot, a little way from the wreck
 	var body := c + perp * -6.4 + along * 2.0
-	put("dead_stalker", _o(1.8, "x", {"dirt": 0.8, "bright": 0.9, "moss": 0.0}), body, yaw + 105.0, false)
+	put("dead_stalker", _o(1.8, "x", {"dirt": 0.8, "bright": 0.9, "moss": 0.0}), body * FLAT, yaw + 105.0, false)
 	var note := ground.on(body, 0.25)
 	_place("heli", ground.on(c + perp * 4.2 + along * 1.0), "the helicopter crash", 15.0)
 	_place("heli_note", note, "the dead pilot", 2.0)
@@ -1842,13 +1843,13 @@ func _deadwood() -> void:
 	for k in 26:
 		var a := rh.randf() * TAU
 		var q := c + Vector3(cos(a), 0, sin(a)) * sqrt(rh.randf()) * 15.0
-		put("deadtree", _o(rh.randf_range(4.5, 8.5), "y", grey), q, rh.randf() * 360.0, false)
+		put("deadtree", _o(rh.randf_range(4.5, 8.5), "y", grey), q * FLAT, rh.randf() * 360.0, false)
 		if k % 3 == 0:
 			_trunk_shape(Vector2(q.x, q.z), 0.25, 6.0)
 	for k in 5:
 		var a := rh.randf() * TAU
-		put_any([["fallentree", _o(5.0, "x", grey.merged({"sink": 0.75}))], ["stump", _o(1.5, "x", grey)]], c + Vector3(cos(a), 0, sin(a)) * rh.randf_range(3.0, 13.0), rh.randf() * 360.0, false)
-	put("radsign", _o(1.7, "y"), c + Vector3(-15.5, 0, -2.0), 70.0, false)
+		put_any([["fallentree", _o(5.0, "z", grey.merged({"sink": 0.12}))], ["stump", _o(1.5, "x", grey)]], (c + Vector3(cos(a), 0, sin(a)) * rh.randf_range(3.0, 13.0)) * FLAT, rh.randf() * 360.0, false)
+	put("radsign", _o(1.7, "y"), (c + Vector3(-15.5, 0, -2.0)) * FLAT, 70.0, false)
 	_place("deadwood", c, "the dead wood", 20.0, 0.8)
 
 # ---- the dog den between two garage rows
@@ -1892,11 +1893,11 @@ func _garage_den() -> void:
 		sk.position = ground.on(c + Vector3(cos(a), 0, sin(a)) * rh.randf_range(0.5, 2.4), 0.08)
 		sk.rotation.y = rh.randf() * TAU
 		add_child(sk)
-	put("mattress", _o(1.9, "x", {"dirt": 1.0, "sat": 0.5}), c + Vector3(0.4, 0, 0.5), 30.0, false)
-	put("tires", _o(1.5, "x", {"dirt": 1.0}), c + Vector3(-2.2, 0, 1.6), 80.0, false)
-	put("pallets", _o(2.0, "x", {"dirt": 1.0}), c + Vector3(1.8, 0, -1.8), 15.0, false)
-	put("debris", _o(2.4, "x", {"dirt": 1.0}), c + Vector3(-1.0, 0, -2.2), 100.0, false)
-	put("barrels", _o(0.9, "y", {"rust": 0.6, "dirt": 1.0, "pick": "barrel_OLD"}), c + Vector3(2.6, 0, 1.2), 10.0, false)
+	put("mattress", _o(1.9, "x", {"dirt": 1.0, "sat": 0.5}), (c + Vector3(0.4, 0, 0.5)) * FLAT, 30.0, false)
+	put("tires", _o(1.5, "x", {"dirt": 1.0}), (c + Vector3(-2.2, 0, 1.6)) * FLAT, 80.0, false)
+	put("pallets", _o(2.0, "x", {"dirt": 1.0}), (c + Vector3(1.8, 0, -1.8)) * FLAT, 15.0, false)
+	put("debris", _o(2.4, "x", {"dirt": 1.0}), (c + Vector3(-1.0, 0, -2.2)) * FLAT, 100.0, false)
+	put("barrels", _o(0.9, "y", {"rust": 0.6, "dirt": 1.0, "pick": "barrel_OLD"}), (c + Vector3(2.6, 0, 1.2)) * FLAT, 10.0, false)
 	_place("garages", c, "the dog den by the garages", 12.0)
 
 # ---- the leaking tanker at the bus depot

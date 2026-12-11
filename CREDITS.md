@@ -17,6 +17,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Abandoned Generic Sedan 1 - Game Ready | Rashad Ibrahimli | CC Attribution | https://sketchfab.com/3d-models/abandoned-generic-sedan-1-game-ready-6a2169dafc254f399387a679305bb1bf |
 | Abandoned Playground | sergeilihandristov | CC Attribution | https://sketchfab.com/3d-models/abandoned-playground-fee40d7bf3e24de5b694d7aa3486066a |
 | Abandoned Soviet Garages Pack Game-Ready | olegolegperepelica | CC Attribution | https://sketchfab.com/3d-models/abandoned-soviet-garages-pack-game-ready-fcf453872c2d4cfbad12197d072fbfc4 |
+| Abandoned Soviet Generator (Game Ready UE5 Prop) | olegolegperepelica | CC Attribution | https://sketchfab.com/3d-models/abandoned-soviet-generator-game-ready-ue5-prop-0f11d8e9b59b431295e42ddf579c38ce |
 | AKMN | suspensy | CC Attribution | https://sketchfab.com/3d-models/akmn-8a32337fe2eb4d528f82021d44e13bc8 |
 | AKS-74U / Minimal Wear Condition | Argentavisss | CC Attribution | https://sketchfab.com/3d-models/aks-74u-minimal-wear-condition-02fcc4ffb75d468ea303a21a8d634022 |
 | antiradiation suit - ozk | sanyaork | CC Attribution | https://sketchfab.com/3d-models/antiradiation-suit-ozk-2e815542505d48d8be91e9f7dbebfd0a |
@@ -187,6 +188,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Saiga-12 | 42manako | CC Attribution | https://sketchfab.com/3d-models/saiga-12-2f2cce6204f14a9e8f7812141e8d63a4 |
 | Sandbags | Evan | CC Attribution | https://sketchfab.com/3d-models/sandbags-8cda4370170746d393aa311a7c080c50 |
 | School Chair Used | Francesco Coldesina | CC Attribution | https://sketchfab.com/3d-models/school-chair-used-c4ca26b28b5f4bedb09c2fe16038b2f6 |
+| Searchlight | Kuba "Volant" Wójcik | CC Attribution | https://sketchfab.com/3d-models/searchlight-45dc771c96e44e438c1d92f70858be19 |
 | Shopping Cart | AdrianXY | CC Attribution | https://sketchfab.com/3d-models/shopping-cart-b96f896453b240ae804d0399f1faf027 |
 | Sleeping bag | Tactical_Beard | CC Attribution | https://sketchfab.com/3d-models/sleeping-bag-8098c046310445b6b15c0f1466509e35 |
 | Snork from STALKER | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/snork-from-stalker-75aa225d944d465aaece2fd050dd401e |

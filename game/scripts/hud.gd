@@ -181,7 +181,7 @@ func _label(parent: Control, t: String, size: int, align := HORIZONTAL_ALIGNMENT
 
 ## A small amber reading in the bottom left corner.
 func _readout(root: Control, y: float) -> Label:
-	var l := _label(root, "", 24)
+	var l := _label(root, "", 30)
 	_place(l, 0.0, 1.0, 28, y, 420, 30)
 	l.add_theme_font_override("font", PropUi.font("mono"))
 	l.add_theme_color_override("font_color", GunMark.TONE)

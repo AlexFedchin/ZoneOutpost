@@ -669,11 +669,12 @@ func _eyes_tick(delta: float) -> void:
 		return
 	_eye_cd = 0.12
 	var pl := Game.player
-	var lit: bool = pl != null and pl.flashlight != null and pl.flashlight.visible and (Game.is_night() or Game.indoors > 0.5)
+	var torch = pl.get("flashlight") if pl != null else null
+	var lit: bool = torch != null and torch.visible and (Game.is_night() or Game.indoors > 0.5)
 	if not lit or not (rig._out.has("head") if rig is Beast else rig._x.has("head")):
 		_eyes.visible = false
 		return
-	var light: SpotLight3D = pl.flashlight
+	var light: SpotLight3D = torch
 	var head: Vector3 = rig.joint("head")
 	var to := head - light.global_position
 	var d := to.length()

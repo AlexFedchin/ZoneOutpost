@@ -201,7 +201,7 @@ func _process(delta: float) -> void:
 	if kind == "electro" and _fire <= 0.0:
 		_idle -= delta
 		if _idle <= 0.0:
-			_idle = randf_range(2.0, 5.0)
+			_idle = randf_range(1.0, 2.6)
 			_sparks.restart()
 			_sparks.emitting = true
 			if randf() < 0.5:
@@ -354,7 +354,7 @@ func _bend(width: float, height: float, strength: float, swirl := 0.0) -> void:
 
 func _build_burner() -> void:
 	_disc(r * 1.25, Color(0.03, 0.025, 0.02))
-	_bend(r * 2.6, 2.6, 0.012)
+	_bend(r * 2.6, 2.6, 0.005)
 	var em := _pmat(Vector2(0.4, 0.9), Vector3.UP, 25.0)
 	em.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
 	em.emission_sphere_radius = r * 0.6
@@ -376,7 +376,7 @@ func _build_burner() -> void:
 
 func _build_vortex() -> void:
 	_disc(r * 0.55, Color(0.2, 0.17, 0.13, 0.5), 1.0)
-	_bend(r * 2.2, 3.4, 0.004, 3.0)
+	_bend(r * 2.2, 3.4, 0.003, 1.1)
 	var pm := _pmat(Vector2(0.2, 0.6), Vector3.UP, 8.0)
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
 	pm.emission_ring_axis = Vector3.UP
@@ -413,11 +413,11 @@ func _build_vortex() -> void:
 	_burst.explosiveness = 1.0
 
 func _build_electro() -> void:
-	_disc(r * 0.9, Color(0.05, 0.06, 0.08), 0.5, Color(0.03, 0.08, 0.2))
+	_disc(r * 0.6, Color(0.03, 0.03, 0.035, 0.55), 0.9)
 	var sp := _pmat(Vector2(1.5, 3.5), Vector3.UP, 70.0)
 	sp.gravity = Vector3(0, -9.0, 0)
 	sp.color_ramp = _ramp([Color(0.8, 0.95, 1, 1), Color(0.3, 0.6, 1, 0.8), Color(0.1, 0.2, 1, 0)])
-	_sparks = _parts(14, 0.45, 0.06, _glow(true), sp, false)
+	_sparks = _parts(22, 0.55, 0.09, _glow(true), sp, false)
 	_sparks.one_shot = true
 	_sparks.explosiveness = 0.9
 	_light = OmniLight3D.new()
@@ -439,8 +439,8 @@ func _build_electro() -> void:
 
 func _build_acid() -> void:
 	Sfx.source(self, "anom_acid", -12.0, 3.0, Vector3(0, 0.2, 0))
-	_disc(r * 1.05, Color(0.1, 0.15, 0.05, 0.6), 0.4)
-	_disc(r * 0.92, Color(0.25, 0.65, 0.1, 0.8), 0.1, Color(0.1, 0.45, 0.04)).position.y = 0.05
+	_disc(r * 1.05, Color(0.05, 0.06, 0.02, 0.7), 0.4)
+	_disc(r * 0.92, Color(0.10, 0.2, 0.03, 0.9), 0.06, Color(0.03, 0.12, 0.01)).position.y = 0.05
 	var bp := _pmat(Vector2(0.25, 0.6), Vector3.UP, 15.0)
 	bp.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
 	bp.emission_ring_axis = Vector3.UP

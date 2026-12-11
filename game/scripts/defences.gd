@@ -16,7 +16,7 @@ const BURN := 25.0                     # seconds a flare burns
 const WIRE := [Rect2(-9.5, -24.5, 11.3, 5.0), Rect2(3.0, -24.5, 6.5, 5.0), Rect2(40.2, -9.5, 5.0, 11.3), Rect2(40.2, 3.0, 5.0, 6.5)]
 const GUN_AT := Vector3(-1.2, 0.0, -16.6)             # the DShK, just inside the north gate, facing out
 const FLARES := [[Vector2(-10, -46), 0.0], [Vector2(11, -54), 0.0], [Vector2(66, -10), 90.0], [Vector2(74, 10), 90.0], [Vector2(62, 64), 45.0], [Vector2(28, 74), 0.0]]   # 25 to 45 m out
-const GENERATOR := Vector3(-10.6, 0.0, -1.0)
+const GENERATOR := Vector3(-8.2, 0.0, -6.5)
 const SEARCH_AT := Vector3(8.0, 0.0, -16.4)
 const SAYS := {"wire": "Kuzmich's men put up the barbed wire", "mg": "Kuzmich's men set the DShK on its tripod at the north gate",
 	"flares": "Kuzmich's men set tripwire flares on the approaches", "lights": "Kuzmich's men started the generator"}
@@ -220,11 +220,35 @@ func _build_flares() -> void:
 		stub.visible = false
 		var light := OmniLight3D.new()
 		light.light_color = Color(1.0, 0.18, 0.1)
-		light.light_energy = 3.0
-		light.omni_range = 18.0
+		light.light_energy = 9.0
+		light.omni_range = 24.0
 		light.visible = false
 		set_.add_child(light)
 		light.position = Vector3(-1.4, 0.5, 0.1)
+		var flame := GPUParticles3D.new()               # what burns: sparks and a hot point (a child of the light, so it shows with it)
+		var pm := ParticleProcessMaterial.new()
+		pm.direction = Vector3.UP
+		pm.spread = 35.0
+		pm.initial_velocity_min = 0.8
+		pm.initial_velocity_max = 2.2
+		pm.gravity = Vector3(0, -3.0, 0)
+		pm.scale_min = 0.4
+		flame.process_material = pm
+		flame.amount = 40
+		flame.lifetime = 0.5
+		var q := QuadMesh.new()
+		q.size = Vector2(0.12, 0.12)
+		var fm := StandardMaterial3D.new()
+		fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		fm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		fm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		fm.albedo_texture = Anomaly._soft_tex()
+		fm.albedo_color = Color(4.0, 0.9, 0.5)
+		q.material = fm
+		flame.draw_pass_1 = q
+		flame.position = Vector3(0, -0.15, 0)
+		light.add_child(flame)
 		var area := Area3D.new()
 		area.collision_layer = 0
 		area.collision_mask = Game.LAYER_MONSTER
@@ -285,21 +309,23 @@ func _build_lights() -> void:
 	var dark := Game.flat(Color(0.08, 0.08, 0.07), 0.6)
 	b.position = _ground(GENERATOR.x, GENERATOR.z)
 	b.rotation_degrees.y = 8.0
-	_box(b, Vector3(0, 0.45, 0), Vector3(1.2, 0.7, 0.7), paint)           # the engine and its frame
-	_box(b, Vector3(0.35, 0.95, 0), Vector3(0.45, 0.3, 0.55), paint)      # the fuel tank
-	_box(b, Vector3(-0.3, 0.9, 0), Vector3(0.4, 0.2, 0.5), dark)          # the alternator
-	var pipe := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.035
-	cm.bottom_radius = 0.035
-	cm.height = 1.0
-	cm.radial_segments = 6
-	pipe.mesh = cm
-	pipe.material_override = dark
-	b.add_child(pipe)
-	pipe.position = Vector3(-0.5, 1.2, 0.2)
-	var lamp := _box(b, Vector3(0.62, 0.5, 0.36), Vector3(0.04, 0.06, 0.06), Game.flat(Color(1.0, 0.45, 0.1), 0.5, 4.0))
-	lamp.name = "Lamp"
+	var gen := _prop("genset", {"size": 1.2, "axis": "z", "dirt": 0.35, "moss": 0.0}, Vector3.ZERO, 90.0, b)
+	if gen == null:
+		_box(b, Vector3(0, 0.45, 0), Vector3(1.2, 0.7, 0.7), paint)           # the engine and its frame
+		_box(b, Vector3(0.35, 0.95, 0), Vector3(0.45, 0.3, 0.55), paint)      # the fuel tank
+		_box(b, Vector3(-0.3, 0.9, 0), Vector3(0.4, 0.2, 0.5), dark)          # the alternator
+		var pipe := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.035
+		cm.bottom_radius = 0.035
+		cm.height = 1.0
+		cm.radial_segments = 6
+		pipe.mesh = cm
+		pipe.material_override = dark
+		b.add_child(pipe)
+		pipe.position = Vector3(-0.5, 1.2, 0.2)
+		var lamp := _box(b, Vector3(0.62, 0.5, 0.36), Vector3(0.04, 0.06, 0.06), Game.flat(Color(1.0, 0.45, 0.1), 0.5, 4.0))
+		lamp.name = "Lamp"
 	var body := StaticBody3D.new()
 	body.collision_layer = Game.LAYER_WORLD
 	body.collision_mask = 0
@@ -326,7 +352,8 @@ func _build_lights() -> void:
 	var head := Node3D.new()
 	_root.add_child(head)
 	head.global_position = base + Vector3(0, 5.6, 0)
-	_box(head, Vector3(0, 0, -0.1), Vector3(0.5, 0.45, 0.6), paint)
+	if _prop("searchlight", {"size": 0.9, "axis": "y", "dirt": 0.3, "moss": 0.0}, Vector3(0, -0.1, 0), 180.0, head) == null:
+		_box(head, Vector3(0, 0, -0.1), Vector3(0.5, 0.45, 0.6), paint)
 	search = SpotLight3D.new()
 	search.light_color = Color(1.0, 0.96, 0.85)
 	search.light_energy = 14.0
@@ -336,7 +363,7 @@ func _build_lights() -> void:
 	search.shadow_enabled = true
 	search.visible = false
 	head.add_child(search)
-	search.position = Vector3(0, 0, -0.45)
+	search.position = Vector3(0, 0.38, -0.3)
 	if not _boosted:                                       # the floodlights get 60 % more, once
 		_boosted = true
 		for f in main.world.floodlights:
@@ -357,7 +384,7 @@ func _process(delta: float) -> void:
 		if f["t"] <= 0.0:
 			_spend(flares.find(f))
 		elif _flicker <= 0.0:
-			f["light"].light_energy = 3.0 * randf_range(0.7, 1.25)
+			f["light"].light_energy = 9.0 * randf_range(0.7, 1.25)
 	if _flicker <= 0.0:
 		_flicker = 0.06
 

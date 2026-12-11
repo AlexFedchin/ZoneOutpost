@@ -421,7 +421,7 @@ func _corridor() -> void:
 func _line_pylon(b: Vector3, yaw: float, fallen := false) -> Array:
 	var out := absf(b.x) >= HALF or absf(b.z) >= HALF
 	var p := b + Vector3(0, -0.5, 0) if out else ground.on(b)
-	var it := Kit.item("pylon", {"size": 34.0, "yaw": 90.0, "range": 1000.0, "dirt": 0.5, "moss": 0.0})
+	var it := Kit.item("pylon", {"size": 34.0, "yaw": 90.0, "range": 1000.0, "dirt": 0.7, "moss": 0.0, "rust": 0.45, "bright": 0.45})
 	var bs := Basis(Vector3.UP, yaw)
 	var tips := [Vector3(0, 14.6, -11.8), Vector3(0, 14.6, 11.8), Vector3(0, 23.4, -8.4), Vector3(0, 23.4, 8.4)]
 	if fallen:
@@ -807,13 +807,16 @@ func _tower_inside(c: Vector3) -> void:
 	cm.cap_top = false
 	cm.cap_bottom = false
 	shaft.mesh = cm
-	var sm := StandardMaterial3D.new()
-	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	sm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	sm.albedo_color = Color(0.55, 0.68, 0.8, 0.035)
-	sm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	sm.no_depth_test = false
+	var sh := Shader.new()          # it fades towards its outline, so that you can't see that it is a cylinder
+	sh.code = """shader_type spatial;
+render_mode unshaded, blend_add, cull_back, depth_draw_never, shadows_disabled;
+void fragment() {
+	float f = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
+	ALBEDO = vec3(0.55, 0.68, 0.8);
+	ALPHA = 0.07 * f * f * f * smoothstep(0.0, 0.35, 1.0 - UV.y);
+}"""
+	var sm := ShaderMaterial.new()
+	sm.shader = sh
 	shaft.material_override = sm
 	shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	shaft.position = c + Vector3(0, TOWER_H / 2.0, 0)
@@ -887,6 +890,8 @@ func _heart_build() -> void:
 			var mat: BaseMaterial3D = (src.duplicate() as BaseMaterial3D) if src is BaseMaterial3D else StandardMaterial3D.new()
 			mat.emission_enabled = true
 			mat.emission = Color(0.3, 0.85, 1.0)
+			mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY          # (its veins glow, not all of it)
+			mat.emission_texture = mat.albedo_texture
 			mat.emission_energy_multiplier = 3.5
 			mesh.set_surface_override_material(s, mat)
 			_heart_mat.append(mat as StandardMaterial3D)
@@ -909,8 +914,9 @@ func _heart_build() -> void:
 	shm.set_shader_parameter("strength", 0.04)
 	shm.set_shader_parameter("swirl", 1.0)
 	shm.set_shader_parameter("scale", 1.6)
-	shm.set_shader_parameter("edge", 0.02)
+	shm.set_shader_parameter("ball", 1.0)
 	shm.set_shader_parameter("tint", Color(0.3, 0.85, 1.0, 0.12))
+	shm.render_priority = -1          # under the shaft of light
 	hz.material_override = shm
 	hz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_heart.add_child(hz)
@@ -918,16 +924,24 @@ func _heart_build() -> void:
 	_heart_spot = _spot(_heart_pos, 1.9, heart_prompt, func(_who) -> void: heart_press())
 	_place("trip_heart", _heart_pos, "the Heart", 12.0, 3.0)
 	# Sasha, a little way off
-	var body := ground.on(c + Vector3(4.6, 0, 3.2))
+	var body := ground.on(c + Vector3(6.3, 0, 4.4))
 	put("dead_stalker", _o(1.8, "x", {"dirt": 0.8, "bright": 0.9, "moss": 0.0}), body, 160.0, false)
 	_patch(body, 2.4, Color(0.05, 0.03, 0.025, 0.8), 0.0, 0.06)
+	var by := ground.on(c + Vector3(7.5, 0, 5.6))          # his lantern, still burning
+	put("lantern", _o(0.3, "y", {"moss": 0.0}), by, 0.0, false)
+	var ll := OmniLight3D.new()
+	ll.light_color = Color(1.0, 0.7, 0.36)
+	ll.light_energy = 1.6
+	ll.omni_range = 6.0
+	ll.position = by + Vector3(0, 0.7, 0)
+	add_child(ll)
 
 func _pda_prompt() -> String:
 	return "Take Sasha's PDA"
 
 func _pda_build() -> void:
 	var c := Vector3(TOWER.x, _floor, TOWER.z)
-	var at := ground.on(c + Vector3(3.6, 0, 3.9))
+	var at := ground.on(c + Vector3(5.6, 0, 5.2))
 	# (a plain box: the Kit's own "pda" would change the model the pause menu shows)
 	var pda := box(self, at + Vector3(0, 0.02, 0), Vector3(0.1, 0.03, 0.17), Game.flat(Color(0.05, 0.05, 0.05), 0.5), false, Vector3(0, 40, 0))
 	var screen := MeshInstance3D.new()
@@ -1191,7 +1205,7 @@ func _vegetation() -> void:
 			if out < HALF:
 				_trunk_shape(p, 0.28, 6.0)
 				if edge < 45.0 and rng.randf() < 0.07 and ground.kind(p.x, p.y + 2.5) == "soil":
-					put_any([["fallentree", _o(5.0, "x", {"moss": 1.0, "sink": 0.75})], ["stump", _o(1.6, "x", {"moss": 1.0})], ["deadtree", _o(7.0, "y")]], Vector3(p.x, 0, p.y + 2.5), rng.randf() * 360.0, false)
+					put_any([["fallentree", _o(5.0, "z", {"moss": 1.0, "sink": 0.12})], ["stump", _o(1.6, "x", {"moss": 1.0})], ["deadtree", _o(7.0, "y")]], Vector3(p.x, 0, p.y + 2.5), rng.randf() * 360.0, false)
 				if edge < 70.0 and rng.randf() < 0.22:
 					_grow(scrub[rng.randi() % scrub.size()], p + Vector2(rng.randf_range(-2.5, 2.5), rng.randf_range(-2.5, 2.5)), rng.randf_range(0.6, 1.2))
 				if edge < 70.0 and rng.randf() < 0.035:
@@ -1202,7 +1216,7 @@ func _vegetation() -> void:
 	# dead trees along the way, and up against the plant
 	for k in 30:
 		var p := _on_way(rng.randf_range(0.0, _cum[-1]), (1.0 if rng.randf() < 0.5 else -1.0) * rng.randf_range(9.0, 26.0))
-		if _way_at(Vector2(p.x, p.z)).y > 5.0:
+		if _way_at(Vector2(p.x, p.z)).y > 5.0 and Vector2(p.x - TOWER.x, p.z - TOWER.z).length() > TOWER_R + 6.0:
 			put("deadtree", _o(rng.randi_range(5, 8) * 1.0, "y", grey), p, rng.randf() * 360.0, false, Vector3(rng.randf_range(-0.2, 0.2), 0, rng.randf_range(-0.2, 0.2)))
 	print("[expedition] trees: ", n)
 	await _stage(0.75, "Walking through the forest")
