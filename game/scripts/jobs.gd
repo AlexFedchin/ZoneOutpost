@@ -207,7 +207,7 @@ func _b_art(vid: String) -> Dictionary:
 	var need := {"art:" + a: 1}
 	var j := _job(vid, "fetch", vid + ".art", {"what": Items.title("art:" + a).to_lower()})
 	j["need"] = need
-	j["reward"] = {"money": int(roundf(Items.price("art:" + a, true) * 1.25 / 10.0)) * 10, "items": {}}
+	j["reward"] = {"money": int(roundf(Items.price("art:" + a, true) * 1.5 / 10.0)) * 10, "items": {}}
 	return j
 
 func _b_ammo(vid: String) -> Dictionary:

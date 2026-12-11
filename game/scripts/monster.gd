@@ -635,7 +635,7 @@ func _drink(delta: float) -> void:
 	if p == null or p.dead or global_position.distance_to(p.global_position) > 3.2:
 		_drain = 0
 		return
-	p.hurt(dmg * 0.3, label, global_position)
+	p.hurt(dmg * 0.18, label, global_position)
 	hp = minf(_whole, hp + 15.0)
 	Sfx.at("bloodsucker_drink", p.global_position + Vector3(0, 1.4, 0), 0.0, 6.0)
 	Fx.now.blood(p.global_position + Vector3(0, 1.2, 0), (p.global_position - global_position).normalized())

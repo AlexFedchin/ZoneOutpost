@@ -1923,7 +1923,7 @@ func _depot() -> void:
 	l.position = c + Vector3(-1.0, 0.5, 0.6)
 	add_child(l)
 	put("radsign", _o(1.7, "y"), c + Vector3(2.5, 0, 3.0), 200.0, false)
-	_place("depot", c, "the bus depot's leaking tanker", 8.0, 2.0)
+	_place("depot", c, "the bus depot's leaking tanker", 8.0, 1.4)
 
 # ---- the boiler house roof: stairs, a weapons crate and a hot container
 func _roof() -> void:
@@ -1960,7 +1960,7 @@ func _roof() -> void:
 	put("radsign", _o(1.3, "y"), Vector3(80.7, top, 33.3), 90.0, false)
 	put("barrels", _o(0.9, "y", {"rust": 0.6, "pick": "barrel_OLD"}), Vector3(80.8, top, 38.6), 10.0, false)
 	put("canister", _o(0.47, "y"), Vector3(81.6, top, 37.3), 60.0, false)
-	_place("roof", Vector3(80.6, top, 31.5), "the boiler house roof", 6.0, 1.5)
+	_place("roof", Vector3(80.6, top, 31.5), "the boiler house roof", 6.0, 1.1)
 
 # ---- the radio table in the camp, under a tarp
 func _radio_table() -> void:

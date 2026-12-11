@@ -192,7 +192,7 @@ func field_at(pos: Vector3) -> int:
 # ------------------------------------------------------------ artifacts
 func _on_emission_end() -> void:
 	for f in fields:
-		if _count(int(f["n"])) < 2:
+		if _count(int(f["n"])) < 2 and randf() < 0.5:       # (about three a day: they pay well)
 			_grow(int(f["n"]))
 
 func _count(field: int) -> int:

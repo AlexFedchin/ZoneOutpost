@@ -184,7 +184,21 @@ func selftest() -> void:
 	Game.stalker_down.emit(n)
 	Game.stalker_down.emit(Game.npcs[3])
 	print("[test] radio man down twice: %d line(s) %s" % [log_lines.size(), log_lines])
+	await _recorded_test()
 	await _music_test()
+
+## A recorded line over the radio: is it on the radio's bus, with its filter and squelch?
+func _recorded_test() -> void:
+	var was := Voice.enabled
+	Voice.enabled = true
+	var n = main._npc("Major Belov")
+	n.speak(main.EMISSION_ALARM, true, true)
+	await get_tree().create_timer(0.3).timeout
+	var b := AudioServer.get_bus_index("Radio")
+	var on := Voice.get_children().filter(func(c): return c is AudioStreamPlayer and c.bus == "Radio" and c.playing)
+	print("[test] a recorded radio line: %d players on the Radio bus (voice and squelch), filters %d" % [on.size(), AudioServer.get_bus_effect_count(b)])
+	Voice.stop(n)
+	Voice.enabled = was
 
 ## Monsters near the player: the threat and the fight music's level over a few seconds.
 func _music_test() -> void:

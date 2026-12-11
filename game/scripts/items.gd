@@ -101,7 +101,7 @@ static func price(id: String, mine: bool) -> float:
 		"gun": return float(Guns.of(rest(id))["price"]) * (0.45 if mine else 1.0)
 		"ammo": return float(AMMO[rest(id)][1]) / lot(id) * (0.5 if mine else 1.0)
 		"up": return float(UPS[rest(id)][1]) * (int(Game.upg[rest(id)]) + 1)
-		"art": return float(ARTS[rest(id)][1]) * (1.0 if mine else 1.5)
+		"art": return float(ARTS[rest(id)][1]) * (0.6 if mine else 1.5)
 		"def": return float(DEFS[rest(id)][1])
 		"quest": return 0.0
 		"medkit":
