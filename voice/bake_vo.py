@@ -101,8 +101,16 @@ def record(n_takes):
         print(f"[record] {i + 1}/{len(todo)} {v}: {s[:60]}", flush=True)
 
 
+NUMERALS = {"5.45": "five forty five", "545": "five forty five", "7.62": "seven sixty two", "762": "seven sixty two", "5.56": "five fifty six", "556": "five fifty six",
+            "9x39": "nine by thirty nine", "9": "nine", "39": "thirty nine", "12": "twelve", "2": "two", "3": "three", "4": "four", "5": "five"}
+
+
 def norm_words(t):
-    return re.sub(r"[^a-z0-9' ]", " ", t.lower()).split()
+    """The letters alone: Whisper writes "Northeast" for "north-east", "Mmm" for "Mm", 7 for seven."""
+    t = t.lower()
+    for k, v in NUMERALS.items():
+        t = re.sub(rf"\b{re.escape(k)}\b", v, t)
+    return re.sub(r"(.)\1+", r"\1", re.sub(r"[^a-z]", "", t))
 
 
 def pick():

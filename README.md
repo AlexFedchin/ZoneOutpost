@@ -70,6 +70,7 @@ How it works:
 Every line is spoken, by one of two systems:
 
 - **Scripted lines are pre-recorded with VoxCPM2.** This covers your options, the stalkers' answers, the fallback greetings and the emission announcements. You have a voice too.
+  - The campaign's lines come from the game itself: run `voice/bake_vo.py list` first (it writes `voice/lines.json`).
   - To record: run `voice/bake_vo.py record` in the VoxCPM venv, then `voice/bake_vo.py pick` in the Qwen venv.
   - The recorder makes two takes of each line by cloning the speaker's reference clip. Whisper then keeps the take that matches the script best.
   - The chosen takes are saved to `game/assets/vo/` and play straight from disk.
