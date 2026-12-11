@@ -2174,5 +2174,13 @@
   "licence": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/svd-dragunov-sniper-rifle-2ac78fb5a0eb40f5a02a5b0a9f566abf",
   "faces": 31516
+ },
+ "syringe": {
+  "uid": "5023e275effa44478fca80d2ea3260d0",
+  "title": "Medical Syringe",
+  "author": "lewisme98",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/medical-syringe-5023e275effa44478fca80d2ea3260d0",
+  "faces": 6053
  }
 }

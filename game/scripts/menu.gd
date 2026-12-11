@@ -64,9 +64,7 @@ func show_page(p: String) -> void:
 			_paper(camp.board.root, p)
 	elif hands:
 		hands.raise("pda" if p != "" else "")
-		if p == "":
-			hands.status_page()
-		else:
+		if p != "":
 			hands.pda.clear()
 			_screen(hands.pda.root, p)
 

@@ -24,7 +24,7 @@ const LOOK := {
 	"tt": {"m": "g_tt", "fwd": Vector3.BACK, "len": 0.195, "trig": Vector2(0.43, 0.05), "rear": Vector2(0.05, 0.305), "front": Vector2(0.97, 0.305), "skip": ["cartridge", "bullet"]},
 	"aps": {"m": "g_aps", "fwd": Vector3.RIGHT, "len": 0.225, "trig": Vector2(0.42, 0.045), "rear": Vector2(0.04, 0.335), "front": Vector2(0.97, 0.335)},
 }
-const SMALL := ["pm", "nagant", "tt", "aps", "knife"]     # held like a pistol
+const SMALL := ["pm", "nagant", "tt", "aps", "knife", "syringe"]     # held like a pistol
 const AK_TRIG := Vector3(0, 0.047, 0.068)                 # on the rifle's mesh
 const PM_TRIG := Vector3(0, -0.066, -0.10)                # in the pistol's space
 const BIG := 1.257                 # the rifle's hands against the pistol's
@@ -95,6 +95,7 @@ func _ready() -> void:
 	for id in LOOK:
 		_make_gun(id)
 	_make_knife()
+	_make_syringe()
 	muzzle = Node3D.new()
 	add_child(muzzle)
 	_flash = Fx.make_flash()
@@ -344,7 +345,9 @@ func _bone(i: int) -> Transform3D:
 func _follow() -> void:
 	for p in _pairs:
 		_arms.set_bone_global_pose(p[0], _bone(p[1]))
-	if weapon == "knife" and _cutting and _cut_w > 0.0:
+	if weapon == "syringe":
+		_inject()
+	elif weapon == "knife" and _cutting and _cut_w > 0.0:
 		_reach()
 	elif weapon == "knife":              # one hand will do: the other one is behind your back
 		for i in _hide_arm:
@@ -466,15 +469,188 @@ func begin_cut() -> void:
 	_lower = 0.0
 	show_gun()
 	_cut_w = 0.0
-	if _rights.is_empty():
-		for p in _pairs:
-			var n := _arms.get_bone_name(p[0])
-			if ".L" in n or "_L" in n:
-				_lefts.append(p[0])
-				if n.begins_with("Hand_L"):
-					_hand_l = p[0]
-			elif ".R" in n or "_R" in n:
-				_rights.append(p[0])
+	_sides()
+
+## Which bones are the left arm's and which the right one's.
+func _sides() -> void:
+	if not _rights.is_empty():
+		return
+	for p in _pairs:
+		var n := _arms.get_bone_name(p[0])
+		if ".L" in n or "_L" in n:
+			_lefts.append(p[0])
+			if n.begins_with("Hand_L"):
+				_hand_l = p[0]
+			elif n.begins_with("Forearm_L"):
+				_elbow_l = p[0]
+		elif ".R" in n or "_R" in n:
+			_rights.append(p[0])
+			if n.begins_with("Forearm_R"):
+				_elbow_r = p[0]
+
+# ------------------------------------------------------------ the medkit: a syringe into your left arm
+# when, in seconds: the cap comes off, the needle goes in, you press, it's empty, it comes out, all done
+const JAB := {"cap": 0.55, "in": 0.96, "press": 1.10, "pressed": 1.65, "out": 1.85, "done": 2.35}
+const BARREL := 1.75               # how large the syringe is drawn (the hands are 1.47)
+const TIP := 0.232                 # from the middle of the fist to the point of the needle
+# [when, where, turned how], as the eye sees it: the point of the needle (from where it goes in), and the left wrist
+const NEEDLE := [
+	[0.00, Vector3(0.34, -0.50, 0.10), Vector3(0.3, 0.2, 0.5)], [0.36, Vector3(0.13, 0.15, -0.02), Vector3(0.1, 0.25, 0.75)], [0.60, Vector3(0.14, 0.17, -0.02), Vector3(0.05, 0.2, 0.65)],
+	[0.84, Vector3(0.17, 0.24, 0.03), Vector3(0.25, 0.0, 0.1)], [0.96, Vector3(-0.012, -0.035, -0.008), Vector3.ZERO], [1.06, Vector3(-0.006, -0.026, -0.004), Vector3(0.0, 0.0, 0.03)], [1.40, Vector3(-0.010, -0.032, -0.006), Vector3(0.02, 0.0, -0.02)],
+	[1.70, Vector3(-0.008, -0.028, -0.004), Vector3.ZERO], [1.90, Vector3(0.10, 0.14, 0.02), Vector3(0.1, 0.1, 0.25)], [2.05, Vector3(0.20, 0.10, 0.05), Vector3(0.2, 0.1, 0.5)], [2.35, Vector3(0.45, -0.55, 0.15), Vector3(0.3, 0.2, 0.9)]]
+const WRIST := [
+	[0.00, Vector3(-0.22, -0.42, 0.12), Vector3(-0.3, 0.0, -0.3)], [0.38, Vector3(0.0, 0.0, 0.0), Vector3.ZERO], [0.80, Vector3(0.0, 0.012, 0.01), Vector3(0.0, 0.05, 0.06)], [0.95, Vector3(0.0, 0.0, 0.0), Vector3.ZERO],
+	[1.01, Vector3(0.012, -0.04, -0.012), Vector3(0.0, -0.06, -0.10)], [1.22, Vector3(0.0, -0.006, 0.0), Vector3(0.0, 0.0, -0.02)], [1.66, Vector3(0.0, -0.010, 0.0), Vector3(0.0, 0.0, -0.03)], [1.90, Vector3(-0.01, 0.014, 0.01), Vector3(0.0, 0.0, 0.06)],
+	[2.08, Vector3(-0.03, -0.02, 0.02), Vector3(0.0, 0.0, 0.0)], [2.35, Vector3(-0.26, -0.48, 0.12), Vector3(-0.3, 0.0, -0.3)]]
+const WRIST_AT := Vector3(0.10, -0.15, -0.60)
+const ELBOW_TO := Vector3(-0.80, -0.50, 0.32)        # which way the elbow is from it
+const VEIN := Vector3(-0.055, -0.185, -0.55)           # where the needle goes in
+const NEEDLE_TO := Vector3(-0.80, -0.55, -0.18)       # which way it points
+var jab := -1.0
+var _elbow_l := -1
+var _elbow_r := -1
+var _jab_turn := INF
+var _plunger: Node3D
+var _lamp: OmniLight3D
+var _liquid: Node3D
+
+func begin_jab() -> void:
+	_sides()
+	jab = -1.0
+	_want = "syringe"
+
+## The syringe, taken apart so that its plunger can be pressed. Its needle points to +Z, the fist is round the origin.
+func _make_syringe() -> void:
+	var node := Node3D.new()
+	add_child(node)
+	_guns["syringe"] = node
+	node.visible = false
+	var lamp := OmniLight3D.new()      # enough to see your own hands by
+	lamp.light_energy = 0.55
+	lamp.light_color = Color(1.0, 0.92, 0.8)
+	lamp.omni_range = 1.6
+	lamp.light_cull_mask = 2
+	lamp.shadow_enabled = false
+	_lamp = lamp
+	lamp.visible = false
+	lamp.position = Vector3(-0.15, 0.35, 0.1)
+	add_child(lamp)
+	if not Kit.has("syringe"):
+		return
+	var found := []
+	var root: Node3D = (load("res://assets/m/syringe.glb") as PackedScene).instantiate()
+	Kit._collect(root, Transform3D(), "", {}, found)
+	var norm := Transform3D(Basis(Vector3.UP, -PI * 0.5).scaled(Vector3.ONE * BARREL), Vector3.ZERO) * Transform3D(Basis(), Vector3(0.058, 0, 0))
+	for f in found:
+		var xf: Transform3D = norm * (f[1] as Transform3D)
+		if not "Base" in f[2].name:
+			var glass := MeshInstance3D.new()
+			glass.mesh = f[0]
+			glass.transform = xf
+			node.add_child(glass)
+			continue
+		var a: Array = f[0].surface_get_arrays(0)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		var parts := [PackedInt32Array(), PackedInt32Array()]
+		for t in range(0, ix.size(), 3):
+			var moves := true
+			var ring := true            # for the fingers: it would stick out of the fist
+			for k in 3:
+				var p := v[ix[t + k]]
+				ring = ring and p.x > 11.67 and p.x < 14.06 and absf(p.y - 14.76) > 0.26 and absf(p.z - 22.79) < 0.14
+				moves = moves and (p.x > 14.19 or p.x > 13.68 and absf(p.y - 14.77) < 0.27)
+			if ring:
+				continue
+			for k in 3:
+				parts[1 if moves else 0].append(ix[t + k])
+		for i in 2:
+			a[Mesh.ARRAY_INDEX] = parts[i]
+			var mesh := ArrayMesh.new()
+			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+			mesh.surface_set_material(0, f[0].surface_get_material(0))
+			var mi := MeshInstance3D.new()
+			mi.mesh = mesh
+			mi.transform = xf
+			var holder := Node3D.new()
+			holder.add_child(mi)
+			node.add_child(holder)
+			if i == 1:
+				_plunger = holder
+				mi.add_child(_rod(0.22, 3.4, 12.4, Color(0.35, 0.33, 0.30), 0.8))
+			else:
+				_liquid = Node3D.new()
+				_liquid.position.x = 5.45          # grows from the needle's end
+				mi.add_child(_liquid)
+				_liquid.add_child(_rod(0.81, 4.8, 2.4, Color(0.95, 0.48, 0.06, 0.8), 0.0))
+	root.free()
+	_dress(node)
+
+func _rod(r: float, length: float, x: float, c: Color, metal: float) -> MeshInstance3D:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = r
+	mesh.bottom_radius = r
+	mesh.height = length
+	mesh.radial_segments = 20
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.metallic = metal
+	m.roughness = 0.35
+	if c.a < 1.0:
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.emission_enabled = true
+		m.emission = Color(c, 1.0)
+		m.emission_energy_multiplier = 0.25
+	mesh.material = m
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.rotation.z = PI * 0.5
+	mi.position = Vector3(x, 14.77, 22.79)
+	return mi
+
+## The left forearm across your eyes, the right fist with the needle over it.
+func _inject() -> void:
+	var t := maxf(jab, 0.0)
+	var to: Transform3D = _arms.global_transform.affine_inverse() * get_parent().global_transform      # from what the eye sees to the arms
+	var turn: Basis = to.basis.orthonormalized()
+	var hold := smoothstep(JAB["in"], JAB["press"], t) * (1.0 - smoothstep(JAB["pressed"], JAB["out"], t))
+	var ms := Time.get_ticks_msec() * 0.001
+	var tremble := Vector3(sin(ms * 31.0), sin(ms * 37.0 + 1.0), 0.0) * 0.0016 * (0.4 + hold)
+	var was := {}
+	for i in _rights + _lefts:
+		was[i] = _arms.get_bone_global_pose(i)
+	# the left arm
+	var lr := Basis.from_euler(Butcher.along(WRIST, t, 2))
+	var wrist: Vector3 = was[_hand_l].origin
+	var arm: Vector3 = (was[_elbow_l].origin - wrist).normalized()
+	var across := (lr * ELBOW_TO).normalized()
+	var rot: Basis = turn * Basis(Quaternion(turn.inverse() * arm, across)) * turn.inverse()
+	rot = Basis((turn * across).normalized(), LEFT_ROLL) * rot
+	var dl := Transform3D(rot, to * (WRIST_AT + Butcher.along(WRIST, t, 1) + tremble) - rot * wrist)
+	for i in _lefts:
+		_arms.set_bone_global_pose(i, dl * was[i])
+	# the right one
+	var kn: Transform3D = (was[_hands_right] * knife_at).orthonormalized()
+	var way := Basis.from_euler(Butcher.along(NEEDLE, t, 2)) * NEEDLE_TO.normalized()
+	var x := Vector3.RIGHT.slide(way).normalized()
+	var b: Basis = turn * Basis(x, way.cross(x), way)
+	if _jab_turn == INF:               # turn the fist about the needle until the arm comes from the lower right
+		var best := -INF
+		for a in 36:
+			var out: Vector3 = (b * Basis(Vector3.BACK, a * TAU / 36.0) * kn.basis.inverse() * (was[_elbow_r].origin - kn.origin)).normalized()
+			var score := out.dot(turn * Vector3(0.50, -0.70, 0.50).normalized())
+			if score > best:
+				best = score
+				_jab_turn = a * TAU / 36.0
+	b = b * Basis(Vector3.BACK, _jab_turn)
+	var dr := Transform3D(b, to * (VEIN + Butcher.along(NEEDLE, t, 1) + tremble - way * TIP)) * kn.affine_inverse()
+	for i in _rights:
+		_arms.set_bone_global_pose(i, dr * was[i])
+	if _plunger:
+		var left := 1.0 - smoothstep(JAB["press"], JAB["pressed"], t)
+		_plunger.position.z = -0.026 * BARREL * left
+		_liquid.scale.x = maxf(0.02, left)
+const LEFT_ROLL := 0.0
 
 func cut(knife: Transform3D, left: Transform3D, w: float) -> void:
 	_cut_k = knife
@@ -613,6 +789,10 @@ func animate(delta: float, moving: float, floor: bool, reloading: bool, reload_t
 	if _blood_mat:
 		_blood = maxf(0.0, _blood - delta * 0.012)
 		_blood_mat.set_shader_parameter("amount", _blood)
+	if weapon == "syringe":
+		jab = maxf(jab, 0.0) + delta
+	else:
+		jab = -1.0
 	_work = maxf(0.0, _work - delta)
 	_slash = maxf(0.0, _slash - delta)
 	var shells: bool = Guns.of(weapon).get("shells", false) or Guns.of(weapon).get("reload", "") == "break"
@@ -706,11 +886,14 @@ func show_gun() -> void:
 	for id in _guns:
 		_guns[id].visible = id == weapon
 	_light.visible = weapon != "knife"
+	if _lamp:
+		_lamp.visible = weapon == "syringe"
+		_lamp.light_energy = 0.16 if Game.is_night() else 0.55
 
 ## Put it where the hands are.
 func _carry() -> void:
-	if weapon == "knife":
-		_guns["knife"].global_transform = _arms.global_transform * (_arms.get_bone_global_pose(_hands_right) * knife_at).orthonormalized()
+	if weapon == "knife" or weapon == "syringe":
+		_guns[weapon].global_transform = _arms.global_transform * (_arms.get_bone_global_pose(_hands_right) * knife_at).orthonormalized()
 	elif _guns.has(weapon):
 		if rig_of(weapon) == "ak":
 			_guns[weapon].global_transform = _ak_sk.global_transform * _ak_sk.get_bone_global_pose(_ak_body) * _ak_bind
@@ -731,6 +914,9 @@ func _process(delta: float) -> void:
 	transform = free * _hip
 	if _cutting and weapon == "knife":
 		transform = Transform3D(Basis().scaled(Vector3.ONE * lerpf(1.0, Butcher.SIZE, _cut_w)), _hip.origin * (1.0 - _cut_w))
+		_follow()
+	if weapon == "syringe":
+		transform = Transform3D(Basis.from_euler(Vector3(dip * 0.006, side * 0.011, -side * 0.016)), Vector3(side * 0.006, dip * 0.005, 0))
 		_follow()
 	if ads > 0.0 and _sights.has(weapon) and not Guns.of(weapon).get("zoom", false):
 		# the eye goes behind the sights. What moves now is the whole picture,

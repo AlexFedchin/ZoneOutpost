@@ -92,6 +92,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Lukyanych | AleXey..Evdokimov | CC Attribution | https://sketchfab.com/3d-models/lukyanych-62f1629137dd4cc9871e13a737c23fd7 |
 | Makarov PM FPS animations | Cransh | CC Attribution | https://sketchfab.com/3d-models/makarov-pm-fps-animations-d02ebd58e3cf44acb7af73e3f156be28 |
 | Manhole | Sirenko | CC Attribution | https://sketchfab.com/3d-models/manhole-a657396d68fa43f0ac7da12a6403d59f |
+| Medical Syringe | lewisme98 | CC Attribution | https://sketchfab.com/3d-models/medical-syringe-5023e275effa44478fca80d2ea3260d0 |
 | Medical Tent | Aidan Callaghan | CC Attribution | https://sketchfab.com/3d-models/medical-tent-6f00cbd2cfd54743bad4c056d04ba236 |
 | Medkit_army | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/medkit-army-98b384895226421a9105d9d663212859 |
 | Medkit_low | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/medkit-low-d7ef295b68684fa39c1477b79879e890 |
@@ -160,6 +161,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Radiation Sign Dirty Destroyed | seba0456 | CC Attribution | https://sketchfab.com/3d-models/radiation-sign-dirty-destroyed-e483a3a18aa344a8808ee8656dec9e1b |
 | Radio_Vostok | olegolegperepelica | CC Attribution | https://sketchfab.com/3d-models/radio-vostok-e2343a38510f4ff78e9eaca9babc5969 |
 | Real Bush | Marbles studio | CC Attribution | https://sketchfab.com/3d-models/real-bush-62618c3260b142cfb7ef499d75a8d21a |
+| Realistic Human Heart | neshallads | CC Attribution | https://sketchfab.com/3d-models/realistic-human-heart-3f8072336ce94d18b3d0d055a1ece089 |
 | Red Army Knife | tnnv | CC Attribution | https://sketchfab.com/3d-models/red-army-knife-4e878f4ce94b4a858ac87fe76e0a28de |
 | Red Brick Pile Rubble Debris | 3DWALKABOUT | CC Attribution | https://sketchfab.com/3d-models/red-brick-pile-rubble-debris-a61ea99ff8da40c8998741afb8a57a84 |
 | Retro Display Fridge | Coozy | CC Attribution | https://sketchfab.com/3d-models/retro-display-fridge-02db5309fbb24c3888841b483c85f485 |
@@ -267,6 +269,10 @@ Asphalt025C, Asphalt026C, Asphalt031, Bricks060, Bricks070, Concrete035, Concret
 
 | File | Sound | Author | Licence | Link |
 |---|---|---|---|---|
+| syr_cap | Syringe Pop | Chaos-Kid | CC0 | https://freesound.org/people/Chaos-Kid/sounds/740045/ |
+| syr_press | Syringe plunger multiple pop.m4a | Coniela | CC0 | https://freesound.org/people/Coniela/sounds/458424/ |
+| syr_sigh | Deep Exhales | montblanccandies | CC BY | https://freesound.org/people/montblanccandies/sounds/328656/ |
+| syr_gasp | deep breath-in male 01.wav | klankbeeld | CC BY | https://freesound.org/people/klankbeeld/sounds/149111/ |
 | pm | Makarov Shoot.wav | coolabc | CC0 | https://freesound.org/people/coolabc/sounds/569174/ |
 | pm_mag_out | PM (Makarov pistol) magazine | Russian_Man | CC0 | https://freesound.org/people/Russian_Man/sounds/871580/ |
 | pm_mag_in | Pistol (magazine reload only) | bolkmar | CC0 | https://freesound.org/people/bolkmar/sounds/455921/ |

@@ -22,6 +22,9 @@ var cam: Camera3D
 var flashlight: SpotLight3D
 var gun: ViewModel
 var weapon := "ak"           # a gun (see guns.gd), or "knife"
+var healing := false         # the needle is in your hand
+var rush := 0.0              # 1 as it hits you
+var _heal_step := 0
 var skinning: Node3D         # the dead mutant you are cutting up
 var legs: Person
 var _shake := 0.0
@@ -101,23 +104,62 @@ func _unhandled_input(e: InputEvent) -> void:
 		take("knife")
 	elif e.is_action_pressed("weapon_other"):
 		take(Game.slots[1] if weapon == Game.slots[0] and Game.slots[1] != "" else Game.slots[0])
-	elif e.is_action_pressed("interact"):
+	elif e.is_action_pressed("interact") and not healing:
 		var hit := _ray(3.2, Game.LAYER_WORLD | Game.LAYER_NPC | Game.LAYER_BODY)
 		if hit and hit.collider.has_method("interact"):
 			hit.collider.interact(self)
 
 func use_medkit() -> bool:
-	if dead or Game.medkits <= 0 or health >= 100.0:
+	if dead or healing or skinning or Game.medkits <= 0 or health >= 100.0:
 		return false
-	Game.medkits -= 1
-	health = minf(100.0, health + 55.0)
-	Blackbox.note("medkit", {"hp": int(health), "left": Game.medkits})
-	Game.notify.emit("Medkit used")
-	Sfx.play("medkit_open", -6.0)
-	Sfx.later(0.5, "medkit_tear", -7.0)
-	Sfx.later(1.1, "medkit_rip", -8.0)
-	Sfx.later(1.5, "medkit_pills", -10.0)
+	healing = true
+	_heal_step = 0
+	reloading = 0.0
+	gun.begin_jab()
+	Sfx.play("cloth", -10.0)
 	return true
+
+## How hurt you are, as it feels: 0 well, 1 dying. A scratch doesn't show.
+func hurting() -> float:
+	return clampf((88.0 - health) / 80.0, 0.0, 1.0)
+
+## A syringe out of the medkit and into your arm. The times are viewmodel.gd's.
+func _healing(delta: float) -> void:
+	var t := gun.jab
+	var j := ViewModel.JAB
+	rush = move_toward(rush, 1.0 if t > j["press"] + 0.15 and t < j["out"] else 0.0, delta * (2.6 if t > 0.0 and t < j["out"] else 0.75))
+	if not healing:
+		return
+	var at: Array = [0.0, j["cap"], j["in"], j["press"], j["pressed"], j["out"], j["done"]]
+	while _heal_step < at.size() and t >= float(at[_heal_step]):
+		match _heal_step:
+			0: Sfx.play("medkit_open", -8.0)
+			1:
+				Sfx.play("syr_cap", -7.0)
+				Sfx.later(0.22, "syr_gasp", -13.0)
+			2:
+				Sfx.play("stab", -10.0)
+				_shake = 1.1
+				_kick += Vector2(0.15, -0.5)
+				_take_medkit()
+			3: Sfx.play("syr_press", -4.0)
+			4: Sfx.play("syr_sigh", -9.0)
+			5:
+				Sfx.play("cloth", -10.0)
+				_shake = 0.5
+			6:
+				healing = false
+				fire_cd = maxf(fire_cd, 0.45)
+				gun.swap(weapon)
+				if weapon != "knife":
+					Sfx.later(0.25, "ak_handle" if g().get("long", false) else "gun_up", -12.0)
+		_heal_step += 1
+	if t >= j["press"] and t < j["pressed"]:
+		health = minf(100.0, health + 55.0 * delta / float(j["pressed"] - j["press"]))
+
+func _take_medkit() -> void:
+	Game.medkits -= 1
+	Blackbox.note("medkit", {"hp": int(health), "left": Game.medkits})
 
 ## The guns you own or carry may have changed.
 func recheck() -> void:
@@ -133,6 +175,8 @@ func take(w: String) -> void:
 	_cycle = 0.0
 	reloading = 0.0
 	fire_cd = 0.45
+	if healing:                  # when the needle is out
+		return
 	gun.swap(w)
 	Sfx.play("cloth", -10.0)
 	if w == "knife":
@@ -191,7 +235,7 @@ func _ray(dist: float, mask: int) -> Dictionary:
 	return get_world_3d().direct_space_state.intersect_ray(q)
 
 func _reload() -> void:
-	if weapon == "knife" or reloading > 0.0 or rounds() >= rounds_max():
+	if weapon == "knife" or healing or reloading > 0.0 or rounds() >= rounds_max():
 		return
 	if spare() <= 0:
 		if rounds() <= 0:
@@ -334,6 +378,7 @@ func _physics_process(delta: float) -> void:
 	fire_cd = maxf(0.0, fire_cd - delta)
 	if _since > 0.15:
 		_bloom = move_toward(_bloom, 0.0, delta * 0.07)
+	_healing(delta)
 	if reloading > 0.0:
 		reloading -= delta
 		if reloading <= 0.0:
@@ -347,7 +392,7 @@ func _physics_process(delta: float) -> void:
 		if _cycle <= 0.0 and g().has("cycle"):
 			Sfx.play(g()["cycle"][0], g()["cycle"][2])
 			gun.work(0.45 if weapon != "mosin" else 0.95)
-	gun.aim = Input.is_action_pressed("aim") and not frozen and weapon != "knife" and not (weapon == "mosin" and fire_cd > 0.1)
+	gun.aim = Input.is_action_pressed("aim") and not frozen and not healing and weapon != "knife" and not (weapon == "mosin" and fire_cd > 0.1)
 	# no running with the gun at your eye. While you reload it is not there
 	var aiming := reloading <= 0.0 and gun.aim
 	var sprint := Input.is_action_pressed("sprint") and input.y < 0.0 and not aiming
@@ -382,10 +427,10 @@ func _physics_process(delta: float) -> void:
 	legs.visible = cam.rotation.x < -0.35 and not frozen and skinning == null      # only worth drawing when you look down
 	_shake = lerpf(_shake, 0.0, clampf(delta * 14.0, 0.0, 1.0))
 	cam.rotation.z = sin(Time.get_ticks_msec() * 0.07) * _shake * (0.012 + 0.008 * gun.ads)
-	cam.fov = lerpf(75.0, float(g().get("fov", 75.0)), smoothstep(0.0, 1.0, gun.ads)) + _shake * 0.9 * (1.0 - 0.6 * gun.ads)
+	cam.fov = lerpf(75.0, float(g().get("fov", 75.0)), smoothstep(0.0, 1.0, gun.ads)) + _shake * 0.9 * (1.0 - 0.6 * gun.ads) + rush * 5.0
 
 	if not frozen and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		if skinning:
+		if skinning or healing:
 			pass
 		elif weapon == "knife":
 			if Input.is_action_just_pressed("fire"):
@@ -517,7 +562,7 @@ var _skin_back := ""             # the gun you put away for it
 
 ## Kneel by a dead mutant and cut off what is worth something (see butcher.gd).
 func skin(body: Node3D) -> void:
-	if skinning or dead or frozen or not is_on_floor():
+	if skinning or healing or dead or frozen or not is_on_floor():
 		return
 	skinning = body
 	_skin_back = weapon
@@ -602,6 +647,9 @@ func respawn(at: Vector3) -> void:
 	velocity = Vector3.ZERO
 	health = 60.0
 	dead = false
+	healing = false
+	rush = 0.0
+	gun.swap(weapon)
 	cam.position = Vector3(0, 1.65, 0)
 	cam.rotation = Vector3.ZERO
 	gun.visible = true

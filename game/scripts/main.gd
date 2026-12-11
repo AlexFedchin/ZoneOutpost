@@ -639,9 +639,9 @@ func _process(delta: float) -> void:
 
 	var info := {"focus": player.focus_target() if not player.frozen else null, "who": player.person_ahead() if not player.frozen else null}
 	if Game.emission == 1:
-		info["pda"] = "EMISSION!\nGET INSIDE" if player.shelter <= 0 else "UNDER COVER\nWAIT"
+		info["warn"] = "EMISSION!  GET INSIDE" if player.shelter <= 0 else "UNDER COVER.  WAIT"
 	elif Game.emission == 2:
-		info["pda"] = "EMISSION!\nFIND COVER" if player.shelter <= 0 else "UNDER COVER"
+		info["warn"] = "EMISSION!  FIND COVER" if player.shelter <= 0 else "UNDER COVER"
 	info["tint"] = 0.06 if Game.emission == 2 else 0.0
 	_tick_edge(delta, info)
 	hud.update(player, info)
@@ -666,7 +666,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		_on_option(e.keycode - KEY_1)
 		get_viewport().set_input_as_handled()
 		return
-	if e.is_action_pressed("bag") and started and not _testing() and not hud.dialog_open() and not player.dead and not player.skinning:
+	if e.is_action_pressed("bag") and started and not _testing() and not hud.dialog_open() and not player.dead and not player.skinning and not player.healing:
 		_open_bag()
 		get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("ui_cancel"):
@@ -1163,7 +1163,7 @@ func _tick_edge(_delta: float, info: Dictionary) -> void:
 		_deserting = 0
 		return
 	if not info.has("pda"):
-		info["pda"] = "TURN BACK"
+		info["warn"] = "TURN BACK"
 	if _deserting == 0:
 		_deserting = 1
 		Game.notify.emit("This is as far as the outpost's people go. Deserters get shot.")
@@ -1706,6 +1706,31 @@ func _run_battle(dir: String) -> void:
 			await _snap(dir, w + "_4", 70)
 			Input.action_release("aim")
 		clear.call()
+	if only in ["hud"]:            # what is drawn over the picture
+		for k in [["full", 100.0, "ak"], ["pm", 100.0, "pm"], ["knife", 100.0, "knife"], ["hp70", 70.0, "ak"], ["hp45", 45.0, "ak"], ["hp15", 15.0, "ak"], ["night", 100.0, "ak"], ["emission", 100.0, "ak"]]:
+			go.call(22.5 if k[0] == "night" else 11.0, g.on(Vector3(-2, 0, 30), 1.65), g.on(Vector3(-2, 0, 10), 1.6))
+			player.take(k[2])
+			player.health = k[1]
+			if k[0] == "emission":
+				Game.emission = 1
+			await _snap(dir, k[0], 90)
+		Game.emission = 0
+		Game.medkits = 3
+		player.take("ak")
+		player.health = 20.0
+		await _frames_drawn(60)
+		player.use_medkit()
+		if "--film" in OS.get_cmdline_user_args():
+			print("[film] the medkit from frame %d" % Engine.get_frames_drawn())
+			await get_tree().create_timer(4.2).timeout
+			get_tree().quit()
+			return
+		var t0 := Time.get_ticks_msec()
+		for i in 18:
+			while Time.get_ticks_msec() - t0 < 100 + i * 180:
+				await get_tree().process_frame
+			await _snap(dir, "use_%02d" % i, 0)
+		print("[battle] after the medkit: hp %d, medkits %d, holding %s, gun shown %s" % [player.health, Game.medkits, player.weapon, player.gun.visible])
 	if only in ["cut"]:
 		var film := 0               # with --film: one after another, for --write-movie
 		var rolling := "--film" in OS.get_cmdline_user_args()

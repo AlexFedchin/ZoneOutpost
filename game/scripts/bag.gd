@@ -387,8 +387,10 @@ func use(id: String, second: bool) -> void:
 		"gun":
 			equip(Items.rest(id), 1 if second else 0)
 		"medkit":
-			if not Game.player.use_medkit():
-				Sfx.ui("pda_deny", -12.0)
+			if Game.player.use_medkit():
+				close()
+				return
+			Sfx.ui("pda_deny", -12.0)
 	_fill()
 
 func equip(gun: String, slot: int) -> void:

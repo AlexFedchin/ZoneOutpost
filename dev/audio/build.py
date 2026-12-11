@@ -141,6 +141,7 @@ def main():
     one("death", "f:396799", 0, 2.1, 0.3); one("breath", "s:HMNBrth_Panting", 0, 8.4, 0.3)
     one("medkit_rip", "s:OBJTape_VelcroRip29"); one("medkit_open", "s:Antique_Suitcase_Opening" if False else "s:OBJLug_Suitcase_Opening", 0.55, 1.1)
     one("medkit_pills", "f:181610", 0.1, 1.2, 0.3); one("medkit_tear", "f:174627", 1.6, 0.9, 0.3); one("bag_zip", "f:388479", 0.2, 1.3)
+    one("syr_cap", "f:740045", 0.55, 0.35, 0.12); one("syr_gasp", "f:149111"); one("syr_sigh", "f:328656", 2.15, 0.62, 0.2); one("syr_press", "f:458424", 1.9, 0.37, 0.08, 0.7)
     hits("torch", "f:366897", 4, 0.25, 0.2)
     # ---- searching, trading, doors
     one("crate_open", "s:OBJLug_Suitcase_Opening", 0.6, 1.7, 0.3); one("crate_rummage", "s:OBJLug_Rumaging", 0.4, 3.2, 0.5)

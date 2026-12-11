@@ -9,6 +9,7 @@ uniform float vignette = 0.42;
 uniform float aberration = 0.0;      // in pixels at the edge
 uniform float drops = 0.0;
 uniform float noise_burst = 0.0;
+uniform float hurt = 0.0;           // 0 well, 1 dying: the edges blur and close in, with the heart
 uniform vec3 shadows = vec3(0.94, 1.0, 1.04);
 uniform vec3 lights = vec3(1.04, 1.0, 0.94);
 
@@ -47,14 +48,28 @@ void fragment() {
 		c.r = texture(screen, uv + o).r;
 		c.b = texture(screen, uv - o).b;
 	}
+	float far = length(mid * vec2(1.0, 0.86));
+	float beat = pow(max(0.0, sin(TIME * mix(5.0, 8.0, hurt))), 4.0);
+	float blur = smoothstep(0.2, 0.95, hurt) * (smoothstep(0.10, 0.50, far) * 13.0 + hurt * (1.0 + beat * 2.0));
+	if (blur > 0.2) {
+		vec3 sum = c;
+		for (int i = 0; i < 20; i++) {
+			float t = float(i) * 2.399963;
+			sum += texture(screen, uv + vec2(cos(t), sin(t)) * sqrt((float(i) + 0.5) / 20.0) * blur * px * (1.0 / px.y / 1000.0)).rgb;
+		}
+		c = mix(c, sum / 21.0, smoothstep(0.2, 1.5, blur));
+	}
 	vec3 n = texture(screen, uv + vec2(px.x, 0.0)).rgb + texture(screen, uv - vec2(px.x, 0.0)).rgb
 		+ texture(screen, uv + vec2(0.0, px.y)).rgb + texture(screen, uv - vec2(0.0, px.y)).rgb;
 	vec3 d = c - n * 0.25;
-	c += clamp(d, -0.08, 0.08) * sharp * 2.0;
+	if (blur <= 0.2) c += clamp(d, -0.08, 0.08) * sharp * 2.0;
 	float l = dot(c, vec3(0.3, 0.59, 0.11));
 	c *= mix(shadows, lights, smoothstep(0.05, 0.75, l));
 	float v = length(mid);
 	c *= 1.0 - smoothstep(0.36, 0.92, v) * vignette;
+	float tunnel = smoothstep(0.35, 1.0, hurt);
+	float open = mix(0.75, 0.15, tunnel) - beat * 0.05 * tunnel;
+	c *= mix(vec3(1.0), vec3(0.06, 0.012, 0.01), smoothstep(open, open + 0.42, far) * min(1.0, tunnel * 1.6));
 	float r = h1(floor(SCREEN_UV / px / 1.4) + fract(TIME * 7.0) * 100.0);
 	c += (r - 0.5) * (grain + noise_burst * 0.06) * (1.0 - l * 0.5);
 	COLOR = vec4(c, 1.0);

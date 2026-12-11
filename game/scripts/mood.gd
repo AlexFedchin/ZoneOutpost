@@ -52,14 +52,16 @@ func apply(delta: float, env: Environment, lens: ShaderMaterial, player: Node3D,
 	fast[0] = lerpf(v["now"][0], t[0], clampf(delta * (1.6 if t[0] < v["now"][0] else 0.7), 0.0, 1.0))
 	v["now"] = fast
 	var n: Array = fast
-	var low := clampf((45.0 - player.health) / 45.0, 0.0, 1.0)
-	env.tonemap_exposure = 1.12 * n[0]
-	env.adjustment_saturation = n[1] * (1.0 - low * 0.65)
+	var low: float = smoothstep(0.3, 1.0, player.hurting())
+	var rush: float = player.rush          # what was in the syringe
+	env.tonemap_exposure = 1.12 * n[0] * (1.0 + 0.4 * rush)
+	env.adjustment_saturation = n[1] * (1.0 - low * 0.65) * (1.0 + 0.35 * rush)
 	env.adjustment_contrast = n[2] + low * 0.08
 	env.glow_bloom = 0.02 + 0.02 * Game.mist + (0.06 if Game.emission == 2 else 0.0)
 	lens.set_shader_parameter("vignette", n[3] + low * 0.2)
 	lens.set_shader_parameter("grain", n[4])
-	lens.set_shader_parameter("aberration", n[5] + low * 1.5 + player.hurt_flash * 8.0 + Game.edge)
+	lens.set_shader_parameter("aberration", n[5] + low * 1.5 + player.hurt_flash * 8.0 + Game.edge + rush * 5.0)
+	lens.set_shader_parameter("hurt", player.hurting() if not player.dead else 0.0)
 	lens.set_shader_parameter("shadows", Vector3(n[6].r, n[6].g, n[6].b))
 	lens.set_shader_parameter("lights", Vector3(n[7].r, n[7].g, n[7].b))
 	lens.set_shader_parameter("drops", Game.rain * (1.0 - Game.indoors))

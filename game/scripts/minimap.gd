@@ -6,7 +6,7 @@ extends Control
 const R := 104.0                 # pixels
 const FAR := 52.0                # metres from the middle to the rim, outdoors
 const NEAR := 17.0               # and indoors
-const GREEN := Color(0.42, 0.85, 0.56)
+const TONE := GunMark.TONE
 var map: Texture2D               # of the whole place (hands.gd)
 var _span := FAR
 var _rim := PackedVector2Array()
@@ -16,6 +16,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	custom_minimum_size = Vector2.ONE * (R + 6) * 2.0
 	size = custom_minimum_size
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_DISABLED
 	for i in 56:
 		_rim.append(Vector2.from_angle(TAU * i / 56.0) * R)
 
@@ -35,7 +36,7 @@ func _draw() -> void:
 	var under: bool = pl.global_position.y < -2.0
 	draw_set_transform(_c)
 	draw_circle(Vector2.ZERO, R + 5.0, Color(0, 0, 0, 0.55), true, -1.0, true)
-	draw_colored_polygon(_rim, Color(0.02, 0.045, 0.03, 0.92))
+	draw_colored_polygon(_rim, Color(0.055, 0.032, 0.012, 0.92))
 	if not under and map:
 		var uv := PackedVector2Array()
 		for p in _rim:
@@ -54,26 +55,26 @@ func _draw() -> void:
 				var q: Vector3 = c + bs * Vector3(h.x * e.x, 0, h.y * e.y)
 				poly.append(to.call(q.x, q.z))
 			for part in Geometry2D.intersect_polygons(poly, _rim):
-				draw_colored_polygon(part, Color(0.13, 0.28, 0.19) if _span < 30.0 else Color(0.22, 0.46, 0.30))
+				draw_colored_polygon(part, Color(0.30, 0.19, 0.07) if _span < 30.0 else Color(0.52, 0.33, 0.11))
 				part.append(part[0])
-				draw_polyline(part, Color(GREEN, 0.55), 1.5, true)
+				draw_polyline(part, Color(TONE, 0.55), 1.5, true)
 	if _span < 34.0:                                     # the rooms
 		var a := clampf((34.0 - _span) / 10.0, 0.0, 1.0)
 		if under:
 			for q in Interiors.under:
 				var poly := PackedVector2Array([to.call(q.position.x, q.position.y), to.call(q.end.x, q.position.y), to.call(q.end.x, q.end.y), to.call(q.position.x, q.end.y)])
 				for part in Geometry2D.intersect_polygons(poly, _rim):
-					draw_colored_polygon(part, Color(0.13, 0.28, 0.19))
+					draw_colored_polygon(part, Color(0.30, 0.19, 0.07))
 					part.append(part[0])
-					draw_polyline(part, Color(GREEN, 0.7), 1.5, true)
+					draw_polyline(part, Color(TONE, 0.7), 1.5, true)
 		else:
 			for w in Interiors.walls:
 				if (w[0] as Vector2).distance_squared_to(me) > 1600.0:
 					continue
 				for part in Geometry2D.intersect_polyline_with_polygon(PackedVector2Array([to.call(w[0].x, w[0].y), to.call(w[1].x, w[1].y)]), _rim):
-					draw_polyline(part, Color(GREEN, 0.8 * a), 2.0, true)
+					draw_polyline(part, Color(TONE, 0.8 * a), 2.0, true)
 	# where you look
-	draw_colored_polygon(PackedVector2Array([Vector2.ZERO, Vector2.from_angle(-PI / 2 - 0.55) * R * 0.62, Vector2.from_angle(-PI / 2 + 0.55) * R * 0.62]), Color(GREEN, 0.07))
+	draw_colored_polygon(PackedVector2Array([Vector2.ZERO, Vector2.from_angle(-PI / 2 - 0.55) * R * 0.62, Vector2.from_angle(-PI / 2 + 0.55) * R * 0.62]), Color(TONE, 0.07))
 	# people, mutants, the camp
 	var camp: Vector2 = to.call(Game.camp.x, Game.camp.z)
 	var away := camp.length() > R - 8.0
@@ -84,7 +85,7 @@ func _draw() -> void:
 			var q: Vector2 = to.call(n.global_position.x, n.global_position.z)
 			if q.length() < R - 5.0:
 				draw_circle(q, 4.5, Color(0, 0, 0, 0.6), true, -1.0, true)
-				draw_circle(q, 3.2, PropUi.AMBER, true, -1.0, true)
+				draw_circle(q, 3.2, Color(1.0, 0.93, 0.70), true, -1.0, true)
 	for b in Game.bodies:                # the dead, still to be cut up
 		if is_instance_valid(b):
 			var q: Vector2 = to.call(b.global_position.x, b.global_position.z)
@@ -103,8 +104,8 @@ func _draw() -> void:
 	draw_colored_polygon(PackedVector2Array([Vector2(0, -10.5), Vector2(8, 8.5), Vector2(0, 4.5), Vector2(-8, 8.5)]), Color(0, 0, 0, 0.7))
 	draw_colored_polygon(PackedVector2Array([Vector2(0, -8), Vector2(5.5, 6), Vector2(0, 3), Vector2(-5.5, 6)]), Color(0.96, 0.95, 0.88))
 	# the rim
-	draw_arc(Vector2.ZERO, R + 1.0, 0, TAU, 72, Color(0.05, 0.06, 0.05), 6.0, true)
-	draw_arc(Vector2.ZERO, R + 1.0, 0, TAU, 72, Color(GREEN, 0.45), 1.5, true)
+	draw_arc(Vector2.ZERO, R + 1.0, 0, TAU, 72, Color(0.06, 0.045, 0.03), 6.0, true)
+	draw_arc(Vector2.ZERO, R + 1.0, 0, TAU, 72, Color(TONE, 0.45), 1.5, true)
 	var f := PropUi.font("mono")
 	for i in 4:
 		var p := Vector2(0, -1).rotated(turn + i * PI / 2.0)
@@ -113,4 +114,9 @@ func _draw() -> void:
 			draw_string_outline(f, at + Vector2(-5, 6), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Color(0, 0, 0, 0.8))
 			draw_string(f, at + Vector2(-5, 6), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.95, 0.92, 0.82))
 		else:
-			draw_line(p * (R - 7.0), p * R, Color(GREEN, 0.7), 2.0, true)
+			draw_line(p * (R - 7.0), p * R, Color(TONE, 0.7), 2.0, true)
+	# the time
+	var t := Game.clock_text()
+	var at := Vector2(-f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x * 0.5, R + 38.0)
+	draw_string_outline(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, 9, Color(0, 0, 0, 0.85))
+	draw_string(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, TONE)

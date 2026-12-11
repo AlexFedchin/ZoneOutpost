@@ -1,22 +1,18 @@
 class_name Hands
 extends CanvasLayer
-## What you hold up to look at: the PDA (peeking from the corner, or raised as
-## the pause menu) and the clipboard (conversations and trade). They are real
+## What you hold up to look at: the PDA (the pause menu) and the clipboard (conversations and trade). They are real
 ## models in a small world of their own, drawn over the game, so they never
 ## stick into walls.
 
 var pda: PropUi
 var board: PropUi
 var cam: Camera3D
-var peek := true
-var warning := ""
 var _vp: SubViewport
 var _sun: DirectionalLight3D
 var _env: Environment
 var _up := ""
-var _tick := 0.0
-var _status: StatusPage
 var _map: Texture2D
+var amber: Texture2D         # the same, for the corner of the screen
 
 func _ready() -> void:
 	layer = 6
@@ -55,14 +51,11 @@ func _ready() -> void:
 	_vp.add_child(board)
 	pda.transform = _place("pda_low")
 	board.transform = _place("board_low")
-	status_page()
 
 func _place(k: String) -> Transform3D:
 	var half := tan(deg_to_rad(cam.fov * 0.5))
 	var wide := half * float(_vp.size.x) / float(_vp.size.y)
 	match k:
-		"pda_peek":
-			return Transform3D(Basis.from_euler(Vector3(-0.12, 0.30, 0.07)), Vector3(-wide * 0.62 + 0.058, -half * 0.62 + 0.062, -0.62))
 		"pda_low":
 			return Transform3D(Basis.from_euler(Vector3(-0.6, 0.4, 0.2)), Vector3(-wide * 0.62 + 0.04, -0.40, -0.62))
 		"pda_up":
@@ -94,8 +87,7 @@ func _process(delta: float) -> void:
 	if Vector2(_vp.size) != want and want.x > 64:
 		_vp.size = Vector2i(want)
 	var k := 1.0 - exp(-delta * 10.0)
-	var low := "pda_peek" if peek and _up == "" else "pda_low"
-	pda.transform = pda.transform.interpolate_with(_place("pda_up" if _up == "pda" else low), k)
+	pda.transform = pda.transform.interpolate_with(_place("pda_up" if _up == "pda" else "pda_low"), k)
 	board.transform = board.transform.interpolate_with(_place("board_up" if _up == "board" else "board_low"), k)
 	board.visible = _up == "board" or board.position.y > -0.5
 	pda.visible = pda.position.y > -0.36
@@ -104,10 +96,6 @@ func _process(delta: float) -> void:
 	_sun.light_energy = lerpf(0.35, 0.85, day)
 	_sun.light_color = Color(1.0, 0.82, 0.6).lerp(Color(1.0, 0.97, 0.92), day)
 	_env.ambient_light_energy = lerpf(0.25, 0.42, day)
-	_tick -= delta
-	if _tick <= 0.0 and _status and is_instance_valid(_status):
-		_tick = 0.1
-		_status.queue_redraw()
 
 ## A click or key for whatever is held up. True if it was used.
 func feed(e: InputEvent) -> bool:
@@ -123,17 +111,9 @@ func backdrop(root: Control) -> void:
 	b.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(b)
 
-## The big-letter page for when it hangs in the corner.
-func status_page() -> void:
-	pda.clear()
-	_status = StatusPage.new()
-	_status.hands = self
-	_status.set_anchors_preset(Control.PRESET_FULL_RECT)
-	pda.root.add_child(_status)
-
 func fill_me(box: Control) -> void:
 	var p = Game.player
-	for r in [["HEALTH", "%d / 100" % int(p.health)], _gun_row(0), _gun_row(1), ["H  MEDKITS", str(Game.medkits)], ["MONEY", "%d RUB" % Game.money],
+	for r in [_gun_row(0), _gun_row(1), ["H  MEDKITS", str(Game.medkits)], ["MONEY", "%d RUB" % Game.money],
 			["BARRICADES", "%d %%" % int(100.0 * Game.base_hp / Game.base_hp_max())], ["KILLS", str(Game.total_kills)]]:
 		_row(box, r[0], r[1])
 	_sep(box)
@@ -204,6 +184,11 @@ func make_map(g: Ground) -> void:
 				c = Color(0.22, 0.46, 0.30)
 			img.set_pixel(x, z, c)
 	_map = ImageTexture.create_from_image(img)
+	for z in n:
+		for x in n:
+			var v := img.get_pixel(x, z).g
+			img.set_pixel(x, z, Color(v * 1.25, v * 0.78, v * 0.26))
+	amber = ImageTexture.create_from_image(img)
 
 class Backdrop extends Control:
 	func _init() -> void:
@@ -217,58 +202,6 @@ class Backdrop extends Control:
 		draw_string(PropUi.font("mono"), Vector2(36, 62), "DAY %d   %s" % [Game.day, Game.clock_text()], HORIZONTAL_ALIGNMENT_LEFT, -1, 38, PropUi.GREEN)
 		for i in 4:
 			draw_rect(Rect2(600 + i * 22, 36, 16, 26), Color(PropUi.GREEN, 0.9 if i < 3 else 0.2))
-
-class StatusPage extends Control:
-	var hands: Hands
-	func _init() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-	func _draw() -> void:
-		var f := PropUi.font("mono")
-		var bg := Color(0.016, 0.034, 0.024)
-		if hands.warning != "" and int(Time.get_ticks_msec() / 350.0) % 2 == 0:
-			bg = Color(0.30, 0.03, 0.02)
-		draw_rect(Rect2(Vector2.ZERO, size), bg)
-		var p = Game.player
-		if p == null or not is_instance_valid(p):
-			return
-		var g := PropUi.GREEN
-		draw_string(f, Vector2(0, 168), Game.clock_text(), HORIZONTAL_ALIGNMENT_CENTER, size.x, 200, PropUi.AMBER if Game.is_night() else g)
-		draw_string(f, Vector2(0, 236), "DAY %d" % Game.day, HORIZONTAL_ALIGNMENT_CENTER, size.x, 58, Color(g, 0.65))
-		draw_line(Vector2(40, 264), Vector2(680, 264), Color(g, 0.4), 4.0)
-		# the heart
-		var hp: float = clampf(p.health / 100.0, 0.0, 1.0)
-		var hc := g.lerp(Color(1, 0.2, 0.15), 1.0 - smoothstep(0.25, 0.6, hp))
-		var pts := PackedVector2Array()
-		var t := Time.get_ticks_msec() / 1000.0 * lerpf(1.9, 0.9, hp)
-		for i in 81:
-			var x := i / 80.0
-			var b := fposmod(x * 2.6 - t, 1.0)
-			var y := 0.0
-			if b < 0.06:
-				y = -b / 0.06
-			elif b < 0.12:
-				y = -1.0 + (b - 0.06) / 0.06 * 1.7
-			elif b < 0.17:
-				y = 0.7 - (b - 0.12) / 0.05 * 0.7
-			pts.append(Vector2(40 + x * 400.0, 360 + y * 64.0))
-		draw_polyline(pts, hc, 7.0, true)
-		draw_string(f, Vector2(440, 400), "%d" % ceili(p.health), HORIZONTAL_ALIGNMENT_RIGHT, 240, 130, hc)
-		draw_rect(Rect2(40, 450, 640, 28), Color(g, 0.16))
-		draw_rect(Rect2(40, 450, 640 * hp, 28), hc)
-		# ammunition and medkits
-		var am := "--" if p.reloading > 0.0 or p.weapon == "knife" else str(p.rounds())
-		draw_string(f, Vector2(40, 640), am, HORIZONTAL_ALIGNMENT_LEFT, -1, 180, PropUi.AMBER if p.weapon != "knife" and p.rounds() <= p.rounds_max() / 4 else g)
-		if p.weapon != "knife":
-			draw_string(f, Vector2(250, 640), "/%d" % p.spare(), HORIZONTAL_ALIGNMENT_LEFT, -1, 110, Color(g, 0.7))
-		draw_string(f, Vector2(440, 640), "+%d" % Game.medkits, HORIZONTAL_ALIGNMENT_RIGHT, 240, 130, Color(1.0, 0.45, 0.4))
-		draw_line(Vector2(40, 690), Vector2(680, 690), Color(g, 0.4), 4.0)
-		if hands.warning != "":
-			draw_multiline_string(f, Vector2(40, 770), hands.warning, HORIZONTAL_ALIGNMENT_CENTER, 640, 64, 3, Color(1, 0.75, 0.5))
-		else:
-			draw_string(f, Vector2(40, 806), "%d" % Game.money, HORIZONTAL_ALIGNMENT_LEFT, -1, 110, g)
-			draw_string(f, Vector2(40, 870), "RUB", HORIZONTAL_ALIGNMENT_LEFT, -1, 52, Color(g, 0.6))
-			draw_string(f, Vector2(330, 806), "%d%%" % int(100.0 * Game.base_hp / Game.base_hp_max()), HORIZONTAL_ALIGNMENT_RIGHT, 350, 110, g)
-			draw_string(f, Vector2(330, 870), "FENCE", HORIZONTAL_ALIGNMENT_RIGHT, 350, 52, Color(g, 0.6))
 
 class MapPage extends Control:
 	var map: Texture2D

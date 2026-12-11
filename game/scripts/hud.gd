@@ -1,7 +1,8 @@
 extends CanvasLayer
-## What is drawn straight onto the screen: the aiming dot, label tapes for
-## names and prompts, subtitles and short messages. Everything else (vitals,
-## conversations, trade) is on the PDA and the clipboard, see hands.gd.
+## What is drawn straight onto the screen: the map and the time, the gun and its
+## rounds, label tapes for names and prompts, subtitles and short messages. How hurt
+## you are shows as blood (gore.gd) and in how you see (lens.gdshader). Conversations
+## are on the clipboard, see hands.gd.
 
 signal option_chosen(index: int)
 signal dialog_closed
@@ -11,6 +12,8 @@ var hands: Hands
 var cross: Panel
 var radar: Radar
 var minimap: Minimap
+var gunmark: GunMark
+var gore: Gore
 var prompt: Tape
 var name_tape: Tape
 var role_tape: Tape
@@ -88,6 +91,8 @@ void fragment() {
 }"""
 	vignette.material = vm
 	root.add_child(vignette)
+	gore = Gore.new()
+	root.add_child(gore)
 	tint = ColorRect.new()
 	tint.color = Color(0.5, 0.05, 0.02, 0)
 	tint.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -109,6 +114,8 @@ void fragment() {
 	minimap = Minimap.new()
 	minimap.position = Vector2(18, 18)
 	root.add_child(minimap)
+	gunmark = GunMark.new()
+	root.add_child(gunmark)
 
 	prompt = Tape.new(19)
 	root.add_child(prompt)
@@ -118,8 +125,8 @@ void fragment() {
 	root.add_child(role_tape)
 
 	warn = _label(root, "", 25, HORIZONTAL_ALIGNMENT_CENTER)
-	_place(warn, 0.5, 0.0, -500, 44, 1000, 40)
-	warn.add_theme_color_override("font_color", Color(1, 0.6, 0.42))
+	_place(warn, 0.5, 0.0, -500, 104, 1000, 40)
+	warn.add_theme_color_override("font_color", GunMark.TONE)
 	_outline(warn, 8)
 
 	center = _label(root, "", 44, HORIZONTAL_ALIGNMENT_CENTER)
@@ -128,7 +135,7 @@ void fragment() {
 	_outline(center, 10)
 
 	notes = VBoxContainer.new()
-	notes.position = Vector2(28, 250)
+	notes.position = Vector2(28, 296)
 	notes.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	notes.add_theme_constant_override("separation", 7)
 	root.add_child(notes)
@@ -174,13 +181,14 @@ func _outline(l: Control, w: int) -> void:
 # ------------------------------------------------------------------ live HUD
 func update(p, info: Dictionary) -> void:
 	var delta := get_process_delta_time()
-	var low := clampf((40.0 - p.health) / 40.0, 0.0, 1.0)
-	(vignette.material as ShaderMaterial).set_shader_parameter("hurt", maxf(p.hurt_flash * 2.2, low * 0.75))
+	gore.follow(p, delta)
+	gore.visible = not p.dead
+	(vignette.material as ShaderMaterial).set_shader_parameter("hurt", maxf(p.hurt_flash * 2.0, p.hurting() * 0.4))
 	tint.color.a = info.get("tint", 0.0)
-	warn.text = info.get("warn", "")
+	warn.text = info.get("warn", "") if not p.frozen else ""
+	warn.modulate.a = 1.0 if int(Time.get_ticks_msec() / 350.0) % 2 == 0 else 0.35
 	if hands:
-		minimap.map = hands._map
-		hands.warning = info.get("pda", "")
+		minimap.map = hands.amber
 	cross.visible = false        # the crosshair is drawn in radar.gd
 	# a name appears only for the person you look at, close up
 	var n = info.get("who")
