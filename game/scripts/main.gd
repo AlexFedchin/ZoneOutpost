@@ -1900,6 +1900,10 @@ func _run_battle(dir: String) -> void:
 			weather.change(w, true)
 			go.call(19.9, g.on(Vector3(-59.5, 0, 69.4), 1.65), g.on(Vector3(-59.5, 0, 69.4), 1.65) + Vector3(0.96, 0.12, 0.12) * 50.0)
 			await _snap(dir, "sun_" + w, 90)
+	if only == "kinder":                # the kindergarten from the 5-floor block's door, and from the street
+		for v in [["kinder_door", Vector3(-85.1, 1.65, -15.6), Vector3(-70.0, 1.8, -15.0)], ["kinder_street", Vector3(-60.0, 1.65, -36.0), Vector3(-75.0, 2.0, -15.0)]]:
+			go.call(14.0, g.on(Vector3(v[1].x, 0, v[1].z), 1.65), v[2])
+			await _snap(dir, v[0], 60)
 	if only == "legs":                  # your own body, looking down
 		player.take("ak")
 		for v in [["legs_a", Vector3(-2.2, 0, 29.1)], ["legs_b", Vector3(-2.0, 0, 29.85)], ["legs_c", Vector3(-1.85, 0, 30.0)]]:
