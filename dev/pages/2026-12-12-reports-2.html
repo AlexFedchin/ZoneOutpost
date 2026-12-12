@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Zone Outpost: 15 reports fixed</title>
+<meta name="claude:search" content="A report with before and after pictures of the game Zone Outpost, a dark survival game: fixes from the player's in-game reports, including knife attacks, the player's own body seen when looking down, electric anomalies with lightning, shotgun iron sights, the sun in rain, bunker and lab stairs, and a moved kindergarten. Drag the sliders to compare.">
+<link rel="stylesheet" href="kit.css"></head><body><main>
+<h1>Zone Outpost: 15 reports fixed</h1>
+<p>Every F8 report from today's afternoon session. Drag a slider: left is before, right is after.</p>
+<p>Reports now have a record: <code>dev/logs.py</code> lists only the open ones, and each fixed report gets a <code>fixed.txt</code> saying what was done. All 52 reports so far are marked fixed.</p>
+
+<h2>The knife</h2>
+<p>A swing turned the whole arm around your eye, so the open end of the sleeve swept into view. Now the arm turns at the shoulder, which stays off screen. The slash is a shorter, tighter arc, and the stab draws back less before it goes in.</p>
+<figure class="compare"><img src="knife_before.jpg" alt="Before: Slash, mid-swing" width="1600" height="900"><img src="knife_after.jpg" alt="After: Slash, mid-swing"><figcaption>Slash, mid-swing</figcaption></figure>
+<figure class="compare"><img src="stab_before.jpg" alt="Before: Stab, drawn back" width="1600" height="900"><img src="stab_after.jpg" alt="After: Stab, drawn back"><figcaption>Stab, drawn back</figcaption></figure>
+
+<h2>Your body, looking down</h2>
+<p>The upper body was squeezed into a point inside the hips, which left a shiny funnel at the belt. Now the chest folds into a point just above the belly, so the jacket closes over it. The body also sits a little further back, so the gun stays on top. Looking down you see your belly, the belt and the tips of your boots.</p>
+<figure class="compare"><img src="legs_before.jpg" alt="Before: Looking straight down" width="1600" height="900"><img src="legs_after.jpg" alt="After: Looking straight down"><figcaption>Looking straight down</figcaption></figure>
+
+<h2>Electric anomalies</h2>
+<p>While waiting, an electro used to throw a few sparks every two seconds. Now small blue-white lightning crackles along the ground several times a second, with a faint flash. When it goes off, seven bolts with branches run from the middle to the ground. Both are drawn as glowing ribbons, not one-pixel lines.</p>
+<figure class="compare"><img src="eidle_before.jpg" alt="Before: Waiting" width="1600" height="900"><img src="eidle_after.jpg" alt="After: Waiting"><figcaption>Waiting</figcaption></figure>
+<figure class="compare"><img src="efire_before.jpg" alt="Before: Going off" width="1600" height="900"><img src="efire_after.jpg" alt="After: Going off"><figcaption>Going off</figcaption></figure>
+<p><b>New sound:</b> a heavy electric discharge under a crackling zap, from three real recordings on Freesound (Resaural, CC0; nlux, CC BY), credited in CREDITS.md and the end titles.</p>
+<p><b>Other floors:</b> an anomaly's trigger zone was 3 m tall and reached into the room above. It is now 2.2 m: one storey.</p>
+
+<h2>Saiga sights</h2>
+<p>Aiming put the front post 1.7° left of where you aim and the rear sight well below the line. The sight points are now measured where the rear notch and the front post really are, so the post sits in the notch, on the aim point.</p>
+<figure class="compare"><img src="saiga_before.jpg" alt="Before: Aiming the Saiga" width="1600" height="900"><img src="saiga_after.jpg" alt="After: Aiming the Saiga"><figcaption>Aiming the Saiga</figcaption></figure>
+
+<h2>The sun in rain</h2>
+<p>Cloud only dimmed the sun's disc where a cloud happened to cover it, so in rain you could still see a hard white disc. Now overcast, rain and mist veil it: in rain there is no disc, only a soft bright patch where the sun is.</p>
+<figure class="compare"><img src="sun_before.jpg" alt="Before: Evening rain, looking at the sun" width="1600" height="900"><img src="sun_after.jpg" alt="After: Evening rain, looking at the sun"><figcaption>Evening rain, looking at the sun</figcaption></figure>
+
+<h2>The bunker stairs</h2>
+<p>The hole cut in the ground for the stairs was a metre short, so a strip of ground hung over the bottom of the stairs (the "plane at the top"). The hole now covers the whole stairwell. The bulb that floated in the middle of the stairwell (the "glowing orb") sits on the wall in a steel cup. Two places where walls shared a face with the ceiling or the stair walls no longer flicker.</p>
+<figure class="compare"><img src="bstairs_before.jpg" alt="Before: From the top of the stairs" width="1600" height="900"><img src="bstairs_after.jpg" alt="After: From the top of the stairs"><figcaption>From the top of the stairs</figcaption></figure>
+<figure class="compare"><img src="bup_before.jpg" alt="Before: From the bottom" width="1600" height="900"><img src="bup_after.jpg" alt="After: From the bottom"><figcaption>From the bottom</figcaption></figure>
+
+<h2>The lab under the school</h2>
+<p>The workbench model has a pegboard standing behind it. Both benches stood in the middle of the room, so the pegboards floated there, and everything put "on" a bench sat on top of its pegboard: the glassware, the specimen jars and the computer. Now both benches stand against walls with the pegboards to the wall, and things sit on the bench top. The computer has moved from the edge of the desk to a bench.</p>
+<figure class="compare"><img src="lab_before.jpg" alt="Before: The lab" width="1600" height="900"><img src="lab_after.jpg" alt="After: The lab"><figcaption>The lab</figcaption></figure>
+<p>The stairs down to the lab were thin planks lying on a ramp, and the ramp's sides lay on the walls, so the walls flickered. Now there are solid concrete steps (you still walk on the hidden ramp), and the ramp is a hair narrower than the stairwell.</p>
+<figure class="compare"><img src="lstairs_before.jpg" alt="Before: The lab stairs from below" width="1600" height="900"><img src="lstairs_after.jpg" alt="After: The lab stairs from below"><figcaption>The lab stairs from below</figcaption></figure>
+<figure class="compare"><img src="ldown_before.jpg" alt="Before: The stairs from the library" width="1600" height="900"><img src="ldown_after.jpg" alt="After: The stairs from the library"><figcaption>The stairs from the library</figcaption></figure>
+
+<h2>The kindergarten</h2>
+<p>It stood turned 30°, with one corner 60 cm from the 5-floor block's door. It now stands square, parallel to the block, with a 6.5 m lane between them.</p>
+<figure class="compare"><img src="kdoor_before.jpg" alt="Before: From the 5-floor block's door" width="1600" height="900"><img src="kdoor_after.jpg" alt="After: From the 5-floor block's door"><figcaption>From the 5-floor block's door</figcaption></figure>
+<figure class="compare"><img src="kstreet_before.jpg" alt="Before: From the street" width="1600" height="900"><img src="kstreet_after.jpg" alt="After: From the street"><figcaption>From the street</figcaption></figure>
+
+<h2>Without pictures</h2>
+<ul>
+<li><b>Bugged husk:</b> a dead body restored from a save stood up in its idle pose if the camera was far away during the first seconds, because its fall never played before it froze. Now the fall is played to the end before a body freezes.</li>
+<li><b>Running without Shift:</b> the cause can't be seen in the logs: Shift's release was probably lost. Now any key or click that comes while Shift is up stops a stuck run, and the game logs a <code>sprint_stuck</code> event, so if it happens again, the next report will show it.</li>
+<li><b>Searched places:</b> no "[E] Searched" prompt. A place you have searched shows nothing.</li>
+</ul>
+</main><script src="kit.js"></script></body></html>
