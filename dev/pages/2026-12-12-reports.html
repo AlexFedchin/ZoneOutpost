@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Zone Outpost: 18 reports fixed</title>
+<meta name="claude:search" content="A report with before and after pictures of the game Zone Outpost, a dark survival game: fixes from the player's in-game reports, including bolts that set off anomalies, a map key, darker interiors, a bunker cleanup, a new helicopter wreck and buried tree roots. Drag the sliders to compare.">
+<link rel="stylesheet" href="kit.css"></head><body><main>
+<h1>Zone Outpost: 18 reports fixed</h1>
+<p>Every F8 report from today's two sessions. Drag a slider: left is before, right is after.</p>
+
+<h2>New: bolts and the map</h2>
+<p><b>G</b> throws a bolt (it already did, but anomalies ignored bolts). Now a bolt that flies into an anomaly sets it off: the burner flares, the electro discharges, the vortex snaps shut and spits the bolt out, the acid splashes and hisses. Then the anomaly sleeps for 8 seconds: no damage, no idle effects. That's your window to walk through. A bolt sets off only one anomaly.</p>
+<p><b>M</b> opens the map (the PDA's map page). M or Esc closes it. Both keys are now in the controls list.</p>
+
+<h2>The bunker</h2>
+<p>The ceiling sat 3 cm under the concrete slab, so the two fought for the same pixels. It's now 13 cm lower, and the flicker at the stair opening is gone.</p>
+<figure class="compare"><img src="ceiling_before.jpg" alt="Before: Ceiling above the bunker stairs" width="1600" height="900"><img src="ceiling_after.jpg" alt="After: Ceiling above the bunker stairs"><figcaption>Ceiling above the bunker stairs</figcaption></figure>
+<p>The floor's bright specks are gone: a calm dark concrete (ambientCG Concrete032), and the shader no longer adds the sparkle.</p>
+<figure class="compare"><img src="floor_before.jpg" alt="Before: Bunker floor" width="1600" height="900"><img src="floor_after.jpg" alt="After: Bunker floor"><figcaption>Bunker floor</figcaption></figure>
+<p>The bench is turned round: its back is to the wall, so people sitting on it face the room.</p>
+<figure class="compare"><img src="bench_before.jpg" alt="Before: The bench" width="1600" height="900"><img src="bench_after.jpg" alt="After: The bench"><figcaption>The bench</figcaption></figure>
+<p>The glowing STASH letters are gone. The [E] prompt stays.</p>
+<figure class="compare"><img src="stash_before.jpg" alt="Before: The stash locker" width="1600" height="900"><img src="stash_after.jpg" alt="After: The stash locker"><figcaption>The stash locker</figcaption></figure>
+<p>The rust on the bunker doors was painted in world space, so it slid across a door as the door swung. Now it is fixed to the door. The same goes for the DShK turret.</p>
+
+<h2>Dark interiors and dirty glass</h2>
+<p>Indoors the image was brightened far too much: ambient light stayed at full strength, the exposure rose higher than outdoors, and a flat fill light lit every wall the same. Now ambient light indoors is 30%, exposure stays close to outdoors, your eyes adapt slowly and only part of the way, and the fill light is a quarter of what it was. The window is the main light. The glass is real now: see-through, with rain-streaked grime from ambientCG (SurfaceImperfections003).</p>
+<figure class="compare"><img src="flat_before.jpg" alt="Before: A kitchen in the afternoon" width="1600" height="900"><img src="flat_after.jpg" alt="After: A kitchen in the afternoon"><figcaption>A kitchen in the afternoon</figcaption></figure>
+
+<h2>The reflection on a cloudy night</h2>
+<p>The moon wasn't dimmed by clouds at all. Now it is, the way the sun is, so the fog is darker on overcast nights. The bright patch that stays on the road is the camp's floodlight, 23 m ahead, reflecting in the wet asphalt.</p>
+<figure class="compare"><img src="moon_before.jpg" alt="Before: Rainy night, looking at the camp" width="1600" height="900"><img src="moon_after.jpg" alt="After: Rainy night, looking at the camp"><figcaption>Rainy night, looking at the camp</figcaption></figure>
+
+<h2>The helicopter</h2>
+<p>The crude self-made wreck and its floating rust boxes are replaced by a real crashed helicopter from Sketchfab ("Crashed helicopter" by J1G4R, CC BY). Its textures are scorched camo metal. Its colliders now follow the fuselage and tail instead of one big box.</p>
+<figure class="compare"><img src="heli_before.jpg" alt="Before: The wreck up close" width="1600" height="900"><img src="heli_after.jpg" alt="After: The wreck up close"><figcaption>The wreck up close</figcaption></figure>
+<figure class="compare"><img src="heli_wide_before.jpg" alt="Before: The clearing" width="1600" height="900"><img src="heli_wide_after.jpg" alt="After: The clearing"><figcaption>The clearing</figcaption></figure>
+
+<h2>Dead trees</h2>
+<p>Each of the four dead-tree models now sinks by its own root height, measured from the mesh, so only the trunk comes out of the ground.</p>
+<figure class="compare"><img src="deadtree_before.jpg" alt="Before: A dead tree in the south-west wood" width="1600" height="900"><img src="deadtree_after.jpg" alt="After: A dead tree in the south-west wood"><figcaption>A dead tree in the south-west wood</figcaption></figure>
+
+<h2>Collision on nothing</h2>
+<p>In the north gate gap, the sandbags' collider was the whole box around a curved row of bags, so it stuck out past them. Their colliders are now built from the bags' real footprint, and you can walk right up to them.</p>
+<figure class="compare"><img src="sandbags_before.jpg" alt="Before: The north gate" width="1600" height="900"><img src="sandbags_after.jpg" alt="After: The north gate"><figcaption>The north gate (the change is in the collision, not the look)</figcaption></figure>
+
+<h2>Without pictures</h2>
+<ul>
+<li><b>Loot:</b> no beep when you find things, and the search sound is half as long, with the rummage fading out at the end.</li>
+<li><b>Task line:</b> no longer cut off at the screen edge. It starts inside the screen and wraps onto a second line.</li>
+<li><b>Emission shake:</b> no more per-frame jitter. A slow, gentle sway, with a soft surge when lightning strikes.</li>
+<li><b>NPCs:</b> they ran at 4.2 m/s every night. Now they walk (1.35 m/s) and run (3.6 m/s) only during an emission.</li>
+<li><b>Dead husks:</b> five death animations instead of three, a random speed and a random turn as they fall.</li>
+<li><b>Your legs:</b> looking down, the folded-away upper body showed as a dark disc. It now folds inside the hips. Not checked on screen yet: the shot tool freezes the player and hides the legs. Tell me if you still see it.</li>
+</ul>
+</main><script src="kit.js"></script></body></html>
