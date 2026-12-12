@@ -1317,6 +1317,8 @@ func bunker(node: Node3D, main: Rect2, north: Rect2, south: Rect2, stairs: Vecto
 	_spot(-19.0, 0.4, "main room")
 	finish(60.0)
 
+const BENCH := 0.7                 # the workbench's top (its pegboard and toolbox stand higher)
+
 ## Sasha's lab under the school (World._lab builds the walls). The floor is at y = -2.5;
 ## all coordinates are the map's. `way`: the corridor, `lab_`: the room with the desk,
 ## `lair`: the other one. Returns where the notes lie.
@@ -1343,7 +1345,6 @@ func lab(node: Node3D, way: Rect2, lab_: Rect2, lair: Rect2, doors: Array, stair
 	_room(lab_.grow(0.065), painted(Color(0.18, 0.24, 0.22), 1.45, Color(0.55, 0.55, 0.50)), tiles())
 	var desk := _against(lab_, "officedesk", "N", 0.28)
 	_on(desk, "lamp", -0.3, 0.0)
-	_on(desk, "comp", 0.4, 0.05, 20.0)
 	_on(desk, "mug", 0.05, 0.2)
 	if not desk.is_empty():
 		marks["notes"] = Vector3((desk["at"] as Vector3).x, desk["top"], (desk["at"] as Vector3).z)
@@ -1353,18 +1354,16 @@ func lab(node: Node3D, way: Rect2, lab_: Rect2, lair: Rect2, doors: Array, stair
 	_against(lab_, "labcab", "W", 0.2)
 	for k in 3:                          # specimens, big
 		_at("bigjar", Vector2(lab_.end.x - 0.55, lab_.position.y + 1.6 + 1.0 * k), 0.0)
-	var bench := _at("workbench", Vector2(lab_.get_center().x + 0.2, lab_.position.y + 3.6), 0.0)
-	_on(bench, "glassware", -0.7, 0.0, 20.0)
-	_on(bench, "glassware", 0.6, 0.1, -40.0)
+	# the benches stand with their pegboards to a wall; things go on the bench (0.7 m), not on the pegboard
+	var bench := _against(lab_, "workbench", "W", 0.64)
+	_on(bench, "glassware", -0.85, 0.05, 10.0, BENCH)
 	for k in 3:
-		_on(bench, "labjar", -0.2 + 0.3 * k, -0.15, 0.0)
-	var bench2 := _at("workbench", Vector2(lab_.get_center().x + 0.2, lab_.position.y + 6.0), 180.0)
-	_on(bench2, "glassware", 0.1, 0.0, 70.0)
-	_on(bench2, "labjar", -0.8, 0.1)
-	_on(bench2, "labjar", -0.5, -0.1)
-	_on(bench2, "glassware", 0.8, 0.0, 10.0)
-	_against(lab_, "rack", "S", 0.3)
-	_against(lab_, "rack", "S", 0.75)
+		_on(bench, "labjar", 0.4 + 0.3 * k, 0.05, 0.0, BENCH)
+	var bench2 := _against(lab_, "workbench", "S", 0.47)
+	_on(bench2, "comp", 0.8, 0.0, 0.0, BENCH)
+	_on(bench2, "glassware", -0.85, 0.05, -20.0, BENCH)
+	_on(bench2, "labjar", 0.25, 0.05, 0.0, BENCH)
+	_against(lab_, "rack", "S", 0.86)
 	_against(lab_, "safe", "E", 0.9)
 	_hang(lab_, "notice", "W", 0.8, 1.5)
 	_hang(lab_, "poster2", "S", 0.5, 1.4)

@@ -194,6 +194,8 @@ func _dress(mi: MeshInstance3D, si: int) -> void:
 	m.metallic_specular = 0.3
 	m.emission_enabled = false
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	if legs_only:                  # never the inside of the folded jacket
+		m.cull_mode = BaseMaterial3D.CULL_BACK
 	if m.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA:
 		var n := (mi.name + m.resource_name).to_lower()
 		if "cornea" in n or "tear" in n or "occl" in n:
@@ -731,10 +733,10 @@ func _by_hand(delta: float) -> void:
 
 func _finish() -> void:
 	_write()
-	if legs_only:                  # fold everything above the belt away
-		var at := (_x["hips"] as Transform3D) * (_rest["spine"] as Vector3)
-		var gone := Transform3D(Basis.from_scale(Vector3.ONE * 0.001), _back * (at + Vector3(0, -0.22, -0.04)))
-		for j in ["spine", "chest", "neck", "head", "armL", "armR", "foreL", "foreR", "handL", "handR"]:
+	if legs_only:                  # the belly under you, closed at the top: the chest and up fold into one point
+		var at := (_x["spine"] as Transform3D) * (_rest["chest"] as Vector3)
+		var gone := Transform3D(Basis.from_scale(Vector3.ONE * 0.001), _back * (at + Vector3(0, 0.06, 0.04)))
+		for j in ["chest", "neck", "head", "armL", "armR", "foreL", "foreR", "handL", "handR"]:
 			skel.set_bone_global_pose(_id[j], gone)
 	if gun:
 		gun.visible = not pose in ["recline", "sleep", "ground"]

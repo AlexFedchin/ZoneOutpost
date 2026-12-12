@@ -183,9 +183,10 @@ def main():
     # ---- anomalies, bolts, the detector
     mix("anom_fire_1", [("f:637533", 0.08, -2, 1.0, 0), ("f:490166", 1.0, 0, 0.9, 0.05), ("s:FIREWhsh", 0.0, -6, 0.8, 0)], 1.9, out=0.8)
     mix("anom_fire_2", [("f:637533", 0.08, -2, 0.85, 0), ("f:244229", 7.2, 0, 0.95, 0.04), ("f:490166", 6.0, -5, 0.8, 0.08)], 2.0, out=0.8)
-    mix("anom_electro_1", [("f:19486", 0.05, 0, 1.0, 0), ("s:ELECArc_ArcDesign15", 0.0, -5, 1.0, 0)], 1.5, out=0.3)
-    mix("anom_electro_2", [("f:19487", 0.05, 0, 0.95, 0), ("f:403252", 0.75, -4, 1.0, 0.02)], 1.4, out=0.3)
-    one("anom_electro_3", "f:403252", 0.75, 1.3, 0.3)
+    # a heavy discharge under a crackling zap (the user found the old Jacob's ladder too thin)
+    mix("anom_electro_1", [("f:620804", 0.12, 0, 1.0, 0), ("f:531421", 0.6, -5, 1.0, 0.02, 1.2)], 1.6, out=0.5, drive=1.3)
+    mix("anom_electro_2", [("f:620803", 0.0, 0, 1.0, 0), ("f:531421", 2.8, -6, 0.95, 0.03, 1.1)], 1.6, out=0.5, drive=1.3)
+    mix("anom_electro_3", [("f:620804", 0.12, -1, 0.85, 0), ("f:531421", 3.0, -4, 1.05, 0.0, 1.0)], 1.7, out=0.5, drive=1.3)
     one("anom_vortex_1", "f:66089", 2.0, 3.4, 1.2, 0.6, -4); one("anom_vortex_2", "f:66089", 8.0, 3.2, 1.2, 0.5, -4)
     mix("anom_snap_1", [("s:EffectiveTrailer_Booms_Vol2_075", 0.0, 0, 1.0, 0), ("s:WINDDsgn_Wind_Rush", 0.0, -4, 0.7, 0)], 2.6, out=1.2)
     loop("anom_acid", "f:456806", 0.3, 8, -24, ch=1, xf=2)

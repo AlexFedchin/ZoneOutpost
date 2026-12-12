@@ -8,6 +8,7 @@ uniform float energy = 1.0;
 uniform float night = 0.0;
 uniform float storm = 0.0;
 uniform float cover = 0.5;
+uniform float veil = 0.0;          // overcast, rain or mist: no disc, only a soft bright patch
 
 float hash(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 
@@ -50,8 +51,10 @@ void sky() {
 		col += vec3(0.75, 0.82, 1.0) * star * night * (0.6 + 0.4 * sin(TIME * (1.0 + st * 3.0) + st * 900.0)) * fade * 0.9 / max(energy, 0.2);
 		col = mix(col, cc, dens * fade * 0.93);
 		// the sun's disc, dimmed by cloud (not in the reflections: they know no shadows, and wet ground in the shade would mirror it)
-		if (!AT_CUBEMAP_PASS)
-		col += sc * smoothstep(0.9993, 0.9998, s) * 3.0 * (1.0 - dens * 0.92) * lit;
+		if (!AT_CUBEMAP_PASS) {
+			col += sc * smoothstep(0.99915, 0.9998, s) * 3.0 * (1.0 - dens * 0.92) * (1.0 - veil) * lit;
+			col += sc * (pow(s, 260.0) * 0.45 + pow(s, 40.0) * 0.06) * veil * lit;
+		}
 	}
 	COLOR = col * energy;
 }

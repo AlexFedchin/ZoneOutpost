@@ -85,7 +85,7 @@ func _ready() -> void:
 	# look down and you have legs
 	legs = Person.make("mercst", "stand", false)
 	legs.legs_only = true
-	legs.position.z = 0.04
+	legs.position.z = 0.30        # the belly stays below and behind the eyes, clear of the gun
 	add_child(legs)
 
 	take(Game.slots[0] if Game.slots[0] != "" else "knife")
@@ -96,6 +96,15 @@ func _ready() -> void:
 			var ev := InputEventKey.new()
 			ev.physical_keycode = keys[a]
 			InputMap.action_add_event(a, ev)
+
+## Shift can stick (its release lost while a window or a menu had it): every
+## other key or click says whether Shift is really down, so trust them.
+## (Not mouse motion: what it says about Shift is only a copy.)
+func _input(e: InputEvent) -> void:
+	if (e is InputEventKey or e is InputEventMouseButton) and not e.shift_pressed and Input.is_action_pressed("sprint") \
+			and not (e is InputEventKey and e.physical_keycode == KEY_SHIFT) and not Game.test_mode:
+		Input.action_release("sprint")
+		Blackbox.note("sprint_stuck", {"by": e.get_class()})
 
 func _unhandled_input(e: InputEvent) -> void:
 	if dead or frozen or skinning:

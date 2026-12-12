@@ -26,6 +26,8 @@ var _tick := 0.0
 var _cough := 0.0
 var _hum := 0.0
 var _idle := 2.0
+var _crackle := 0.5               # (electro) to the next small crackle of lightning
+var _arc_t := 0.0                 # how long it shows
 var _jet: GPUParticles3D
 var _burst: GPUParticles3D
 var _sparks: GPUParticles3D
@@ -55,9 +57,9 @@ func _ready() -> void:
 	var cs := CollisionShape3D.new()
 	var sh := CylinderShape3D.new()
 	sh.radius = r
-	sh.height = 3.0
+	sh.height = 2.2                  # one storey: whoever is on the floor above or below is not in it
 	cs.shape = sh
-	cs.position.y = 1.2
+	cs.position.y = 1.0
 	add_child(cs)
 	match kind:
 		"burner": _build_burner()
@@ -240,6 +242,19 @@ func _process(delta: float) -> void:
 		if _flash_t <= 0.0 and _light:
 			_light.visible = false
 	if kind == "electro" and _fire <= 0.0 and _off_t <= 0.0:
+		_crackle -= delta
+		if _crackle <= 0.0:           # small lightning along the ground, all the time
+			_crackle = randf_range(0.1, 0.45)
+			_arc_t = randf_range(0.08, 0.16)
+			_draw_arcs(false)
+			_arcs.visible = true
+			_light.visible = true
+			_light.light_energy = randf_range(0.8, 1.6)
+		if _arc_t > 0.0:
+			_arc_t -= delta
+			if _arc_t <= 0.0:
+				_arcs.visible = false
+				_light.visible = false
 		_idle -= delta
 		if _idle <= 0.0:
 			_idle = randf_range(1.0, 2.6)
@@ -269,20 +284,51 @@ func _off() -> void:
 		_arcs.visible = false
 		_light.visible = false
 
-func _draw_arcs() -> void:
+## Lightning: from the middle down to the ground when it fires (`big`), or a crackle
+## or two along the ground while it waits. Ribbons that face you, a white core in a blue glow.
+func _draw_arcs(big := true) -> void:
 	var m := _arcs.mesh as ImmediateMesh
 	m.clear_surfaces()
-	m.surface_begin(Mesh.PRIMITIVE_LINES)
-	for i in 5:
-		var a := randf() * TAU
-		var p := Vector3(randf_range(-0.2, 0.2), 1.5, randf_range(-0.2, 0.2))
-		var end := Vector3(cos(a), 0.05, sin(a)) * r * randf_range(0.6, 1.0)
-		for s in 6:
-			var nx := p.lerp(end, 1.0 / (6 - s)) + Vector3(randf_range(-0.2, 0.2), randf_range(-0.15, 0.15), randf_range(-0.2, 0.2)) * (1.0 if s < 5 else 0.0)
-			m.surface_add_vertex(p)
-			m.surface_add_vertex(nx)
+	var cam := get_viewport().get_camera_3d()
+	var eye := to_local(cam.global_position) if cam else Vector3(0, 1.6, 4)
+	m.surface_begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in (7 if big else randi_range(1, 3)):
+		var a: Vector3
+		var b: Vector3
+		if big:
+			a = Vector3(randf_range(-0.2, 0.2), 1.5, randf_range(-0.2, 0.2))
+			var t := randf() * TAU
+			b = Vector3(cos(t), 0.05, sin(t)) * r * randf_range(0.6, 1.0)
+		else:
+			var t := randf() * TAU
+			a = Vector3(cos(t), 0.0, sin(t)) * r * randf_range(0.0, 0.8) + Vector3(0, randf_range(0.2, 0.6), 0)
+			var u := randf() * TAU
+			b = a + Vector3(cos(u), 0.0, sin(u)) * randf_range(0.6, 1.6) + Vector3(0, randf_range(-0.2, 0.7), 0)
+		var n := 8
+		var jag := 0.22 if big else 0.16
+		var p := a
+		for k in n:
+			var nx := a.lerp(b, float(k + 1) / n)
+			if k < n - 1:
+				nx += Vector3(randf_range(-1, 1), randf_range(-0.7, 0.7), randf_range(-1, 1)) * jag
+			_ribbon(m, p, nx, eye, 0.025 if big else 0.02)
+			if big and k == 3 and randf() < 0.6:        # a branch
+				var q := nx
+				for j in 3:
+					var qn := q + Vector3(randf_range(-0.35, 0.35), randf_range(-0.35, 0.05), randf_range(-0.35, 0.35))
+					_ribbon(m, q, qn, eye, 0.015)
+					q = qn
 			p = nx
 	m.surface_end()
+
+## One straight piece of an arc, turned to the eye: a wide faint glow and a thin hot core.
+func _ribbon(m: ImmediateMesh, a: Vector3, b: Vector3, eye: Vector3, w: float) -> void:
+	var side := (b - a).cross(eye - (a + b) * 0.5).normalized()
+	for e in [[w * 5.0, Color(0.25, 0.45, 1.0, 0.22)], [w, Color(0.85, 0.95, 1.0, 1.0)]]:
+		var o: Vector3 = side * float(e[0])
+		m.surface_set_color(e[1])
+		for v in [a - o, a + o, b + o, a - o, b + o, b - o]:
+			m.surface_add_vertex(v)
 
 static func _soft_tex() -> Texture2D:
 	if _soft == null:
@@ -473,8 +519,10 @@ func _build_electro() -> void:
 	_arcs.mesh = ImmediateMesh.new()
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color(0.75, 0.9, 1.0)
-	m.no_depth_test = true
+	m.vertex_color_use_as_albedo = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_arcs.material_override = m
 	_arcs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_arcs.visible = false

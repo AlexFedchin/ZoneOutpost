@@ -340,6 +340,9 @@ Cut and layered by `dev/audio/build.py`.
 | Sound | Author | Licence | Link |
 |---|---|---|---|
 | powereddy1.wav | Calmarius | CC BY | https://freesound.org/s/66089/ |
+| Electric Zap Loop | Resaural | CC0 | https://freesound.org/s/531421/ |
+| Dirty EM Power Discharge A | nlux | CC BY | https://freesound.org/s/620804/ |
+| Dirty EM Power Discharge B | nlux | CC BY | https://freesound.org/s/620803/ |
 | Hot Bubbling Mud | Breviceps | CC0 | https://freesound.org/s/456806/ |
 | Copper Fitting on Table Top.wav | lonemonk | CC BY | https://freesound.org/s/196581/ |
 | Copper Fitting on Table Top 2.wav | lonemonk | CC BY | https://freesound.org/s/196582/ |

@@ -18,7 +18,7 @@ const LOOK := {
 	"toz": {"m": "g_toz", "fwd": Vector3.RIGHT, "len": 1.05, "trig": Vector2(0.379, 0.02), "rear": Vector2(0.49, 0.095), "front": Vector2(0.99, 0.099)},
 	"obrez": {"m": "g_obrez", "fwd": Vector3.DOWN, "up": Vector3.FORWARD, "len": 0.5, "trig": Vector2(0.356, -0.023), "rear": Vector2(0.45, 0.158), "front": Vector2(0.99, 0.15)},
 	"pump": {"m": "g_pump", "fwd": Vector3.FORWARD, "len": 1.0, "trig": Vector2(0.412, 0.011), "rear": Vector2(0.49, 0.114), "front": Vector2(0.985, 0.108)},
-	"saiga": {"m": "g_saiga", "fwd": Vector3.RIGHT, "len": 1.05, "trig": Vector2(0.357, 0.042), "rear": Vector2(0.522, 0.162), "front": Vector2(0.755, 0.158), "eye": 0.3},
+	"saiga": {"m": "g_saiga", "fwd": Vector3.RIGHT, "len": 1.05, "trig": Vector2(0.357, 0.042), "rear": Vector2(0.522, 0.150), "front": Vector2(0.755, 0.151), "eye": 0.3, "x": 0.012},
 	"mosin": {"m": "g_mosin", "fwd": Vector3.RIGHT, "len": 1.23, "trig": Vector2(0.328, -0.007), "rear": Vector2(0.54, 0.074), "front": Vector2(0.974, 0.07), "eye": 0.16, "x": 0.0181, "off": Vector3(0.01, -0.04, -0.07)},
 	"nagant": {"m": "g_nagant", "fwd": Vector3.BACK, "len": 0.235, "trig": Vector2(0.41, -0.04), "rear": Vector2(0.28, 0.258), "front": Vector2(0.94, 0.271), "skip": ["patron"]},
 	"tt": {"m": "g_tt", "fwd": Vector3.BACK, "len": 0.195, "trig": Vector2(0.43, 0.05), "rear": Vector2(0.05, 0.305), "front": Vector2(0.97, 0.305), "skip": ["cartridge", "bullet"]},
@@ -717,6 +717,18 @@ func _reach() -> void:
 	for i in _lefts:
 		_arms.set_bone_global_pose(i, dl * was[i])
 
+## Where the right arm leaves the screen (its shoulder), in our own space.
+func _shoulder() -> Vector3:
+	if _shoulder_bone < 0:
+		for i in _arms.get_bone_count():
+			var n := _arms.get_bone_name(i)
+			if n.begins_with("UpArm_R") or (_shoulder_bone < 0 and n.begins_with("Arm_R")):
+				_shoulder_bone = i
+		if _shoulder_bone < 0:
+			return Vector3(0.25, -0.35, 0.35)
+	return global_transform.affine_inverse() * _arms.global_transform * _arms.get_bone_global_pose(_shoulder_bone).origin
+var _shoulder_bone := -1
+
 ## A slash across, or a stab.
 func slash(deep: bool) -> void:
 	_deep = deep
@@ -832,22 +844,28 @@ func animate(delta: float, moving: float, floor: bool, reloading: bool, reload_t
 		var w := sin((1.0 - _work / _work_for) * PI)
 		pos += Vector3(0.01, -0.015, 0.05) * w
 		rot += Vector3(-0.06, 0.03, -0.14) * w
-	if weapon == "knife":
-		var s := 1.0 - _slash / _slash_for if _slash > 0.0 else 0.0
-		if _slash > 0.0 and _deep:                # back, and straight in
+	# the knife swings from the shoulder, not from the eye: the arm's open end stays out of sight
+	var swing := Transform3D()
+	if weapon == "knife" and _slash > 0.0:
+		var s := 1.0 - _slash / _slash_for
+		var sp := Vector3.ZERO
+		var sr := Vector3.ZERO
+		if _deep:                                 # drawn back, then straight in
 			var b := smoothstep(0.0, 0.3, s) * (1.0 - smoothstep(0.35, 0.5, s))
-			var t := smoothstep(0.35, 0.5, s) * (1.0 - smoothstep(0.65, 1.0, s))
-			pos += Vector3(-0.03 * t, 0.06 * b, 0.12 * b - 0.28 * t)
-			rot += Vector3(0.35 * b - 0.15 * t, 0.1 * t, 0)
-		elif _slash > 0.0:                        # from the right to the left
-			var b := smoothstep(0.0, 0.2, s) * (1.0 - smoothstep(0.2, 0.45, s))
-			var t := smoothstep(0.2, 0.5, s) * (1.0 - smoothstep(0.6, 1.0, s))
-			pos += Vector3(0.10 * b - 0.26 * t, 0.07 * b - 0.02 * t, -0.10 * t)
-			rot += Vector3(0.1 * b, -0.35 * b + 0.55 * t, -0.5 * b + 0.5 * t)
+			var t := smoothstep(0.35, 0.5, s) * (1.0 - smoothstep(0.7, 1.0, s))
+			sp = Vector3(-0.02 * t, 0.03 * b, 0.07 * b - 0.22 * t)
+			sr = Vector3(0.25 * b - 0.12 * t, 0.06 * t, 0.0)
+		else:                                     # cocked up to the right, then across to the left
+			var b := smoothstep(0.0, 0.25, s) * (1.0 - smoothstep(0.25, 0.5, s))
+			var t := smoothstep(0.25, 0.5, s) * (1.0 - smoothstep(0.65, 1.0, s))
+			sp = Vector3(0.03 * b - 0.05 * t, 0.04 * b - 0.03 * t, -0.06 * t)
+			sr = Vector3(0.18 * b - 0.05 * t, -0.25 * b + 0.42 * t, -0.15 * b + 0.12 * t)
+		var sh := _shoulder()
+		swing = Transform3D(Basis(), sh + sp) * Transform3D(Basis.from_euler(sr), -sh)
 	if small and run:
 		pos += Vector3(sin(_bob * 1.4) * 0.02, -0.06 + absf(cos(_bob * 1.4)) * 0.02, 0.02)
 		rot.x -= 0.25
-	_hip = Transform3D(Basis.from_euler(rot), pos)
+	_hip = Transform3D(Basis.from_euler(rot), pos) * swing
 	var up := aim and not reloading and _want == weapon and _lower < 0.2
 	if up != _raised:
 		_raised = up

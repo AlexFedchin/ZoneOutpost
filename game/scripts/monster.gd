@@ -227,6 +227,10 @@ var left := true                 # there is still something to cut off
 
 ## Dead and still: it costs nothing more.
 func _lie() -> void:
+	# a rig far from the camera skips frames (or all of them, as one restored from a save
+	# before the camera got here): play the fall to its end before it freezes, or it stands
+	rig.animate(rig._owed + 6.0)
+	rig._owed = 0.0
 	set_physics_process(false)
 	set_process(false)
 	agent.process_mode = Node.PROCESS_MODE_DISABLED

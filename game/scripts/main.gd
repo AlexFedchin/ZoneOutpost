@@ -925,6 +925,7 @@ func _update_sky(delta: float) -> void:
 	sky_mat.set_shader_parameter("horizon", hor)
 	sky_mat.set_shader_parameter("night", 1.0 - dayness)
 	sky_mat.set_shader_parameter("storm", e)
+	sky_mat.set_shader_parameter("veil", clampf(maxf(maxf(dull * 1.4, Game.rain * 1.5), Game.mist * 1.2), 0.0, 1.0))
 	sky_mat.set_shader_parameter("cover", lerpf(0.52, 0.95, maxf(e, dull)) + sin(Game.day * 1.7 + m * 0.004) * 0.16)
 	var sky_energy := lerpf(0.4, 1.1, dayness) * (1.0 - e * 0.25) * (1.0 - dull * 0.05) * (1.0 + 0.3 * pulse) * (1.0 + wave * 0.8)
 	if _lightning > 0.0:
@@ -1873,6 +1874,37 @@ func _run_battle(dir: String) -> void:
 		player.take("ak")
 		go.call(11.0, g.on(Vector3(-2, 0, 30), 1.65), g.on(Vector3(-2.2, 0, 29.1), 0.0))
 		await _snap(dir, "legs", 60)
+	if only == "bunker":                # the stairs down, and back up
+		for v in [["stairs_down", Vector3(-10.4, 1.65, 2.0), Vector3(-16, -3.0, 1.6)], ["stairs_up", Vector3(-17.5, -2.4, 2.0), Vector3(-11, 0.5, 2.0)], ["stairs_ceiling", Vector3(-15.5, -1.2, 2.0), Vector3(-17.5, -1.0, 2.0)]]:
+			go.call(14.0, v[1], v[2])
+			await _snap(dir, v[0], 60)
+	if only == "lab":                   # the lab under the school
+		for v in [["lab_w", Vector3(-80.0, -0.9, 37.6), Vector3(-85.5, -1.6, 37.6)], ["lab_s", Vector3(-82.0, -0.9, 35.0), Vector3(-82.0, -1.6, 40.4)], ["lab_n", Vector3(-82.0, -0.9, 39.8), Vector3(-82.0, -1.4, 34.0)], ["lab_stairs_down", Vector3(-81.3, 1.65, 42.3), Vector3(-85.5, -1.8, 41.6)], ["lab_stairs_up", Vector3(-87.5, -0.85, 42.0), Vector3(-82.0, 0.6, 42.0)]]:
+			go.call(14.0, v[1], v[2])
+			await _snap(dir, v[0], 60)
+	if only == "electro":               # an electric anomaly waiting, then going off
+		var an := Anomaly.make("electro", g.on(Vector3(-2, 0, 25)), "test")
+		add_child(an)
+		an.set_near(true)
+		go.call(18.5, g.on(Vector3(-2, 0, 30), 1.65), g.on(Vector3(-2, 0, 25), 0.6))
+		await _frames_drawn(30)
+		for i in 8:
+			await _snap(dir, "electro_idle%d" % i, 7)
+		an._fire = 0.3
+		an._on()
+		for i in 3:
+			await _snap(dir, "electro_fire%d" % i, 3)
+	if only == "sun":                   # the sun low in the west, in rain and in clear weather
+		for w in ["rain", "cloudy", "clear"]:
+			weather.fixed = true
+			weather.change(w, true)
+			go.call(19.9, g.on(Vector3(-59.5, 0, 69.4), 1.65), g.on(Vector3(-59.5, 0, 69.4), 1.65) + Vector3(0.96, 0.12, 0.12) * 50.0)
+			await _snap(dir, "sun_" + w, 90)
+	if only == "legs":                  # your own body, looking down
+		player.take("ak")
+		for v in [["legs_a", Vector3(-2.2, 0, 29.1)], ["legs_b", Vector3(-2.0, 0, 29.85)], ["legs_c", Vector3(-1.85, 0, 30.0)]]:
+			go.call(11.0, g.on(Vector3(-2, 0, 30), 1.65), g.on(v[1], 0.0))
+			await _snap(dir, v[0], 60)
 	var _pick := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--pick="):
@@ -1955,12 +1987,11 @@ func _run_battle(dir: String) -> void:
 		player.take("knife")
 		go.call(11.0, g.on(Vector3(-2, 0, 30), 1.65), g.on(Vector3(-8, 0, 18), 1.2))
 		await _snap(dir, "knife_1", 90)
-		player._stab(false)
-		await _snap(dir, "knife_2", 10)
-		await get_tree().create_timer(0.8).timeout
-		player._stab(true)
-		await _snap(dir, "knife_3", 16)
-		await get_tree().create_timer(0.8).timeout
+		for deep in [false, true]:          # the whole swing, frame by frame
+			player._stab(deep)
+			for i in 6:
+				await _snap(dir, "knife_%s%d" % ["stab" if deep else "slash", i], 4)
+			await get_tree().create_timer(0.8).timeout
 		# a dead one, and what you cut off
 		var m := _spawn_monster("snork", g.on(Vector3(-2.6, 0, 28.3)))
 		await _frames_drawn(5)

@@ -622,7 +622,7 @@ func _buildings() -> void:
 	_tower(Vector3(49, 0, 82), 12, "Tower 2 (12 floors)", 2)
 	building(Vector3(-83, 0, 42), 29.25, 11, 10.8, 90, m_wall3, "School No. 2", 4, true, [-7.3, 7.3], "panelapt")
 	building(Vector3(-76, 0, 14), 12, 12, 8, 90, m_wall3, "School gym", 1, true, [0.0], "oldbrick")
-	building(Vector3(-71, 0, -18), 23.4, 9, 7.8, 30, m_wall2, "Kindergarten", 3, true, [-4.4, 4.4], "panelapt")
+	building(Vector3(-73, 0, -18), 23.4, 9, 7.8, 90, m_wall2, "Kindergarten", 3, true, [-4.4, 4.4], "panelapt")
 	building(Vector3(82, 0, -53), 24, 14, 4.0, -90, m_wall3, "Grocery store", 3, true, [-6.0, 6.0], "oldbrick")
 	var brick := Game.mat("Bricks070", 2.2, Color(0.5, 0.4, 0.36))
 	building(Vector3(81, 0, 32), 20.1, 8.4, 9, -90, brick, "Boiler house", 2, true, [0.0], "factory")
@@ -967,9 +967,9 @@ func _bunker() -> void:
 			box(b, Vector3(x, -2.65, m.y), Vector3(0.3, 3.0, q.size.y + 0.4), wall)
 		box(b, Vector3(m.x, -2.65, q.position.y - 0.12 if q == north else q.end.y + 0.12), Vector3(q.size.x + 0.4, 3.0, 0.3), wall)
 	interiors.bunker(b, Rect2(-27, -2, 10, 8), north, south, Vector2(-17, 2))
-	for z in [-0.5, 4.5]:
-		box(b, Vector3(-16.85, -2.65, z), Vector3(0.3, 3.0, 3.0), wall)
-	box(b, Vector3(-16.85, -0.6, 2), Vector3(0.3, 1.4, 2.0), wall)
+	for z in [-0.55, 4.55]:                      # (short of the stair walls: no face shared with them)
+		box(b, Vector3(-16.85, -2.65, z), Vector3(0.3, 3.0, 2.9), wall)
+	box(b, Vector3(-16.85, -0.59, 2), Vector3(0.3, 1.38, 2.0), wall)       # its underside inside the ceiling: no shared face to flicker
 	box(b, Vector3(-17.0, 0.2, 2), Vector3(0.3, 0.75, 3.0), wall)
 	for x in [-19.5, -24.5]:                                                     # beams
 		box(b, Vector3(x, -1.42, 2), Vector3(0.35, 0.28, 8.0), m_concrete, false)
@@ -978,7 +978,7 @@ func _bunker() -> void:
 			var p := cyl(b, Vector3(-22, -1.65 - 0.2 * k, z), 0.07 - 0.02 * k, 10.0, m_rust, false)
 			p.rotation_degrees = Vector3(0, 0, 90)
 	# ---- light
-	for e in [[Vector3(-19.4, -1.75, 2.4), 1.0], [Vector3(-24.2, -1.75, 2.0), 1.25], [Vector3(-14.6, -1.0, 2.0), 0.5], [Vector3(-23.4, -1.6, -4.9), 1.0], [Vector3(-22.6, -1.6, 8.5), 0.9]]:
+	for e in [[Vector3(-19.4, -1.75, 2.4), 1.0], [Vector3(-24.2, -1.75, 2.0), 1.25], [Vector3(-14.6, -1.0, 1.13), 0.5], [Vector3(-23.4, -1.6, -4.9), 1.0], [Vector3(-22.6, -1.6, 8.5), 0.9]]:
 		var bulb := MeshInstance3D.new()
 		var sm := SphereMesh.new()
 		sm.radius = 0.06
@@ -987,6 +987,9 @@ func _bunker() -> void:
 		bulb.material_override = Game.flat(Color(1.0, 0.82, 0.5), 0.5, 5.0)
 		bulb.position = e[0]
 		b.add_child(bulb)
+		if (e[0] as Vector3).x > -16.0:          # the stairs' lamp sits on the wall, in a steel cup
+			var cup := cyl(b, (e[0] as Vector3) - Vector3(0, 0, 0.07), 0.085, 0.07, m_metal, false)
+			cup.rotation_degrees = Vector3(90, 0, 0)
 		var l := OmniLight3D.new()
 		l.light_color = Color(1.0, 0.8, 0.52)
 		l.light_energy = 2.2 * float(e[1])
@@ -1856,18 +1859,28 @@ func _slab(c: Vector3, size: Vector3, bs: Basis, m: Material, solid := true, sho
 		_solid(c, size, bs)
 
 ## A sloped walkway from a to b (its top edge runs through them), `w` wide, with treads. Walk up it.
-func _ramp(a: Vector3, b: Vector3, w: float, m: Material, steps: int, rails := true) -> void:
+## `solid`: concrete steps you see instead of the ramp (it stays, hidden, to walk on);
+## otherwise thin treads on it, as on steel stairs.
+func _ramp(a: Vector3, b: Vector3, w: float, m: Material, steps: int, rails := true, solid := false) -> void:
 	var d := b - a
 	var len := d.length()
 	var dir := d / len
 	var bs := Basis.looking_at(-dir, Vector3.UP)
 	var side := bs.x
 	var yaw := Basis.looking_at(-Vector3(dir.x, 0, dir.z).normalized(), Vector3.UP)
-	_slab((a + b) / 2.0 - bs.y * 0.15, Vector3(w, 0.3, len + 0.3), bs, m)
+	_slab((a + b) / 2.0 - bs.y * 0.15, Vector3(w, 0.3, len + 0.3), bs, m, true, not solid)
 	var treads: Array[Transform3D] = []
+	var run := Vector2(d.x, d.z).length() / steps
+	var rise := absf(d.y) / steps
 	for i in steps:
-		var p := a + d * ((i + 0.5) / steps) + Vector3(0, 0.05, 0)
-		treads.append(Transform3D(yaw * Basis.from_scale(Vector3(w - 0.1, 0.04, 0.3)), p))
+		if solid:                    # each step's top level with the ramp at its upper edge, deep enough to hide it
+			var hi := maxf(a.y, b.y) - rise * (i if d.y < 0.0 else steps - 1 - i)
+			var p := a + d * ((i + 0.5) / steps)
+			p.y = hi - (rise + 0.4) / 2.0
+			treads.append(Transform3D(yaw * Basis.from_scale(Vector3(w, rise + 0.4, run + 0.01)), p))
+		else:
+			var p := a + d * ((i + 0.5) / steps) + Vector3(0, 0.05, 0)
+			treads.append(Transform3D(yaw * Basis.from_scale(Vector3(w - 0.1, 0.04, 0.3)), p))
 	_mm(treads, BoxMesh.new(), m)
 	if rails:
 		for s in [-1.0, 1.0]:
@@ -2123,7 +2136,7 @@ func _lab() -> void:
 	box(b, Vector3(-81.95, wy, sz + 1.4), Vector3(7.1, wh, 0.3), wall)                       # between the stairs and the lair
 	box(b, Vector3(-82.25, wy, sz), Vector3(0.3, wh, 2.5), wall)                              # the stairs' end
 	# the stairs: their top edge is flush with the library's floor
-	_ramp(Vector3(-82.4, 0.03, sz), Vector3(-86.4, fl - 0.45, sz), 2.5, m_floor, 12, false)
+	_ramp(Vector3(-82.4, 0.03, sz), Vector3(-86.4, fl - 0.45, sz), 2.44, m_floor, 12, false, true)     # (a hair narrower than the shaft: no face on the walls')
 	# the dark: two lamps that don't quite work, and no daylight
 	for e in [[Vector3(-87.05, -0.75, 47.5), 1.4], [Vector3(-82.0, -0.75, 37.0), 1.2]]:
 		var bulb := MeshInstance3D.new()

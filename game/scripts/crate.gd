@@ -35,7 +35,7 @@ func refill(first := false) -> void:
 			contents.append({"kind": "item", "name": pick})
 
 func prompt() -> String:
-	return "Searched" if searched else "Search the " + what
+	return "" if searched else "Search the " + what          # nothing left: no prompt
 
 func interact(_player) -> void:
 	if searched:
