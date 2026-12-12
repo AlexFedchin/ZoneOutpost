@@ -54,10 +54,20 @@ func _ready() -> void:
 	m.collision_mode = ParticleProcessMaterial.COLLISION_HIDE_ON_CONTACT
 	_rain.process_material = m
 	var q := QuadMesh.new()
-	q.size = Vector2(0.008, 0.45)
+	q.size = Vector2(0.012, 0.45)
 	_mesh_mat = StandardMaterial3D.new()
 	_mesh_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_mesh_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var soft := GradientTexture2D.new()           # soft sides and tapered ends, not a hard sliver
+	soft.fill = GradientTexture2D.FILL_RADIAL
+	soft.fill_from = Vector2(0.5, 0.5)
+	soft.fill_to = Vector2(0.5, 0.0)
+	soft.width = 16
+	soft.height = 64
+	soft.gradient = Gradient.new()
+	soft.gradient.set_color(0, Color(1, 1, 1, 1))
+	soft.gradient.set_color(1, Color(1, 1, 1, 0))
+	_mesh_mat.albedo_texture = soft
 	_mesh_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_mesh_mat.albedo_color = Color(0.7, 0.75, 0.8, 0.3)
 	_mesh_mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA      # none right in your eye
@@ -123,7 +133,7 @@ func tick(delta: float, player: Node3D, dayness: float) -> void:
 			_roof.global_position = Vector3(c.x, 14, c.z)
 	_rain.emitting = Game.rain > 0.03
 	_rain.amount_ratio = clampf(Game.rain, 0.05, 1.0)
-	_mesh_mat.albedo_color = Color(0.8, 0.85, 0.9, 0.42) * Color(lerpf(0.16, 0.85, dayness), lerpf(0.18, 0.85, dayness), lerpf(0.24, 0.85, dayness), 1.0)
+	_mesh_mat.albedo_color = Color(0.62, 0.66, 0.7, 0.3) * Color(lerpf(0.16, 0.85, dayness), lerpf(0.18, 0.85, dayness), lerpf(0.24, 0.85, dayness), 1.0)
 	if kind == "storm" and Game.rain > 0.6 and not get_tree().paused:
 		_bolt -= delta
 		if _bolt <= 0.0:

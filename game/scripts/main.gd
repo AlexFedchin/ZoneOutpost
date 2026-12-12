@@ -668,7 +668,7 @@ func _lens() -> void:
 var _drifting := []
 
 func _drift() -> void:
-	for e in [[70, Vector2(0.075, 0.05), Color(0.34, 0.25, 0.10), 9.0, 0.9], [160, Vector2(0.013, 0.013), Color(0.8, 0.78, 0.7, 0.5), 7.0, 0.15]]:
+	for e in [[70, Vector2(0.11, 0.11), Color(0.34, 0.25, 0.10), 9.0, 0.9], [160, Vector2(0.013, 0.013), Color(0.8, 0.78, 0.7, 0.5), 7.0, 0.15]]:
 		var p := GPUParticles3D.new()
 		p.amount = e[0]
 		p.lifetime = e[3]
@@ -693,9 +693,21 @@ func _drift() -> void:
 		m.turbulence_noise_scale = 4.0
 		m.scale_min = 0.5
 		m.scale_max = 1.3
+		m.anim_offset_max = 1.0           # which of the eight leaves
 		p.process_material = m
 		var q := QuadMesh.new()
 		q.size = e[1]
+		if float(e[4]) > 0.5:             # real leaves (ambientCG LeafSet007/008/021/030)
+			var lm := ShaderMaterial.new()
+			lm.shader = load("res://shaders/leaf.gdshader")
+			lm.set_shader_parameter("atlas", load("res://assets/tex/flying_leaves.png"))
+			q.material = lm
+			p.draw_pass_1 = q
+			p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			p.position = Vector3(0, 3.5, 0)
+			player.add_child(p)
+			_drifting.append(p)
+			continue
 		var mt := StandardMaterial3D.new()
 		mt.albedo_color = e[2]
 		mt.cull_mode = BaseMaterial3D.CULL_DISABLED

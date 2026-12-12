@@ -26,6 +26,9 @@ func _ready() -> void:
 	if not OS.get_cmdline_user_args().has("--no-voice"):
 		Voice.set_live(voices)
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume, 0.0001)))
+	# start in full screen when that was chosen (tests keep their hidden window)
+	if fullscreen and DisplayServer.get_name() != "headless" and not OS.get_cmdline_user_args().has("--no-autostart"):
+		DisplayServer.window_set_mode.call_deferred(DisplayServer.WINDOW_MODE_FULLSCREEN)
 
 func apply_and_save() -> void:
 	apply()

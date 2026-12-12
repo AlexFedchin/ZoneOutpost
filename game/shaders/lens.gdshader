@@ -15,21 +15,38 @@ uniform vec3 lights = vec3(1.04, 1.0, 0.94);
 
 float h1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 
-// Drops on the glass: each one lands, sits and runs off.
+// Drops on the glass: each one lands, sits, then creeps down in fits and
+// starts, uneven and heavier at the bottom, leaving a thin wet trail.
 vec2 drop_layer(vec2 uv, float n, float t) {
 	vec2 g = uv * n;
 	vec2 id = floor(g);
 	float ph = h1(id + 3.7);
-	float c = t * (0.10 + 0.12 * ph) + ph * 9.0;
+	float c = t * (0.05 + 0.06 * ph) + ph * 9.0;
 	float life = fract(c);
-	float seed = h1(id + floor(c) * 1.31);
+	float k = floor(c);
+	float seed = h1(id + k * 1.31);
 	if (seed > drops * 0.42) return vec2(0.0);
-	vec2 at = vec2(h1(id + floor(c) + 0.5), h1(id + floor(c) + 1.9)) * 0.5 + 0.25;
-	at.y += life * life * 0.22;
+	float s1 = h1(id + k + 7.0), s2 = h1(id + k + 11.3), s3 = h1(id + k + 4.1);
+	vec2 start = vec2(0.32 + 0.36 * h1(id + k + 0.5), 0.22 + 0.12 * h1(id + k + 1.9));
+	// stick and slip: sits a while, then slides, a little sideways now and then
+	float slide = smoothstep(0.25, 1.0, life);
+	float go = slide + 0.05 * sin(slide * 21.0 + s2 * 6.0);
+	vec2 at = start + vec2(0.035 * sin(go * 9.0 + s3 * 6.3), go * 0.36);
 	vec2 d = fract(g) - at;
-	float r = (0.07 + 0.11 * h1(id + floor(c) + 7.0)) * (1.0 - life * 0.5);
-	float l = length(d * vec2(1.0, 0.82));
-	return d / r * smoothstep(r, r * 0.55, l) * (1.0 - smoothstep(0.75, 1.0, life));
+	float r = (0.085 + 0.09 * s1) * (1.0 - slide * 0.2) * smoothstep(0.0, 0.04, life);
+	float ang = atan(d.y, d.x);
+	float wob = 1.0 + 0.07 * sin(ang * 2.0 + s2 * 6.3) + 0.05 * sin(ang * 3.0 + s3 * 9.0) + 0.02 * sin(ang * 5.0 + s1 * 4.0);
+	vec2 q = d / (r * wob);
+	q.y *= d.y < 0.0 ? mix(1.0, 0.72, slide) : mix(1.0, 1.15, slide);    // a tail above once it runs
+	q.x *= (1.0 + 0.12 * (s1 - 0.5)) * (1.0 + 0.6 * slide * clamp(-d.y / r, 0.0, 1.0));    // narrower on top: a teardrop
+	float l = length(q);
+	float fade = 1.0 - smoothstep(0.82, 1.0, life);
+	vec2 drop = q * smoothstep(1.0, 0.72, l) * fade;
+	// the trail it leaves above itself
+	float above = start.y - 0.02 < fract(g).y && d.y < 0.0 ? 1.0 : 0.0;
+	float wide = r * 0.3 * (0.75 + 0.25 * sin(fract(g).y * 40.0 + s2 * 9.0));
+	vec2 trail = vec2(d.x / max(wide, 1e-3), 0.0) * smoothstep(wide, wide * 0.3, abs(d.x)) * above * slide * 0.2 * fade;
+	return drop + trail;
 }
 
 void fragment() {

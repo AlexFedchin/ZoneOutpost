@@ -286,7 +286,7 @@ Attacks, flinches and deaths of the four-legged mutants (only the movements are 
 
 ## Textures
 
-Asphalt025C, Asphalt026C, Asphalt031, Bricks060, Bricks070, Concrete032, Concrete035, Concrete042C, Concrete044C, Concrete044D, Grass001, Grass004, Ground023, Ground037, Ground067, Moss002, PaintedPlaster016, PaintedPlaster018, Planks033B, Planks037A, Plaster007, Rust009, ScatteredLeaves009, Terrazzo012, Tiles133A, Wallpaper002C, WoodFloor052: [ambientCG](https://ambientcg.com) (CC0).
+Asphalt025C, Asphalt026C, Asphalt031, Bricks060, Bricks070, Concrete032, Concrete035, Concrete042C, Concrete044C, Concrete044D, Grass001, Grass004, Ground023, Ground037, Ground067, LeafSet007, LeafSet008, LeafSet021, LeafSet030, Moss002, PaintedPlaster016, PaintedPlaster018, Planks033B, Planks037A, Plaster007, Rust009, ScatteredLeaves009, Terrazzo012, Tiles133A, Wallpaper002C, WoodFloor052: [ambientCG](https://ambientcg.com) (CC0).
 
 ## Sounds (Freesound)
 
@@ -601,3 +601,4 @@ Cut and layered by `dev/audio/build.py`.
 Special Elite (Apache 2.0); Caveat, Share Tech Mono, Stardos Stencil and Roboto Condensed (SIL Open Font License): [Google Fonts](https://fonts.google.com).
 
 - Cooling tower concrete (tower.gdshader): ambientCG Concrete035 and Concrete044C (CC0), already in game/assets/tex.
+- Blowing leaves (flying_leaves.png, leaf.gdshader): eight leaves cut from ambientCG LeafSet007, LeafSet008, LeafSet021 and LeafSet030 (CC0).
