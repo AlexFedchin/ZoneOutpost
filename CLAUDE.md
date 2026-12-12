@@ -49,6 +49,7 @@ Rules:
 
 ## The player's logs
 - The game records every session in `logs/`, and F8 in the game saves a report (screenshot, state, the user's words) in `logs/reports/`. When the user mentions a report, a problem in the game or the difficulty, run `python dev/logs.py` first.
+- `dev/logs.py` lists only open reports. As soon as a report is fixed, always mark it: `python dev/logs.py --fix <folder>... "what was done"` (writes `fixed.txt`; `--all` lists the fixed ones too).
 
 ## Animations
 - Clips come from Mesh2Motion (CC0): 250 for people, 20 for four-legged animals. No account or manual download needed.
