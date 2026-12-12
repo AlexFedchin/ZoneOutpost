@@ -1,0 +1,90 @@
+[
+ {
+  "name": "south_yard",
+  "hour": 10,
+  "from": [
+   37,
+   1.7,
+   67
+  ],
+  "look": [
+   -50,
+   9,
+   74
+  ]
+ },
+ {
+  "name": "yard_evening",
+  "hour": 19.3,
+  "from": [
+   28,
+   1.7,
+   30
+  ],
+  "look": [
+   -30,
+   9,
+   5
+  ]
+ },
+ {
+  "name": "camp",
+  "hour": 10,
+  "from": [
+   6,
+   1.9,
+   34
+  ],
+  "look": [
+   6,
+   1.0,
+   18
+  ],
+  "camp": 1
+ },
+ {
+  "name": "an_acid",
+  "hour": 15,
+  "at": "anomaly:acid",
+  "from": [
+   5.5,
+   1.7,
+   3
+  ],
+  "look": [
+   0,
+   0.8,
+   0
+  ]
+ },
+ {
+  "name": "acid_close",
+  "hour": 15,
+  "at": "anomaly:acid",
+  "from": [
+   3.2,
+   1.6,
+   3.2
+  ],
+  "look": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "name": "acid_low",
+  "hour": 19,
+  "at": "anomaly:acid",
+  "from": [
+   0,
+   3.5,
+   4.5
+  ],
+  "look": [
+   0,
+   0,
+   0
+  ]
+ }
+]

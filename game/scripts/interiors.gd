@@ -62,6 +62,8 @@ var _all := Rect2()                # inside the outer walls
 var _shell := {}                   # material -> SurfaceTool
 var _cloth: StandardMaterial3D
 var _pane: StandardMaterial3D
+var _plank: StandardMaterial3D      # boards over a window
+var _glow: StandardMaterial3D       # daylight in the gaps
 var _windows: Array[Light3D] = []
 var _cuts: Array = []              # every window of a block that can be opened while you are inside: {label, inv, pos}
 var _cut_key := ""                 # which of them are open now
@@ -89,6 +91,21 @@ func _init() -> void:
 	_pane.emission_texture = _pane.albedo_texture
 	_pane.uv1_triplanar = true
 	_pane.uv1_scale = Vector3.ONE * 0.45
+	_plank = StandardMaterial3D.new()
+	_plank.albedo_texture = Game.tex("res://assets/tex/Planks037A_Color.jpg")
+	_plank.albedo_color = Color(0.62, 0.55, 0.46)
+	_plank.roughness_texture = Game.tex("res://assets/tex/Planks037A_Roughness.jpg")
+	_plank.roughness = 1.0
+	_plank.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_plank.emission_enabled = true
+	_plank.emission_texture = _plank.albedo_texture
+	_plank.emission_energy_multiplier = 0.45
+	_plank.uv1_triplanar = true
+	_plank.uv1_world_triplanar = true
+	_plank.uv1_scale = Vector3.ONE / 1.2
+	_glow = StandardMaterial3D.new()
+	_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_glow.albedo_color = Color(0.78, 0.86, 0.92)
 	_cloth = StandardMaterial3D.new()
 	_cloth.albedo_color = Color(0.40, 0.34, 0.24)
 	_cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -455,7 +472,7 @@ func _room(rc: Rect2, wm: Material, fm: Material, open_to := -INF, gap := Rect2(
 	else:
 		_quad(fm, o3, Vector3(rc.size.x, 0, 0), Vector3(0, 0, rc.size.y), Vector3.UP)
 	var from := maxf(rc.position.y, open_to)
-	_quad(ceiling(), Vector3(o3.x, o3.y + ih - (0.085 if ih > 2.9 or deep < 0.0 else 0.25), from), Vector3(rc.size.x, 0, 0), Vector3(0, 0, rc.end.y - from), Vector3.DOWN)
+	_quad(ceiling(), Vector3(o3.x, o3.y + minf(ih, 3.3) - (0.085 if ih > 2.9 or deep < 0.0 else 0.25), from), Vector3(rc.size.x, 0, 0), Vector3(0, 0, rc.end.y - from), Vector3.DOWN)
 
 # ---- things
 func _item(key: String) -> Dictionary:
@@ -607,8 +624,9 @@ func _window(rc: Rect2, side: String, at: float, w := 1.5, o := {}) -> void:
 	bar.call(0.0, -hgt / 2.0 - 0.02, w + 0.3, 0.05, 0.24)       # sill
 	var boarded: bool = r.randf() < o.get("boards", 0.15)
 	if boarded:
+		_quad(_glow, c - along * (w + 0.2) / 2.0 - Vector3(0, hgt / 2.0, 0) - n * 0.03, along * (w + 0.2), Vector3(0, hgt, 0), n)
 		for i in 4:
-			_box(world.m_wood, c + Vector3(0, hgt * (-0.36 + 0.24 * i), 0) + n * 0.10, Vector3(absf(along.x) * (w + 0.25) + 0.03, 0.19, absf(along.z) * (w + 0.25) + 0.03), Basis(n, r.randf_range(-0.07, 0.07)))
+			_box(_plank, c + Vector3(0, hgt * (-0.36 + 0.24 * i), 0) + n * 0.10, Vector3(absf(along.x) * (w + 0.25) + 0.03, 0.19, absf(along.z) * (w + 0.25) + 0.03), Basis(n, r.randf_range(-0.07, 0.07)))
 	elif r.randf() < o.get("curtains", 0.6):
 		var wide := r.randf_range(0.25, 0.5)
 		var drop := hgt + 0.55

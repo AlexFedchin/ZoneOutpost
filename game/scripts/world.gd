@@ -115,6 +115,7 @@ func build() -> void:
 	ground.finish()
 	_bounds()
 	Kit.flush(self)
+	Settle.build(self)
 	grow_camp(Game.day)
 	board_windows(int(Game.upg["fence"]))
 	Game.dawn.connect(func() -> void: grow_camp(Game.day))
@@ -138,6 +139,7 @@ func put(model: String, opts: Dictionary, pos: Vector3, yaw := 0.0, solid := tru
 	var p := ground.on(pos, up) if pos.y == 0.0 else pos
 	var lean := (ground.slope_basis(p.x, p.z) if pos.y == 0.0 else Basis()) * Basis(Vector3.UP, deg_to_rad(yaw)) * Basis.from_euler(tilt)
 	Kit.add(it, Transform3D(lean, p))
+	Settle.note(model, Transform3D(lean, p), it["size"], pos.y == 0.0)
 	var sz: Vector3 = it["size"]
 	if solid and opts.get("cells", false):
 		_solid_cells(it, p, lean, int(opts["cells"]), float(opts.get("cap", 1.2)))
@@ -328,10 +330,20 @@ func building(pos: Vector3, w: float, d: float, h: float, rot_y: float, wall: Ma
 				box(b, Vector3(q.get_center().x, 0.02, q.get_center().y), Vector3(q.size.x, 0.04, q.size.y), m_floor)
 	else:
 		box(b, Vector3(0, 0.02, 0), Vector3(w, 0.04, d), m_floor)
-	var cw := Kit.cut_wall(label, wall)      # the walls windows are cut through while you are inside
+	var rooms := {}
+	if skin > 0.0 or look == "tower16":         # a dim room behind every open window hole (windows.gdshader)
+		var fs: Dictionary = FACADES[look]
+		var fl_h: float = float(fs["floor"]) * float(fs["s"]) if fs.has("s") else h / 12.0
+		rooms = {"to_local": b.global_transform.affine_inverse(), "floor_h": fl_h,
+			"floor_y": (float(fs["base"]) - float(fs.get("ground", 0.0))) * float(fs["s"]) - 0.25 - fl_h * 3.0 if fs.has("s") else 0.3}
+	var cw := Kit.cut_wall(label, wall, rooms)      # the walls windows are cut through while you are inside
 	_stand_back(box(b, Vector3(0, ih / 2, -d / 2 + t / 2), Vector3(w, ih, t), cw), Vector3(skin, 0, skin), Vector3.BACK)
 	_stand_back(box(b, Vector3(-w / 2 + t / 2, ih / 2, 0), Vector3(t, ih, d - 2 * t), cw), Vector3(skin, 0, 0), Vector3.RIGHT)
 	_stand_back(box(b, Vector3(w / 2 - t / 2, ih / 2, 0), Vector3(t, ih, d - 2 * t), cw), Vector3(skin, 0, 0), Vector3.LEFT)
+	if look == "tower16":       # the plain side walls show as a pale sliver beside the cladding: its own walls close the tower
+		for ch in b.get_children():
+			if ch is MeshInstance3D and ch.mesh is BoxMesh and absf(absf(ch.position.x) - (w / 2 - t / 2)) < 0.01 and ch.position.y < ih:
+				ch.visible = false
 	# front wall, split around each entrance
 	var ds: Array = doors.duplicate()
 	ds.sort()
@@ -349,6 +361,9 @@ func building(pos: Vector3, w: float, d: float, h: float, rot_y: float, wall: Ma
 		x0 = dx + dw / 2
 	if w / 2 - x0 > 0.05:
 		_stand_back(box(b, Vector3((x0 + w / 2) / 2, ih / 2, d / 2 - t / 2), Vector3(w / 2 - x0, ih, t), cw), Vector3(0, 0, skin), Vector3.FORWARD)
+	if skin > 0.0 and h > ih + 0.2:      # the upper storeys: a thin back wall behind the window holes, with rooms
+		for sz in [1.0, -1.0]:
+			box(b, Vector3(0, (ih - 0.3 + h) / 2.0, sz * (d / 2 - skin - 0.03)), Vector3(w - 2 * t + 0.2, h - ih + 0.3, 0.05), cw, false)
 	var shafts: Array[Rect2] = []       # the stairwells go on up (see Interiors._stairwell)
 	if dressed and (label.begins_with("Block") or label.begins_with("Khru") or label.begins_with("Tower")):
 		var front := d / 2 - t
@@ -391,8 +406,35 @@ func building(pos: Vector3, w: float, d: float, h: float, rot_y: float, wall: Ma
 		if rng.randf() >= 0.6:
 			rng.randf_range(0.0, 1.0)
 		rng.randf_range(0.0, 1.0)
+	if dressed and h > 7.0 and look != "tower16":
+		_roof_clutter(b, w, d, h, label)
 	interiors.furnish(b, w, d, h, t, ih, doors, label)
 	return b
+
+## TV antennas (some fallen), vent boxes and a lift machine room on a flat roof. Its own dice: the map stays as it was.
+func _roof_clutter(b: Node3D, w: float, d: float, h: float, label: String) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = label.hash()
+	var n := 1 + int(w / 18.0)
+	for i in n:
+		var x := r.randf_range(-w / 2 + 2.5, w / 2 - 2.5)
+		var z := r.randf_range(-d / 2 + 2.0, d / 2 - 2.0)
+		var yaw := r.randf_range(0.0, TAU)
+		var roll := r.randf()
+		var it := Kit.item("roof_antenna", {"size": r.randf_range(3.0, 4.2), "axis": "y", "rust": 0.7, "dirt": 1.0, "sat": 0.5, "bright": 0.8, "moss": 0.0, "range": 220.0})
+		if not it["ok"]:
+			break
+		var bs := Basis(Vector3.UP, yaw)
+		if roll < 0.3:           # fallen
+			bs = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, deg_to_rad(r.randf_range(78.0, 90.0)))
+		elif roll < 0.55:        # leaning
+			bs = Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, deg_to_rad(r.randf_range(10.0, 28.0)))
+		Kit.add(it, b.global_transform * Transform3D(bs, Vector3(x, h + 0.05, z)))
+	for i in r.randi_range(1, 3):       # vent boxes
+		var sz := Vector3(r.randf_range(0.8, 1.6), r.randf_range(0.5, 0.9), r.randf_range(0.8, 1.6))
+		box(b, Vector3(r.randf_range(-w / 2 + 3.0, w / 2 - 3.0), h + sz.y / 2.0, r.randf_range(-d / 2 + 2.0, d / 2 - 2.0)), sz, m_concrete, false, Vector3(0, r.randf_range(-15.0, 15.0), 0))
+	if h > 20.0 and r.randf() < 0.7:     # the lift machine room
+		box(b, Vector3(r.randf_range(-w / 4, w / 4), h + 1.3, r.randf_range(-d / 6, d / 6)), Vector3(3.4, 2.6, 3.0), m_concrete, false)
 
 ## What is left of a floor around a row of holes that share their front and back.
 func _around(holes: Array[Rect2], q: Rect2) -> Array[Rect2]:
@@ -471,7 +513,12 @@ func _facade(b: Node3D, w: float, d: float, h: float, look: String, doors: Array
 	var dv := Vector4(999, 999, 999, 999)
 	for i in mini(4, doors.size()):
 		dv[i] = doors[i]
-	var opts := {"dirt": f["dirt"], "sat": f["sat"], "bright": float(f["bright"]) * rng.randf_range(0.9, 1.08), "moss": 0.8}
+	var opts := {"dirt": f["dirt"], "sat": f["sat"], "bright": float(f["bright"]) * rng.randf_range(0.9, 1.08), "moss": 0.45}
+	# the storeys on the model: the room grid behind its windows (rooms.gdshaderinc), and a tint for each block
+	var fl_h := float(f["floor"]) * float(f["s"]) if f.has("s") else h / 12.0
+	var fl_y := (float(f["base"]) - float(f.get("ground", 0.0))) * float(f["s"]) - 0.25 - fl_h * 3.0 if f.has("s") else 0.0
+	var tone := fposmod(absf(b.position.x * 0.37 + b.position.z * 0.91), 1.0)      # (not from rng: that would change the map)
+	opts["tint"] = Color(0.97 + 0.07 * tone, 0.98 + 0.03 * sin(tone * 9.0), 1.0 - 0.07 * tone)
 	for cp in copies:
 		for p in parts:
 			var mi := MeshInstance3D.new()
@@ -496,10 +543,16 @@ func _facade(b: Node3D, w: float, d: float, h: float, look: String, doors: Array
 				var back := 0.75 if f.has("s") else 0.3
 				m.set_shader_parameter("inner", Vector3(w / 2.0 - back, minf(3.35, h - 0.35), d / 2.0 - back))
 				m.set_shader_parameter("doors", dv)
+				m.set_shader_parameter("glass", src != null and src.albedo_texture == null)
+				m.set_shader_parameter("floor_h", fl_h)
+				m.set_shader_parameter("floor_y", fl_y)
+				m.set_shader_parameter("top", h)
+				m.set_shader_parameter("tone", tone)
+				m.set_shader_parameter("tame", 0.95 if look == "tower16" else 0.4)
 				mi.set_surface_override_material(si, m)
 	root.free()
-	if h > 12.0:
-		_ivy(b, w, d, h)
+	if h > 12.0 and look != "tower16":
+		_ivy(b, w, d, h, 4.5 if look == "tower16" else 2.0)
 	return true
 
 ## Copies of a model that make a block of this size: sections side by side, each
@@ -583,12 +636,12 @@ func _whole(f: Dictionary, w: float, d: float, h: float, parts: Array, pre: Basi
 	return out
 
 ## Creepers hanging down the walls.
-func _ivy(b: Node3D, w: float, d: float, h: float) -> void:
+func _ivy(b: Node3D, w: float, d: float, h: float, margin := 2.0) -> void:
 	for i in int(w / 9.0):
 		var size := rng.randf_range(4.0, 8.5)
 		var it := Kit.item("ivy2", {"size": size, "range": 160.0, "sway": true, "moss": 0.0, "dirt": 0.4, "sat": 0.6, "bright": 0.8, "tint": Color(1.1, 1.0, 0.7)})
 		var front := 1.0 if rng.randf() < 0.5 else -1.0
-		var loc := Transform3D(Basis(Vector3.UP, 0.0 if front > 0.0 else PI), Vector3(rng.randf_range(-w / 2 + 2, w / 2 - 2), rng.randf_range(0.5, maxf(1.0, h * 0.45 - size)), front * (d / 2.0 + 0.2)))
+		var loc := Transform3D(Basis(Vector3.UP, 0.0 if front > 0.0 else PI), Vector3(rng.randf_range(-w / 2 + margin, w / 2 - margin), rng.randf_range(0.5, maxf(1.0, h * 0.45 - size)), front * (d / 2.0 + 0.2)))
 		Kit.add(it, b.global_transform * loc)
 
 func _hide_outside(b: Node3D, d: float) -> void:

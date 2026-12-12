@@ -34,6 +34,9 @@ var _spawned := false
 var _mobs: Array = []
 var _story_d := {}
 var _water: Material
+var _mist_mat: ShaderMaterial
+var _cat_proto: MeshInstance3D
+var _grass_clears := [1.0, 4.0, 12.0]
 
 # the Heart
 var _heart: Node3D
@@ -41,6 +44,8 @@ var _heart_model: Node3D
 var _heart_light: OmniLight3D
 var _heart_haze: MeshInstance3D
 var _heart_mat: Array[StandardMaterial3D] = []
+var _heart_sm: Array[ShaderMaterial] = []
+var _heart_orbit: Array = []         # [Node3D, turns per second]
 var _heart_pos := Vector3.ZERO
 var _heart_spot: Spot
 var _state := "idle"                    # idle, holding, quiet, greed
@@ -256,9 +261,121 @@ func _pool_mesh(c: Vector2, r: float, y: float) -> void:
 		st.add_vertex(Vector3(c.x + sin(a0) * jag[j], y, c.y + cos(a0) * jag[j]))
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	mi.material_override = _water
+	mi.material_override = _pool_material(c, r)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+
+func _pool_material(c: Vector2, r: float) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/bog.gdshader")
+	m.set_shader_parameter("noise_tex", Kit.noise())
+	m.set_shader_parameter("centre", c)
+	m.set_shader_parameter("radius", r)
+	return m
+
+## A low mist lying over a pool: a few flat discs of drifting noise, soft where they meet the ground.
+func _pool_mist(c: Vector2, r: float, y: float) -> void:
+	if _mist_mat == null:
+		_mist_mat = ShaderMaterial.new()
+		_mist_mat.shader = load("res://shaders/mist.gdshader")
+		_mist_mat.set_shader_parameter("noise_tex", Kit.noise())
+	for k in 3:
+		var mi := MeshInstance3D.new()
+		var q := PlaneMesh.new()
+		q.size = Vector2.ONE * r * (3.6 - 0.5 * k)
+		mi.mesh = q
+		mi.material_override = _mist_mat
+		mi.position = Vector3(c.x, y + 0.25 + 0.4 * k, c.y)
+		mi.rotation.y = k * 1.3
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+
+## The cattail model without its row of straight blades: just the three plants, as one mesh standing on its own foot.
+func _cattail() -> MeshInstance3D:
+	if _cat_proto != null:
+		return _cat_proto
+	var root: Node = (load("res://assets/m/cattail.glb") as PackedScene).instantiate()
+	var mis := root.find_children("*", "MeshInstance3D", true, false)
+	if mis.is_empty():
+		root.free()
+		return null
+	var src := mis[0] as MeshInstance3D
+	var xf := src.transform
+	var arr := src.mesh.surface_get_arrays(0)
+	var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var keep := PackedInt32Array()
+	var lo := Vector3(1e9, 1e9, 1e9)
+	var hi := Vector3(-1e9, -1e9, -1e9)
+	for t in idx.size() / 3:
+		var ok := true
+		for k in 3:
+			if (xf * vs[idx[t * 3 + k]]).x < -120.0:          # the row of blades stands out to one side
+				ok = false
+		if ok:
+			for k in 3:
+				keep.append(idx[t * 3 + k])
+				var w := xf * vs[idx[t * 3 + k]]
+				lo = lo.min(w)
+				hi = hi.max(w)
+	var tall := maxf(hi.y - lo.y, hi.z - lo.z)
+	var sc := 1.7 / maxf(0.001, hi.y - lo.y)
+	var nv := PackedVector3Array()
+	var ctr := Vector3((lo.x + hi.x) * 0.5, lo.y, (lo.z + hi.z) * 0.5)
+	for v in vs:
+		nv.append(((xf * v) - ctr) * sc)
+	arr[Mesh.ARRAY_VERTEX] = nv
+	arr[Mesh.ARRAY_INDEX] = keep
+	arr[Mesh.ARRAY_NORMAL] = null
+	arr[Mesh.ARRAY_TANGENT] = null
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var sm := src.mesh.surface_get_material(0)
+	if sm is BaseMaterial3D:
+		var bm := sm.duplicate() as BaseMaterial3D
+		bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		bm.alpha_scissor_threshold = 0.5
+		bm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		bm.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
+		bm.albedo_color = Color(0.8, 0.82, 0.7)
+		am.surface_set_material(0, bm)
+	root.free()
+	print("[expedition] cattail: %d triangles kept, box %s (tall %.1f)" % [keep.size() / 3, (hi - lo), tall])
+	_cat_proto = MeshInstance3D.new()
+	_cat_proto.mesh = am
+	return _cat_proto
+
+func _cattail_at(proto: MeshInstance3D, pos: Vector3, s: float) -> void:
+	if proto == null:
+		return
+	var mi := MeshInstance3D.new()
+	mi.mesh = proto.mesh
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 70.0
+	mi.position = pos
+	mi.rotation.y = rng.randf() * TAU
+	mi.scale = Vector3.ONE * s
+	add_child(mi)
+
+## Nothing grows in the water: shrink the small plants (grass, ferns) standing in the pools. After the world's grass is planted.
+func _clear_pool_grass() -> void:
+	for n in get_tree().get_nodes_in_group("kit"):
+		var mi := n as MultiMeshInstance3D
+		if mi == null or mi.multimesh == null or not mi.get_meta("low", false):
+			continue
+		var box: AABB = mi.global_transform * mi.get_aabb()
+		var mm := mi.multimesh
+		for pl in _pools:
+			var c: Vector2 = pl[0]
+			var reach: float = float(pl[1]) * 1.0 + 0.2
+			if c.x < box.position.x - reach or c.x > box.end.x + reach or c.y < box.position.z - reach or c.y > box.end.z + reach:
+				continue
+			for i in mm.instance_count:
+				var t := mm.get_instance_transform(i)
+				var o := mi.global_transform * t.origin
+				if Vector2(o.x, o.z).distance_to(c) < reach and t.basis.get_scale().x > 0.001:
+					t.basis = Basis.from_scale(Vector3.ONE * 0.0001)
+					mm.set_instance_transform(i, t)
 
 func _water_material() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -442,6 +559,10 @@ func _wire_drop(at: Vector2, yaw: float, to: Vector3) -> void:
 func _bog() -> void:
 	for pl in _pools:
 		_pool_mesh(pl[0], pl[1], pl[2])
+		_pool_mist(pl[0], pl[1], pl[2])
+		# a muddy rim: wet dark earth round the water
+		var mc: Vector3 = Vector3(pl[0].x, 0, pl[0].y)
+		_patch(mc, pl[1] * 1.45, Color(0.035, 0.03, 0.02, 0.8), 0.0, 0.04)
 	# the roof of an old shelter has fallen in over the hole of the bunker stairs
 	var hc := ground.on(Vector3(CollapsedAt.x, 0, CollapsedAt.y))
 	_solid(hc + Vector3(0, 0.5, 0), Vector3(9.0, 2.6, 6.0))
@@ -456,6 +577,7 @@ func _bog() -> void:
 	for k in ["Grass tall high/", "Grass tall high_001/", "Grass tall high_002/"]:
 		reed.append(Kit.item("grasspack", {"pick": k, "size": 1.25, "range": 70.0}.merged(g)))
 	reed.append(Kit.item("tallgrass", {"pick": "tall_bush_4", "size": 1.5, "range": 70.0}.merged(g)))
+	var cat := _cattail()
 	var grey := {"tint": Color(0.6, 0.57, 0.5), "bright": 0.85, "moss": 0.0}
 	for pl in _pools:
 		var c: Vector2 = pl[0]
@@ -466,6 +588,12 @@ func _bog() -> void:
 			var it: Dictionary = reed[rng.randi() % reed.size()]
 			if it["ok"]:
 				Kit.add(it, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.5)), Vector3(q.x, ground.at(q.x, q.y) - 0.03, q.y)))
+		for k in int(r * 5.0):          # cattails in clumps on the shore and in the shallows
+			var a := rng.randf() * TAU
+			var q := c + Vector2.from_angle(a) * r * rng.randf_range(0.7, 1.3)
+			for j in 3:
+				var qq := q + Vector2(rng.randf_range(-0.6, 0.6), rng.randf_range(-0.6, 0.6))
+				_cattail_at(cat, Vector3(qq.x, ground.at(qq.x, qq.y) - 0.04, qq.y), rng.randf_range(0.8, 1.35))
 		for k in 3:
 			var a := rng.randf() * TAU
 			var q := c + Vector2.from_angle(a) * r * rng.randf_range(1.15, 1.7)
@@ -588,10 +716,151 @@ func _tr(h: float) -> float:
 	var c := waist / sqrt(TOWER_R * TOWER_R - rw * rw)
 	return sqrt(rw * rw + pow((h - waist) / c, 2.0))
 
+## The concrete of the tower, its legs and the broken pieces at the door (tower.gdshader).
+func _tower_material(c: Vector3) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/tower.gdshader")
+	m.set_shader_parameter("c1", Game.tex("res://assets/tex/Concrete035_Color.jpg"))
+	m.set_shader_parameter("c2", Game.tex("res://assets/tex/Concrete044C_Color.jpg"))
+	m.set_shader_parameter("n1", Game.tex("res://assets/tex/Concrete035_NormalGL.jpg"))
+	m.set_shader_parameter("r1", Game.tex("res://assets/tex/Concrete035_Roughness.jpg"))
+	var f := FastNoiseLite.new()
+	f.seed = 12
+	f.frequency = 0.045
+	f.fractal_octaves = 3
+	var img := f.get_seamless_image(256, 256)
+	img.generate_mipmaps()
+	m.set_shader_parameter("streak_tex", ImageTexture.create_from_image(img))
+	m.set_shader_parameter("blotch_tex", Kit.noise())
+	m.set_shader_parameter("centre", c)
+	m.set_shader_parameter("top", TOWER_H)
+	return m
+
+## Append an oriented box from a to b (a leg, a slab) to a surface tool, and to the collision faces.
+func _beam(st: SurfaceTool, a: Vector3, b: Vector3, w: float, d: float, side: Vector3) -> void:
+	var y := (b - a).normalized()
+	var x := side.slide(y).normalized()
+	var z := x.cross(y).normalized()
+	var pts := []
+	for ky in [a, b]:
+		for sx in [-0.5, 0.5]:
+			for sz in [-0.5, 0.5]:
+				pts.append(ky + x * w * sx + z * d * sz)
+	# corner index = ky * 4 + (sx > 0) * 2 + (sz > 0)
+	for f in [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]]:
+		var p0: Vector3 = pts[f[0]]
+		var p1: Vector3 = pts[f[1]]
+		var p2: Vector3 = pts[f[2]]
+		var p3: Vector3 = pts[f[3]]
+		var n := (p1 - p0).cross(p3 - p0).normalized()
+		var mid := (a + b) * 0.5
+		if n.dot((p0 + p2) * 0.5 - mid) < 0.0:
+			n = -n
+			var t := p1
+			p1 = p3
+			p3 = t
+		for q in [p0, p2, p1, p0, p3, p2]:
+			st.set_normal(n)
+			st.add_vertex(q)
+
+## The ring of slanted legs the shell stands on: square columns, in pairs that meet under the shell like a row of As.
+func _tower_legs(c: Vector3, m: Material) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var body := StaticBody3D.new()
+	body.name = "TowerLegs"
+	body.collision_layer = Game.LAYER_WORLD
+	add_child(body)
+	var legs_h := 7.0
+	var pairs := 24
+	var step := TAU / pairs
+	var door_a := TAU * 90.0 / COLS
+	for j in pairs:
+		var top_a := step * (j + 0.5)
+		if absf(angle_difference(top_a, door_a)) < 0.5:
+			continue
+		for sgn in [-1.0, 1.0]:
+			var r0 := _tr(0.0) + WALL + 3.0
+			var r1 := _tr(legs_h) + WALL + 0.3
+			var a0: float = top_a + sgn * step * 0.36
+			var p0 := c + Vector3(cos(a0) * r0, -0.4, sin(a0) * r0)
+			var p1 := c + Vector3(cos(top_a) * r1, legs_h, sin(top_a) * r1)
+			var side := Vector3(-sin(top_a), 0, cos(top_a))
+			_beam(st, p0, p1, 0.8, 0.8, side)
+			var cs := CollisionShape3D.new()
+			var bs := BoxShape3D.new()
+			bs.size = Vector3(0.75, p0.distance_to(p1), 0.75)
+			cs.shape = bs
+			var yv := (p1 - p0).normalized()
+			var xv := side.slide(yv).normalized()
+			cs.transform = Transform3D(Basis(xv, yv, xv.cross(yv).normalized()), (p0 + p1) * 0.5)
+			body.add_child(cs)
+	var ring := MeshInstance3D.new()
+	ring.mesh = st.commit()
+	ring.material_override = m
+	ring.name = "TowerLegsMesh"
+	add_child(ring)
+
+## Broken concrete round the doorway: rubble lying on the ground, rebar out of the broken edges.
+func _tower_breach(c: Vector3, m: Material) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var br := RandomNumberGenerator.new()
+	br.seed = 404
+	var a_l := TAU * (GAP_COLS[0] - 0.5) / COLS
+	var a_r := TAU * (GAP_COLS[-1] + 1.5) / COLS
+	# rebar sticking out of the jambs and the lintel into the opening, bent
+	for e in 7:
+		var kind := e % 3
+		var a := a_l if kind == 0 else (a_r if kind == 1 else lerpf(a_l, a_r, br.randf()))
+		var h := br.randf_range(0.6, 4.4) if kind < 2 else 4.95
+		var rr := _tr(h) + WALL * 0.5
+		var q := c + Vector3(cos(a) * rr, h, sin(a) * rr)
+		var sd := Vector3(-sin(a), 0, cos(a))
+		var into := (sd * (1.0 if kind == 0 else -1.0)) if kind < 2 else Vector3(0, -1, 0)
+		var b1 := q + into * br.randf_range(0.4, 0.9) + Vector3(0, br.randf_range(-0.3, 0.3), 0)
+		_steel.append(_seg(q, b1, 0.035))
+		_steel.append(_seg(b1, b1 + Vector3(0, -br.randf_range(0.2, 0.6), 0) + Vector3(cos(a), 0, sin(a)) * 0.25, 0.035))
+	# rubble: irregular lumps half sunk into the ground, tipped, in front of the doorway
+	var mid := (a_l + a_r) * 0.5
+	var front := c + Vector3(cos(mid), 0, sin(mid)) * (_tr(0.0) + 3.0)
+	for k in 10:
+		var q := front + Vector3(br.randf_range(-5.5, 5.5), 0, br.randf_range(-3.5, 4.5))
+		var p := ground.on(q)
+		var sz := Vector3(br.randf_range(0.4, 1.5), br.randf_range(0.25, 0.8), br.randf_range(0.4, 1.1))
+		var yaw := br.randf() * TAU
+		var tip := Vector3(br.randf_range(-0.3, 0.3), 0, br.randf_range(-0.3, 0.3))
+		var ctr := p + Vector3(0, sz.y * 0.1, 0)
+		var dir := (Basis(Vector3.UP, yaw) * Basis.from_euler(tip)) * Vector3(1, 0, 0)
+		var dir2 := Vector3(dir.x, dir.y + br.randf_range(-0.4, 0.4), dir.z).normalized()
+		_beam(st, ctr - dir2 * sz.x * 0.5, ctr + dir2 * sz.x * 0.5, sz.z, sz.y, Vector3.UP)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = m
+	mi.name = "TowerBreach"
+	add_child(mi)
+	_slabs(m, front, 5, 6.0, 2.4)
+
+## Slabs of broken concrete with rebar (the model is white: give it the tower's concrete), scattered round a point.
+func _slabs(m: Material, at: Vector3, n: int, spread: float, size: float) -> void:
+	var it := Kit.item("broken_slab", {"size": size, "axis": "x", "cell": 64.0})
+	if not it["ok"]:
+		return
+	if not it.has("tower_mat"):
+		it["tower_mat"] = true
+		for part in it["parts"]:
+			var mesh: Mesh = part[0]
+			for si in mesh.get_surface_count():
+				mesh.surface_set_material(si, m)
+	for k in n:
+		var q := at + Vector3(rng.randf_range(-spread, spread), 0, rng.randf_range(-spread, spread) * 0.7)
+		var p := ground.on(q)
+		var tilt := Vector3(rng.randf_range(-0.12, 0.12), 0, rng.randf_range(-0.12, 0.12))
+		Kit.add(it, Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_euler(tilt), p + Vector3(0, -0.05, 0)))
+
 func _cooling() -> void:
 	var c := Vector3(TOWER.x, _floor, TOWER.z)
-	var m := (Game.mat("Concrete035", 6.0, Color(0.64, 0.63, 0.6)).duplicate() as StandardMaterial3D)
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var m := _tower_material(c)
 	var levels: Array[float] = []
 	for k in 15:
 		levels.append(5.0 * k)
@@ -691,6 +960,8 @@ func _cooling() -> void:
 	cs.shape = sh
 	wall.add_child(cs)
 	print("[expedition] tower wall: %d triangles, rim %.0f m, inner radius %.1f m at the foot, %.1f at the waist, %.1f at the rim" % [faces.size() / 3, TOWER_H, _tr(0.0), _tr(TOWER_H * 0.68), _tr(TOWER_H)])
+	_tower_legs(c, m)
+	_tower_breach(c, m)
 	_tower_outside(c)
 	_tower_inside(c)
 
@@ -756,7 +1027,11 @@ func _tower_inside(c: Vector3) -> void:
 	# the pedestal the Heart hangs over
 	var ped := cyl(self, c + Vector3(0, 0.15, 0), 3.4, 0.3, m_floor, true, 3.0)
 	ped.name = "Pedestal"
-	cyl(self, c + Vector3(0, 0.12, 0), 5.6, 0.24, m_floor, false, 5.2)
+	ped.visible = false               # (its step stays; a round pool of dark water lies over it)
+	_patch(c, 8.0, Color(0.035, 0.03, 0.02, 0.8), 0.0, 0.04)
+	_pool_mesh(Vector2(c.x, c.z), 4.6, c.y + 0.32)
+	_pools.append([Vector2(c.x, c.z), 4.6, c.y + 0.32])
+	_slabs(_tower_material(c), c + Vector3(0, 0, 12), 8, 22.0, 2.8)
 	# scaffolding up the inside of the wall, in four places
 	for k in 4:
 		var a := deg_to_rad(40.0 + 85.0 * k + rng.randf_range(-10, 10))
@@ -782,6 +1057,30 @@ func _tower_inside(c: Vector3) -> void:
 		var r := rng.randf_range(1.2, 3.6)
 		_pool_mesh(Vector2(q.x, q.z), r, ground.at(q.x, q.z) + 0.03)
 		_pools.append([Vector2(q.x, q.z), r, ground.at(q.x, q.z) + 0.03])
+	# young birches, saplings and cattails grown up through the rubble, round the walls
+	var leaf := {"sway": true, "gi": false, "moss": 0.0, "dirt": 0.25, "sat": 0.75}
+	var scrub := []
+	for e in [["ConiferousShrub", 2.6], ["DeciduousShrub_", 2.4], ["RaspberryShrub", 1.7], ["HollyShrub", 1.6]]:
+		scrub.append(Kit.item("forestpack", {"pick": e[0], "size": e[1], "fade": 70.0, "shadow": true, "cell": 16.0}.merged(leaf)))
+	var ir := RandomNumberGenerator.new()
+	ir.seed = 71
+	var birch := ["yard1", "yard2", "yard4"]
+	for k in 26:
+		var a := ir.randf() * TAU
+		var q := c + Vector3(cos(a), 0, sin(a)) * ir.randf_range(11.0, 35.0)
+		if q.z < c.z - 22.0 and absf(q.x - c.x) < 9.0:
+			continue
+		var qv := Vector2(q.x, q.z)
+		if k % 3 == 0:
+			_grow_tree(birch[ir.randi() % 3], qv, ir.randf_range(0.45, 0.8))
+		elif scrub[k % scrub.size()]["ok"]:
+			_grow(scrub[k % scrub.size()], qv, ir.randf_range(0.6, 1.1))
+	var cat := _cattail()
+	for pl in _pools:
+		if Vector2(pl[0].x - c.x, pl[0].y - c.z).length() < TOWER_R and cat != null:
+			for k in 8:
+				var q: Vector2 = pl[0] + Vector2.from_angle(ir.randf() * TAU) * pl[1] * ir.randf_range(0.7, 1.2)
+				_cattail_at(cat, Vector3(q.x, ground.at(q.x, q.y) - 0.04, q.y), ir.randf_range(0.8, 1.3))
 	# light from the open top: a shaft and a cold spot, and a few lamps lit by somebody
 	var shaft := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
@@ -793,16 +1092,9 @@ func _tower_inside(c: Vector3) -> void:
 	cm.cap_top = false
 	cm.cap_bottom = false
 	shaft.mesh = cm
-	var sh := Shader.new()          # it fades towards its outline, so that you can't see that it is a cylinder
-	sh.code = """shader_type spatial;
-render_mode unshaded, blend_add, cull_back, depth_draw_never, shadows_disabled;
-void fragment() {
-	float f = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
-	ALBEDO = vec3(0.55, 0.68, 0.8);
-	ALPHA = 0.07 * f * f * f * smoothstep(0.0, 0.35, 1.0 - UV.y);
-}"""
 	var sm := ShaderMaterial.new()
-	sm.shader = sh
+	sm.shader = load("res://shaders/tower_shaft.gdshader")
+	sm.set_shader_parameter("noise_tex", Kit.noise())
 	shaft.material_override = sm
 	shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	shaft.position = c + Vector3(0, TOWER_H / 2.0, 0)
@@ -856,38 +1148,65 @@ func _heart_build() -> void:
 	_heart.name = "Heart"
 	_heart.position = _heart_pos
 	add_child(_heart)
-	var m := Game.load_glb("res://assets/m/art_cyan.glb")
-	if m == null:
-		var sm := MeshInstance3D.new()
-		var sp := SphereMesh.new()
-		sp.radius = 0.5
-		sp.height = 1.0
-		sm.mesh = sp
-		m = sm
+	# a churning core (heart.gdshader), a shell of crackling arcs, and shards that orbit it
+	var m := MeshInstance3D.new()
+	var core := SphereMesh.new()
+	core.radius = 0.8
+	core.height = 1.6
+	core.radial_segments = 64
+	core.rings = 32
+	m.mesh = core
+	var cmat := ShaderMaterial.new()
+	cmat.shader = load("res://shaders/heart.gdshader")
+	m.material_override = cmat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_heart.add_child(m)
-	var box_ := Game.local_aabb(m)
-	var k := 1.6 / maxf(0.01, maxf(box_.size.x, maxf(box_.size.y, box_.size.z)))
-	m.scale = Vector3.ONE * k
-	m.position = -box_.get_center() * k
 	_heart_model = m
-	for mi in m.find_children("*", "MeshInstance3D", true, false) + ([m] if m is MeshInstance3D else []):
-		var mesh := mi as MeshInstance3D
-		for s in (mesh.mesh.get_surface_count() if mesh.mesh else 0):
-			var src := mesh.get_active_material(s)
-			var mat: BaseMaterial3D = (src.duplicate() as BaseMaterial3D) if src is BaseMaterial3D else StandardMaterial3D.new()
-			mat.emission_enabled = true
-			mat.emission = Color(0.3, 0.85, 1.0)
-			mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY          # (its veins glow, not all of it)
-			mat.emission_texture = mat.albedo_texture
-			mat.emission_energy_multiplier = 3.5
-			mesh.set_surface_override_material(s, mat)
-			_heart_mat.append(mat as StandardMaterial3D)
+	_heart_sm.append(cmat)
+	var arcs := MeshInstance3D.new()
+	var shell := SphereMesh.new()
+	shell.radius = 1.12
+	shell.height = 2.24
+	shell.radial_segments = 48
+	shell.rings = 24
+	arcs.mesh = shell
+	var amat := ShaderMaterial.new()
+	amat.shader = load("res://shaders/heart_arcs.gdshader")
+	arcs.material_override = amat
+	arcs.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.add_child(arcs)
+	_heart_sm.append(amat)
+	var shard := StandardMaterial3D.new()
+	shard.albedo_color = Color(0.06, 0.07, 0.08)
+	shard.roughness = 0.6
+	shard.emission_enabled = true
+	shard.emission = Color(0.2, 0.7, 1.0)
+	shard.emission_energy_multiplier = 0.8
+	var orng := RandomNumberGenerator.new()
+	orng.seed = 19
+	for o in 4:
+		var orbit := Node3D.new()
+		orbit.rotation = Vector3(orng.randf() * TAU, orng.randf() * TAU, 0)
+		m.add_child(orbit)
+		_heart_orbit.append([orbit, orng.randf_range(0.35, 0.9) * (1.0 if o % 2 == 0 else -1.0)])
+		for k in 4:
+			var piece := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(orng.randf_range(0.05, 0.22), orng.randf_range(0.04, 0.14), orng.randf_range(0.05, 0.2))
+			piece.mesh = bm
+			piece.material_override = shard
+			var ang := orng.randf() * TAU
+			var rad := orng.randf_range(1.3, 2.7)
+			piece.position = Vector3(cos(ang) * rad, orng.randf_range(-0.25, 0.25), sin(ang) * rad)
+			piece.rotation = Vector3(orng.randf() * TAU, orng.randf() * TAU, orng.randf() * TAU)
+			piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			orbit.add_child(piece)
 	_heart_light = OmniLight3D.new()
 	_heart_light.shadow_enabled = true
 	_heart_light.light_color = Color(0.3, 0.8, 1.0)
 	_heart_light.light_energy = 6.0
-	_heart_light.omni_range = 34.0
-	_heart_light.omni_attenuation = 1.2
+	_heart_light.omni_range = 52.0
+	_heart_light.omni_attenuation = 1.0
 	_heart.add_child(_heart_light)
 	var hz := MeshInstance3D.new()
 	var sph := SphereMesh.new()
@@ -1094,6 +1413,9 @@ func _spawn_mutants() -> void:
 # ------------------------------------------------------------ every frame
 func _process(delta: float) -> void:
 	_time += delta
+	if not _grass_clears.is_empty() and is_inside_tree() and _time > float(_grass_clears[0]):
+		_grass_clears.pop_front()
+		_clear_pool_grass()
 	var p = Game.player
 	if not _spawned and p != null and get_parent().started:
 		_spawn_mutants()
@@ -1105,19 +1427,23 @@ func _process(delta: float) -> void:
 			beat = 0.0
 		_heart_model.rotation.y += delta * 0.4
 		_heart_model.rotation.x = sin(_time * 0.3) * 0.15
+		for o in _heart_orbit:
+			(o[0] as Node3D).rotate_object_local(Vector3.UP, delta * float(o[1]))
+		var flick := 1.0 + 0.25 * sin(_time * 23.0) * sin(_time * 7.3 + 1.0) + 0.15 * sin(_time * 51.0)
 		_heart.position.y = _heart_pos.y + sin(_time * 0.8) * 0.08
 		var lit := _heart_light.visible and (_state != "quiet" or _dying > 0.0)
 		if _state == "quiet":
 			var white := _flare
 			_heart_light.light_color = Color(0.3, 0.8, 1.0).lerp(Color.WHITE, white)
 			_heart_light.light_energy = (5.0 + 40.0 * white) * _dying
-			for mat in _heart_mat:
-				mat.emission_energy_multiplier = (3.5 + 8.0 * white) * _dying
+			for sm in _heart_sm:
+				sm.set_shader_parameter("energy", (3.5 + 8.0 * white) * _dying)
+				sm.set_shader_parameter("white", white)
 			(_heart_haze.material_override as ShaderMaterial).set_shader_parameter("strength", 0.04 * _dying)
 		elif lit:
-			_heart_light.light_energy = 4.0 + 9.0 * beat + _flare * 14.0
-			for mat in _heart_mat:
-				mat.emission_energy_multiplier = 2.6 + 2.4 * beat + _flare * 3.0
+			_heart_light.light_energy = (4.0 + 9.0 * beat + _flare * 14.0) * flick
+			for sm in _heart_sm:
+				sm.set_shader_parameter("energy", 2.6 + 2.4 * beat + _flare * 3.0)
 		_beat -= delta
 		if _beat <= 0.0 and _state != "quiet" and p != null and is_instance_valid(p):
 			_beat = 1.4 if _state != "holding" else 1.4 - 0.7 * clampf(_hold / HOLD, 0.0, 1.0)

@@ -18,12 +18,20 @@ static var detail := 1.0          # scales draw distances (graphics settings)
 static var cuts := {}                # building label -> its wall materials that windows can be cut through (cut.gdshaderinc)
 
 ## A wall material that can be opened for the windows of `label`: `src` (a world-triplanar Game.mat) looks the same.
-static func cut_wall(label: String, src: Material) -> Material:
+## `rooms` (from world.gd): to_local, floor_h, floor_y make the window holes show dim rooms (windows.gdshader).
+static func cut_wall(label: String, src: Material, rooms := {}) -> Material:
 	var b := src as BaseMaterial3D
 	if b == null or not b.uv1_world_triplanar:
 		return src
 	var m := ShaderMaterial.new()
-	m.shader = load("res://shaders/wall_cut.gdshader")
+	if rooms.is_empty():
+		m.shader = load("res://shaders/wall_cut.gdshader")
+	else:
+		m.shader = load("res://shaders/windows.gdshader")
+		m.set_shader_parameter("rooms", true)
+		m.set_shader_parameter("noise_tex", noise())
+		for k in rooms:
+			m.set_shader_parameter(k, rooms[k])
 	m.set_shader_parameter("albedo_tex", b.albedo_texture)
 	m.set_shader_parameter("normal_tex", b.normal_texture)
 	m.set_shader_parameter("rough_tex", b.roughness_texture)

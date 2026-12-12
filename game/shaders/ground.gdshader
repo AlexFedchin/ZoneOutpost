@@ -14,6 +14,20 @@ uniform vec4 hole = vec4(0.0);      // x0 z0 x1 z1: cut away
 varying vec3 wpos;
 #include "res://shaders/autumn.gdshaderinc"
 
+vec2 h2(vec2 c) { return fract(sin(vec2(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)))) * 43758.5453); }
+// distance to the nearest cell border (in cells): a net of cracks
+float cell_edge(vec2 x) {
+	vec2 ip = floor(x), fp = fract(x);
+	float d1 = 8.0, d2 = 8.0;
+	for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+		vec2 g = vec2(float(i), float(j));
+		vec2 r = g + h2(ip + g) - fp;
+		float d = dot(r, r);
+		if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
+	}
+	return sqrt(d2) - sqrt(d1);
+}
+
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 
 void fragment() {
@@ -87,8 +101,51 @@ void fragment() {
 	wet = max(wet, pool);
 	nm = mix(nm, vec3(0.5, 0.5, 1.0), pool * 0.85);
 	a.rgb *= 1.0 - wet * 0.45;
+	float rough = mix(mix(a.a, 0.22, wet * 0.8), 0.06, pool * 0.8);
+	// ---- age of the road: cracks, moss, potholes, standing water
+	float near = smoothstep(95.0, 25.0, -VERTEX.z);
+	float road = asph * (1.0 - pave);
+	float pv = max(road, pave * 0.6);
+	vec2 wp = p + (vec2(n2, n3) - 0.5) * 0.9;
+	float e1 = cell_edge(wp * 0.27);
+	float e2 = cell_edge(wp * 0.83 + 7.3);
+	float crack = 1.0 - smoothstep(0.0, 0.022 + 0.03 * n3, e1);
+	crack = max(crack, (1.0 - smoothstep(0.0, 0.03, e2)) * smoothstep(0.42, 0.58, n1) * 0.8);
+	float cwide = 1.0 - smoothstep(0.0, 0.10 + 0.12 * n2, e1 * (0.6 + 0.8 * n3));
+	crack *= pv * near;
+	// moss along the cracks and where the asphalt meets the earth
+	float rim_band = smoothstep(0.30, 0.52, m.r) * (1.0 - smoothstep(0.62, 0.85, m.r));
+	float moss = clamp(cwide * pv * smoothstep(0.35, 0.65, n1 * 0.5 + n2 * 0.5) * 0.85 + rim_band * asph * smoothstep(0.30, 0.55, n2 * 0.6 + n3 * 0.4) * 0.9, 0.0, 1.0);
+	a.rgb = mix(a.rgb, vec3(0.065, 0.075, 0.028) * (0.7 + 0.7 * n3), moss * 0.75 * near);
+	a.rgb *= 1.0 - crack * 0.72;
+	rough = mix(rough, 0.95, crack * 0.5);
+	// potholes: a hole in some cells, gravel inside, a broken rim
+	vec2 ph = p / 7.0;
+	vec2 pi_ = floor(ph);
+	vec2 pr = h2(pi_ + 3.7);
+	vec2 pc = pi_ + 0.2 + 0.6 * h2(pi_ + 11.1);
+	float exists = step(0.62, pr.x) * step(0.35, asph) * pv;
+	float pd = length((ph - pc) * 7.0 * vec2(1.0, 1.0 + 0.5 * pr.y)) + (n3 - 0.5) * 0.28 + (n2 - 0.5) * 0.2;
+	float prad = 0.30 + 0.55 * pr.y;
+	float hole_ = smoothstep(prad, prad * 0.55, pd) * exists * near;
+	float prim = smoothstep(prad * 1.45, prad, pd) * (1.0 - smoothstep(prad, prad * 0.8, pd)) * exists * near;
+	vec3 gravel = vec3(0.17, 0.155, 0.13) * (0.55 + 0.9 * n3);
+	a.rgb = mix(a.rgb, gravel, hole_);
+	a.rgb *= 1.0 - prim * 0.25;
+	rough = mix(rough, 0.97, hole_);
+	vec2 gr = (vec2(texture(noise_tex, p * 1.3 + 0.7 + vec2(0.004, 0.0)).r, texture(noise_tex, p * 1.3 + 0.7 + vec2(0.0, 0.004)).r) - n3) * 40.0;
+	nm = mix(nm, vec3(0.5 + gr.x * 0.5, 0.5 + gr.y * 0.5, 1.0), hole_ * 0.8);
+	nm.xy += normalize(pc - ph + 0.0001) * 0.18 * prim;
+	// puddles: the hollows keep water, the potholes most of all, and more of it in the rain
+	float low = smoothstep(0.44, 0.34, texture(noise_tex, p * 0.021 + 0.57).r * 0.7 + n1 * 0.3);
+	float keep = 0.45 + 0.55 * zone_wet;
+	float pud = clamp(low * pv * keep + hole_ * (0.45 + 0.55 * zone_wet) * smoothstep(0.35, 0.7, n1 + 0.3), 0.0, 1.0);
+	pud = smoothstep(0.35, 0.6, pud + (n2 - 0.5) * 0.3) * near;
+	a.rgb = mix(a.rgb, a.rgb * vec3(0.36, 0.39, 0.42), pud);
+	nm = mix(nm, vec3(0.5, 0.5, 1.0), pud);
+	rough = mix(rough, 0.04, pud);
 	ALBEDO = a.rgb;
-	ROUGHNESS = mix(mix(a.a, 0.22, wet * 0.8), 0.06, pool * 0.8);
+	ROUGHNESS = rough;
 	SPECULAR = 0.35;
 	NORMAL_MAP = nm;
 	NORMAL_MAP_DEPTH = 1.2;

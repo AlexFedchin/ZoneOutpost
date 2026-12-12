@@ -11,6 +11,7 @@ uniform sampler2D rough_tex : hint_default_white, filter_linear_mipmap_anisotrop
 uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform sampler2D rust_tex : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
 global uniform float zone_wet;
+global uniform float zone_day;     // 0 at night, 1 by day (main.gd): soft light through leaves
 #ifdef GRASS
 global uniform vec4 zone_clear;
 #endif
@@ -27,6 +28,14 @@ uniform mat4 to_local;
 uniform vec4 clip = vec4(-999.0, 999.0, -999.0, 999.0);   // keep only this part of the model: x from, to, y from, to
 uniform vec3 inner = vec3(0.0);     // half width, height, half depth of the rooms
 uniform vec4 doors = vec4(999.0);   // x of up to four entrances on the +Z side
+#include "res://shaders/rooms.gdshaderinc"
+uniform bool glass = false;         // an untextured pane: a dim room behind dirty glass
+uniform float floor_h = 2.95;
+uniform float floor_y = 0.0;
+uniform float room_w = 3.0;
+uniform float top = 999.0;          // height of the roof edge (stains under it)
+uniform float tame = 0.4;           // how far white panel joints and frames are toned down
+uniform float tone = 0.0;           // per-block variation (0..1)
 #endif
 #ifdef FADE
 global uniform float zone_detail;
@@ -46,6 +55,7 @@ varying vec3 onrm;
 #endif
 #ifdef FACADE
 varying vec3 lp;
+varying vec3 ln;
 #endif
 
 void vertex() {
@@ -81,6 +91,7 @@ void vertex() {
 	wn = normalize(mat3(MODEL_MATRIX) * NORMAL);
 #ifdef FACADE
 	lp = (to_local * vec4(wpos, 1.0)).xyz;
+	ln = mat3(to_local) * wn;
 #endif
 }
 
@@ -123,6 +134,32 @@ void fragment() {
 	float run2 = texture(noise_tex, vec2((wpos.x - wpos.z) * 0.05, wpos.y * 0.03 + 0.3)).r;
 	c *= mix(vec3(1.0), vec3(0.52, 0.50, 0.46), dirt * smoothstep(0.45, 0.8, run));
 	c *= mix(vec3(1.0), vec3(0.72, 0.64, 0.54), dirt * smoothstep(0.45, 0.8, run2));
+	// joints and frames are bright in the photo: tone them down to grime
+	float lum0 = dot(t.rgb, vec3(0.3, 0.59, 0.11));
+	float pale = smoothstep(0.4, 0.65, lum0) * (1.0 - clamp((max(t.r, max(t.g, t.b)) - min(t.r, min(t.g, t.b))) * 4.0, 0.0, 1.0));
+	c *= 1.0 - tame * pale;
+	// every panel and every storey a little different
+	vec2 pid = vec2(floor(lp.x / 3.0), floor((lp.y - floor_y) / floor_h));
+	float ph = h21(pid + vec2(tone * 31.0, 7.0));
+	c *= 0.92 + 0.16 * ph;
+	c = mix(c, c * vec3(0.8, 0.85, 0.9), step(0.8, h21(pid * 1.3 + 2.0)) * 0.5);
+	// long streaks below sills and the roof edge, darker with every storey down the wall
+	float fy = fract((lp.y - floor_y) / floor_h);
+	// a few irregular runs of rain under some windows only
+	float wh = h21(pid + vec2(9.0 + tone * 5.0, 2.0));
+	float wid = 0.25 + 0.5 * h21(pid + 4.0);
+	float run_len = 0.25 + 0.55 * h21(pid + 8.0);
+	float sx = (fract(lp.x / 3.0) - 0.5) / wid;
+	float streak = texture(noise_tex, vec2(lp.x * 0.5 + wh * 7.0, lp.y * 0.05)).r;
+	float rain = step(0.66, wh) * smoothstep(1.0, 0.3, abs(sx)) * smoothstep(run_len, 0.0, fy) * smoothstep(0.35, 0.65, streak);
+	c *= 1.0 - dirt * 0.22 * rain;
+	c *= 1.0 - dirt * 0.4 * smoothstep(3.5, 0.0, top - lp.y) * (0.5 + streak);
+	c *= mix(0.9, 1.0, smoothstep(0.0, 14.0, lp.y));
+	// the odd burnt-out flat: soot above its window
+	float burnt = step(0.93, h21(pid + vec2(5.0, 17.0 + tone * 13.0))) * step(floor_h, lp.y);
+	float cx = abs(fract(lp.x / 3.0) - 0.5) * 3.0;      // only above the window, not across the whole panel
+	float plume = smoothstep(0.0, 0.5, fy - 0.5) * smoothstep(1.3, 0.5, cx) * (0.7 + 0.5 * texture(noise_tex, vec2(lp.x * 0.3, lp.y * 0.06)).r);
+	c *= 1.0 - burnt * clamp(plume, 0.0, 0.85);
 	float foot = smoothstep(3.2 + n1 * 3.0, 0.0, lp.y);
 	c = mix(c, c * vec3(0.42, 0.45, 0.32), foot * 0.85);
 	c = mix(c, vec3(0.10, 0.10, 0.045), smoothstep(0.55, 0.75, n2) * foot * moss);
@@ -136,9 +173,16 @@ void fragment() {
 		r = mix(r, 0.95, k);
 	}
 	float up = smoothstep(0.45, 0.9, pn.y) * smoothstep(0.42, 0.66, n1 * 0.6 + n2 * 0.4);
+#ifdef SWAY
+	up = 0.0;   // moss is for walls and roofs: on up-facing leaves it turned them black
+#endif
 	c = mix(c, mix(vec3(0.11, 0.108, 0.045), vec3(0.16, 0.13, 0.08), n2), up * moss);
 #ifdef SWAY
-	BACKLIGHT = c * 0.7;
+	c = max(c, vec3(0.05, 0.06, 0.02));
+	BACKLIGHT = c * vec3(1.0, 0.95, 0.45);
+#ifdef SCISSOR
+	EMISSION = c * vec3(0.26, 0.28, 0.18) * zone_day;   // daylight scattered through the crown, so leaves against the sky aren't soot (leaves only, not bark)
+#endif
 #endif
 	ALBEDO = c;
 	ROUGHNESS = mix(max(r, 0.35), 1.0, up * moss);
@@ -147,4 +191,26 @@ void fragment() {
 	METALLIC = metal * (1.0 - dirt * 0.6);
 	SPECULAR = 0.35;
 	NORMAL_MAP = texture(normal_tex, UV).rgb;
+#ifdef FACADE
+	{
+		// windows in the photo (dark, bluish) catch the sky
+		float gl = (1.0 - smoothstep(0.08, 0.2, lum0)) * smoothstep(0.0, 0.04, t.b - t.r);   // dark and bluish
+		if (!glass) {
+			ROUGHNESS = mix(ROUGHNESS, 0.12 + 0.3 * n2, gl * 0.9);
+			SPECULAR = 0.35 + 0.5 * gl;
+		} else if (abs(ln.z) > 0.8) {
+			vec2 pane = floor(vec2(lp.x / 1.1, (lp.y - floor_y) / (floor_h * 0.5)));
+			float broken = step(0.82, h21(pane + 3.0));
+			vec3 cam = (to_local * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
+			vec3 rc = room_color(lp, ln, cam, room_w, floor_h, floor_y, 4.5, noise_tex);
+			rc *= mix(1.0, 0.12, step(0.95, h21(pid + vec2(5.0, 17.0 + tone * 13.0))));   // a burnt-out room
+			float grime = smoothstep(0.3, 0.9, texture(noise_tex, lp.xy * 0.25).r) * 0.7;
+			ALBEDO = rc * mix(0.9, 0.35, grime * (1.0 - broken));
+			ROUGHNESS = mix(0.04 + 0.3 * grime, 0.95, broken);
+			SPECULAR = mix(0.9, 0.1, broken);
+			METALLIC = 0.0;
+			NORMAL_MAP = vec3(0.5, 0.5, 1.0);
+		}
+	}
+#endif
 }

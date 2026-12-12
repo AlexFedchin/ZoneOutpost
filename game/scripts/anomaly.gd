@@ -17,6 +17,7 @@ const SNAP := 0.8                # m from the centre where the vortex snaps shut
 var kind := "burner"
 var label := ""
 var r := 1.6
+static var ground: Ground          # set by anomalies.gd: pools follow the terrain
 var near := true                 # drawn and simulated (anomalies.gd turns far ones off)
 var fired := 0                   # how many times it has gone off
 var _cd := 0.0
@@ -528,10 +529,66 @@ func _build_electro() -> void:
 	_arcs.visible = false
 	add_child(_arcs)
 
+## Nothing grows through the acid: hide the small plants (grass, ferns, weeds) standing in the pool.
+func _clear_grass() -> void:
+	if not is_inside_tree():
+		return
+	var c := Vector2(global_position.x, global_position.z)
+	var reach := r * 1.05 + 0.3
+	for n in get_tree().get_nodes_in_group("kit"):
+		var mi := n as MultiMeshInstance3D
+		if mi == null or mi.multimesh == null or not mi.get_meta("low", false):
+			continue
+		var box: AABB = mi.global_transform * mi.get_aabb()
+		if c.x < box.position.x - reach or c.x > box.end.x + reach or c.y < box.position.z - reach or c.y > box.end.z + reach:
+			continue
+		var mm := mi.multimesh
+		for i in mm.instance_count:
+			var t := mm.get_instance_transform(i)
+			var o := mi.global_transform * t.origin
+			if Vector2(o.x, o.z).distance_to(c) < reach and t.basis.get_scale().x > 0.001:
+				t.basis = Basis.from_scale(Vector3.ONE * 0.0001)
+				mm.set_instance_transform(i, t)
+
+## A square of ground under the pool that follows the terrain (a flat plane cut straight
+## lines where it met sloping ground). UVs run 0..1 across it like a PlaneMesh's.
+func _pool_mesh(size: float, lift: float) -> Mesh:
+	var n := 24
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var base := global_position
+	for j in n + 1:
+		for i in n + 1:
+			var u := float(i) / n
+			var v := float(j) / n
+			var x := (u - 0.5) * size
+			var z := (v - 0.5) * size
+			var y := lift
+			if ground:
+				y = ground.at(base.x + x, base.z + z) - base.y + lift
+			st.set_normal(Vector3.UP)
+			st.set_uv(Vector2(u, v))
+			st.add_vertex(Vector3(x, y, z))
+	for j in n:
+		for i in n:
+			var k := j * (n + 1) + i
+			for t in [k, k + 1, k + n + 1, k + 1, k + n + 2, k + n + 1]:
+				st.add_index(t)
+	return st.commit()
+
 func _build_acid() -> void:
 	Sfx.source(self, "anom_acid", -12.0, 3.0, Vector3(0, 0.2, 0))
-	_disc(r * 1.05, Color(0.05, 0.06, 0.02, 0.7), 0.4)
-	_disc(r * 0.92, Color(0.10, 0.2, 0.03, 0.9), 0.06, Color(0.03, 0.12, 0.01)).position.y = 0.05
+	var pm := MeshInstance3D.new()
+	pm.mesh = _pool_mesh(r * 3.6, 0.03)
+	var am := ShaderMaterial.new()
+	am.shader = load("res://shaders/acid.gdshader")
+	am.set_shader_parameter("pool", 1.0 / 1.8)
+	am.set_shader_parameter("seed", randf() * 50.0)
+	pm.material_override = am
+	pm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(pm)
+	for secs in [1.5, 6.0, 20.0]:      # the world's grass is planted after us: clear the pool, again as it loads
+		get_tree().create_timer(secs).timeout.connect(_clear_grass)
 	var bp := _pmat(Vector2(0.25, 0.6), Vector3.UP, 15.0)
 	bp.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
 	bp.emission_ring_axis = Vector3.UP
@@ -548,7 +605,7 @@ func _build_acid() -> void:
 	mp.emission_ring_inner_radius = 0.0
 	mp.scale_min = 0.8
 	mp.scale_max = 1.5
-	mp.color_ramp = _ramp([Color(0.4, 0.8, 0.25, 0), Color(0.4, 0.8, 0.25, 0.22), Color(0.4, 0.8, 0.25, 0)])
+	mp.color_ramp = _ramp([Color(0.4, 0.8, 0.25, 0), Color(0.5, 0.8, 0.15, 0.09), Color(0.5, 0.8, 0.15, 0)])
 	_parts(10, 5.0, 2.4, _glow(false), mp)
 	var sp := _pmat(Vector2(1.5, 3.0), Vector3.UP, 60.0)
 	sp.gravity = Vector3(0, -8.0, 0)

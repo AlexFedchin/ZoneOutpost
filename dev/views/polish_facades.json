@@ -1,0 +1,4 @@
+[
+{"name":"roof_aerial","hour":11,"from":[0,45,20],"look":[-30,20,-60]},
+{"name":"roof_aerial2","hour":11,"from":[70,60,70],"look":[20,25,40]}
+]

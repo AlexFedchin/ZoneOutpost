@@ -54,6 +54,7 @@ func ready_world() -> void:
 	Game.emission_ended.connect(_on_emission_end)
 
 func _ground() -> Ground:
+	Anomaly.ground = main.world.ground
 	return main.world.ground
 
 ## Open ground: no street, building or yard, and a good way from the camp.

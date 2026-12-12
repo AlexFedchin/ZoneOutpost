@@ -10,6 +10,7 @@ uniform float aberration = 0.0;      // in pixels at the edge
 uniform float drops = 0.0;
 uniform float noise_burst = 0.0;
 uniform float hurt = 0.0;           // 0 well, 1 dying: the edges blur and close in, with the heart
+uniform float yellow_cut = 0.0;     // takes the saturation out of yellows (dry grass), towards grey-green
 uniform vec3 shadows = vec3(0.94, 1.0, 1.04);
 uniform vec3 lights = vec3(1.04, 1.0, 0.94);
 
@@ -64,6 +65,8 @@ void fragment() {
 	vec3 d = c - n * 0.25;
 	if (blur <= 0.2) c += clamp(d, -0.08, 0.08) * sharp * 2.0;
 	float l = dot(c, vec3(0.3, 0.59, 0.11));
+	float yw = smoothstep(0.015, 0.16, min(c.r, c.g) - c.b);
+	c = mix(c, vec3(l) * vec3(0.96, 1.0, 0.93) + (c - vec3(l)) * 0.45, yw * yellow_cut);
 	c *= mix(shadows, lights, smoothstep(0.05, 0.75, l));
 	float v = length(mid);
 	c *= 1.0 - smoothstep(0.36, 0.92, v) * vignette;

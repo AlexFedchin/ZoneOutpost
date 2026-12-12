@@ -20,6 +20,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Abandoned Soviet Generator (Game Ready UE5 Prop) | olegolegperepelica | CC Attribution | https://sketchfab.com/3d-models/abandoned-soviet-generator-game-ready-ue5-prop-0f11d8e9b59b431295e42ddf579c38ce |
 | AKMN | suspensy | CC Attribution | https://sketchfab.com/3d-models/akmn-8a32337fe2eb4d528f82021d44e13bc8 |
 | AKS-74U / Minimal Wear Condition | Argentavisss | CC Attribution | https://sketchfab.com/3d-models/aks-74u-minimal-wear-condition-02fcc4ffb75d468ea303a21a8d634022 |
+| Antenna_Roof_TV - 5MB | Mehdi Shahsavan | CC Attribution | https://sketchfab.com/3d-models/antenna-roof-tv-5mb-2bcae1a760d641339eb1ad63e1f7cf89 |
 | antiradiation suit - ozk | sanyaork | CC Attribution | https://sketchfab.com/3d-models/antiradiation-suit-ozk-2e815542505d48d8be91e9f7dbebfd0a |
 | AS Val | Adrian Kozioł | CC Attribution | https://sketchfab.com/3d-models/as-val-19866d2cb0bb45099185c93fee408f0a |
 | Ashtray | TriQMakar | CC Attribution | https://sketchfab.com/3d-models/ashtray-cfa29904d91d4f9fac534f4b06f6a3c8 |
@@ -32,6 +33,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Birch trees | Igor_K. | CC Attribution | https://sketchfab.com/3d-models/birch-trees-de6263e5400b4a52a795decf84f06575 |
 | Blackboard | barism09 | CC Attribution | https://sketchfab.com/3d-models/blackboard-34e922aab07a47df9f6032a8ac700cfd |
 | Bread | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/bread-131fadb7e5e0417598f203a0f5b96ffd |
+| Broken Slab | Akimkhan | CC Attribution | https://sketchfab.com/3d-models/broken-slab-0061f67f72a740debe33433c709fcba2 |
 | Broken Zil 131 3D model | Dzikus | CC Attribution | https://sketchfab.com/3d-models/broken-zil-131-3d-model-4af3e43c916a4011b3b7e8a8ad897800 |
 | Brutalist Building Apartment | SnowziN2 | CC Attribution | https://sketchfab.com/3d-models/brutalist-building-apartment-0e81d3364afe42388376f7001dc94519 |
 | BTR-70 - USSR | unhappy_nation | CC Attribution | https://sketchfab.com/3d-models/btr-70-ussr-140a18e5f1b24569aecf0e6e7bef2b7c |
@@ -49,7 +51,6 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Crashed helicopter | J1G4R | CC Attribution | https://sketchfab.com/3d-models/crashed-helicopter-1ad46b04f23d43dbb2730c9435c1a7cc |
 | Crates And Barrels | SpatialNeglect | CC Attribution | https://sketchfab.com/3d-models/crates-and-barrels-5ae3c72285474862a89d69c2f2ad2246 |
 | Crushed Van | Giallovero | CC Attribution | https://sketchfab.com/3d-models/crushed-van-97175219685b4fa39990e1708c03a98a |
-| Cyan Artifact | RadTheZealot | CC Attribution | https://sketchfab.com/3d-models/cyan-artifact-0077b6c8d2984a8cb79fa213d1a438b0 |
 | Dead Tree | hayabuzaa | CC Attribution | https://sketchfab.com/3d-models/dead-tree-5bed8d70d0004c17b9ba319a4d9ed581 |
 | Debris Pack Concrete and Props Low poly 3D model | pranavy94 | CC Attribution | https://sketchfab.com/3d-models/debris-pack-concrete-and-props-low-poly-3d-model-2279242bd91743f8833dfd651e681d59 |
 | Degtyarov | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/degtyarov-d6f2e5dbf65843b483fa7d0748b74b1c |
@@ -268,6 +269,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Гермодверь СССР / hermetic door USSR | Slowsky | CC Attribution | https://sketchfab.com/3d-models/hermetic-door-ussr-63656dbcf89141e79a53bc93a69b3b14 |
 | ковш смерти-the claw of death | Флиппи  П | CC Attribution | https://sketchfab.com/3d-models/the-claw-of-death-059bf1f0b3a2488b90ddc856ec08696f |
 | Кресло СССР / USSR | Vladislav Horiainov | CC Attribution | https://sketchfab.com/3d-models/ussr-2940f09e319a44d3bab3b4793346e811 |
+| Рогоз (Cattail) | Hakujin | CC Attribution | https://sketchfab.com/3d-models/cattail-00cf5598ba274050b784b8a4beb00f03 |
 | Советский диван / USSR Sofa | Vladislav Horiainov | CC Attribution | https://sketchfab.com/3d-models/ussr-sofa-1fad5a06682c4c3b84059233f12923f1 |
 | Ящик снарядный / LasLine game | Vladislav Horiainov | CC Attribution | https://sketchfab.com/3d-models/lasline-game-2dccd0a321944925b80d1c783a9a031e |
 
@@ -597,3 +599,5 @@ Cut and layered by `dev/audio/build.py`.
 ## Fonts
 
 Special Elite (Apache 2.0); Caveat, Share Tech Mono, Stardos Stencil and Roboto Condensed (SIL Open Font License): [Google Fonts](https://fonts.google.com).
+
+- Cooling tower concrete (tower.gdshader): ambientCG Concrete035 and Concrete044C (CC0), already in game/assets/tex.

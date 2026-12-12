@@ -18,6 +18,7 @@ Abandoned Soviet Garages Pack Game-Ready - olegolegperepelica - CC Attribution
 Abandoned Soviet Generator (Game Ready UE5 Prop) - olegolegperepelica - CC Attribution
 AKMN - suspensy - CC Attribution
 AKS-74U / Minimal Wear Condition - Argentavisss - CC Attribution
+Antenna_Roof_TV - 5MB - Mehdi Shahsavan - CC Attribution
 antiradiation suit - ozk - sanyaork - CC Attribution
 AS Val - Adrian Kozioł - CC Attribution
 Ashtray - TriQMakar - CC Attribution
@@ -30,6 +31,7 @@ BATTLER OF CLEAR SKY FROM STALKER - 3dmodelsst - CC Attribution
 Birch trees - Igor_K. - CC Attribution
 Blackboard - barism09 - CC Attribution
 Bread - 3dmodelsst - CC Attribution
+Broken Slab - Akimkhan - CC Attribution
 Broken Zil 131 3D model - Dzikus - CC Attribution
 Brutalist Building Apartment - SnowziN2 - CC Attribution
 BTR-70 - USSR - unhappy_nation - CC Attribution
@@ -47,7 +49,6 @@ Crashed Abandoned Car - Game Ready - Rashad Ibrahimli - CC Attribution
 Crashed helicopter - J1G4R - CC Attribution
 Crates And Barrels - SpatialNeglect - CC Attribution
 Crushed Van - Giallovero - CC Attribution
-Cyan Artifact - RadTheZealot - CC Attribution
 Dead Tree - hayabuzaa - CC Attribution
 Debris Pack Concrete and Props Low poly 3D model - pranavy94 - CC Attribution
 Degtyarov - 3dmodelsst - CC Attribution
@@ -266,6 +267,7 @@ ZOMBIE FROM STALKER - 3dmodelsst - CC Attribution
 Гермодверь СССР / hermetic door USSR - Slowsky - CC Attribution
 ковш смерти-the claw of death - Флиппи  П - CC Attribution
 Кресло СССР / USSR - Vladislav Horiainov - CC Attribution
+Рогоз (Cattail) - Hakujin - CC Attribution
 Советский диван / USSR Sofa - Vladislav Horiainov - CC Attribution
 Ящик снарядный / LasLine game - Vladislav Horiainov - CC Attribution
 
@@ -334,6 +336,9 @@ FREESOUND: ANOMALIES, THE DSHK, FLARES, THE HEART, THE GEIGER COUNTER AND THE BL
 Cut and layered by dev/audio/build.py.
 
 powereddy1.wav - Calmarius - CC BY
+Electric Zap Loop - Resaural - CC0
+Dirty EM Power Discharge A - nlux - CC BY
+Dirty EM Power Discharge B - nlux - CC BY
 Hot Bubbling Mud - Breviceps - CC0
 Copper Fitting on Table Top.wav - lonemonk - CC BY
 Copper Fitting on Table Top 2.wav - lonemonk - CC BY

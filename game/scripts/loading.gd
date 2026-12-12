@@ -11,7 +11,8 @@ const TIPS := [
 	["Do not wander off.", "Belov counts heads every evening. He has a rifle and a long memory."],
 	["Short bursts.", "Aim for the head. Belov will mention every round you waste."],
 ]
-const PHOTOS := ["res://assets/ui/photo1.jpg", "res://assets/ui/photo2.jpg", "res://assets/ui/photo3.jpg"]
+const PHOTOS := ["res://assets/ui/photo1.jpg", "res://assets/ui/photo2.jpg", "res://assets/ui/photo3.jpg",
+	"res://assets/ui/photo4.jpg", "res://assets/ui/photo5.jpg", "res://assets/ui/photo6.jpg"]
 var _status: Label
 var _marks: Marks
 var _photo: TextureRect

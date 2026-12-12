@@ -1,0 +1,4 @@
+[
+{"name":"day_cloudy","hour":15,"from":[70,1.7,-35],"look":[-60,7,-36],"weather":"cloudy"},
+{"name":"gate_cloudy","hour":12,"from":[2,1.7,-32],"look":[0,3,-10],"weather":"cloudy"}
+]

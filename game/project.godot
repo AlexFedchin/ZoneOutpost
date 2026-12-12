@@ -51,6 +51,10 @@ zone_detail={
 "type": "float",
 "value": 1.0
 }
+zone_day={
+"type": "float",
+"value": 1.0
+}
 zone_wet={
 "type": "float",
 "value": 0.0

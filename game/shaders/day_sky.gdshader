@@ -8,6 +8,7 @@ uniform float energy = 1.0;
 uniform float night = 0.0;
 uniform float storm = 0.0;
 uniform float cover = 0.5;
+uniform float flash = 0.0;         // lightning: a white-violet flash over the sky
 uniform float veil = 0.0;          // overcast, rain or mist: no disc, only a soft bright patch
 
 float hash(vec3 p) { p = fract(p * 0.3183 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -38,8 +39,8 @@ void sky() {
 		// thicker towards the sun side in shadow: sample again a little closer to it
 		float n2 = clouds(uv + sun.xz * 0.22, t);
 		float shade = clamp(0.5 + (n - n2) * 4.5, 0.0, 1.0);
-		vec3 dark = mix(horizon, top, 0.35) * 0.62;
-		vec3 light_ = horizon * 1.02 + sc * 0.10 * lit;
+		vec3 dark = mix(horizon, top, 0.35) * mix(0.62, 0.40, veil);
+		vec3 light_ = horizon * mix(1.02, 0.80, veil) + sc * 0.10 * lit;
 		vec3 cc = mix(dark, light_, shade);
 		cc += sc * pow(s, 14.0) * (1.0 - dens) * 0.18 * lit;       // silver edges near the sun
 		cc = mix(cc, vec3(0.34, 0.07, 0.045) * (0.5 + shade), storm * 0.8);
@@ -56,5 +57,5 @@ void sky() {
 			col += sc * (pow(s, 260.0) * 0.45 + pow(s, 40.0) * 0.06) * veil * lit;
 		}
 	}
-	COLOR = col * energy;
+	COLOR = col * energy + vec3(0.62, 0.58, 1.0) * flash * (0.5 + 0.5 * smoothstep(-0.1, 0.5, h));
 }
