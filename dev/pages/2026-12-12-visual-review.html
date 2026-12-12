@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Zone Outpost: what to improve in the picture</title>
+<meta name="claude:search" content="A visual review of the game Zone Outpost, a dark survival game set in an abandoned Soviet town: 20 things that could look better, each with a screenshot from the game, from building windows and foliage to night, the emission, anomalies, the cooling tower and interiors. Click any picture to see it full screen.">
+<link rel="stylesheet" href="kit.css"></head><body><main>
+<h1>Zone Outpost: what to improve in the picture</h1>
+<p>I took 84 screenshots around the city, the outpost, 27 interiors, the trip to the tower, and night, rain and the emission. The lighting setup is already strong (soft shadows, bounce light, volumetric fog, TAA). The weak spots are the content: windows, foliage, repeated textures, and effects that tint the whole screen instead of lighting the world.</p>
+<p>Ordered by how much each one would improve the picture. Nothing has been changed yet.</p>
+
+<h2>The biggest wins</h2>
+
+<h3>1. Windows are black holes or look painted on</h3>
+<p>Open windows on the left block are flat black, with no glass, frames or room behind them. The right block's windows are part of the photo texture, so they look printed on, and at night their white frames shine like a drawing. Fix: a fake-interior shader for windows (one cubemap of a room, shared by all blocks), dirty glass on some and broken shards on others, and a few windows with curtains or boards.</p>
+<figure class="shot"><img src="main_street.jpg" alt="Main street with a trolleybus between two blocks" width="1600" height="900"><figcaption>Main street: black voids on the left, printed windows on the right.</figcaption></figure>
+
+<h3>2. Birch leaves turn into black dots against the sky</h3>
+<p>Seen against the light, each birch leaf is a solid black blob, so trees look like they're covered in soot. Fix: let light through the leaves (backlight on the foliage material), and lift the darkest foliage colour a little.</p>
+<figure class="shot"><img src="yard_evening.jpg" alt="Birches against the sky with black leaves, a black tent" width="1600" height="900"><figcaption>Yard, evening. The tent on the right is also pure black.</figcaption></figure>
+
+<h3>3. The whole picture is beige and flat</h3>
+<p>Daytime is golden-beige everywhere: grass, roads, haze and buildings share one tone, and the sky is a pale, clear blue. That reads as a sunny autumn, not the Zone. Fix: a colour-grading LUT with cooler shadows, less saturated yellows and more contrast, and an overcast sky as the default weather, with sun as the exception.</p>
+<figure class="shot"><img src="gate.jpg" alt="The gate street on a sunny day" width="1600" height="900"><figcaption>The gate at noon.</figcaption></figure>
+
+<h3>4. One kind of grass, everywhere</h3>
+<p>Fields are an even carpet of the same yellow tuft and fern, evenly spaced, with no paths, no bare patches and no tall weeds. Fix: mix 4 or 5 species (green grass, tall dry stalks, nettle, burdock, moss) by noise, thin it where people walk, and let green show through near water and in shade.</p>
+<figure class="shot"><img src="npp.jpg" alt="An even field of ferns and grass under power lines" width="1600" height="900"><figcaption>The field towards the power plant.</figcaption></figure>
+
+<h3>5. The emission is a red screen filter</h3>
+<p>Everything, including shadows and the near grass, is the same flat red, as if the screen were tinted. Fix: put the red in the sky and fog only, darken and desaturate the ground, add lightning flashes that light the scene for a moment, and a pulsing glow on the horizon.</p>
+<figure class="shot"><img src="emission.jpg" alt="The whole picture tinted red during an emission" width="1600" height="900"><figcaption>An emission.</figcaption></figure>
+
+<h3>6. Night is all one blue</h3>
+<p>Night is a strong blue cast, and "night" and "foggy night" look the same: the fog doesn't show. A few birches glow white with no light near them. Fix: a darker, less blue night with a desaturated grade, moonlight as the only bright source, warm light where people are (campfires, windows of the outpost), and fog that is visible in lamp and flashlight beams.</p>
+<figure class="shot"><img src="night.jpg" alt="A street at night, everything deep blue" width="1600" height="900"><figcaption>A street at night.</figcaption></figure>
+
+<h2>Buildings and the city</h2>
+
+<h3>7. Panel seams glow white, the texture repeats, and the corner is open</h3>
+<p>On the tower, the joints between panels are bright white lines, the same water stains repeat on every panel, and the side wall doesn't meet the front at the corner (a thin sliver on the right). The ivy hangs in the air off the edge.</p>
+<figure class="shot"><img src="tower.jpg" alt="Looking up at a tall panel tower" width="1600" height="900"><figcaption>The tower, from below.</figcaption></figure>
+
+<h3>8. Blocks are clean boxes</h3>
+<p>Blocks have flat roofs with no clutter, the same pale colour, and no damage. Fix: roof clutter (aerials, vent boxes, a collapsed corner), stains that darken towards the ground, moss at the base, a few burnt-out flats with soot over the window, and slightly different tints per block.</p>
+<figure class="shot"><img src="camp.jpg" alt="The outpost seen across a grass field with blocks behind it" width="1600" height="900"><figcaption>The outpost from the field.</figcaption></figure>
+
+<h3>9. The outpost doesn't stand out</h3>
+<p>From the field above, the outpost is a few small people in the grass. There is nothing tall to aim for. Fix: a watchtower or a raised sniper nest, a flag, campfire smoke rising above it, and a lamp on a pole so it can be found at dusk.</p>
+
+<h3>10. Blurry low-resolution textures up close</h3>
+<p>The concrete blocks at the outpost show big blurry pixels when you stand next to them. Fix: a sharper texture or a tiling concrete material from ambientCG with a detail layer.</p>
+<figure class="shot"><img src="outpost.jpg" alt="A blurry concrete block in front of the camp" width="1600" height="900"><figcaption>Concrete block at the outpost.</figcaption></figure>
+
+<h3>11. Roads are too tidy</h3>
+<p>Roads have stains and the same scattered paper squares, but no cracks with weeds, potholes, puddles, broken kerbs or fallen branches. Fix: crack and pothole decals, grass growing through the asphalt along cracks, puddles that last after rain, and more varied junk (tyres, bricks, leaves in drifts against the kerb).</p>
+<figure class="shot"><img src="west_street.jpg" alt="A long, clean, straight street" width="1600" height="900"><figcaption>West street.</figcaption></figure>
+
+<h3>12. The distance is a white wall</h3>
+<p>From above, the haze washes out everything after about 150 m, and the forest is dark blotches. Fix: thinner, bluer haze that only takes the far edge, and a forest backdrop (billboard trees or a painted horizon) beyond the playable area.</p>
+<figure class="shot"><img src="aerial.jpg" alt="An aerial view of the town in thick white haze" width="1600" height="900"><figcaption>Aerial view.</figcaption></figure>
+
+<h2>Interiors</h2>
+
+<h3>13. Every room has the same walls and ceiling</h3>
+<p>The depot, kiosk, shop, gym, school and garages share one peeling green-and-white paint and one mouldy ceiling, so rooms blur together. Fix: per-building sets: tiles in the shop and bath, wood panelling in the school, bare brick in garages, whitewash in the depot, and three or four ceiling variants.</p>
+<figure class="shot"><img src="rooms.jpg" alt="Contact sheet of 27 interiors" width="1500" height="2529"><figcaption>All 27 interiors.</figcaption></figure>
+
+<h3>14. The shop ceiling is stretched into streaks</h3>
+<p>The mould texture fans out in long radial streaks across the ceiling: the texture coordinates are stretched on this big surface.</p>
+<figure class="shot"><img src="grocery.jpg" alt="Shop interior with a streaky ceiling" width="1600" height="900"><figcaption>The grocery.</figcaption></figure>
+
+<h3>15. Boarded windows are solid black bars</h3>
+<p>The boards over the window have no texture and no light, so they look like a censor bar. No daylight comes through the gaps. Fix: a wood texture on the boards, and bright light in the gaps.</p>
+<figure class="shot"><img src="living6.jpg" alt="Flat with black bars across the window" width="1600" height="900"><figcaption>Flat in block 6.</figcaption></figure>
+
+<h3>16. Big rooms are empty</h3>
+<p>The kiosk is a large hall with three beds and a fridge; the depot is a bare tiled room. Rooms need clutter that tells a story: fallen ceiling tiles, broken furniture, a stalker's sleeping corner, dust in the light, cobwebs in corners.</p>
+<figure class="shot"><img src="kiosk.jpg" alt="Kiosk interior: a large almost empty hall" width="1600" height="900"><figcaption>Inside the kiosk.</figcaption></figure>
+
+<h2>Anomalies and the trip</h2>
+
+<h3>17. Acid pools are flat green plastic</h3>
+<p>The acid anomaly is a flat bright-green disc with a dark rim. Fix: a liquid surface with a slow ripple, yellow-green colour fading at the edges, bubbles, dead brown grass around it and a faint haze above.</p>
+<figure class="shot"><img src="trip_acid.jpg" alt="Two flat green discs in the forest" width="1600" height="900"><figcaption>Acid anomalies on the trip.</figcaption></figure>
+
+<h3>18. The cooling tower is a smooth grey cone</h3>
+<p>It has no concrete texture, no streaks, no scaffolding, and the door is a plain cut in the wall. Inside it is empty. Since this is the goal of the trip, it should be the most detailed place in the game: rain streaks, rust from rebar, the ring of support legs at the base, debris and plants inside, light falling from the top.</p>
+<figure class="shot"><img src="trip_tower.jpg" alt="The cooling tower with a plain doorway" width="1600" height="900"><figcaption>The cooling tower.</figcaption></figure>
+<figure class="shot"><img src="trip_inside.jpg" alt="Inside the tower: empty ground" width="1600" height="900"><figcaption>Inside.</figcaption></figure>
+
+<h3>19. The heart of the Zone is a cyan ball</h3>
+<p>The final sight is a flat glowing sphere. Fix: a swirling, distorting core with arcs of light, floating debris orbiting it and light that pulses on the tower walls.</p>
+<figure class="shot"><img src="heart_close.jpg" alt="A cyan sphere in a dark space" width="1600" height="900"><figcaption>The heart, up close.</figcaption></figure>
+
+<h3>20. The bog has no water</h3>
+<p>The bog is dry grass and dirt. Fix: dark still water with reflections, reeds, and mist lying low over it.</p>
+<figure class="shot"><img src="trip_bogwater.jpg" alt="Dry ground where the bog should be" width="1600" height="900"><figcaption>The bog water.</figcaption></figure>
+
+<h2>Smaller things</h2>
+<ul>
+<li><b>Green screen tints:</b> the detector and artifacts at night wash the whole screen green. A glow around the artifact itself would be enough.</li>
+<li><b>Out-of-date view:</b> the <code>kg_bed</code> view now looks at the street, because the kindergarten was moved.</li>
+</ul>
+<figure class="shot"><img src="hud_detector.jpg" alt="A green tint over half of the picture near the detector" width="1600" height="900"><figcaption>Near an artifact with the detector out.</figcaption></figure>
+
+<h2>Where I'd start</h2>
+<p>Items 1 to 3 (windows, backlit leaves, colour grade) change almost every screenshot. Then the emission and night (5 and 6), because they are the game's big moments, and the cooling tower and heart (18 and 19), because they end the trip.</p>
+</main><script src="kit.js"></script></body></html>
