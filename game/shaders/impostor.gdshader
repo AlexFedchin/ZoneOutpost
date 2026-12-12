@@ -68,9 +68,8 @@ void fragment() {
 	vec3 c = mix(t.rgb, t.rgb * vec3(0.50, 0.45, 0.37), dirt * smoothstep(0.3, 0.7, n1));
 	// the real one shades itself: leaves facing down or lying deep are darker
 	c *= 1.0 - depth_shade * smoothstep(0.5, -0.6, n.y);
-	c = max(c, vec3(0.045, 0.055, 0.02));      // the darkest foliage is never pure black
 	ALBEDO = c * (1.0 - zone_wet * 0.28);
-	BACKLIGHT = c * vec3(1.0, 0.95, 0.45);      // light comes through the leaves, yellow-green
+	BACKLIGHT = c * 0.7;
 	ROUGHNESS = 0.95;
 	SPECULAR = 0.2;
 }

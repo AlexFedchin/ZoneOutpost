@@ -6,19 +6,18 @@ extends RefCounted
 
 #                 exposure sat  contr vign  grain  aberr  shadows tint              lights tint
 const LOOKS := {
-	"day":      [0.96, 0.84, 1.20, 0.46, 0.0, 0.0, Color(0.90, 0.99, 1.04), Color(1.00, 1.00, 0.96)],
-	"dusk":     [1.00, 0.90, 1.14, 0.52, 0.0, 0.2, Color(0.88, 0.95, 1.08), Color(1.08, 1.00, 0.88)],
+	"day":      [0.98, 0.95, 1.19, 0.40, 0.0, 0.0, Color(0.96, 1.00, 1.03), Color(1.04, 1.00, 0.94)],
+	"dusk":     [0.99, 1.00, 1.17, 0.48, 0.0, 0.2, Color(0.90, 0.95, 1.10), Color(1.12, 1.00, 0.84)],
 	"night":    [1.30, 0.40, 1.12, 0.62, 0.0, 0.4, Color(0.93, 0.98, 1.05), Color(1.00, 1.00, 1.01)],
 	"forest":   [1.10, 0.82, 1.12, 0.55, 0.0, 0.1, Color(0.96, 1.00, 0.97), Color(1.03, 1.00, 0.90)],
 	"rain":     [1.24, 0.60, 1.08, 0.50, 0.0, 0.2, Color(0.93, 1.00, 1.08), Color(0.95, 1.00, 1.05)],
 	"mist":     [0.94, 0.66, 1.12, 0.50, 0.0, 0.2, Color(0.95, 1.00, 1.05), Color(1.00, 1.00, 0.98)],
-	"grey":     [0.98, 0.66, 1.20, 0.50, 0.0, 0.1, Color(0.90, 1.00, 1.03), Color(0.98, 1.00, 0.99)],
 	"indoors":  [0.95, 0.66, 1.10, 0.72, 0.0, 0.5, Color(0.92, 1.04, 0.95), Color(1.06, 1.02, 0.86)],
 	"indoors_night": [1.1, 0.45, 1.12, 0.85, 0.0, 0.8, Color(0.86, 1.00, 1.06), Color(1.02, 1.00, 0.94)],
 	"fire":     [1.05, 1.06, 1.06, 0.60, 0.0, 0.1, Color(0.98, 0.94, 1.02), Color(1.14, 1.00, 0.80)],
 	"warning":  [0.96, 0.72, 1.14, 0.60, 0.0, 0.8, Color(1.04, 0.95, 0.96), Color(1.08, 0.98, 0.84)],
-	"emission": [1.2, 0.30, 1.18, 0.75, 0.02, 2.6, Color(0.98, 0.98, 1.0), Color(1.05, 0.97, 0.93)],
-	"shelter":  [1.15, 0.45, 1.16, 0.90, 0.02, 1.2, Color(1.00, 0.96, 0.96), Color(1.06, 0.97, 0.90)],
+	"emission": [0.98, 0.80, 1.18, 0.75, 0.02, 2.6, Color(1.06, 0.92, 0.94), Color(1.12, 0.96, 0.86)],
+	"shelter":  [1.35, 0.50, 1.14, 0.90, 0.02, 1.2, Color(1.08, 0.92, 0.90), Color(1.10, 0.96, 0.86)],
 }
 var v := {}
 var pulse := 0.0                  # the storm's slow throb, 0..1
@@ -52,7 +51,6 @@ func _target(dayness: float, golden: float, player: Node3D) -> Array:
 	var t: Array = _mix(LOOKS["night"], LOOKS["day"], dayness)
 	t = _mix(t, LOOKS["dusk"], golden * 0.9)
 	t = _mix(t, LOOKS["forest"], Game.forest * 0.8 * dayness)
-	t = _mix(t, LOOKS["grey"], clampf((Game.overcast - 0.2) / 0.6, 0.0, 1.0) * dayness * 0.85)
 	t = _mix(t, LOOKS["rain"], Game.rain * (0.4 + 0.6 * dayness))
 	t = _mix(t, LOOKS["mist"], Game.mist * (1.0 - Game.rain) * dayness)
 	var camp := 1.0 - smoothstep(4.0, 11.0, player.global_position.distance_to(Game.camp))
@@ -81,7 +79,6 @@ func apply(delta: float, env: Environment, lens: ShaderMaterial, player: Node3D,
 	env.glow_bloom = 0.02 + 0.02 * Game.mist + (0.06 if Game.emission == 2 else 0.0)
 	lens.set_shader_parameter("vignette", n[3] + low * 0.2)
 	lens.set_shader_parameter("grain", n[4])
-	lens.set_shader_parameter("yellow_cut", 0.6 * (1.0 - Game.indoors * 0.5) * (0.0 if Game.emission == 2 else 1.0))
 	lens.set_shader_parameter("hurt", player.hurting() if not player.dead else 0.0)
 	lens.set_shader_parameter("shadows", Vector3(n[6].r, n[6].g, n[6].b))
 	lens.set_shader_parameter("lights", Vector3(n[7].r, n[7].g, n[7].b))

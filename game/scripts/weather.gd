@@ -8,23 +8,22 @@ signal lightning(distance: float)
 #               rain  wind  cloud mist
 const KINDS := {
 	"clear":   [0.0, 0.22, 0.15, 0.0],
-	"cloudy":  [0.0, 0.45, 0.85, 0.12],
+	"cloudy":  [0.0, 0.45, 0.70, 0.1],
 	"mist":    [0.0, 0.10, 0.55, 1.0],
 	"drizzle": [0.4, 0.35, 0.85, 0.4],
 	"rain":    [0.75, 0.55, 0.95, 0.3],
 	"storm":   [1.0, 1.0, 1.0, 0.35],
 }
-# grey skies are the norm; clear sun is the exception
 const NEXT := {
-	"clear": ["cloudy", "cloudy", "cloudy", "cloudy", "mist", "drizzle"],
-	"cloudy": ["cloudy", "cloudy", "cloudy", "drizzle", "rain", "mist", "clear"],
-	"mist": ["cloudy", "cloudy", "cloudy", "clear"],
-	"drizzle": ["cloudy", "cloudy", "rain", "rain"],
-	"rain": ["drizzle", "cloudy", "storm", "cloudy"],
+	"clear": ["cloudy", "cloudy", "clear", "mist"],
+	"cloudy": ["clear", "clear", "drizzle", "rain", "cloudy"],
+	"mist": ["clear", "cloudy"],
+	"drizzle": ["cloudy", "rain", "clear"],
+	"rain": ["drizzle", "storm", "cloudy"],
 	"storm": ["rain", "drizzle"],
 }
 
-var kind := "cloudy"
+var kind := "clear"
 var fixed := false               # tests: stay as it is
 var _left := 150.0               # game minutes until it changes
 var _bolt := 10.0

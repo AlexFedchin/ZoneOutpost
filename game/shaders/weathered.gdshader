@@ -11,7 +11,6 @@ uniform sampler2D rough_tex : hint_default_white, filter_linear_mipmap_anisotrop
 uniform sampler2D noise_tex : hint_default_white, filter_linear_mipmap, repeat_enable;
 uniform sampler2D rust_tex : source_color, hint_default_white, filter_linear_mipmap, repeat_enable;
 global uniform float zone_wet;
-global uniform float zone_day;     // 0 at night, 1 by day (main.gd): soft light through leaves
 #ifdef GRASS
 global uniform vec4 zone_clear;
 #endif
@@ -173,16 +172,9 @@ void fragment() {
 		r = mix(r, 0.95, k);
 	}
 	float up = smoothstep(0.45, 0.9, pn.y) * smoothstep(0.42, 0.66, n1 * 0.6 + n2 * 0.4);
-#ifdef SWAY
-	up = 0.0;   // moss is for walls and roofs: on up-facing leaves it turned them black
-#endif
 	c = mix(c, mix(vec3(0.11, 0.108, 0.045), vec3(0.16, 0.13, 0.08), n2), up * moss);
 #ifdef SWAY
-	c = max(c, vec3(0.05, 0.06, 0.02));
-	BACKLIGHT = c * vec3(1.0, 0.95, 0.45);
-#ifdef SCISSOR
-	EMISSION = c * vec3(0.26, 0.28, 0.18) * zone_day;   // daylight scattered through the crown, so leaves against the sky aren't soot (leaves only, not bark)
-#endif
+	BACKLIGHT = c * 0.7;
 #endif
 	ALBEDO = c;
 	ROUGHNESS = mix(max(r, 0.35), 1.0, up * moss);

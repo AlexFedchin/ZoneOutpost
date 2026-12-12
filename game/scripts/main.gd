@@ -779,7 +779,7 @@ func _process(delta: float) -> void:
 		info["warn"] = "EMISSION!  GET INSIDE" if player.shelter <= 0 else "UNDER COVER.  WAIT"
 	elif Game.emission == 2:
 		info["warn"] = "EMISSION!  FIND COVER" if player.shelter <= 0 else "UNDER COVER"
-	info["tint"] = 0.0   # the emission is in the sky and fog now, not a red film over the screen
+	info["tint"] = 0.06 if Game.emission == 2 else 0.0
 	_tick_edge(delta, info)
 	hud.update(player, info)
 	for p in _drifting:
@@ -901,27 +901,26 @@ func _update_sky(delta: float) -> void:
 	var golden := clampf(1.0 - absf(elev - 5.0) / 14.0, 0.0, 1.0) * dayness
 
 	weather.tick(delta, player, dayness)
-	RenderingServer.global_shader_parameter_set("zone_day", dayness)
 	var e := 0.0
 	if Game.emission == 1:
 		e = clampf(Game.emission_t / 75.0, 0.0, 1.0) * 0.7
 	elif Game.emission == 2:
 		e = 1.0
 
-	var top := Color(0.013, 0.016, 0.022).lerp(Color(0.26, 0.34, 0.42), dayness).lerp(Color(0.28, 0.28, 0.36), golden * 0.5)
-	var hor := Color(0.040, 0.045, 0.052).lerp(Color(0.56, 0.60, 0.60), dayness).lerp(Color(0.85, 0.58, 0.42), golden * 0.6)
-	var grey := Color(0.34, 0.37, 0.36) * lerpf(0.12, 1.1, dayness)
+	var top := Color(0.012, 0.016, 0.03).lerp(Color(0.27, 0.39, 0.55), dayness).lerp(Color(0.3, 0.3, 0.45), golden * 0.6)
+	var hor := Color(0.035, 0.045, 0.07).lerp(Color(0.64, 0.67, 0.70), dayness).lerp(Color(0.95, 0.6, 0.38), golden * 0.75)
+	var grey := Color(0.44, 0.47, 0.50) * lerpf(0.10, 1.15, dayness)
 	var dull := clampf((Game.overcast - 0.25) / 0.75, 0.0, 1.0)
-	hor = hor.lerp(grey, dull * 0.9)
-	top = top.lerp(grey * 0.66, dull * 0.95)
+	hor = hor.lerp(grey, dull * 0.75)
+	top = top.lerp(grey * 0.72, dull * 0.85)
 	# the warning reddens the sky slowly; the storm is deep red-orange and throbs
 	mood.storm_tick(delta)
 	var pulse: float = mood.pulse
 	var wave: float = mood.wave
 	var warn := clampf(Game.emission_t / 75.0, 0.0, 1.0) if Game.emission == 1 else (1.0 if Game.emission == 2 else 0.0)
-	top = top.lerp(Color(0.15, 0.03, 0.025), e).lerp(Color(0.28, 0.06, 0.03), warn * 0.2)
+	top = top.lerp(Color(0.16, 0.035, 0.03), e).lerp(Color(0.28, 0.06, 0.03), warn * 0.2)
 	hor = hor.lerp(Color(0.62, 0.20, 0.08), e)
-	hor = hor * (1.0 + 0.45 * pulse * float(Game.emission == 2)) + Color(0.5, 0.12, 0.04) * wave * 0.5
+	hor = hor * (1.0 + 0.3 * pulse * float(Game.emission == 2)) + Color(0.5, 0.12, 0.04) * wave * 0.5
 	sky_mat.set_shader_parameter("top", top)
 	sky_mat.set_shader_parameter("horizon", hor)
 	sky_mat.set_shader_parameter("night", 1.0 - dayness)
@@ -929,33 +928,31 @@ func _update_sky(delta: float) -> void:
 	sky_mat.set_shader_parameter("veil", clampf(maxf(maxf(dull * 1.4, Game.rain * 1.5), Game.mist * 1.2), 0.0, 1.0))
 	sky_mat.set_shader_parameter("cover", lerpf(0.52, 0.95, maxf(e, dull)) + sin(Game.day * 1.7 + m * 0.004) * 0.16)
 	var sky_energy := lerpf(0.4, 1.1, dayness) * (1.0 - e * 0.25) * (1.0 - dull * 0.05) * (1.0 + 0.3 * pulse) * (1.0 + wave * 0.8)
-	sky_mat.set_shader_parameter("flash", 0.9 * _lightning / 0.18)
+	if _lightning > 0.0:
+		sky_energy += 2.5 * _lightning / 0.18
 	sky_mat.set_shader_parameter("energy", sky_energy)
 	var night_k := 1.0 - dayness
 	# at night a mist is a grey haze the moon lights up
-	env.fog_light_color = (hor.darkened(0.1 + 0.25 * e) * (1.0 + 0.3 * pulse)).lerp(Color(0.16, 0.175, 0.195), night_k * Game.mist * (1.0 - e) * 0.9)
+	env.fog_light_color = (hor.darkened(0.1) * (1.0 + 0.2 * pulse)).lerp(Color(0.16, 0.175, 0.195), night_k * Game.mist * (1.0 - e) * 0.9)
 	env.fog_density = lerpf(0.007, 0.0016, dayness) + night_k * Game.mist * 0.006 + e * 0.0025 + Game.mist * 0.010 + Game.rain * 0.0035 + Game.forest * 0.0008
 	# mist lies low in the morning and the evening
 	env.fog_height = 1.5
 	env.fog_height_density = 0.05 * clampf(golden * 1.4 + (1.0 - dayness) * 0.6, 0.0, 1.0)
-	env.volumetric_fog_density = lerpf(0.013, 0.0020, dayness) + golden * 0.006 + e * 0.003 + Game.mist * 0.02 + Game.rain * 0.001
+	env.volumetric_fog_density = lerpf(0.013, 0.0020, dayness) + golden * 0.006 + e * 0.006 + Game.mist * 0.02 + Game.rain * 0.001
 	env.volumetric_fog_density *= 1.0 - Game.indoors * 0.6
-	env.volumetric_fog_albedo = Color(1, 1, 1).lerp(Color(0.8, 0.6, 0.55), e)
-	env.volumetric_fog_emission = Color(1.0, 0.32, 0.12) * (wave * 0.25 + pulse * 0.03) + Color(0.5, 0.55, 0.62) * (night_k * Game.mist * 0.035 * (1.0 - e))
-	# in the emission the ground is lit by a dim brown-red light, not by the red sky itself
-	env.ambient_light_color = Color(0.50, 0.47, 0.45)
-	env.ambient_light_sky_contribution = 1.0 - 0.97 * e
-	env.ambient_light_energy = lerpf(1.45, 0.95, dayness) * (1.0 + e * 0.9) * (1.0 + 0.12 * pulse + wave * 0.8) * (1.0 - Game.indoors * 0.7)
+	env.volumetric_fog_albedo = Color(1, 1, 1).lerp(Color(0.9, 0.55, 0.5), e)
+	env.volumetric_fog_emission = Color(1.0, 0.32, 0.12) * (wave * 0.25 + pulse * 0.02) + Color(0.5, 0.55, 0.62) * (night_k * Game.mist * 0.035 * (1.0 - e))
+	env.ambient_light_energy = lerpf(1.6, 1.0, dayness) * (1.0 + 0.12 * pulse + wave * 1.2) * (1.0 - Game.indoors * 0.7)
 	env.ssr_enabled = Settings.graphics >= 2 and Game.wet > 0.2
 	# outdoors by day the shade needs light from the sky
-	env.sdfgi_energy = lerpf(1.7, 1.8, dayness * (1.0 - Game.indoors)) * (1.0 - e * 0.5)
+	env.sdfgi_energy = lerpf(1.7, 1.95, dayness * (1.0 - Game.indoors))
 
-	sun.light_energy = clampf(elev / 10.0, 0.0, 1.0) * 2.2 * (1.0 - e * 0.7) * (1.0 - dull * 0.84)
-	sun.light_color = Color(0.98, 0.96, 0.92).lerp(Color(1.0, 0.66, 0.44), golden).lerp(Color(0.85, 0.55, 0.45), e)
+	sun.light_energy = clampf(elev / 10.0, 0.0, 1.0) * 2.4 * (1.0 - e * 0.55) * (1.0 - dull * 0.82)
+	sun.light_color = Color(1.0, 0.95, 0.88).lerp(Color(1.0, 0.62, 0.38), golden).lerp(Color(1.0, 0.6, 0.5), e)
 	sun.light_volumetric_fog_energy = lerpf(0.45, 0.30, Game.mist)
 	sun.visible = sun.light_energy > 0.01
-	moon.light_energy = (1.0 - dayness) * 0.62 * (1.0 - dull * 0.7)
-	moon.light_volumetric_fog_energy = (1.0 - dull * 0.7) * (1.0 + Game.mist * 2.5)
+	moon.light_energy = (1.0 - dayness) * 0.5 * (1.0 - dull * 0.85)
+	moon.light_volumetric_fog_energy = (1.0 - dull * 0.85) * (1.0 + Game.mist * 2.5)
 	moon.visible = moon.light_energy > 0.005
 
 	# lightning during the storm
@@ -972,7 +969,7 @@ func _update_sky(delta: float) -> void:
 		sun.visible = true
 		var storm := Game.emission == 2
 		sun.light_energy += (8.0 if storm else 5.0) * _lightning / 0.18
-		sun.light_color = Color(0.82, 0.78, 1.0)      # white-violet
+		sun.light_color = Color(1.0, 0.6, 0.52) if storm else Color(1.0, 0.5, 0.45)
 		if storm:
 			# low and behind: things stand out black against the sky
 			sun.rotation_degrees = Vector3(-14.0, az + 180.0, 0.0)
