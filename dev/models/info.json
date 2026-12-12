@@ -2390,5 +2390,37 @@
   "licence": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/old-searchlight-60446ad11540441899f6cec4256c50f2",
   "faces": 8132
+ },
+ "roof_antenna": {
+  "uid": "2bcae1a760d641339eb1ad63e1f7cf89",
+  "title": "Antenna_Roof_TV - 5MB",
+  "author": "Mehdi Shahsavan",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/antenna-roof-tv-5mb-2bcae1a760d641339eb1ad63e1f7cf89",
+  "faces": 6226
+ },
+ "cattail": {
+  "uid": "00cf5598ba274050b784b8a4beb00f03",
+  "title": "Рогоз (Cattail)",
+  "author": "Hakujin",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/cattail-00cf5598ba274050b784b8a4beb00f03",
+  "faces": 634
+ },
+ "reeds": {
+  "uid": "bc77ea5218e44f2dbc23b2a4aef0c898",
+  "title": "Reed Plants Pack",
+  "author": "Nicholas-3D",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/reed-plants-pack-bc77ea5218e44f2dbc23b2a4aef0c898",
+  "faces": 1619
+ },
+ "broken_slab": {
+  "uid": "0061f67f72a740debe33433c709fcba2",
+  "title": "Broken Slab",
+  "author": "Akimkhan",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/broken-slab-0061f67f72a740debe33433c709fcba2",
+  "faces": 1180
  }
 }
