@@ -1,7 +1,0 @@
-https://github.com/jrouwe/JoltPhysics
-https://github.com/TokisanGames/Terrain3D
-https://github.com/effekseer/Effekseer
-https://github.com/recastnavigation/recastnavigation
-https://github.com/guillaumeblanc/ozz-animation
-https://github.com/Donchitos/Claude-Code-Game-Studios
-https://github.com/ACE-Music/ACE-Step-1.5
