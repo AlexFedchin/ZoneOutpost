@@ -2320,12 +2320,12 @@
   "faces": 15128
  },
  "searchlight": {
-  "uid": "60446ad11540441899f6cec4256c50f2",
-  "title": "old searchlight",
-  "author": "vicente betoret ferrero",
+  "uid": "45dc771c96e44e438c1d92f70858be19",
+  "title": "Searchlight",
+  "author": "Kuba \"Volant\" Wójcik",
   "licence": "CC Attribution",
-  "url": "https://sketchfab.com/3d-models/old-searchlight-60446ad11540441899f6cec4256c50f2",
-  "faces": 8132
+  "url": "https://sketchfab.com/3d-models/searchlight-45dc771c96e44e438c1d92f70858be19",
+  "faces": 13718
  },
  "deadtree2": {
   "uid": "3cb4d59eb4844dc4802480e9ee53785e",
@@ -2382,5 +2382,13 @@
   "licence": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/crashed-helicopter-1ad46b04f23d43dbb2730c9435c1a7cc",
   "faces": 120921
+ },
+ "floodlamp": {
+  "uid": "60446ad11540441899f6cec4256c50f2",
+  "title": "old searchlight",
+  "author": "vicente betoret ferrero",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-searchlight-60446ad11540441899f6cec4256c50f2",
+  "faces": 8132
  }
 }

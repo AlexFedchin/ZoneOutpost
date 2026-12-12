@@ -827,7 +827,7 @@ func _outpost() -> void:
 		var lamp := Node3D.new()
 		b.add_child(lamp)
 		lamp.transform = Transform3D(Basis.looking_at((spec[1] - (at + Vector3(0, 0.5, 0))).normalized(), Vector3.UP), at)
-		var hull := Kit.item("searchlight", {"size": 0.8, "axis": "y", "gi": false})
+		var hull := Kit.item("floodlamp", {"size": 0.8, "axis": "y", "gi": false})
 		var mat: StandardMaterial3D = null
 		if hull["ok"]:
 			var body := Node3D.new()                 # the model looks along +X
