@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>Zone Outpost: 18 reports fixed</title>
-<meta name="claude:search" content="A report with before and after pictures of the game Zone Outpost, a dark survival game: fixes from the player's in-game reports, including bolts that set off anomalies, a map key, darker interiors, a bunker cleanup, a new helicopter wreck and buried tree roots. Drag the sliders to compare.">
+<meta name="claude:search" content="A report with before and after pictures of the game Zone Outpost, a dark survival game: fixes from the player's in-game reports, including bolts that set off anomalies, a map key, darker interiors, a bunker cleanup, windows you can see the street through, a new helicopter wreck and buried tree roots. Drag the sliders to compare.">
 <link rel="stylesheet" href="kit.css"></head><body><main>
 <h1>Zone Outpost: 18 reports fixed</h1>
 <p>Every F8 report from today's two sessions. Drag a slider: left is before, right is after.</p>
@@ -22,8 +22,14 @@
 <p>The rust on the bunker doors was painted in world space, so it slid across a door as the door swung. Now it is fixed to the door. The same goes for the DShK turret.</p>
 
 <h2>Dark interiors and dirty glass</h2>
-<p>Indoors the image was brightened far too much: ambient light stayed at full strength, the exposure rose higher than outdoors, and a flat fill light lit every wall the same. Now ambient light indoors is 30%, exposure stays close to outdoors, your eyes adapt slowly and only part of the way, and the fill light is a quarter of what it was. The window is the main light. The glass is real now: see-through, with rain-streaked grime from ambientCG (SurfaceImperfections003).</p>
+<p>Indoors the image was brightened far too much: ambient light stayed at full strength, the exposure rose higher than outdoors, and a flat fill light lit every wall the same. Now ambient light indoors is 30%, exposure stays close to outdoors, your eyes adapt slowly and only part of the way, and the fill light is a quarter of what it was. The window is the main light. The glass has rain-streaked grime from ambientCG (SurfaceImperfections003).</p>
 <figure class="compare"><img src="flat_before.jpg" alt="Before: A kitchen in the afternoon" width="1600" height="900"><img src="flat_after.jpg" alt="After: A kitchen in the afternoon"><figcaption>A kitchen in the afternoon</figcaption></figure>
+
+<h2>Windows you can see through</h2>
+<p>The glass was see-through, but there was a solid wall behind it. The flats' windows don't line up with the windows painted on the building's facade, so cutting real holes would have left holes in the facade. Instead, while you're inside a building, the walls behind the 16 nearest windows open up: the room wall, the plain wall behind it and the facade. You look out at the real street, and sunlight comes in through the opening. Each window has a deep plaster reveal. When you step outside, the openings close, and the facade looks as it always did.</p>
+<figure class="compare"><img src="glass_before.jpg" alt="Before: The kitchen window" width="1600" height="900"><img src="glass_after.jpg" alt="After: The kitchen window"><figcaption>The kitchen window</figcaption></figure>
+<figure class="shot"><img src="glass_close.jpg" alt="Looking out of the window, close up" width="1600" height="900"><figcaption>Close up. The dark strip at the edge is the back of the facade's own window frame, which doesn't line up with the flat's window.</figcaption></figure>
+<figure class="shot"><img src="glass_outside.jpg" alt="The same building from the street" width="1600" height="900"><figcaption>The same building from the street: the facade is unchanged</figcaption></figure>
 
 <h2>The reflection on a cloudy night</h2>
 <p>The moon wasn't dimmed by clouds at all. Now it is, the way the sun is, so the fog is darker on overcast nights. The bright patch that stays on the road is the camp's floodlight, 23 m ahead, reflecting in the wet asphalt.</p>
