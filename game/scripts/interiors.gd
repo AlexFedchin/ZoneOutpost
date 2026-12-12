@@ -70,22 +70,17 @@ var _tick := 0.0
 
 func _init() -> void:
 	walls.clear()
+	# glass thirty years old: see-through where it is clean, dull and dark where the rain left its streaks (ambientCG SurfaceImperfections003)
 	_pane = StandardMaterial3D.new()
-	_pane.albedo_color = Color(0.10, 0.11, 0.11)
-	_pane.roughness = 0.35
+	_pane.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_pane.albedo_texture = Game.tex("res://assets/tex/WindowDirt_Color.png")      # colour and opacity from the dirt
+	_pane.roughness = 1.0
+	_pane.roughness_texture = Game.tex("res://assets/tex/WindowDirt_Roughness.jpg")
+	_pane.metallic_specular = 0.6
 	_pane.emission_enabled = true
-	var fn := FastNoiseLite.new()
-	fn.frequency = 0.02
-	var grad := Gradient.new()
-	grad.colors = PackedColorArray([Color(0.45, 0.44, 0.40), Color(1, 1, 1)])
-	var nt := NoiseTexture2D.new()
-	nt.noise = fn
-	nt.seamless = true
-	nt.color_ramp = grad
-	_pane.emission_texture = nt
-	_pane.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	_pane.emission_texture = _pane.albedo_texture
 	_pane.uv1_triplanar = true
-	_pane.uv1_scale = Vector3.ONE * 0.35
+	_pane.uv1_scale = Vector3.ONE * 0.45
 	_cloth = StandardMaterial3D.new()
 	_cloth.albedo_color = Color(0.40, 0.34, 0.24)
 	_cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -107,8 +102,8 @@ func _process(delta: float) -> void:
 		l.light_energy = 5.5 * day * dull
 		l.light_color = c
 		l.visible = day > 0.02
-	_pane.emission = Color(0.62, 0.68, 0.70) * c
-	_pane.emission_energy_multiplier = 2.2 * day * dull + 0.02
+	_pane.emission = Color(0.62, 0.68, 0.70) * c      # only a faint haze on the dirt: the light itself comes from outside
+	_pane.emission_energy_multiplier = 0.9 * day * dull + 0.02
 	for p in _probes:
 		p.ambient_color_energy = lerpf(0.06, 0.34, day * dull)
 
@@ -228,7 +223,7 @@ func boards() -> Material: return flooring("Planks033B", 1.8, Color(0.62, 0.46, 
 func stone() -> Material: return flooring("Terrazzo012", 1.6, Color(0.40, 0.39, 0.37))
 func tiles() -> Material: return flooring("Tiles133A", 1.2, Color(0.46, 0.36, 0.31))
 func lino() -> Material: return flooring("Tiles133A", 3.6, Color(0.42, 0.40, 0.30))
-func bare() -> Material: return flooring("Concrete044D", 2.6, Color(0.58, 0.57, 0.55))
+func bare() -> Material: return flooring("Concrete032", 2.6, Color(0.66, 0.65, 0.63))
 func ceiling() -> Material: return wall_mat(0, Color(0.58, 0.56, 0.51), Color(0.5, 0.5, 0.5), {"line_y": -99.0, "worn": 0.85})
 
 func _quad(m: Material, o: Vector3, ex: Vector3, ey: Vector3, n: Vector3) -> void:
@@ -1144,10 +1139,10 @@ func _office(all: Rect2) -> void:
 ## Three rooms under the yard: the one with the stairs and Kuzmich's counter,
 ## the barracks to the north and the machine room to the south.
 func bunker(node: Node3D, main: Rect2, north: Rect2, south: Rect2, stairs: Vector2) -> void:
-	begin(node, 2.7, -4.0, "Bunker")
+	begin(node, 2.6, -4.0, "Bunker")      # the slab above has its underside at -1.30: the ceiling stays well clear of it
 	under = [main, north, south, Rect2(-17, 1, 6, 2)]
 	var green := Color(0.15, 0.20, 0.15)
-	_holes.append({"p": Vector2(main.end.x, stairs.y), "w": 2.0, "h": 2.7, "x": false})
+	_holes.append({"p": Vector2(main.end.x, stairs.y), "w": 2.0, "h": 2.6, "x": false})
 	_taken.append(Rect2(main.end.x - 1.8, stairs.y - 1.1, 2.0, 2.2))
 	_taken.append(Rect2(main.position.x, main.position.y, 3.4, main.size.y))      # the shop
 	_taken.append(Rect2(-22.4, 1.2, 3.2, 3.4))                                   # where people wait out an emission
@@ -1177,7 +1172,7 @@ func bunker(node: Node3D, main: Rect2, north: Rect2, south: Rect2, stairs: Vecto
 	_at("gunrack", Vector2(-20.4, -1.68))
 	_hang(main, "hermdoor", "N", 0.275, 0.05)
 	_at("ammocrate", Vector2(-19.7, -1.0), 80.0)
-	_at("bench", Vector2(-20.6, 5.2))
+	_at("bench", Vector2(-20.6, 5.2), 180.0)
 	_hang(main, "poster1", "S", 0.72, 1.4)
 	_hang(main, "elpanel", "E", 0.22, 1.3)
 	var tb := _at("table", Vector2(-21.4, -0.1))

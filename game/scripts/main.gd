@@ -28,6 +28,7 @@ var _was_night := false
 var _spawn_cd := 5.0
 var _bark_cd := 0.0
 var _lightning := 0.0
+var _surge := 0.0
 var _lightning_cd := 1.0
 var _base_warn_cd := 0.0
 var _was_inside := true
@@ -786,9 +787,14 @@ func _process(delta: float) -> void:
 
 	# camera shake during the storm
 	if Game.emission == 2:
-		player.cam.h_offset = randf_range(-1, 1) * 0.02
-		player.cam.v_offset = randf_range(-1, 1) * 0.02
+		# a slow sway, and a soft surge when the lightning strikes
+		var st := Time.get_ticks_msec() * 0.001
+		_surge = move_toward(_surge, 1.0 if _lightning > 0.0 else 0.0, delta * (4.0 if _lightning > 0.0 else 1.0))
+		var amp := 0.005 + 0.005 * _surge
+		player.cam.h_offset = (sin(st * 4.4) * 0.6 + sin(st * 9.1 + 1.3) * 0.4) * amp
+		player.cam.v_offset = (sin(st * 5.7 + 0.7) * 0.6 + sin(st * 11.3 + 2.1) * 0.4) * amp
 	else:
+		_surge = 0.0
 		player.cam.h_offset = 0.0
 		player.cam.v_offset = 0.0
 
@@ -933,7 +939,7 @@ func _update_sky(delta: float) -> void:
 	env.volumetric_fog_density *= 1.0 - Game.indoors * 0.6
 	env.volumetric_fog_albedo = Color(1, 1, 1).lerp(Color(0.9, 0.55, 0.5), e)
 	env.volumetric_fog_emission = Color(1.0, 0.32, 0.12) * (wave * 0.25 + pulse * 0.02)
-	env.ambient_light_energy = lerpf(1.6, 1.0, dayness) * (1.0 + 0.12 * pulse + wave * 1.2)
+	env.ambient_light_energy = lerpf(1.6, 1.0, dayness) * (1.0 + 0.12 * pulse + wave * 1.2) * (1.0 - Game.indoors * 0.7)
 	env.ssr_enabled = Settings.graphics >= 2 and Game.wet > 0.2
 	# outdoors by day the shade needs light from the sky
 	env.sdfgi_energy = lerpf(1.7, 1.95, dayness * (1.0 - Game.indoors))
@@ -942,7 +948,8 @@ func _update_sky(delta: float) -> void:
 	sun.light_color = Color(1.0, 0.95, 0.88).lerp(Color(1.0, 0.62, 0.38), golden).lerp(Color(1.0, 0.6, 0.5), e)
 	sun.light_volumetric_fog_energy = lerpf(0.45, 0.30, Game.mist)
 	sun.visible = sun.light_energy > 0.01
-	moon.light_energy = (1.0 - dayness) * 0.5
+	moon.light_energy = (1.0 - dayness) * 0.5 * (1.0 - dull * 0.85)
+	moon.light_volumetric_fog_energy = 1.0 - dull * 0.85
 	moon.visible = moon.light_energy > 0.005
 
 	# lightning during the storm

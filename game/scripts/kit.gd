@@ -19,7 +19,8 @@ static func has(name: String) -> bool:
 	return ResourceLoader.exists("res://assets/m/%s.glb" % name)
 
 ## opts: size (metres along axis), axis "x"/"y"/"z", yaw (degrees), pick (node
-## name part), skip (array of name parts), rust/moss/dirt/sat/bright, sway,
+## name part), skip (array of name parts), rust/moss/dirt/sat/bright, sway, stuck (rust and dirt go with the model:
+## for things that move),
 ## twosided, low (how much of the height is solid, for World.put),
 ## range (draw distance), shadow, rot (Euler degrees, to stand a model up)
 static func item(name: String, opts := {}) -> Dictionary:
@@ -155,6 +156,8 @@ static func weather(src: Material, opts := {}, facade := false) -> Material:
 		defs.append("FADE")
 	if opts.get("grass", false):
 		defs.append("GRASS")
+	if opts.get("stuck", false):
+		defs.append("OBJECT")
 	var m := ShaderMaterial.new()
 	m.shader = _shader(defs, "cull_disabled" if opts.get("twosided", false) or b.cull_mode == BaseMaterial3D.CULL_DISABLED or "SCISSOR" in defs else "cull_back")
 	m.set_shader_parameter("albedo_tex", b.albedo_texture)

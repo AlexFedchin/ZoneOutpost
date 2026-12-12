@@ -89,7 +89,7 @@ func _ready() -> void:
 	add_child(legs)
 
 	take(Game.slots[0] if Game.slots[0] != "" else "knife")
-	var keys := {"bolt": KEY_G, "antirad": KEY_X}
+	var keys := {"bolt": KEY_G, "antirad": KEY_X, "map": KEY_M}
 	for a in keys:
 		if not InputMap.has_action(a):
 			InputMap.add_action(a)

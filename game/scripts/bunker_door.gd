@@ -15,7 +15,7 @@ func _ready() -> void:
 		hinge.collision_mask = 0
 		hinge.position = Vector3(0, 0, side * 1.0)
 		add_child(hinge)
-		var it := Kit.item("bunkerdoor", {"size": 2.26, "axis": "y", "dirt": 0.9, "sat": 0.3, "bright": 0.5, "rust": 0.5, "moss": 0.1})
+		var it := Kit.item("bunkerdoor", {"size": 2.26, "axis": "y", "dirt": 0.9, "sat": 0.3, "bright": 0.5, "rust": 0.5, "moss": 0.1, "stuck": true})
 		var sz: Vector3 = it["size"] if it["ok"] else Vector3(1, 2.26, 0.3)
 		var thin_x := sz.x < sz.z           # which way the model is flat
 		var wide := maxf(sz.x, sz.z)

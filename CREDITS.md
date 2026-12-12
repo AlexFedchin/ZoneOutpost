@@ -46,11 +46,11 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Conserve | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/conserve-e55622db71af482cb943c71bd5be811b |
 | Cooking Utensils | Valeria Gerontopoulos | CC Attribution | https://sketchfab.com/3d-models/cooking-utensils-6a8f050c7f374df1819d388495f2ad05 |
 | Crashed Abandoned Car - Game Ready | Rashad Ibrahimli | CC Attribution | https://sketchfab.com/3d-models/crashed-abandoned-car-game-ready-66ef51a84c9843dda53bf0b4b9020011 |
-| Crashed Helicopter | anantvijaysingh | CC Attribution | https://sketchfab.com/3d-models/crashed-helicopter-5dee3e95fe7047249b4bcdc616686312 |
+| Crashed helicopter | J1G4R | CC Attribution | https://sketchfab.com/3d-models/crashed-helicopter-1ad46b04f23d43dbb2730c9435c1a7cc |
 | Crates And Barrels | SpatialNeglect | CC Attribution | https://sketchfab.com/3d-models/crates-and-barrels-5ae3c72285474862a89d69c2f2ad2246 |
 | Crushed Van | Giallovero | CC Attribution | https://sketchfab.com/3d-models/crushed-van-97175219685b4fa39990e1708c03a98a |
 | Cyan Artifact | RadTheZealot | CC Attribution | https://sketchfab.com/3d-models/cyan-artifact-0077b6c8d2984a8cb79fa213d1a438b0 |
-| Dead Tree | MaX3Dd | CC Attribution | https://sketchfab.com/3d-models/dead-tree-33ccce6111604656a4b5709483670ec3 |
+| Dead Tree | hayabuzaa | CC Attribution | https://sketchfab.com/3d-models/dead-tree-5bed8d70d0004c17b9ba319a4d9ed581 |
 | Debris Pack Concrete and Props Low poly 3D model | pranavy94 | CC Attribution | https://sketchfab.com/3d-models/debris-pack-concrete-and-props-low-poly-3d-model-2279242bd91743f8833dfd651e681d59 |
 | Degtyarov | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/degtyarov-d6f2e5dbf65843b483fa7d0748b74b1c |
 | Delicious Polish vodka bottle | Marcin.Kwiatkowski | CC Attribution | https://sketchfab.com/3d-models/delicious-polish-vodka-bottle-2527cdd4e465404a9e049171f506fc14 |
@@ -59,6 +59,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Dirty Crumpled Pieces of Paper - 6 Piece Set | Sunbox Games | CC Attribution | https://sketchfab.com/3d-models/dirty-crumpled-pieces-of-paper-6-piece-set-7f8b8e5eeb74428f9f326a398baccb5d |
 | Document Clipboard with Pen - Game Ready | Marko3D | CC Attribution | https://sketchfab.com/3d-models/document-clipboard-with-pen-game-ready-7acd0bdc343b409f9cd6085bf4b9fadf |
 | Double Barrel Shotgun | Connor S. Nielsen | CC Attribution | https://sketchfab.com/3d-models/double-barrel-shotgun-3a47daa893194d618fbd2cdefbbaa4f9 |
+| Dry Tree | alejandro_carpente | CC Attribution | https://sketchfab.com/3d-models/dry-tree-9156f0dfc1ca400da83df4e7473890ec |
 | DShK Metro 2033 Redux | Rika | CC Attribution | https://sketchfab.com/3d-models/dshk-metro-2033-redux-241e63baecbc42b8b8cd6abe610d85a3 |
 | Dumpster Low poly | Be-Ru | CC Attribution | https://sketchfab.com/3d-models/dumpster-low-poly-8028d24584684a288b0c2dc35d820765 |
 | Ecolog | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/ecolog-5fa579d6ab0b4e949061d40617dda763 |
@@ -87,6 +88,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | KS-23 Shotgun | Sassiska | CC Attribution | https://sketchfab.com/3d-models/ks-23-shotgun-4eb00431f389451fb010c9f34f5a497b |
 | Lab Glassware | thelegokid4455 | CC Attribution | https://sketchfab.com/3d-models/lab-glassware-18910c5df5134de784ed6811407e2a05 |
 | LAZ-699 Soviet Bus | spacelynxcanfly | CC Attribution | https://sketchfab.com/3d-models/laz-699-soviet-bus-5ce9ec9d67fd4160b0dcf1edf5c15452 |
+| Leafless tree | fernandezabiuso24 | CC Attribution | https://sketchfab.com/3d-models/leafless-tree-13f9ba3636dd41db9c28e322ab22862d |
 | Lenin Statue | spacelynxcanfly | CC Attribution | https://sketchfab.com/3d-models/lenin-statue-6f3183e077cd4a059493287f7b481741 |
 | LESNIK FROM STALKER | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/lesnik-from-stalker-b85f50bab0984850a0d90e2dd15ae776 |
 | Low Poly - Power Pole | tadeus | CC Attribution | https://sketchfab.com/3d-models/low-poly-power-pole-2b0d1feb52474d808ae6999c81d42e89 |
@@ -106,6 +108,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Medkit_low | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/medkit-low-d7ef295b68684fa39c1477b79879e890 |
 | Merc | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/merc-f0bebbaf0a9a4307a3c96bce776d2c99 |
 | Metal door with intercom // Gameready PBR | ebuchij animeshnik | CC Attribution | https://sketchfab.com/3d-models/metal-door-with-intercom-gameready-pbr-ad33c57cfcd047bea0853d47a7d44f62 |
+| Mid Poly Dead Pine Tree | sujirour | CC Attribution | https://sketchfab.com/3d-models/mid-poly-dead-pine-tree-84b73e8b6efb4ca7b47409c89689927a |
 | Military Medical Cabinet | RquesT | CC Attribution | https://sketchfab.com/3d-models/military-medical-cabinet-1acbdf5ac43c49e8aad25390e548d0e2 |
 | Mosin Nagant | TN_Nomad | CC Attribution | https://sketchfab.com/3d-models/mosin-nagant-2fd8a7efd9254b8b81b06934b7782954 |
 | Moskvitch (low poly) | pinokio21 | CC Attribution | https://sketchfab.com/3d-models/moskvitch-low-poly-34d6c2c308d24d6c849b1ce604dba409 |
@@ -143,6 +146,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Old Soviet Telephone | Ruslan Maer | CC Attribution | https://sketchfab.com/3d-models/old-soviet-telephone-6e9cbf3bce264ad79cdbf7b0e32ee63a |
 | Old Suitcase | Amarveer | CC Attribution | https://sketchfab.com/3d-models/old-suitcase-e5a6bbb4b916430e9440c571d3ab1f93 |
 | Old Tires - Dirt (Low Poly) | Berk Gedik | CC Attribution | https://sketchfab.com/3d-models/old-tires-dirt-low-poly-1929673829054c2b8085d743e652acab |
+| Old tree | evolveduk | CC Attribution | https://sketchfab.com/3d-models/old-tree-3cb4d59eb4844dc4802480e9ee53785e |
 | Old TV Gorizont 204 | valentin321 | CC Attribution | https://sketchfab.com/3d-models/old-tv-gorizont-204-dad0337f7acb41dda779cc953219b635 |
 | Old wooden door | Sousinho | CC Attribution | https://sketchfab.com/3d-models/old-wooden-door-0b1053411bdb4af1b5a78a28887217aa |
 | Old, dirty, stacked tires, PBR textures [free] | ZiemniaQ | CC Attribution | https://sketchfab.com/3d-models/old-dirty-stacked-tires-pbr-textures-free-f9d64bd1fdde49fe8571f83f59114663 |
@@ -167,7 +171,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Pripyat Palace of Culture, "Energetik" | AndrewDW | CC Attribution | https://sketchfab.com/3d-models/pripyat-palace-of-culture-energetik-e2647265ab4949cfaef2d021e24cec23 |
 | Pripyat sign | MLGprogect | CC Attribution | https://sketchfab.com/3d-models/pripyat-sign-eef10a9395084d1683c00b02acefd878 |
 | PSX Low Poly Old Wooden Village Bench | Rakalyse | CC Attribution | https://sketchfab.com/3d-models/psx-low-poly-old-wooden-village-bench-162b888103154d5ebbba57797f29aa19 |
-| Radiation Sign Dirty Destroyed | seba0456 | CC Attribution | https://sketchfab.com/3d-models/radiation-sign-dirty-destroyed-e483a3a18aa344a8808ee8656dec9e1b |
+| radiation_sign | b4_cobra | CC Attribution | https://sketchfab.com/3d-models/radiation-sign-8196a304a204428c8506fcc3b99437a7 |
 | Radio_Vostok | olegolegperepelica | CC Attribution | https://sketchfab.com/3d-models/radio-vostok-e2343a38510f4ff78e9eaca9babc5969 |
 | RBM. Radio station (USSR) | Lyskilde | CC Attribution | https://sketchfab.com/3d-models/rbm-radio-station-ussr-c932a023509848a0ad284abdc2b1e047 |
 | Real Bush | Marbles studio | CC Attribution | https://sketchfab.com/3d-models/real-bush-62618c3260b142cfb7ef499d75a8d21a |
@@ -279,7 +283,7 @@ Attacks, flinches and deaths of the four-legged mutants (only the movements are 
 
 ## Textures
 
-Asphalt025C, Asphalt026C, Asphalt031, Bricks060, Bricks070, Concrete035, Concrete042C, Concrete044C, Concrete044D, Grass001, Grass004, Ground023, Ground037, Ground067, Moss002, PaintedPlaster016, PaintedPlaster018, Planks033B, Planks037A, Plaster007, Rust009, ScatteredLeaves009, Terrazzo012, Tiles133A, Wallpaper002C, WoodFloor052: [ambientCG](https://ambientcg.com) (CC0).
+Asphalt025C, Asphalt026C, Asphalt031, Bricks060, Bricks070, Concrete032, Concrete035, Concrete042C, Concrete044C, Concrete044D, Grass001, Grass004, Ground023, Ground037, Ground067, Moss002, PaintedPlaster016, PaintedPlaster018, Planks033B, Planks037A, Plaster007, Rust009, ScatteredLeaves009, Terrazzo012, Tiles133A, Wallpaper002C, WoodFloor052: [ambientCG](https://ambientcg.com) (CC0).
 
 ## Sounds (Freesound)
 

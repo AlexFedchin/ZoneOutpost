@@ -20,6 +20,11 @@ var _fade: ColorRect
 func _ready() -> void:
 	layer = 20
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if not InputMap.has_action("map"):
+		InputMap.add_action("map")
+		var ev := InputEventKey.new()
+		ev.physical_keycode = KEY_M
+		InputMap.action_add_event("map", ev)
 	_load = LoadingScreen.new()
 	_load.visible = false
 	add_child(_load)
@@ -72,10 +77,35 @@ func _sub(p: String, from: String) -> void:
 	_back_to = from
 	show_page(p)
 
-func _unhandled_input(e: InputEvent) -> void:
-	if Blackbox.open or not is_open() or page == "loading":
+## M in play: the PDA straight on the map.
+func _open_map(e: InputEvent) -> void:
+	if not (e is InputEventKey) or not e.is_action_pressed("map") or e.echo:
 		return
-	var tab := e.is_action_pressed("pda") and hands != null and camp == null
+	var m := get_tree().current_scene
+	var p = Game.player
+	if m == null or p == null or not is_instance_valid(p) or p.dead or p.frozen or p.skinning or p.healing:
+		return
+	if not m.get("started") or m.has_method("_testing") and m._testing():
+		return
+	if m.hud.dialog_open() or m.hud.bag.is_open() or get_tree().paused:
+		return
+	if get_viewport().gui_get_focus_owner() is LineEdit:
+		return
+	m._pause("map")
+	get_viewport().set_input_as_handled()
+
+func _unhandled_input(e: InputEvent) -> void:
+	if Blackbox.open:
+		return
+	if not is_open():
+		if hands != null and camp == null:
+			_open_map(e)
+		return
+	if page == "loading":
+		return
+	var tab := (e.is_action_pressed("pda") or e.is_action_pressed("map")) and hands != null and camp == null
+	if e.is_action_pressed("map") and (get_viewport().gui_get_focus_owner() is LineEdit):
+		return
 	if not (e.is_action_pressed("ui_cancel") or tab):
 		return
 	get_viewport().set_input_as_handled()
@@ -258,7 +288,7 @@ func _slider(box: Control, paper: bool, name: String, now: float, lo: float, hi:
 
 func _controls(box: Control, paper: bool) -> void:
 	for r in [["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump"], ["Left mouse", "Shoot"], ["Right mouse", "Aim (hold)"], ["R", "Reload"], ["1, 2, 3", "First gun, second gun, knife"], ["Q, wheel", "The other gun"],
-			["E", "Talk, search, trade, cut up"], ["F", "Flashlight"], ["H", "Use a medkit"], ["I", "Backpack: choose your guns"], ["Tab", "PDA: map, log"], ["T (hold)", "Pass the time"], ["V", "Voices on or off"], ["F8", "Report a problem"], ["Esc", "Pause"]]:
+			["E", "Talk, search, trade, cut up"], ["F", "Flashlight"], ["H", "Use a medkit"], ["I", "Backpack: choose your guns"], ["Tab", "PDA: map, log"], ["M", "Map"], ["G", "Throw a bolt"], ["X", "Anti-rad"],["T (hold)", "Pass the time"], ["V", "Voices on or off"], ["F8", "Report a problem"], ["Esc", "Pause"]]:
 		var h := HBoxContainer.new()
 		var k := PropUi.label(r[0], "type" if paper else "mono", 25, PropUi.RED if paper else PropUi.AMBER)
 		k.custom_minimum_size = Vector2(190, 41)

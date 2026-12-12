@@ -30,6 +30,7 @@ var _fighting := false           # the fight music is on (with hysteresis)
 var _calm_t := 0.0               # how long the threat has been low
 var _last_call := -100.0         # when the last distant call was
 var _breath := 0.0
+var _hush := false               # quiet_notify() is emitting: no beep
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -56,7 +57,9 @@ func _ready() -> void:
 	lim.ceiling_db = -0.5
 	AudioServer.add_bus_effect(0, lim)
 	get_tree().node_added.connect(_on_node)
-	Game.notify.connect(func(_t: String) -> void: ui("pda_beep", -20.0))
+	Game.notify.connect(func(_t: String) -> void:
+		if not _hush:
+			ui("pda_beep", -20.0))
 	apply_volumes()
 
 func apply_volumes() -> void:
@@ -129,6 +132,27 @@ func later(sec: float, name: String, db := 0.0) -> void:
 	await get_tree().create_timer(sec, false).timeout
 	if mode == "game":
 		play(name, db)
+
+## Like later(), but the sound is faded out after `length` seconds if it runs longer.
+func later_cut(sec: float, name: String, db: float, length: float) -> void:
+	await get_tree().create_timer(sec, false).timeout
+	if mode != "game":
+		return
+	var p := play(name, db)
+	if p == null:
+		return
+	await get_tree().create_timer(maxf(length - 0.15, 0.05), false).timeout
+	if is_instance_valid(p):
+		var tw := p.create_tween()
+		tw.tween_property(p, "volume_db", -60.0, 0.15)
+		tw.tween_callback(p.stop)
+		tw.tween_callback(p.queue_free)
+
+## A message on the HUD without the PDA beep (loot and the like).
+func quiet_notify(text: String) -> void:
+	_hush = true
+	Game.notify.emit(text)
+	_hush = false
 
 ## A sound somewhere in the world. Far-off ones arrive late, and ones behind a
 ## wall are duller. `size` is how far it carries: 2 a step, 12 a growl, 40 a shot.

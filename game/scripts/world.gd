@@ -138,10 +138,49 @@ func put(model: String, opts: Dictionary, pos: Vector3, yaw := 0.0, solid := tru
 	var lean := (ground.slope_basis(p.x, p.z) if pos.y == 0.0 else Basis()) * Basis(Vector3.UP, deg_to_rad(yaw)) * Basis.from_euler(tilt)
 	Kit.add(it, Transform3D(lean, p))
 	var sz: Vector3 = it["size"]
-	if solid:
+	if solid and opts.get("cells", false):
+		_solid_cells(it, p, lean, int(opts["cells"]), float(opts.get("cap", 1.2)))
+	elif solid:
 		var up_to := sz.y * float(opts.get("low", 1.0))
 		_solid(p + lean * Vector3(0, up_to * 0.5, 0), Vector3(sz.x, up_to, sz.z) * 0.92, lean)
 	return sz
+
+## Colliders that follow a model's real footprint (0.5 m cells, rows merged), for curved things like sandbag rows.
+func _solid_cells(it: Dictionary, p: Vector3, lean: Basis, min_verts := 1, cap := 1.2) -> void:
+	var cell := 0.5
+	var top := {}
+	var count := {}
+	for part in it["parts"]:
+		var mesh: Mesh = part[0]
+		var xf: Transform3D = part[1]
+		for si in mesh.get_surface_count():
+			for v in (mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+				var w := xf * v
+				var k := Vector2i(floori(w.x / cell), floori(w.z / cell))
+				top[k] = maxf(float(top.get(k, 0.0)), w.y)
+				count[k] = int(count.get(k, 0)) + 1
+	var rows := {}
+	for k in top:
+		if int(count[k]) < min_verts:
+			continue
+		var r: Array = rows.get(k.y, [])
+		r.append(k.x)
+		rows[k.y] = r
+	for z in rows:
+		var xs: Array = rows[z]
+		xs.sort()
+		var i := 0
+		while i < xs.size():
+			var j := i
+			var h := float(top[Vector2i(xs[i], z)])
+			while j + 1 < xs.size() and xs[j + 1] == xs[j] + 1:
+				j += 1
+				h = maxf(h, float(top[Vector2i(xs[j], z)]))
+			h = clampf(h, 0.3, cap)
+			var w := (j - i + 1) * cell
+			var mid := Vector3((xs[i] * cell) + w * 0.5, h * 0.5, z * cell + cell * 0.5)
+			_solid(p + lean * mid, Vector3(w, h, cell), lean)
+			i = j + 1
 
 func _solid(c: Vector3, size: Vector3, basis_ := Basis()) -> void:
 	var cs := CollisionShape3D.new()
@@ -703,13 +742,15 @@ func tree_o(model: String, size: float, extra := {}) -> Dictionary:
 	o["moss"] = 0.0
 	o["bright"] = float(extra.get("bright", 1.0)) * 1.15
 	match model:
-		"deadtree2": o["sink"] = size * 0.07
-		"deadtree3": o["size"] = size * 0.55
+		"deadtree2": o["sink"] = size * 0.17      # the root flare is the lowest 17% of the model: buried, only the trunk shows
+		"deadtree3":
+			o["size"] = size * 0.55
+			o["sink"] = size * 0.066
 		"deadtree4": o["bright"] = float(extra.get("bright", 1.0)) * 1.6
-		"deadtree5": o["sink"] = size * 0.03
+		"deadtree5": o["sink"] = size * 0.05
 		"deadtree6":
 			o["size"] = size * 1.3
-			o["sink"] = size * 0.03
+			o["sink"] = size * 0.16
 	return o
 
 ## Any of the abandoned cars.
@@ -792,7 +833,7 @@ func _outpost() -> void:
 	_barricade(Vector2(-31.5, 28), Vector2(-31.5, 46), [])                       # south-west corner
 	_barricade(Vector2(-31.5, 46), Vector2(-15, 46), [])
 	for p in [[Vector3(-4.4, 0, -15.8), 0.0], [Vector3(4.4, 0, -15.8), 0.0], [Vector3(36.5, 0, -4.4), 90.0], [Vector3(36.5, 0, 4.4), 90.0]]:
-		if put("sandbags", _o(5.0, "x"), p[0], p[1]) == Vector3.ZERO:
+		if put("sandbags", _o(5.0, "x", {"cells": true}), p[0], p[1]) == Vector3.ZERO:
 			_solid(ground.on(p[0], 0.5), Vector3(1.8, 1.0, 0.8), Basis(Vector3.UP, deg_to_rad(p[1])))
 	_blocked.append(Rect2(CAMP.x - 11, CAMP.z - 10, 24, 20))
 
@@ -1831,17 +1872,7 @@ func _heli() -> void:
 	var burnt := {"tint": Color(0.42, 0.38, 0.35), "bright": 0.65, "moss": 0.0}
 	_patch(c, 12.0, Color(0.02, 0.016, 0.012, 0.9))
 	_patch(c, 7.0, Color(0.0, 0.0, 0.0, 0.85), 0.0, 0.09)
-	var sz := put("heli_wreck", _o(18.0, "x", {"rust": 0.35, "dirt": 0.95, "sat": 0.6, "moss": 0.1, "bright": 0.7, "tint": Color(0.42, 0.45, 0.33), "range": 300.0}), HELI, yaw, false, Vector3(0.03, 0, 0.08))
-	if sz != Vector3.ZERO:
-		_solid(c + Vector3(0, 1.3, 0), Vector3(10.0, 2.6, 2.6), Basis(Vector3.UP, deg_to_rad(yaw)))
-	# what flew off it
-	for k in 7:
-		var a := rh.randf() * TAU
-		var q := c + Vector3(cos(a), 0, sin(a)) * rh.randf_range(5.5, 11.0)
-		if (q - c).dot(perp) > 6.0 or (q - c).dot(perp) < -6.0 and (q - c).dot(along) > 2.0:
-			continue          # the burners' spots and the pilot stay clear
-		box(self, ground.on(q, 0.12), Vector3(rh.randf_range(0.9, 1.9), 0.06, rh.randf_range(0.6, 1.2)), m_rust, false, Vector3(rh.randf_range(-12, 12), rh.randf() * 360.0, rh.randf_range(-12, 12)))
-	box(self, ground.on(c + along * -10.5 + perp * 1.5, 0.5), Vector3(6.5, 0.06, 0.4), m_rust, false, Vector3(8, yaw + 70.0, 14))        # a rotor blade
+	var sz := put("heli_crash", _o(16.0, "z", {"bright": 8.0, "dirt": 0.2, "moss": 0.0, "sat": 1.0, "range": 300.0, "cells": 15, "cap": 2.4}), HELI, yaw + 90.0, true, Vector3(0.03, 0, 0.08))
 	put_any([["debris", _o(2.6, "x", {"dirt": 1.0, "bright": 0.6})], ["rubble1", _o(2.2, "x", {"dirt": 1.0, "bright": 0.6})]], (c + along * 6.0 + perp * 1.5) * FLAT, rh.randf() * 360.0, false)
 	# burnt trees round the clearing
 	for k in 9:
@@ -2128,7 +2159,7 @@ func _camp_day(day: int) -> void:
 			put("ammocrate", _o(0.95, "x", {"dirt": 0.4, "moss": 0.0}), at + Vector3(1.2, 0, 0.3), -15.0, true)
 		4:            # more sandbags at the gates
 			for e in [[Vector3(-9.6, 0, -15.8), 3.0], [Vector3(9.6, 0, -15.8), -3.0], [Vector3(36.5, 0, -9.6), 90.0], [Vector3(36.5, 0, 9.6), 88.0]]:
-				put("sandbags", _o(5.0, "x"), e[0], e[1])
+				put("sandbags", _o(5.0, "x", {"cells": true}), e[0], e[1])
 		5:            # what the mutants left of themselves
 			for p in [Vector3(-6.5, 0, -13.2), Vector3(6.5, 0, -13.2), Vector3(34.4, 0, 7.5)]:
 				_skull(p, rh.randf_range(-30, 30))

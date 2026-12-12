@@ -1,6 +1,7 @@
 shader_type spatial;
 // A model's own textures plus thirty years outdoors: dirt, rust, moss.
-// kit.gd replaces CULL_MODE, and adds SCISSOR / FACADE / SWAY defines.
+// kit.gd replaces CULL_MODE, and adds SCISSOR / FACADE / SWAY / OBJECT defines.
+// OBJECT: rust and dirt stay put on the model, for doors and anything else that moves.
 render_mode CULL_MODE;
 //DEFINES
 uniform sampler2D albedo_tex : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -38,12 +39,21 @@ varying vec3 wpos;
 varying flat float v_age;
 #endif
 varying vec3 wn;
+#ifdef OBJECT
+varying vec3 opos;
+varying vec3 onrm;
+#endif
 #ifdef FACADE
 varying vec3 lp;
 #endif
 
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+#ifdef OBJECT
+	// the model's own position in metres: turning it changes nothing
+	opos = VERTEX * vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
+	onrm = NORMAL;
+#endif
 #ifdef SWAY
 #ifdef FADE
 	vec2 root = INSTANCE_CUSTOM.xz;
@@ -95,8 +105,15 @@ void fragment() {
 #ifdef SWAY
 	c = wither(c, v_age);
 #endif
-	float n1 = texture(noise_tex, wpos.xz * 0.13 + wpos.yy * 0.09).r;
-	float n2 = texture(noise_tex, wpos.zx * 0.71 + wpos.yy * vec2(0.63, 0.41)).r;
+#ifdef OBJECT
+	vec3 pp = opos;
+	vec3 pn = normalize(onrm);
+#else
+	vec3 pp = wpos;
+	vec3 pn = wn;
+#endif
+	float n1 = texture(noise_tex, pp.xz * 0.13 + pp.yy * 0.09).r;
+	float n2 = texture(noise_tex, pp.zx * 0.71 + pp.yy * vec2(0.63, 0.41)).r;
 	float r = rough * texture(rough_tex, UV).g;
 #ifdef FACADE
 	// rain streaks, soot under the roof line, damp and moss at the foot
@@ -112,11 +129,11 @@ void fragment() {
 #endif
 	if (rust > 0.0) {
 		float k = smoothstep(0.74 - rust * 0.25, 0.84 - rust * 0.25, n2 * 0.7 + n1 * 0.4);
-		vec2 ru = abs(wn.y) > 0.6 ? wpos.xz : (abs(wn.x) > abs(wn.z) ? wpos.zy : wpos.xy);
+		vec2 ru = abs(pn.y) > 0.6 ? pp.xz : (abs(pn.x) > abs(pn.z) ? pp.zy : pp.xy);
 		c = mix(c, texture(rust_tex, ru * 0.9).rgb * 0.75, k * 0.85);
 		r = mix(r, 0.95, k);
 	}
-	float up = smoothstep(0.45, 0.9, wn.y) * smoothstep(0.42, 0.66, n1 * 0.6 + n2 * 0.4);
+	float up = smoothstep(0.45, 0.9, pn.y) * smoothstep(0.42, 0.66, n1 * 0.6 + n2 * 0.4);
 	c = mix(c, mix(vec3(0.11, 0.108, 0.045), vec3(0.16, 0.13, 0.08), n2), up * moss);
 #ifdef SWAY
 	BACKLIGHT = c * 0.7;

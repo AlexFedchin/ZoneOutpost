@@ -56,7 +56,7 @@ func _ready() -> void:
 	add_child(_pivot)
 	_gun = Node3D.new()
 	_pivot.add_child(_gun)
-	var it := Kit.item("dshk", {"dirt": 0.35, "moss": 0.0})
+	var it := Kit.item("dshk", {"dirt": 0.35, "moss": 0.0, "stuck": true})
 	if it["ok"]:
 		var m := Node3D.new()
 		for p in it["parts"]:

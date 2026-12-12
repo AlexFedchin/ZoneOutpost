@@ -285,8 +285,10 @@ func _physics_process(delta: float) -> void:
 			_wander = randf_range(15.0, 40.0)
 			_goal = home + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3))
 
-	var run := Game.emission >= 1 or Game.is_night() or (tending != Vector3.INF and _kneel == 0.0)
-	var speed := 4.2 if run else 1.6
+	var run := Game.emission >= 1
+	var speed := 3.6 if run else 1.35
+	if tending != Vector3.INF and _kneel == 0.0 and not run:
+		speed = 2.6 if global_position.distance_to(tending) > 12.0 else 1.6
 	var face_dir := Vector3.ZERO
 	if talking and p:
 		face_dir = p.global_position - global_position

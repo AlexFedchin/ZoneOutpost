@@ -7,6 +7,7 @@ const LAYER := 32                # its own layer: only anomalies look for it
 const LIFE := 30.0
 
 var _clink := 0.0
+var _poked := false              # it has set off an anomaly already
 
 ## Throw one from `from` (the camera) along `dir`.
 static func throw(from: Node3D, parent: Node, dir: Vector3, carry := Vector3.ZERO) -> Bolt:
@@ -78,3 +79,10 @@ func _on_hit(_b: Node) -> void:
 
 func _physics_process(delta: float) -> void:
 	_clink = maxf(0.0, _clink - delta)
+	if _poked:
+		return
+	for a in get_tree().get_nodes_in_group("anomaly"):
+		var d: Vector3 = global_position - a.global_position
+		if absf(d.y) < 2.5 and Vector2(d.x, d.z).length() < a.r and a.poke(self):
+			_poked = true
+			return

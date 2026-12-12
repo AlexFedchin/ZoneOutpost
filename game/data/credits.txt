@@ -44,11 +44,11 @@ Condensed_milk - 3dmodelsst - CC Attribution
 Conserve - 3dmodelsst - CC Attribution
 Cooking Utensils - Valeria Gerontopoulos - CC Attribution
 Crashed Abandoned Car - Game Ready - Rashad Ibrahimli - CC Attribution
-Crashed Helicopter - anantvijaysingh - CC Attribution
+Crashed helicopter - J1G4R - CC Attribution
 Crates And Barrels - SpatialNeglect - CC Attribution
 Crushed Van - Giallovero - CC Attribution
 Cyan Artifact - RadTheZealot - CC Attribution
-Dead Tree - MaX3Dd - CC Attribution
+Dead Tree - hayabuzaa - CC Attribution
 Debris Pack Concrete and Props Low poly 3D model - pranavy94 - CC Attribution
 Degtyarov - 3dmodelsst - CC Attribution
 Delicious Polish vodka bottle - Marcin.Kwiatkowski - CC Attribution
@@ -57,6 +57,7 @@ Detailed 12 storey panel apartment building - bean(alwayshasbean) - CC Attributi
 Dirty Crumpled Pieces of Paper - 6 Piece Set - Sunbox Games - CC Attribution
 Document Clipboard with Pen - Game Ready - Marko3D - CC Attribution
 Double Barrel Shotgun - Connor S. Nielsen - CC Attribution
+Dry Tree - alejandro_carpente - CC Attribution
 DShK Metro 2033 Redux - Rika - CC Attribution
 Dumpster Low poly - Be-Ru - CC Attribution
 Ecolog - 3dmodelsst - CC Attribution
@@ -85,6 +86,7 @@ Kolbasa - 3dmodelsst - CC Attribution
 KS-23 Shotgun - Sassiska - CC Attribution
 Lab Glassware - thelegokid4455 - CC Attribution
 LAZ-699 Soviet Bus - spacelynxcanfly - CC Attribution
+Leafless tree - fernandezabiuso24 - CC Attribution
 Lenin Statue - spacelynxcanfly - CC Attribution
 LESNIK FROM STALKER - 3dmodelsst - CC Attribution
 Low Poly - Power Pole - tadeus - CC Attribution
@@ -104,6 +106,7 @@ Medkit_army - 3dmodelsst - CC Attribution
 Medkit_low - 3dmodelsst - CC Attribution
 Merc - 3dmodelsst - CC Attribution
 Metal door with intercom // Gameready PBR - ebuchij animeshnik - CC Attribution
+Mid Poly Dead Pine Tree - sujirour - CC Attribution
 Military Medical Cabinet - RquesT - CC Attribution
 Mosin Nagant - TN_Nomad - CC Attribution
 Moskvitch (low poly) - pinokio21 - CC Attribution
@@ -141,6 +144,7 @@ Old soviet table // Gameready PBR - ebuchij animeshnik - CC Attribution
 Old Soviet Telephone - Ruslan Maer - CC Attribution
 Old Suitcase - Amarveer - CC Attribution
 Old Tires - Dirt (Low Poly) - Berk Gedik - CC Attribution
+Old tree - evolveduk - CC Attribution
 Old TV Gorizont 204 - valentin321 - CC Attribution
 Old wooden door - Sousinho - CC Attribution
 Old, dirty, stacked tires, PBR textures [free] - ZiemniaQ - CC Attribution
@@ -165,7 +169,7 @@ Pripyat light poles - Nicolai Kilstrup - CC Attribution
 Pripyat Palace of Culture, "Energetik" - AndrewDW - CC Attribution
 Pripyat sign - MLGprogect - CC Attribution
 PSX Low Poly Old Wooden Village Bench - Rakalyse - CC Attribution
-Radiation Sign Dirty Destroyed - seba0456 - CC Attribution
+radiation_sign - b4_cobra - CC Attribution
 Radio_Vostok - olegolegperepelica - CC Attribution
 RBM. Radio station (USSR) - Lyskilde - CC Attribution
 Real Bush - Marbles studio - CC Attribution

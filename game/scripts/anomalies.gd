@@ -278,7 +278,7 @@ func take(a: Art) -> void:
 		return
 	Items.give("art:" + a.id)
 	Sfx.at("get_item", a.global_position, -2.0, 6.0)
-	Game.notify.emit("Found: " + t)
+	Sfx.quiet_notify("Found: " + t)
 	Game.log_event("Newbie took a %s out of %s." % [t, NAMES[a.field]])
 	arts.erase(a)
 	a.queue_free()

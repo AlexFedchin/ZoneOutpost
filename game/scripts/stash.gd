@@ -43,14 +43,6 @@ func ready_world() -> void:
 	cs.shape = sh
 	cs.position.y = size.y * 0.5
 	locker.add_child(cs)
-	var tag := Label3D.new()
-	tag.text = "STASH"
-	tag.pixel_size = 0.0035
-	tag.font_size = 48
-	tag.modulate = Color(1.0, 0.76, 0.33)
-	tag.outline_size = 0
-	tag.position = Vector3(0, 1.55, size.z * 0.5 + 0.02)    # (the locker faces +Z in its own frame)
-	locker.add_child(tag)
 
 ## Open the locker.
 func open() -> void:

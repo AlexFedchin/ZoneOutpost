@@ -77,7 +77,7 @@ class Pickup extends StaticBody3D:
 	func interact(_player) -> void:
 		Items.give(item, 1)
 		Sfx.at("get_item", global_position, -3.0, 3.0)
-		Game.notify.emit("Found: " + Items.title(item))
+		Sfx.quiet_notify("Found: " + Items.title(item))
 		taken.call(job)
 		queue_free()
 
@@ -517,7 +517,7 @@ func hand_in(j: Dictionary) -> String:
 		Game.add_money(int(r["money"]), str(j["title"]))
 	for k in r.get("items", {}):
 		Items.give(k, int(r["items"][k]))
-		Game.notify.emit("Got: %d x %s" % [int(r["items"][k]), Items.title(k)])
+		Sfx.quiet_notify("Got: %d x %s" % [int(r["items"][k]), Items.title(k)])
 	active.erase(j)
 	_drop(str(j["id"]))
 	Game.jobs_done += 1

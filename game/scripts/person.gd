@@ -375,7 +375,8 @@ func animate(delta: float) -> void:
 	var armed_now := armed and pose in HOLDING
 	var c: Array = CLIPS.get("stand+" if armed_now and pose != "aim" else pose, [])
 	if pose == "dead" and not _dead:
-		motion.act(death if death != "" else ["death-b", "death-c", "death-d"][randi() % 3], {"hold": true, "in": 0.12, "rate": 1.15})
+		rotation.y += randf_range(-0.6, 0.6)
+		motion.act(death if death != "" else ["death-a", "death-b", "death-c", "death-d", "death-spin-rm"][randi() % 5], {"hold": true, "in": 0.12, "rate": randf_range(0.9, 1.3)})
 		_dead = true
 		if gun:
 			_drop()
@@ -732,7 +733,7 @@ func _finish() -> void:
 	_write()
 	if legs_only:                  # fold everything above the belt away
 		var at := (_x["hips"] as Transform3D) * (_rest["spine"] as Vector3)
-		var gone := Transform3D(Basis.from_scale(Vector3.ONE * 0.001), _back * (at + Vector3(0, -0.06, 0.02)))
+		var gone := Transform3D(Basis.from_scale(Vector3.ONE * 0.001), _back * (at + Vector3(0, -0.22, -0.04)))
 		for j in ["spine", "chest", "neck", "head", "armL", "armR", "foreL", "foreR", "handL", "handR"]:
 			skel.set_bone_global_pose(_id[j], gone)
 	if gun:

@@ -2374,5 +2374,13 @@
   "licence": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/mid-poly-dead-pine-tree-84b73e8b6efb4ca7b47409c89689927a",
   "faces": 6329
+ },
+ "heli_crash": {
+  "uid": "1ad46b04f23d43dbb2730c9435c1a7cc",
+  "title": "Crashed helicopter",
+  "author": "J1G4R",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/crashed-helicopter-1ad46b04f23d43dbb2730c9435c1a7cc",
+  "faces": 120921
  }
 }

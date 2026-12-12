@@ -12,8 +12,8 @@ const LOOKS := {
 	"forest":   [1.10, 0.82, 1.12, 0.55, 0.0, 0.1, Color(0.96, 1.00, 0.97), Color(1.03, 1.00, 0.90)],
 	"rain":     [1.24, 0.60, 1.08, 0.50, 0.0, 0.2, Color(0.93, 1.00, 1.08), Color(0.95, 1.00, 1.05)],
 	"mist":     [0.94, 0.66, 1.12, 0.50, 0.0, 0.2, Color(0.95, 1.00, 1.05), Color(1.00, 1.00, 0.98)],
-	"indoors":  [1.45, 0.66, 1.10, 0.72, 0.0, 0.5, Color(0.92, 1.04, 0.95), Color(1.06, 1.02, 0.86)],
-	"indoors_night": [1.6, 0.45, 1.12, 0.85, 0.0, 0.8, Color(0.86, 1.00, 1.06), Color(1.02, 1.00, 0.94)],
+	"indoors":  [0.95, 0.66, 1.10, 0.72, 0.0, 0.5, Color(0.92, 1.04, 0.95), Color(1.06, 1.02, 0.86)],
+	"indoors_night": [1.1, 0.45, 1.12, 0.85, 0.0, 0.8, Color(0.86, 1.00, 1.06), Color(1.02, 1.00, 0.94)],
 	"fire":     [1.05, 1.06, 1.06, 0.60, 0.0, 0.1, Color(0.98, 0.94, 1.02), Color(1.14, 1.00, 0.80)],
 	"warning":  [0.96, 0.72, 1.14, 0.60, 0.0, 0.8, Color(1.04, 0.95, 0.96), Color(1.08, 0.98, 0.84)],
 	"emission": [1.35, 0.80, 1.12, 0.75, 0.02, 2.6, Color(1.06, 0.92, 0.94), Color(1.12, 0.96, 0.86)],
@@ -68,7 +68,7 @@ func apply(delta: float, env: Environment, lens: ShaderMaterial, player: Node3D,
 		v["now"] = t
 	# exposure is slower than colour: eyes
 	var fast := _mix(v["now"], t, delta * 1.8)
-	fast[0] = lerpf(v["now"][0], t[0], clampf(delta * (1.6 if t[0] < v["now"][0] else 0.7), 0.0, 1.0))
+	fast[0] = lerpf(v["now"][0], t[0], clampf(delta * (1.6 if t[0] < v["now"][0] else 0.25), 0.0, 1.0))
 	v["now"] = fast
 	var n: Array = fast
 	var low: float = smoothstep(0.3, 1.0, player.hurting())
@@ -95,5 +95,5 @@ func apply(delta: float, env: Environment, lens: ShaderMaterial, player: Node3D,
 		fill.position.y = 1.9
 		player.add_child(fill)
 	fill.visible = Game.indoors > 0.02
-	fill.light_energy = Game.indoors * lerpf(0.12, 1.35, dayness) * (0.5 if Game.emission == 2 else 1.0)
+	fill.light_energy = Game.indoors * lerpf(0.05, 0.3, dayness) * (0.5 if Game.emission == 2 else 1.0)
 	fill.light_color = Color(0.86, 0.95, 1.0) if Game.emission != 2 else Color(1.0, 0.42, 0.32)

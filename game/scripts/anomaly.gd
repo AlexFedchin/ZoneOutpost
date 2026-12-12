@@ -10,6 +10,7 @@ const DAMAGE := {"burner": 35.0, "vortex": 60.0, "electro": 30.0, "acid": 12.0}
 const REARM := {"burner": 3.0, "vortex": 5.0, "electro": 2.5, "acid": 0.0}
 const LASTS := {"burner": 1.2, "electro": 0.3}        # how long it burns or flashes
 const NAMES := {"burner": "a burner", "vortex": "a vortex", "electro": "an electric anomaly", "acid": "an acid pool"}
+const DISABLED_FOR := 8.0        # s a bolt switches it off for
 const PULL := 3.0                # m/s, vortex
 const SNAP := 0.8                # m from the centre where the vortex snaps shut
 
@@ -32,6 +33,8 @@ var _light: OmniLight3D
 var _arcs: MeshInstance3D
 var _quiet: Array[GPUParticles3D] = []     # the ones that run all the time
 var _flash_t := 0.0
+var _off_t := 0.0                # >0: a bolt has set it off and it sleeps
+var _splash: GPUParticles3D
 
 static var _soft: Texture2D
 static var _haze: Shader
@@ -47,7 +50,7 @@ static func make(k: String, at: Vector3, lab := "") -> Anomaly:
 func _ready() -> void:
 	add_to_group("anomaly")
 	collision_layer = 0
-	collision_mask = Game.LAYER_PLAYER | Game.LAYER_NPC | Game.LAYER_MONSTER | Bolt.LAYER
+	collision_mask = Game.LAYER_PLAYER | Game.LAYER_NPC | Game.LAYER_MONSTER 
 	monitorable = false
 	var cs := CollisionShape3D.new()
 	var sh := CylinderShape3D.new()
@@ -75,6 +78,11 @@ func set_near(on: bool) -> void:
 func _physics_process(delta: float) -> void:
 	_cd = maxf(0.0, _cd - delta)
 	var inside := _inside()
+	if _off_t > 0.0:
+		_off_t -= delta
+		inside = []                  # asleep: nothing is hurt
+		if _off_t <= 0.0:
+			_wake()
 	match kind:
 		"burner", "electro": _flare(delta, inside)
 		"vortex": _drag(delta, inside)
@@ -86,6 +94,8 @@ func _inside() -> Array:
 	for b in get_overlapping_bodies():
 		if not is_instance_valid(b):
 			continue
+		if b is Bolt:
+			continue                 # bolts go through poke()
 		if ("dead" in b and b.dead) or ("alive" in b and not b.alive):
 			continue
 		out.append(b)
@@ -184,6 +194,37 @@ func _hurt(b: Node3D, amount: float) -> void:
 	elif b.is_in_group("npc"):
 		b.hurt(amount, NAMES[kind])
 
+## A thrown bolt sets it off once, then it sleeps for DISABLED_FOR seconds.
+## Returns false if it was asleep already (the bolt flies on).
+func poke(by: Node3D) -> bool:
+	if _off_t > 0.0 or _fire > 0.0:
+		return false
+	_off_t = DISABLED_FOR
+	_cd = maxf(_cd, DISABLED_FOR)
+	fired += 1
+	triggered.emit(by)
+	match kind:
+		"burner", "electro":
+			_fire = LASTS[kind]
+			_on()
+		"vortex":
+			Sfx.at("anom_snap", global_position, 2.0, 18.0)
+			_burst.restart()
+			_burst.emitting = true
+			_hurt(by, 0.0)           # the bolt is thrown out again
+		"acid":
+			Sfx.at("flare_hiss", global_position, -6.0, 10.0)
+			_splash.restart()
+			_splash.emitting = true
+	for p in _quiet:
+		p.emitting = false
+	return true
+
+func _wake() -> void:
+	_off_t = 0.0
+	for p in _quiet:
+		p.emitting = near
+
 # ------------------------------------------------------------ looks
 func _process(delta: float) -> void:
 	if not near:
@@ -198,7 +239,7 @@ func _process(delta: float) -> void:
 				_draw_arcs()
 		if _flash_t <= 0.0 and _light:
 			_light.visible = false
-	if kind == "electro" and _fire <= 0.0:
+	if kind == "electro" and _fire <= 0.0 and _off_t <= 0.0:
 		_idle -= delta
 		if _idle <= 0.0:
 			_idle = randf_range(1.0, 2.6)
@@ -461,3 +502,9 @@ func _build_acid() -> void:
 	mp.scale_max = 1.5
 	mp.color_ramp = _ramp([Color(0.4, 0.8, 0.25, 0), Color(0.4, 0.8, 0.25, 0.22), Color(0.4, 0.8, 0.25, 0)])
 	_parts(10, 5.0, 2.4, _glow(false), mp)
+	var sp := _pmat(Vector2(1.5, 3.0), Vector3.UP, 60.0)
+	sp.gravity = Vector3(0, -8.0, 0)
+	sp.color_ramp = _ramp([Color(0.6, 1, 0.35, 0.9), Color(0.5, 0.9, 0.3, 0)])
+	_splash = _parts(30, 0.8, 0.14, _glow(false), sp, false)
+	_splash.one_shot = true
+	_splash.explosiveness = 1.0

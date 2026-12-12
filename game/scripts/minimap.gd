@@ -136,7 +136,12 @@ func _draw() -> void:
 	var task: String = jobs.task_line() if jobs else ""
 	if task != "":
 		var tf := PropUi.font("type")
-		var tw := tf.get_string_size(task, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-		var tat := Vector2(-minf(tw, 330.0) * 0.5, R + 66.0)
-		draw_string_outline(tf, tat, task, HORIZONTAL_ALIGNMENT_LEFT, 330, 20, 6, Color(0, 0, 0, 0.85))
-		draw_string(tf, tat, task, HORIZONTAL_ALIGNMENT_LEFT, 330, 20, Color(TONE, 0.9))
+		var line_h := tf.get_height(20)
+		var cut := task
+		while cut.length() > 3 and tf.get_multiline_string_size(cut, HORIZONTAL_ALIGNMENT_LEFT, 330.0, 20).y > line_h * 2.0 + 1.0:
+			cut = cut.substr(0, cut.length() - 2).strip_edges()
+			task = cut + "..."
+		# left aligned, at least 8 px inside the screen
+		var tat := Vector2(8.0 - global_position.x - _c.x, R + 66.0)
+		draw_multiline_string_outline(tf, tat, task, HORIZONTAL_ALIGNMENT_LEFT, 330.0, 20, 2, 6, Color(0, 0, 0, 0.85))
+		draw_multiline_string(tf, tat, task, HORIZONTAL_ALIGNMENT_LEFT, 330.0, 20, 2, Color(TONE, 0.9))

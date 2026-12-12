@@ -44,11 +44,11 @@ func interact(_player) -> void:
 		return
 	searched = true
 	Sfx.at("crate_open", global_position, 0.0, 3.0)
-	Sfx.later(0.7, "crate_rummage", -5.0)
-	var wait := 1.5
+	var wait := 0.75
+	Sfx.later_cut(0.35, "crate_rummage", -5.0, maxf(0.5, wait + 0.28 * contents.size() - 0.35))
 	for c in contents:
 		Sfx.later(wait, {"ammo": "get_ammo", "pm_ammo": "get_ammo", "rounds": "get_ammo", "medkit": "bag_zip", "money": "get_money"}.get(c["kind"], "get_item"), -5.0)
-		wait += 0.55
+		wait += 0.28
 	if contents.is_empty():
 		Game.notify.emit("Nothing left in here.")
 		return
@@ -97,5 +97,5 @@ func interact(_player) -> void:
 		return
 	var txt := ", ".join(got)
 	Blackbox.note("loot", {"where": where, "got": txt})
-	Game.notify.emit("Found: " + txt)
+	Sfx.quiet_notify("Found: " + txt)
 	Game.log_event("Newbie searched a %s in the %s and found %s." % [what, where, txt])

@@ -79,7 +79,6 @@ void fragment() {
 		float grime = smoothstep(0.35, 0.75, n1);
 		c *= mix(1.0, 0.62, grime * worn);
 		c = mix(c, vec3(0.20, 0.18, 0.15) * (0.6 + 0.6 * n3), smoothstep(0.45, 1.0, n2 * 0.6 + n1 * 0.5) * 0.45 * worn);      // dust and plaster
-		c = mix(c, vec3(0.42, 0.40, 0.36), smoothstep(0.76, 0.78, n3) * smoothstep(0.55, 0.65, n2) * 0.6 * worn);
 		r = mix(r, 0.95, 0.6 + 0.4 * grime);
 	} else {
 		// a machine-made carpet: field of rosettes, a medallion, a border
