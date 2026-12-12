@@ -15,7 +15,7 @@ for i in range(0, len(views), 24):
     f = pathlib.Path(tempfile.gettempdir()) / f"views_{os.getpid()}_{i}.json"
     f.write_text(json.dumps(views[i:i + 24]), "utf8")
     subprocess.run([sys.executable, str(HERE / "hidden.py"), f"--views={f}", f"--shots={out}", *args])
-    log = (HERE / "hidden.log").read_text("utf8", "replace")
+    log = pathlib.Path(os.environ.get("ZO_LOG") or HERE / "hidden.log").read_text("utf8", "replace")
     bad = [l for l in log.splitlines() if "SCRIPT ERROR" in l]
     print(*bad[:5], sep="\n")
 missing = [v["name"] for v in views if not (out / (v["name"] + ".jpg")).exists() and "titles" not in v]

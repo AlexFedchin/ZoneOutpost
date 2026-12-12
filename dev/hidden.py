@@ -2,14 +2,15 @@
 
     python dev/hidden.py --shots=C:/some/folder
 
-Arguments go to the game. Godot's --headless can't render images, so the game
+Arguments go to the game. Set ZO_LOG to a file of your own to run several at once. Godot's --headless can't render images, so the game
 runs on a separate Windows desktop that is never shown, with audio disabled.
 """
-import ctypes as C, pathlib, subprocess, sys
+import ctypes as C, os, pathlib, subprocess, sys
 from ctypes import wintypes as W
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TIMEOUT_S = 600
+LOG = pathlib.Path(os.environ.get("ZO_LOG") or ROOT / "dev" / "hidden.log")   # set ZO_LOG to run several at once
 
 class STARTUPINFO(C.Structure):
     _fields_ = [("cb", W.DWORD), ("r1", W.LPWSTR), ("desktop", W.LPWSTR), ("title", W.LPWSTR),
@@ -30,7 +31,7 @@ k.GetExitCodeProcess.argtypes = [W.HANDLE, C.POINTER(W.DWORD)]
 def main() -> int:
     if not u.CreateDesktopW("ZoneOutpostHidden", None, None, 0, 0x10000000, None):
         raise C.WinError(C.get_last_error())   # never fall back to the visible desktop
-    log = ROOT / "dev" / "hidden.log"
+    log = LOG
     exe = next((ROOT / "engine").glob("Godot_*win64.exe"))
     engine = [a[7:] for a in sys.argv[1:] if a.startswith("engine:")]   # options for Godot itself
     game = [a for a in sys.argv[1:] if not a.startswith("engine:")]
