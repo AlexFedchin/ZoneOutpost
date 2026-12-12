@@ -23,6 +23,7 @@ const POSTS := [Vector3(-3, 0, -14.5), Vector3(3, 0, -14.5), Vector3(35, 0, -3),
 
 var rng := RandomNumberGenerator.new()
 var floodlights: Array[SpotLight3D] = []
+var _lenses := []      # [floodlight, its lens material]: the glass glows with the light
 var fire: Fire
 var crates: Array = []
 var interiors: Interiors
@@ -817,17 +818,60 @@ func _outpost() -> void:
 			[Vector3(35.5, 0, -5), Vector3(65, 0, -8)], [Vector3(35.5, 0, 5), Vector3(65, 0, 8)]]:
 		var p: Vector3 = ground.on(spec[0])
 		lamp_post(spec[0], 0.0)
-		box(b, p + Vector3(0, 8.25, 0), Vector3(0.7, 0.35, 0.45), m_metal, false)
+		var to: Vector3 = spec[1] - p
+		var out := Vector3(to.x, 0, to.z).normalized()
+		# a crossarm bolted to the pole, with the searchlight standing on its end
+		box(b, p + Vector3(0, 8.0, 0) + out * 0.3, Vector3(0.14, 0.14, 0.9), m_metal, false, Vector3(0, rad_to_deg(atan2(out.x, out.z)), 0))
+		box(b, p + Vector3(0, 7.8, 0) + out * 0.2, Vector3(0.1, 0.1, 0.55), m_metal, false, Vector3(-35, rad_to_deg(atan2(out.x, out.z)), 0))
+		var at := p + Vector3(0, 8.07, 0) + out * 0.7
+		var lamp := Node3D.new()
+		b.add_child(lamp)
+		lamp.transform = Transform3D(Basis.looking_at((spec[1] - (at + Vector3(0, 0.5, 0))).normalized(), Vector3.UP), at)
+		var hull := Kit.item("searchlight", {"size": 0.8, "axis": "y", "gi": false})
+		var mat: StandardMaterial3D = null
+		if hull["ok"]:
+			var body := Node3D.new()                 # the model looks along +X
+			body.rotation_degrees.y = 90.0
+			lamp.add_child(body)
+			for part in hull["parts"]:
+				var mi := MeshInstance3D.new()
+				mi.mesh = part[0]
+				mi.transform = part[1]
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				body.add_child(mi)
+			# the model's lens is baked white: a dark glass disc sits on it, and glows when the lamp is lit
+			mat = StandardMaterial3D.new()
+			mat.albedo_color = Color(0.02, 0.025, 0.03)
+			mat.roughness = 0.15
+			mat.metallic = 0.3
+			mat.emission = Color(0.85, 0.9, 1.0)
+			mat.emission_enabled = false
+			var disc := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.22
+			cm.bottom_radius = 0.22
+			cm.height = 0.012
+			cm.radial_segments = 24
+			cm.rings = 1
+			disc.mesh = cm
+			disc.material_override = mat
+			disc.rotation_degrees.z = -90.0
+			disc.position = Vector3(0.262, 0.51, -0.017)
+			disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			body.add_child(disc)
+		else:
+			box(lamp, Vector3(0, 0.5, -0.2), Vector3(0.6, 0.5, 0.6), m_metal, false)
 		var sl := SpotLight3D.new()
 		sl.light_color = Color(0.85, 0.9, 1.0)
 		sl.light_energy = 12.0
 		sl.spot_range = 60.0
 		sl.spot_angle = 40.0
 		sl.shadow_enabled = true
-		b.add_child(sl)
-		sl.position = p + Vector3(0, 7.7, 0)
-		sl.look_at(spec[1], Vector3.UP)
+		lamp.add_child(sl)
+		sl.position = Vector3(0, 0.51, -0.3)         # just in front of the lens
 		floodlights.append(sl)
+		if mat != null:
+			_lenses.append([sl, mat])
 
 	_barricade(Vector2(-31.5, -18), Vector2(26, -18), [Vector2(28.2, 34.8)])     # north, gate at x = 0
 	_barricade(Vector2(38.5, -16), Vector2(38.5, 14), [Vector2(12.7, 19.3)])     # east, gate at z = 0
@@ -1709,6 +1753,14 @@ func _bounds() -> void:
 # ------------------------------------------------------------ the campaign: places and changes
 func _process(delta: float) -> void:
 	_time += delta
+	for e in _lenses:          # the searchlight glass follows its lamp (switched, boosted)
+		var sl: SpotLight3D = e[0]
+		var m: StandardMaterial3D = e[1]
+		var on: bool = sl.is_visible_in_tree() and sl.light_energy > 0.05
+		if m.emission_enabled != on:
+			m.emission_enabled = on
+		if on:
+			m.emission_energy_multiplier = sl.light_energy * 0.3
 	for e in _flicker:         # the lab's bad lamps
 		var l: Light3D = e[0]
 		var k := clampf(0.8 + 0.3 * sin(_time * 21.0 + float(e[2])) * sin(_time * 6.3 + float(e[2]) * 1.7), 0.1, 1.0)

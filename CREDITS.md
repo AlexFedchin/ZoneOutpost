@@ -135,6 +135,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Old Rusted Bucket v3 | Coozy | CC Attribution | https://sketchfab.com/3d-models/old-rusted-bucket-v3-ca0755cc9e2d4dfd920e51b6ca9e1243 |
 | Old Rusty Shelving Unit Cabinet | jimbogies | CC Attribution | https://sketchfab.com/3d-models/old-rusty-shelving-unit-cabinet-912c22434f424537b62cb5545e4532a7 |
 | Old Sawed-Off Double Barrel Shotgun | Evan Petrov | CC Attribution | https://sketchfab.com/3d-models/old-sawed-off-double-barrel-shotgun-58008678adea46378d3fc3803625699b |
+| old searchlight | vicente betoret ferrero | CC Attribution | https://sketchfab.com/3d-models/old-searchlight-60446ad11540441899f6cec4256c50f2 |
 | Old Soviet Backpack | TwilightFox | CC Attribution | https://sketchfab.com/3d-models/old-soviet-backpack-bb89dfa7ec13478e85645497dfeafdcd |
 | Old Soviet Bench Rework | MrUnity | CC Attribution | https://sketchfab.com/3d-models/old-soviet-bench-rework-ec973b24addb4e738486f4d3fb6d2eb8 |
 | Old soviet boockshelf | dashkilya | CC Attribution | https://sketchfab.com/3d-models/old-soviet-boockshelf-032b4d1dac2f4f1aabb32aed4d362d4b |
@@ -192,7 +193,6 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Saiga-12 | 42manako | CC Attribution | https://sketchfab.com/3d-models/saiga-12-2f2cce6204f14a9e8f7812141e8d63a4 |
 | Sandbags | Evan | CC Attribution | https://sketchfab.com/3d-models/sandbags-8cda4370170746d393aa311a7c080c50 |
 | School Chair Used | Francesco Coldesina | CC Attribution | https://sketchfab.com/3d-models/school-chair-used-c4ca26b28b5f4bedb09c2fe16038b2f6 |
-| Searchlight | Kuba "Volant" Wójcik | CC Attribution | https://sketchfab.com/3d-models/searchlight-45dc771c96e44e438c1d92f70858be19 |
 | Shopping Cart | AdrianXY | CC Attribution | https://sketchfab.com/3d-models/shopping-cart-b96f896453b240ae804d0399f1faf027 |
 | Sleeping bag | Tactical_Beard | CC Attribution | https://sketchfab.com/3d-models/sleeping-bag-8098c046310445b6b15c0f1466509e35 |
 | Snork from STALKER | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/snork-from-stalker-75aa225d944d465aaece2fd050dd401e |
