@@ -63,6 +63,13 @@ var _shell := {}                   # material -> SurfaceTool
 var _cloth: StandardMaterial3D
 var _pane: StandardMaterial3D
 var _windows: Array[Light3D] = []
+var _cuts: Array = []              # every window of a block that can be opened while you are inside: {label, inv, pos}
+var _cut_key := ""                 # which of them are open now
+var _cut_labels: Array = []        # the buildings that have some open
+var _wall_t := -1.0                # the outer wall's thickness (-1: this place has no outside to look at)
+var _ext := Vector2.ZERO           # where the outer walls' inner faces stand
+var _label := ""
+var _jamb: Material
 var _probes: Array[ReflectionProbe] = []
 var _small := []
 var _mats := {}
@@ -74,6 +81,7 @@ func _init() -> void:
 	_pane = StandardMaterial3D.new()
 	_pane.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_pane.albedo_texture = Game.tex("res://assets/tex/WindowDirt_Color.png")      # colour and opacity from the dirt
+	_pane.albedo_color = Color(1, 1, 1, 0.6)        # clean glass is nearly clear: the real street shows through
 	_pane.roughness = 1.0
 	_pane.roughness_texture = Game.tex("res://assets/tex/WindowDirt_Roughness.jpg")
 	_pane.metallic_specular = 0.6
@@ -99,19 +107,65 @@ func _process(delta: float) -> void:
 	if Game.emission == 2:
 		c = Color(1.0, 0.35, 0.25)
 	for l in _windows:
-		l.light_energy = 5.5 * day * dull
+		l.light_energy = 4.0 * day * dull
 		l.light_color = c
 		l.visible = day > 0.02
 	_pane.emission = Color(0.62, 0.68, 0.70) * c      # only a faint haze on the dirt: the light itself comes from outside
-	_pane.emission_energy_multiplier = 0.9 * day * dull + 0.02
+	_pane.emission_energy_multiplier = 0.1 * day * dull + 0.01
 	for p in _probes:
 		p.ambient_color_energy = lerpf(0.06, 0.34, day * dull)
+	_open_windows()
+
+## While the player is inside, the windows near them are cut through the room wall, the plain wall
+## and the facade (cut.gdshaderinc), so that the glass shows the real outside. Outside: all shut.
+func _open_windows() -> void:
+	var pick: Array = []
+	if Game.indoors > 0.5 and Game.player:
+		var at: Vector3 = Game.player.global_position + Vector3(0, 1.4, 0)
+		for i in _cuts.size():
+			var d := at.distance_squared_to(_cuts[i]["pos"])
+			if d < 324.0:
+				pick.append([d, i])
+		pick.sort_custom(func(x, y): return x[0] < y[0])
+		pick.resize(mini(pick.size(), 16))
+	var key := ",".join(pick.map(func(e): return str(e[1])))
+	if key == _cut_key:
+		return
+	_cut_key = key
+	var data := PackedFloat32Array()
+	var labels: Array = []
+	for e in pick:
+		var inv: Transform3D = _cuts[e[1]]["inv"]
+		for v in [inv.basis.x, inv.basis.y, inv.basis.z]:      # one mat4, a column at a time
+			data.append_array(PackedFloat32Array([v.x, v.y, v.z, 0.0]))
+		data.append_array(PackedFloat32Array([inv.origin.x, inv.origin.y, inv.origin.z, 1.0]))
+		if not labels.has(_cuts[e[1]]["label"]):
+			labels.append(_cuts[e[1]]["label"])
+	data.resize(64 * 4)
+	for m in _mats.values():
+		_set_cuts(m, pick.size(), data)
+	for lb in _cut_labels:
+		if not labels.has(lb):
+			for m in Kit.cuts.get(lb, []):
+				_set_cuts(m, 0, data)
+	for lb in labels:
+		for m in Kit.cuts.get(lb, []):
+			_set_cuts(m, pick.size(), data)
+	_cut_labels = labels
+
+func _set_cuts(m: ShaderMaterial, n: int, data: PackedFloat32Array) -> void:
+	m.set_shader_parameter("cut_count", n)
+	if n > 0:
+		m.set_shader_parameter("cut_inv", data)
 
 # ------------------------------------------------------------ building it
 func furnish(node: Node3D, w: float, d: float, h: float, t: float, high: float, doors: Array, label: String) -> void:
 	begin(node, high, 0.0, label)
 	var ix := w / 2.0 - t
 	var iz := d / 2.0 - t
+	_wall_t = t
+	_ext = Vector2(ix, iz)
+	_label = label
 	for dx in doors:             # the way in stays clear
 		_holes.append({"p": Vector2(dx, iz), "w": 2.6, "h": 2.5, "x": true})
 		_taken.append(Rect2(dx - 1.3, iz - 2.2, 2.6, 2.4))
@@ -147,6 +201,7 @@ func begin(node: Node3D, high: float, floor_: float, seed_: String) -> void:
 	ih = high
 	deep = floor_
 	r.seed = hash(seed_)
+	_wall_t = -1.0
 	_holes.clear()
 	_taken.clear()
 	_high.clear()
@@ -570,6 +625,8 @@ func _window(rc: Rect2, side: String, at: float, w := 1.5, o := {}) -> void:
 	_high.append(Rect2(p + (l[2] as Vector2) * 0.45 - hw / 2.0, hw))
 	if o.get("radiator", true):
 		_put(_item("radiator"), Vector3(p.x, deep + 0.10, p.y) + n * 0.12, Basis(Vector3.UP, atan2(n.x, n.z)))
+	if not boarded and _wall_t > 0.0:
+		_reveal(p, along, n, w, hgt, c.y)
 	if not boarded:
 		var sl := SpotLight3D.new()
 		sl.position = c + n * 0.12 + Vector3(0, 0.2, 0)
@@ -585,6 +642,33 @@ func _window(rc: Rect2, side: String, at: float, w := 1.5, o := {}) -> void:
 		b.add_child(sl)
 		sl.basis = Basis.looking_at((n + Vector3(0, -0.38, 0)).normalized())
 		_windows.append(sl)
+
+## What is seen through a window once it is opened (_open_windows): the box to cut out of the wall layers,
+## and a plaster lining round it, inside the wall, so that the opening has a reveal instead of a hollow wall.
+## `p` is the glass, `n` points into the room, `y` the middle of the window.
+func _reveal(p: Vector2, along: Vector3, n: Vector3, w: float, hgt: float, y: float) -> void:
+	var plane := p - Vector2(n.x, n.z) * 0.01          # the room wall
+	var out_ := absf(plane.x) if absf(n.x) > 0.5 else absf(plane.y)
+	if absf(out_ - (_ext.x if absf(n.x) > 0.5 else _ext.y) + G) > 0.1:
+		return          # not in an outer wall
+	var hw := w / 2.0 - 0.02
+	var hh := hgt / 2.0 - 0.02
+	var wall := Vector3(plane.x, y, plane.y)
+	var far := _wall_t + G + 0.7         # through the plain wall and the facade
+	var half := (far + 0.005) / 2.0
+	var box := Transform3D(Basis(along * hw, Vector3.UP * hh, n * half), wall - n * (far - 0.005) / 2.0)
+	var wx: Transform3D = b.global_transform * box
+	_cuts.append({"label": _label, "inv": wx.affine_inverse(), "pos": wx.origin})
+	if _jamb == null:
+		_jamb = Game.flat(Color(0.46, 0.44, 0.40), 0.95)
+	var lin := _wall_t + G - 0.03         # as far as the outside face of the plain wall
+	var th := 0.08
+	var mid := wall - n * (lin / 2.0 + 0.01)
+	var sz := func(u: float, v: float) -> Vector3:        # u across the window, v up, then the depth
+		return Vector3(absf(along.x) * u + absf(n.x) * lin, v, absf(along.z) * u + absf(n.z) * lin)
+	for s in [-1.0, 1.0]:
+		_box(_jamb, mid + along * s * (hw + th / 2.0) + Vector3(0, 0, 0), sz.call(th, hgt + 2.0 * th - 0.04))
+		_box(_jamb, mid + Vector3(0, s * (hh + th / 2.0), 0), sz.call(2.0 * hw, th))
 
 ## Rubbish on the floor.
 func _mess(rc: Rect2, n: int, big := 0) -> void:

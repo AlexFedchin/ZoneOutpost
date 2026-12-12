@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://shaders/cut.gdshaderinc"
 // Walls, ceilings and floors inside the buildings: paint, wallpaper, tiles and
 // parquet after forty years without people. Needs no texture coordinates.
 uniform int style = 0;          // 0 painted to the shoulder, 1 wallpaper, 2 tiles, 3 floor, 4 rug (uses UV)
@@ -30,6 +31,7 @@ float flower(vec2 p) {          // a bouquet in the middle of each cell
 }
 
 void fragment() {
+	if (cut_out(wpos)) discard;
 	float h = wpos.y - floor_y;
 	vec2 uv = abs(wn.y) > 0.6 ? wpos.xz : vec2(dot(wpos.xz, vec2(wn.z, -wn.x)), h);
 	float n1 = texture(noise_tex, uv * vec2(0.11, 0.09) + wn.xz * 0.37).r;

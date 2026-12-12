@@ -22,6 +22,7 @@ uniform float dirt = 0.6;
 uniform float sat = 0.8;
 uniform float bright = 1.0;
 #ifdef FACADE
+#include "res://shaders/cut.gdshaderinc"
 uniform mat4 to_local;
 uniform vec4 clip = vec4(-999.0, 999.0, -999.0, 999.0);   // keep only this part of the model: x from, to, y from, to
 uniform vec3 inner = vec3(0.0);     // half width, height, half depth of the rooms
@@ -88,6 +89,7 @@ void fragment() {
 	if (v_fade > ign(FRAGCOORD.xy)) discard;      // the picture of this tree (impostor.gdshader) shows through here
 #endif
 #ifdef FACADE
+	if (cut_out(wpos)) discard;
 	if (lp.x < clip.x || lp.x > clip.y || lp.y < clip.z || lp.y > clip.w) discard;
 	if (abs(lp.x) < inner.x && lp.y < inner.y && abs(lp.z) < inner.z) discard;
 	if (lp.z > inner.z - 1.0 && lp.z < inner.z + 2.0 && lp.y < 2.5) {

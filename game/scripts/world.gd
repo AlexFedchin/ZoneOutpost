@@ -327,9 +327,10 @@ func building(pos: Vector3, w: float, d: float, h: float, rot_y: float, wall: Ma
 				box(b, Vector3(q.get_center().x, 0.02, q.get_center().y), Vector3(q.size.x, 0.04, q.size.y), m_floor)
 	else:
 		box(b, Vector3(0, 0.02, 0), Vector3(w, 0.04, d), m_floor)
-	_stand_back(box(b, Vector3(0, ih / 2, -d / 2 + t / 2), Vector3(w, ih, t), wall), Vector3(skin, 0, skin), Vector3.BACK)
-	_stand_back(box(b, Vector3(-w / 2 + t / 2, ih / 2, 0), Vector3(t, ih, d - 2 * t), wall), Vector3(skin, 0, 0), Vector3.RIGHT)
-	_stand_back(box(b, Vector3(w / 2 - t / 2, ih / 2, 0), Vector3(t, ih, d - 2 * t), wall), Vector3(skin, 0, 0), Vector3.LEFT)
+	var cw := Kit.cut_wall(label, wall)      # the walls windows are cut through while you are inside
+	_stand_back(box(b, Vector3(0, ih / 2, -d / 2 + t / 2), Vector3(w, ih, t), cw), Vector3(skin, 0, skin), Vector3.BACK)
+	_stand_back(box(b, Vector3(-w / 2 + t / 2, ih / 2, 0), Vector3(t, ih, d - 2 * t), cw), Vector3(skin, 0, 0), Vector3.RIGHT)
+	_stand_back(box(b, Vector3(w / 2 - t / 2, ih / 2, 0), Vector3(t, ih, d - 2 * t), cw), Vector3(skin, 0, 0), Vector3.LEFT)
 	# front wall, split around each entrance
 	var ds: Array = doors.duplicate()
 	ds.sort()
@@ -337,8 +338,8 @@ func building(pos: Vector3, w: float, d: float, h: float, rot_y: float, wall: Ma
 	for dx in ds:
 		var seg: float = (dx - dw / 2) - x0
 		if seg > 0.05:
-			_stand_back(box(b, Vector3(x0 + seg / 2, ih / 2, d / 2 - t / 2), Vector3(seg, ih, t), wall), Vector3(0, 0, skin), Vector3.FORWARD)
-		_stand_back(box(b, Vector3(dx, (dh + ih) / 2, d / 2 - t / 2), Vector3(dw, ih - dh, t), wall), Vector3(0, 0, skin), Vector3.FORWARD)
+			_stand_back(box(b, Vector3(x0 + seg / 2, ih / 2, d / 2 - t / 2), Vector3(seg, ih, t), cw), Vector3(0, 0, skin), Vector3.FORWARD)
+		_stand_back(box(b, Vector3(dx, (dh + ih) / 2, d / 2 - t / 2), Vector3(dw, ih - dh, t), cw), Vector3(0, 0, skin), Vector3.FORWARD)
 		if skin > 0.0:          # the sides and top of the opening
 			for sx in [-1.0, 1.0]:
 				box(b, Vector3(dx + sx * (dw / 2 + 0.08), dh / 2, d / 2 - skin / 2), Vector3(0.16, dh, skin - 0.02), m_concrete, false)
@@ -346,7 +347,7 @@ func building(pos: Vector3, w: float, d: float, h: float, rot_y: float, wall: Ma
 		box(b, Vector3(dx, dh + 0.25, d / 2 + 0.8), Vector3(dw + 1.6, 0.2, 1.6), m_concrete, false)   # canopy
 		x0 = dx + dw / 2
 	if w / 2 - x0 > 0.05:
-		_stand_back(box(b, Vector3((x0 + w / 2) / 2, ih / 2, d / 2 - t / 2), Vector3(w / 2 - x0, ih, t), wall), Vector3(0, 0, skin), Vector3.FORWARD)
+		_stand_back(box(b, Vector3((x0 + w / 2) / 2, ih / 2, d / 2 - t / 2), Vector3(w / 2 - x0, ih, t), cw), Vector3(0, 0, skin), Vector3.FORWARD)
 	var shafts: Array[Rect2] = []       # the stairwells go on up (see Interiors._stairwell)
 	if dressed and (label.begins_with("Block") or label.begins_with("Khru") or label.begins_with("Tower")):
 		var front := d / 2 - t
@@ -485,6 +486,7 @@ func _facade(b: Node3D, w: float, d: float, h: float, look: String, doors: Array
 				_note_frames(str(b.get_meta("label")), mi, clip, RECESS[look], d / 2.0 + 0.05)
 			for si in mi.mesh.get_surface_count():
 				var m: ShaderMaterial = Kit.weather(mi.mesh.surface_get_material(si), opts, true)
+				Kit.cut_reg(str(b.get_meta("label")), m)
 				var src := mi.mesh.surface_get_material(si) as BaseMaterial3D
 				if src and src.albedo_texture == null:
 					m.set_shader_parameter("moss", 0.0)      # none on the glass

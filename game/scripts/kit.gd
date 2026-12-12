@@ -15,6 +15,28 @@ static var _noise: Texture2D
 static var low_shadows := true     # grass and small plants cast shadows too (High and Ultra)
 static var detail := 1.0          # scales draw distances (graphics settings)
 
+static var cuts := {}                # building label -> its wall materials that windows can be cut through (cut.gdshaderinc)
+
+## A wall material that can be opened for the windows of `label`: `src` (a world-triplanar Game.mat) looks the same.
+static func cut_wall(label: String, src: Material) -> Material:
+	var b := src as BaseMaterial3D
+	if b == null or not b.uv1_world_triplanar:
+		return src
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/wall_cut.gdshader")
+	m.set_shader_parameter("albedo_tex", b.albedo_texture)
+	m.set_shader_parameter("normal_tex", b.normal_texture)
+	m.set_shader_parameter("rough_tex", b.roughness_texture)
+	m.set_shader_parameter("tint", b.albedo_color)
+	m.set_shader_parameter("uv_scale", b.uv1_scale)
+	cut_reg(label, m)
+	return m
+
+static func cut_reg(label: String, m: ShaderMaterial) -> void:
+	if not cuts.has(label):
+		cuts[label] = []
+	cuts[label].append(m)
+
 static func has(name: String) -> bool:
 	return ResourceLoader.exists("res://assets/m/%s.glb" % name)
 
