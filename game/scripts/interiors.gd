@@ -593,12 +593,9 @@ func _note(rc: Rect2, side: String, share: float, y: float, words: String, scale
 	var c: Vector2 = l[0].lerp(l[1], u) + l[2] * (G + 0.018)
 	var basis_ := Basis(Vector3.UP, atan2(l[2].x, l[2].y))
 	var at := Vector3(c.x, deep + y, c.y)
-	_box(Game.flat(Color("c6b792"), 0.95), at, Vector3(0.54, 0.42, 0.005), basis_)
+	var sheet := world.patina(Color("a08c6b"), true, "res://assets/art/home.svg" if words.is_empty() else "") as ShaderMaterial
+	_quad(sheet, at + basis_ * Vector3(-0.27, -0.21, 0.003), basis_.x * 0.54, Vector3.UP * 0.42, basis_.z)
 	if words.is_empty():
-		var crayon := StandardMaterial3D.new()
-		crayon.albedo_texture = load("res://assets/art/home.svg")
-		crayon.roughness = 1.0
-		_quad(crayon, at + basis_ * Vector3(-0.26, -0.19, 0.007), basis_.x * 0.52, Vector3.UP * 0.38, basis_.z)
 		return
 	var note := world._letter(b, at + basis_.z * 0.008, words, scale_, Color("472821"), true, 0.49) as Label3D
 	note.basis = basis_

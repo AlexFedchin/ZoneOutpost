@@ -1163,7 +1163,7 @@ func _bunker() -> void:
 	sign_.font = load("res://assets/fonts/RobotoCondensed.ttf")
 	sign_.font_size = 64
 	sign_.pixel_size = 0.0042
-	sign_.modulate = Color(0.75, 0.72, 0.62, 0.85)
+	sign_.modulate = Color(0.61, 0.56, 0.43, 0.67)
 	sign_.outline_size = 0
 	sign_.shaded = true
 	sign_.position = Vector3(-9.14, 2.72, 2)
@@ -2565,6 +2565,21 @@ func board_windows(level: int) -> void:
 	_boards.visibility_range_end = 140.0
 	add_child(_boards)
 
+var _patinas := {}
+
+func patina(tint: Color, paper := false, drawing := "") -> ShaderMaterial:
+	var key := str([tint, paper, drawing])
+	if not _patinas.has(key):
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://shaders/patina.gdshader")
+		mat.set_shader_parameter("wear", Kit.noise())
+		mat.set_shader_parameter("tint", tint)
+		mat.set_shader_parameter("paper", paper)
+		if drawing != "":
+			mat.set_shader_parameter("print_tex", load(drawing))
+		_patinas[key] = mat
+	return _patinas[key]
+
 # Fit the widest line to the painted surface, including variable shop prices.
 func _letter(parent: Node3D, at: Vector3, words: String, height: float, ink: Color, handwritten := false, max_width := 0.0) -> Label3D:
 	var text := Label3D.new()
@@ -2576,7 +2591,8 @@ func _letter(parent: Node3D, at: Vector3, words: String, height: float, ink: Col
 			var pixels := text.font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, text.font_size).x
 			text.pixel_size = minf(text.pixel_size, max_width / maxf(pixels, 1.0))
 	text.text = words
-	text.modulate = ink
+	# Faded paint lets the masonry and rust show through. Keep thin pen strokes legible.
+	text.modulate = Color(ink, 0.92) if ink.v < 0.5 else Color(ink * 0.78, 0.83 if handwritten else 0.72)
 	text.outline_size = 0
 	text.shaded = true
 	text.position = at
@@ -2598,7 +2614,7 @@ func _entrance(b: Node3D, label: String, front: float, x: float, index: int, tow
 			box(b, Vector3(mid, 0.22, front + 0.15), Vector3(width, 0.5, 0.10), m_concrete, false)
 		box(b, Vector3(-2.95, 2.95, front + 0.04), Vector3(9.2, 0.90, 0.23), m_concrete, false)
 		box(b, Vector3(-4.4, 3.30, front + 0.14), Vector3(6.4, 0.12, 0.42), m_metal, false)
-		_letter(b, Vector3(-4, 1.65, front + 0.15), number, 1.65, Color("ddd3ae"))
+		_letter(b, Vector3(-4, 1.65, front + 0.15), number, 1.65, Color("84513c"))
 	var enamel: Color = [Color("354c4c"), Color("3b515e"), Color("664433")][int(number) % 3]
 	if not tower:
 		# The outer door is folded back against the jamb, outside the clear passage.
@@ -2608,14 +2624,26 @@ func _entrance(b: Node3D, label: String, front: float, x: float, index: int, tow
 		var hinge := Vector3(x + 1.24 * side, 0.04, front - 0.46)
 		Kit.add(leaf, b.transform * Transform3D(Basis(Vector3.UP, -side * 1.56), hinge))
 	var plate := Vector3(x, 2.745, front + 1.62)
-	box(b, plate, Vector3(1.38, 0.32, 0.055), Game.flat(enamel, 0.56), false).visibility_range_end = 70
-	_letter(b, plate + Vector3.BACK * 0.033, "ДОМ %s  •  ПОД. %d" % [number, index + 1], 0.16, Color("e6e1ca"), false, 1.26)
+	box(b, plate, Vector3(1.38, 0.32, 0.055), patina(enamel), false).visibility_range_end = 70
+	_letter(b, plate + Vector3.BACK * 0.033, "ДОМ %s  •  ПОД. %d" % [number, index + 1], 0.16, Color("c4bea7"), false, 1.26)
 
 func _shop_signs(xf: Transform3D) -> void:
 	var wall := _node(xf.origin, 90, "Price board")
-	var dark := Game.flat(Color("253733"), 0.92)
+	var dark := patina(Color("253733"))
 	box(wall, Vector3(0, 2.02, -2.32), Vector3(3.28, 0.50, 0.08), dark, false)
-	_letter(wall, Vector3(0, 2.02, -2.26), "ЛАВКА КУЗЬМИЧА", 0.32, Color("ffcb76"), false, 3.04).shaded = false
+	_letter(wall, Vector3(0, 2.02, -2.26), "ЛАВКА КУЗЬМИЧА", 0.32, Color("b8a47f"), false, 3.04)
+	# Rust breaking through the wide lettering. Only one small overlay in the shop.
+	var chips := MeshInstance3D.new()
+	var face := QuadMesh.new()
+	face.size = Vector2(3.28, 0.50)
+	var rust := dark.duplicate() as ShaderMaterial
+	rust.set_shader_parameter("flakes_only", true)
+	face.material = rust
+	chips.mesh = face
+	chips.position = Vector3(0, 2.02, -2.257)
+	chips.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	chips.visibility_range_end = 15
+	wall.add_child(chips)
 	for i in [-1, 1]:
 		var here := Vector3(i * 1.22, 1.26, -2.30)
 		box(wall, here, Vector3(0.82, 0.84, 0.06), dark, false)
@@ -2690,13 +2718,14 @@ func _noticeboard() -> void:
 		board.add_child(paper)
 		paper.position = Vector3((i - 1) * 0.45, 0.05 * sin(i * 5.0), 0.045)
 		paper.rotation.z = [0.07, -0.11, 0.03][i]
-		box(paper, Vector3.ZERO, Vector3(0.39, 0.54, 0.006), Game.flat(Color("c3b38d"), 0.9), false)
+		box(paper, Vector3.ZERO, Vector3(0.39, 0.54, 0.006), patina(Color("89795f"), true), false)
 		_letter(paper, Vector3(0, -0.12 if i == 0 else 0, 0.009), notes[i], 0.053, Color("432e25"), true, 0.36)
 		if i == 0:
 			var photo := Sprite3D.new()
 			photo.texture = Game.tex("res://assets/ui/photo1.jpg")
 			photo.pixel_size = 0.29 / photo.texture.get_width()
 			photo.position = Vector3(0, 0.12, 0.012)
+			photo.modulate = Color("ac9b79")
 			photo.shaded = true
 			photo.visibility_range_end = 15
 			paper.add_child(photo)
@@ -2740,5 +2769,5 @@ func _direction_signs() -> void:
 		var place: Vector3 = POSTS[i]
 		var hinge := _node(ground.on(place, 2.85), 0.0 if i == 1 else -90.0, "Gate sign")
 		box(hinge, Vector3(0, -0.19, 0.19), Vector3(1.09, 0.36, 0.025), m_rust, false).visibility_range_end = 48
-		_letter(hinge, Vector3(0, -0.19, 0.21), "СЕВЕР" if i == 1 else "ШОССЕ", 0.19, Color("f4e3bc"))
+		_letter(hinge, Vector3(0, -0.19, 0.21), "СЕВЕР" if i == 1 else "ШОССЕ", 0.19, Color("c5b495"))
 		_signs.append(hinge)
