@@ -98,6 +98,7 @@ func build() -> void:
 	add_child(ground)
 	ground.build(_body)
 	_cut_land(Rect2(-86, 40, 4, 4))              # in the school's library: the way down to the lab
+	_garage_gravel()
 	_curbs()
 	await _stage(0.4, "Sneaking past the checkpoint")
 	_outpost()
@@ -133,6 +134,29 @@ func _stage(part: float, text: String) -> void:
 	progress.emit(part, text)
 	await get_tree().process_frame
 
+# Buildings are laid out before terrain heights are available.
+var _thresholds: Array[Transform3D] = []
+
+func _garage_gravel() -> void:
+	var stones := Kit.item("gravel", _o(1.48, "z", {"pick": "Heap_rubble", "range": 28.0, "shadow": false, "gi": false}))
+	for door in _thresholds:
+		for side in [-1, 1]:
+			var p := door * Vector3(side * 1.24, 0, 0.66)
+			var bs := ground.slope_basis(p.x, p.z) * door.basis * Basis(Vector3.UP, side * 0.4)
+			Kit.add(stones, Transform3D(bs.scaled_local(Vector3(0.7, 0.30, 1.1)), ground.on(p, -0.013)))
+	_thresholds.clear()
+
+func _wheel_weeds(xf: Transform3D, size: Vector3) -> void:
+	var tuft := Kit.item("grasspack", {"pick": "Grass main aged/", "size": 0.42, "range": 44.0, "shadow": false, "gi": false, "grass": true, "bright": 1.0, "sway": true, "moss": 0.0, "dirt": 0.25, "sat": 0.75})
+	var lateral := xf.basis.x if size.z > size.x else xf.basis.z
+	var axle := xf.basis.z if size.z > size.x else xf.basis.x
+	for side in [-1, 1]:
+		for end in [-1, 1]:
+			var p: Vector3 = xf.origin + lateral * (side * minf(size.x, size.z) * 0.49) + axle * (end * maxf(size.x, size.z) * 0.31)
+			var seed_ := hash(Vector2i(roundi(p.x * 10), roundi(p.z * 10)))
+			if seed_ % 4 != 0:
+				Kit.place(tuft, ground.on(p, -0.03), seed_ % 360, 0.65 + (seed_ % 49) * 0.01)
+
 ## Stand a Sketchfab model on the ground. Returns its size, or zero if missing.
 func put(model: String, opts: Dictionary, pos: Vector3, yaw := 0.0, solid := true, tilt := Vector3.ZERO, up := 0.0) -> Vector3:
 	var it := Kit.item(model, opts)
@@ -143,6 +167,8 @@ func put(model: String, opts: Dictionary, pos: Vector3, yaw := 0.0, solid := tru
 	Kit.add(it, Transform3D(lean, p))
 	Settle.note(model, Transform3D(lean, p), it["size"], pos.y == 0.0)
 	var sz: Vector3 = it["size"]
+	if pos.y == 0.0 and model in ["zhiguli", "vaz2104", "pirozhok", "moskvich", "uaz469", "wreck1", "wreck2", "wreck4", "crushedvan"]:
+		_wheel_weeds(Transform3D(lean, p), sz)
 	if solid and opts.get("cells", false):
 		_solid_cells(it, p, lean, int(opts["cells"]), float(opts.get("cap", 1.2)))
 	elif solid:
@@ -385,6 +411,11 @@ func building(pos: Vector3, w: float, d: float, h: float, rot_y: float, wall: Ma
 	if not dressed:
 		box(b, Vector3(0, h + 0.4, 0), Vector3(w + 0.1, 0.8, d + 0.1), m_concrete, false)  # parapet band
 
+	if look == "panelka":
+		_panel_details(b, w, h, int(label.get_slice(" ", 1)))
+	if look == "garageblock":
+		for dx in ds:
+			_thresholds.append(b.transform * Transform3D(Basis(), Vector3(dx, 0, d * 0.5)))
 	if dressed and (label.begins_with("Block ") or look == "tower16"):
 		for i in ds.size():
 			_entrance(b, label, d / 2.0, ds[i], i, look == "tower16")
@@ -554,6 +585,8 @@ func _facade(b: Node3D, w: float, d: float, h: float, look: String, doors: Array
 				var back := 0.75 if f.has("s") else 0.3
 				m.set_shader_parameter("inner", Vector3(w / 2.0 - back, minf(3.35, h - 0.35), d / 2.0 - back))
 				m.set_shader_parameter("doors", dv)
+				if look == "panelka":
+					m.set_shader_parameter("rail_gap", _rail_gap(w, int(str(b.get_meta("label")).get_slice(" ", 1))))
 				m.set_shader_parameter("glass", src != null and src.albedo_texture == null)
 				m.set_shader_parameter("floor_h", fl_h)
 				m.set_shader_parameter("floor_y", fl_y)
@@ -1267,6 +1300,11 @@ func _barricade(a: Vector2, b: Vector2, gaps: Array) -> void:
 		else:                                # sheet metal
 			box(self, ground.on(mid, 0.95), Vector3(0.06, 2.0, 2.8), m_rust, true, Vector3(rng.randf_range(-10, 10), yaw, 0))
 			put("pallets", _o(1.3, "x"), mid + Vector3(dir.y, 0, -dir.x) * 0.9, yaw, false)
+		# A loose lower sheet, leaning into a solid section, never into a gate.
+		if piece == 2.6 and int(t) % 3 == 0:
+			var p := mid + Vector3(dir.y, 0, -dir.x) * -0.24
+			var patch := box(self, ground.on(p, 0.61), Vector3(0.038, 1.29, 1.42), m_metal, false, Vector3(6, yaw, -16))
+			patch.visibility_range_end = 42
 		t += piece - 0.1
 
 ## The Pripyat lamp posts. Returns the point the wires hang from.
@@ -2390,6 +2428,7 @@ func _camp_day(day: int) -> void:
 				towel.material_override = Kit.cloth([Color("81786b"), Color("535c42"), Color("afa495"), Color("725244")][k], 0.34)
 				towel.visibility_range_end = 48
 				n.add_child(towel)
+			put("bucket", _o(0.32, "y"), a + Vector3(0.31, 0, 0.14), 13, false)
 		3:            # ammunition
 			var at := Vector3(14.0, 0, 25.5)
 			var y := 0.0
@@ -2397,20 +2436,26 @@ func _camp_day(day: int) -> void:
 				var s := put("ammocrate", _o(0.95, "x", {"dirt": 0.4, "moss": 0.0}), at + Vector3(0, y, 0), 10.0 + 20.0 * k, k == 0)
 				y += s.y
 			put("ammocrate", _o(0.95, "x", {"dirt": 0.4, "moss": 0.0}), at + Vector3(1.2, 0, 0.3), -15.0, true)
+			put("backpack", _o(0.49, "y"), at + Vector3(-0.67, 0, 0.22), -12, false)
 		4:            # more sandbags at the gates
 			for e in [[Vector3(-9.6, 0, -15.8), 3.0], [Vector3(9.6, 0, -15.8), -3.0], [Vector3(36.5, 0, -9.6), 90.0], [Vector3(36.5, 0, 9.6), 88.0]]:
 				put("sandbags", _o(5.0, "x", {"cells": true}), e[0], e[1])
+			put("canister", _o(0.47, "y"), Vector3(-10.2, 0, -15.0), -32, false)
 		5:            # what the mutants left of themselves
 			for p in [Vector3(-6.5, 0, -13.2), Vector3(6.5, 0, -13.2), Vector3(34.4, 0, 7.5)]:
 				_skull(p, rh.randf_range(-30, 30))
+			put("bucket", _o(0.32, "y"), Vector3(6.78, 0, -13.1), 0, false)
 		6:            # a second table, with a lantern
 			var at := Vector3(11.0, 0, 21.0)
 			var s := put("sovtable", _o(0.8, "y"), at, 15.0)
-			put("lantern", _o(0.3, "y", {"moss": 0.0}), at + Vector3(0.1, s.y, 0.0), 0.0, false)
-			put("mug", _o(0.11, "y"), at + Vector3(-0.2, s.y, 0.2), 0.0, false)
+			put("lantern", _o(0.3, "y", {"moss": 0.0}), ground.on(at, s.y) + Vector3(0.1, 0, 0.0), 0.0, false)
+			put("mug", _o(0.11, "y"), ground.on(at, s.y) + Vector3(-0.18, 0, 0.25), 0.0, false)
+			for item in [["stbread", 0.34, "z", -0.24, -0.16], ["conserve", 0.10, "y", -0.06, 0.04], ["stwater", 0.24, "y", 0.25, -0.19]]:
+				put(item[0], _o(item[1], item[2]), ground.on(at, s.y) + Vector3(item[3], 0, item[4]), 25, false)
 			put("stool", _o(0.45, "y"), at + Vector3(1.0, 0, 0.5), 30.0, false)
 		7:            # firewood for the winter
 			var at := ground.on(Vector3(4.0, 0, 26.0))
+			put("pallets", _o(1.15, "x"), Vector3(5.42, 0, 26.0), 8, false)
 			var logs: Array[Transform3D] = []
 			for row in 3:
 				for k in 4 - row:
@@ -2555,6 +2600,13 @@ func _entrance(b: Node3D, label: String, front: float, x: float, index: int, tow
 		box(b, Vector3(-4.4, 3.30, front + 0.14), Vector3(6.4, 0.12, 0.42), m_metal, false)
 		_letter(b, Vector3(-4, 1.65, front + 0.15), number, 1.65, Color("ddd3ae"))
 	var enamel: Color = [Color("354c4c"), Color("3b515e"), Color("664433")][int(number) % 3]
+	if not tower:
+		# The outer door is folded back against the jamb, outside the clear passage.
+		var steel := (int(number) / 2 + index) % 2 == 0
+		var leaf := interiors._item("steeldoor" if steel else "wooddoor")
+		var side := 1.0 if steel else -1.0
+		var hinge := Vector3(x + 1.24 * side, 0.04, front - 0.46)
+		Kit.add(leaf, b.transform * Transform3D(Basis(Vector3.UP, -side * 1.56), hinge))
 	var plate := Vector3(x, 2.745, front + 1.62)
 	box(b, plate, Vector3(1.38, 0.32, 0.055), Game.flat(enamel, 0.56), false).visibility_range_end = 70
 	_letter(b, plate + Vector3.BACK * 0.033, "ДОМ %s  •  ПОД. %d" % [number, index + 1], 0.16, Color("e6e1ca"), false, 1.26)
@@ -2570,8 +2622,47 @@ func _shop_signs(xf: Transform3D) -> void:
 		var goods := "Тушёнка  %d\nВодка  %d" % [ceili(Items.price("canned food", false)), ceili(Items.price("vodka", false))]
 		var meds := "Аптечка  %d\nАнтирад  %d" % [ceili(Items.price("medkit", false)), ceili(Items.price("anti-rad", false))]
 		_letter(wall, here + Vector3.BACK * 0.04, goods if i < 0 else meds, 0.166, Color("ded6ba"), true, 0.76)
-	for i in 5:
-		put("conserve", _o(0.10, "y"), xf * Vector3(-2.85 + i * 0.13, 1.37, -2.04), 21.0 * i, false)
+	# Keep the boxed goods on the middle shelf visible.
+	for row in [["stwater", 0.24, 0.39, 6], ["conserve", 0.10, 1.385, 8], ["condmilk", 0.085, 1.705, 5]]:
+		for i in row[3]:
+			var at := Vector3(-3.04 + i * 0.124, row[2], -2.01)
+			put(row[0], _o(row[1], "y", {"range": 16.0, "shadow": false}), xf * at, 21.0 * i, false)
+
+# Panelka is cropped in the middle. Measure bays from the surviving outer edges.
+func _rail_gap(w: float, id: int) -> Vector2:
+	return Vector2(w * 0.5 - (18.7 if id in [6, 16] else 14.08), 7.67 if id in [6, 18] else 4.7)
+
+func _panel_details(b: Node3D, w: float, h: float, id: int) -> void:
+	var gap := _rail_gap(w, id)
+	var sapling := Kit.item("birches", {"pick": "birch-3", "size": 2.65, "range": 55.0, "sway": true, "gi": false, "shadow": false, "sat": 0.67})
+	var stem := Vector3(gap.x + 0.15, gap.y - 0.09, 6.82)
+	Kit.add(sapling, b.transform * Transform3D(Basis(Vector3.RIGHT, 0.28), stem))
+	# Reuse the game's strip of reclaimed windows, with shallow returns at each end.
+	var x := 14.08 - w * 0.5
+	var y := 5.57 if id in [6, 14] else 8.54
+	var frame := Kit.item("windows", {"size": 2.93, "axis": "x", "range": 76.0, "dirt": 0.85, "moss": 0.0})
+	if frame["ok"]:
+		var bs := Basis().scaled(Vector3(1, 1.91 / frame["size"].y, 1))
+		Kit.add(frame, b.transform * Transform3D(bs, Vector3(x, y, 7.02)))
+		for side in [-1, 1]:
+			box(b, Vector3(x + side * 1.44, y + 0.95, 6.53), Vector3(0.07, 1.92, 1.08), m_wood, false).visibility_range_end = 76
+		box(b, Vector3(x, y + 1.94, 6.56), Vector3(3.06, 0.075, 1.27), m_metal, false).visibility_range_end = 76
+	if id not in [6, 16]:
+		return
+	for side in [-1, 1]:
+		var art := ShaderMaterial.new()
+		art.shader = load("res://shaders/mural.gdshader")
+		art.set_shader_parameter("artwork", load("res://assets/art/orbit.svg" if side == 1 else "res://assets/art/harvest.svg"))
+		art.set_shader_parameter("wear", Kit.noise())
+		var panel := MeshInstance3D.new()
+		var quad := QuadMesh.new()
+		quad.size = Vector2(2.62, 13.1)
+		panel.mesh = quad
+		panel.material_override = art
+		panel.rotation.y = PI * 0.5 if id == 6 else -PI * 0.5
+		panel.position = Vector3((w * 0.5 + 0.094) * (1 if id == 6 else -1), h * 0.48, side * 4.34)
+		panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		b.add_child(panel)
 
 func _pipes_and_dishes(b: Node3D, w: float, d: float, h: float, label: String) -> void:
 	var id := int(label.get_slice(" ", 1))

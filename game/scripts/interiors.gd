@@ -13,6 +13,7 @@ const THINGS := {
 	"wardrobe": ["oldwardrobe", 2.0, "y", -90], "sideboard": ["sideboard", 1.95, "y", 90], "bookcase": ["bookcase", 1.95, "y", 180],
 	"drawers": ["drawers", 1.15, "x", -90], "buffet": ["furnpack", 1.5, "y", 0, {"pick": "Cube_005_5"}], "kitchencab": ["kitchencab", 1.9, "y", -90],
 	"fridge": ["fridge", 1.45, "y", 0], "gasstove": ["gasstove", 0.86, "y", 0, {"pick": "soviet_oven"}], "tvstand": ["tvstand", 1.1, "x", -90], "table": ["sovtable", 0.75, "y", 0],
+	"fallen": ["sovchair", 0.95, "x", -90, {"rot": Vector3(90, 0, 0)}],
 	"chair": ["sovchair", 0.95, "y", -90], "stool": ["stool", 0.45, "y", 0], "armchair": ["armchair", 1.0, "y", 90], "bath": ["bath", 1.65, "x", 0, {"cz": Vector2(-9, 0.6)}],
 	"toilet": ["toilet", 0.8, "y", 0], "radiator": ["radiator", 0.58, "y", 0], "mailbox": ["mailbox", 0.40, "y", 0], "elpanel": ["elpanel", 0.8, "y", 0, {"pick": "panel_Metal"}],
 	"lamp": ["desklamps", 0.42, "y", 90, {"pick": "Lamp_2"}], "lamp2": ["desklamps", 0.45, "y", 90, {"pick": "Lamp_1"}], "quartz": ["quartz", 0.30, "x", 0], "phone": ["sovphone", 0.27, "x", 0], "tv": ["tv", 0.46, "y", 0],
@@ -593,6 +594,12 @@ func _note(rc: Rect2, side: String, share: float, y: float, words: String, scale
 	var basis_ := Basis(Vector3.UP, atan2(l[2].x, l[2].y))
 	var at := Vector3(c.x, deep + y, c.y)
 	_box(Game.flat(Color("c6b792"), 0.95), at, Vector3(0.54, 0.42, 0.005), basis_)
+	if words.is_empty():
+		var crayon := StandardMaterial3D.new()
+		crayon.albedo_texture = load("res://assets/art/home.svg")
+		crayon.roughness = 1.0
+		_quad(crayon, at + basis_ * Vector3(-0.26, -0.19, 0.007), basis_.x * 0.52, Vector3.UP * 0.38, basis_.z)
+		return
 	var note := world._letter(b, at + basis_.z * 0.008, words, scale_, Color("472821"), true, 0.49) as Label3D
 	note.basis = basis_
 
@@ -893,21 +900,41 @@ func _flat(rc: Rect2, right: bool, entry: float) -> void:
 	var hall: Rect2 = strip.call(0.0, w, h0, h1)
 	_room(hall, paper(), lino())
 	var chest := _against(hall, "drawers", out_side, 0.5, "drawers")
-	# Stay off the navigation mesh and keep the layout generator's seed intact.
+	# One story per hall. Use the same drawers and keep the path to the kitchen free.
 	match flats:
-		1, 7:
+		1:
 			_on(chest, "suitcase")
 			_note(hall, out_side, 0.5, 1.94, "26  АПРЕЛЯ\n1986", 0.092)
-		3, 10:
+		3:
 			_on(chest, "teddy", 0.1)
-			_note(hall, out_side, 0.5, 1.95, "МаМа  Я  ДоМа\nОля", 0.080)
-		6, 14:
+			_note(hall, out_side, 0.5, 1.7, "", 0)
+		4:
+			_on(chest, "water", -0.2)
+			_on(chest, "jar", 0.08)
+			_note(hall, out_side, 0.5, 1.8, "Перекрыть воду!\nКлюч у соседа", 0.075)
+		6:
 			_on(chest, "gp5")
 			_note(hall, out_side, 0.5, 1.95, "СМЕНА  21:00\nПроверить рацию", 0.065)
-		8, 21:
+		7:
+			_on(chest, "phone", -0.2, 0, -20)
+			_note(hall, out_side, 0.5, 1.72, "Мама звонила.\nАвтобус в 14:00", 0.075)
+		8:
 			_on(chest, "lantern", 0.16)
 			_on(chest, "mug", -0.15)
 			_note(hall, out_side, 0.5, 1.95, "Домой.\n30 лет спустя", 0.078)
+		10:
+			_on(chest, "globe", -0.18)
+			_on(chest, "quartz", 0.22)
+			_note(hall, out_side, 0.5, 1.85, "Урок географии\nРеки Полесья", 0.075)
+		14:
+			_note(hall, out_side, 0.5, 1.95, "Пробы почвы\nЛес  •  Сектор 4", 0.075)
+		17:
+			_on(chest, "backpack")
+			_note(hall, out_side, 0.5, 1.98, "Ночую на крыше.\nЗдесь опять течёт.", 0.074)
+		21:
+			_on(chest, "lamp2", 0.18)
+			_on(chest, "ta57", -0.21)
+			_note(hall, out_side, 0.5, 1.95, "Линия оборвана\nу старого моста", 0.08)
 	_mess(hall, 4)
 	var living: Rect2 = strip.call(0.0, us, h1, f)
 	_room(living, paper(), wood)
@@ -959,7 +986,9 @@ func _living(rc: Rect2, in_side: String, out_side: String) -> void:
 	_against(rc, big, o, 0.3, "cabinet" if big != "bookcase" else "bookcase")
 	var tv := _against(rc, "tvstand", o + "S")
 	_on(tv, "tv", r.randf_range(-0.2, 0.2))
-	_against(rc, "armchair")
+	# Fit the actual rotated mesh before reserving its footprint and collision.
+	if flats != 7 or _against(rc, "fallen").is_empty():
+		_against(rc, "armchair")
 	if rc.size.x > 4.0:
 		var tb := _against(rc, "table", "NS")
 		_on(tb, "quartz", 0.1, 0.0, 15.0)
@@ -988,12 +1017,18 @@ func _kitchen(rc: Rect2) -> void:
 	_on(t, "mug", 0.15, 0.1)
 	var bottle := "vodka" if r.randf() < 0.5 else "jar"
 	match flats:
-		1, 7:
+		1:
 			_on(t, "bread", -0.22, -0.05, 18)
 			_on(t, "condmilk", 0.12, -0.17)
-		6, 14:
-			_on(t, "r354", -0.15, -0.04)
-			_on(t, "ashtray", 0.21, -0.17)
+		6:
+			_on(t, "r354", 0.0, -0.20)
+			_on(t, "ashtray", -0.19, 0.21)
+		7:
+			_on(t, "bread", -0.16, -0.06, 32)
+			_on(t, "mug", -0.18, 0.18)
+		14:
+			_on(t, "glassware", 0.0, -0.21)
+			_on(t, "labjar", -0.16, 0.19)
 		_:
 			_on(t, bottle, -0.2, 0.0)
 			_on(t, "conserve", 0.0, -0.25)

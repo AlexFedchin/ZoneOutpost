@@ -25,6 +25,7 @@ uniform bool window_pane = false;          // glass (a car window, a lamp): neve
 #ifdef FACADE
 #include "res://shaders/cut.gdshaderinc"
 uniform mat4 to_local;
+uniform vec2 rail_gap = vec2(0.0);
 uniform vec4 clip = vec4(-999.0, 999.0, -999.0, 999.0);   // keep only this part of the model: x from, to, y from, to
 uniform vec3 inner = vec3(0.0);     // half width, height, half depth of the rooms
 uniform vec4 doors = vec4(999.0);   // x of up to four entrances on the +Z side
@@ -112,6 +113,9 @@ void fragment() {
 #endif
 #ifdef FACADE
 	if (cut_out(wpos)) discard;
+	// Only elevated balcony fronts, leaving the slab and the two corner posts intact.
+	if (rail_gap.y > 0.0 && lp.z > 6.78 && abs(lp.x - rail_gap.x) < 1.18
+			&& lp.y > rail_gap.y && lp.y < rail_gap.y + 1.03) discard;
 	if (lp.x < clip.x || lp.x > clip.y || lp.y < clip.z || lp.y > clip.w) discard;
 	if (abs(lp.x) < inner.x && lp.y < inner.y && abs(lp.z) < inner.z) discard;
 	if (lp.z > inner.z - 1.0 && lp.z < inner.z + 2.0 && lp.y < 2.5) {
