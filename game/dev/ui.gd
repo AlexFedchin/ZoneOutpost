@@ -56,20 +56,14 @@ func _ready() -> void:
 	await _frames(10)
 	bag.point(hover)
 	await _snap("inventory")
-	var original := (bag._lists["mine"] as Control).get_child_count()
-	var total := 0
-	for title in ["Gear", "Supplies", "Finds"]:
-		var button := bag.find_children("*", "Button", true, false).filter(func(b): return b.text == title.to_upper())[0] as Button
-		button.set_pressed(true)
-		button.pressed.emit()
-		await _frames(3)
-		var cells := (bag._lists["mine"] as Control).get_children()
-		assert(cells.size() > 0)
-		total += cells.size()
-		for cell in cells:
-			assert(Items.kind(cell.id) in Bag.FILTERS[title])
-	assert(total == original)
-	print("[ui] filters cover all %d stacks" % total)
+	var stacks := bag._piles("mine")
+	var cells := (bag._lists["mine"] as Control).get_children()
+	assert(cells.size() == stacks.size())
+	for cell in cells:
+		assert(stacks[cell.id] == cell.n)
+		stacks.erase(cell.id)
+	assert(stacks.is_empty())
+	print("[ui] all %d stacks in one grid" % cells.size())
 	bag.close()
 	await _frames(3)
 	bag.open(true)

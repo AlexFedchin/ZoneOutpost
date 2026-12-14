@@ -2247,7 +2247,6 @@ func _radio_table() -> void:
 			var hgt := 2.4 if sx < 0.0 else 2.2          # one side lower, for the rain
 			cyl(self, foot + Vector3(0, hgt * 0.5, 0), 0.04, hgt, m_wood, false)
 			tops.append(foot + Vector3(0, hgt, 0))
-	_camp_power(tops[1])
 	_tarp(tops[0], tops[2], tops[1], tops[3], Color(0.30, 0.33, 0.22))
 	_place("radio", rp + Vector3.UP * 0.2, "the radio", 4.0)
 
@@ -2521,12 +2520,16 @@ func board_windows(level: int) -> void:
 	_boards.visibility_range_end = 140.0
 	add_child(_boards)
 
-# Local signs use the same two Cyrillic typefaces as the shelter and the notebook.
-func _letter(parent: Node3D, at: Vector3, words: String, height: float, ink: Color, handwritten := false) -> Label3D:
+# Fit the widest line to the painted surface, including variable shop prices.
+func _letter(parent: Node3D, at: Vector3, words: String, height: float, ink: Color, handwritten := false, max_width := 0.0) -> Label3D:
 	var text := Label3D.new()
-	text.font = load("res://assets/fonts/Caveat.ttf" if handwritten else "res://assets/fonts/RobotoCondensed.ttf")
+	text.font = PropUi.font("script" if handwritten else "sign")
 	text.font_size = 64
-	text.pixel_size = height / 64.0
+	text.pixel_size = height / text.font_size
+	if max_width > 0.0:
+		for line in words.split("\n"):
+			var pixels := text.font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, text.font_size).x
+			text.pixel_size = minf(text.pixel_size, max_width / maxf(pixels, 1.0))
 	text.text = words
 	text.modulate = ink
 	text.outline_size = 0
@@ -2554,56 +2557,21 @@ func _entrance(b: Node3D, label: String, front: float, x: float, index: int, tow
 	var enamel: Color = [Color("354c4c"), Color("3b515e"), Color("664433")][int(number) % 3]
 	var plate := Vector3(x, 2.745, front + 1.62)
 	box(b, plate, Vector3(1.38, 0.32, 0.055), Game.flat(enamel, 0.56), false).visibility_range_end = 70
-	_letter(b, plate + Vector3.BACK * 0.033, "ДОМ  %s    •    ПОД.  %d" % [number, index + 1], 0.145, Color("e6e1ca"))
+	_letter(b, plate + Vector3.BACK * 0.033, "ДОМ %s  •  ПОД. %d" % [number, index + 1], 0.16, Color("e6e1ca"), false, 1.26)
 
 func _shop_signs(xf: Transform3D) -> void:
 	var wall := _node(xf.origin, 90, "Price board")
 	var dark := Game.flat(Color("253733"), 0.92)
 	box(wall, Vector3(0, 2.02, -2.32), Vector3(3.28, 0.50, 0.08), dark, false)
-	_letter(wall, Vector3(0, 2.02, -2.26), "Л А В К А    К У З Ь М И Ч А", 0.27, Color("ffcb76")).shaded = false
+	_letter(wall, Vector3(0, 2.02, -2.26), "ЛАВКА КУЗЬМИЧА", 0.32, Color("ffcb76"), false, 3.04).shaded = false
 	for i in [-1, 1]:
 		var here := Vector3(i * 1.22, 1.26, -2.30)
 		box(wall, here, Vector3(0.82, 0.84, 0.06), dark, false)
 		var goods := "Тушёнка  %d\nВодка  %d" % [ceili(Items.price("canned food", false)), ceili(Items.price("vodka", false))]
 		var meds := "Аптечка  %d\nАнтирад  %d" % [ceili(Items.price("medkit", false)), ceili(Items.price("anti-rad", false))]
-		_letter(wall, here + Vector3.BACK * 0.04, goods if i < 0 else meds, 0.146, Color("ded6ba"), true)
+		_letter(wall, here + Vector3.BACK * 0.04, goods if i < 0 else meds, 0.166, Color("ded6ba"), true, 0.76)
 	for i in 5:
 		put("conserve", _o(0.10, "y"), xf * Vector3(-2.85 + i * 0.13, 1.37, -2.04), 21.0 * i, false)
-
-func _camp_power(radio: Vector3) -> void:
-	var cables: Array[Transform3D] = []
-	var bulbs: Array[Transform3D] = []
-	var anchors := [Vector3(-9, 3.12, 3), radio, ground.on(TENTS[1][0], 3.35), ground.on(TENTS[0][0], 3.35)]
-	for span in range(1, anchors.size()):
-		var a: Vector3 = anchors[span - 1]
-		var z: Vector3 = anchors[span]
-		var last := a
-		for i in range(1, 17):
-			var t := i / 16.0
-			var p := a.lerp(z, t) - Vector3.UP * (2.1 * t * (1.0 - t))
-			cables.append(_seg(last, p, 0.018))
-			last = p
-			if i % 2 == 1:
-				cables.append(_seg(p, p - Vector3.UP * 0.09, 0.045))
-				bulbs.append(Transform3D(Basis(), p - Vector3.UP * 0.13))
-	var glass := SphereMesh.new()
-	glass.radius = 0.052
-	glass.height = 0.135
-	glass.radial_segments = 8
-	glass.rings = 4
-	_mm(cables, _cyl_mesh(0.5, 0.5, 1), Game.flat(Color("201e18"), 0.7))
-	_mm(bulbs, glass, Game.flat(Color("ffc178"), 0.38, 5.0))
-	# Only two unshadowed pools of light for the whole string.
-	for p in [radio + Vector3(0.8, -0.37, -1.6), anchors[2].lerp(anchors[3], 0.5) - Vector3.UP * 0.74]:
-		var lamp := OmniLight3D.new()
-		lamp.position = p
-		lamp.light_color = Color("ffb564")
-		lamp.light_energy = 2.1
-		lamp.omni_range = 6.0
-		lamp.distance_fade_enabled = true
-		lamp.distance_fade_begin = 32.0
-		lamp.distance_fade_length = 12.0
-		add_child(lamp)
 
 func _pipes_and_dishes(b: Node3D, w: float, d: float, h: float, label: String) -> void:
 	var id := int(label.get_slice(" ", 1))
@@ -2632,7 +2600,7 @@ func _noticeboard() -> void:
 		paper.position = Vector3((i - 1) * 0.45, 0.05 * sin(i * 5.0), 0.045)
 		paper.rotation.z = [0.07, -0.11, 0.03][i]
 		box(paper, Vector3.ZERO, Vector3(0.39, 0.54, 0.006), Game.flat(Color("c3b38d"), 0.9), false)
-		_letter(paper, Vector3(0, -0.12 if i == 0 else 0, 0.009), notes[i], 0.047, Color("432e25"), true)
+		_letter(paper, Vector3(0, -0.12 if i == 0 else 0, 0.009), notes[i], 0.053, Color("432e25"), true, 0.36)
 		if i == 0:
 			var photo := Sprite3D.new()
 			photo.texture = Game.tex("res://assets/ui/photo1.jpg")

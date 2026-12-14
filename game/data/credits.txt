@@ -597,4 +597,4 @@ A weird trip in A.wav - aceinet - CC0
 
 FONTS
 
-Special Elite (Apache 2.0); Caveat, Share Tech Mono, Stardos Stencil and Roboto Condensed (SIL Open Font License): Google Fonts.
+Special Elite (Apache 2.0); Marck Script, Russo One, Caveat, Share Tech Mono, Stardos Stencil and Roboto Condensed (SIL Open Font License): Google Fonts.

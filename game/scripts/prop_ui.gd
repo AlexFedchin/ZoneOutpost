@@ -5,6 +5,7 @@ extends Node3D
 ## faces +Z, is centred on the origin, and is `size_m` metres large.
 
 const FONTS := {
+	"sign": "res://assets/fonts/RussoOne-Regular.ttf", "script": "res://assets/fonts/MarckScript-Regular.ttf",
 	"hand": "res://assets/fonts/Caveat.ttf", "type": "res://assets/fonts/SpecialElite-Regular.ttf",
 	"mono": "res://assets/fonts/ShareTechMono-Regular.ttf", "stencil": "res://assets/fonts/StardosStencil-Bold.ttf",
 }

@@ -593,7 +593,7 @@ func _note(rc: Rect2, side: String, share: float, y: float, words: String, scale
 	var basis_ := Basis(Vector3.UP, atan2(l[2].x, l[2].y))
 	var at := Vector3(c.x, deep + y, c.y)
 	_box(Game.flat(Color("c6b792"), 0.95), at, Vector3(0.54, 0.42, 0.005), basis_)
-	var note := world._letter(b, at + basis_.z * 0.008, words, scale_, Color("472821"), true) as Label3D
+	var note := world._letter(b, at + basis_.z * 0.008, words, scale_, Color("472821"), true, 0.49) as Label3D
 	note.basis = basis_
 
 ## The nearest place on a wall (a share of its length) that's not across a doorway; -1 if there's none.

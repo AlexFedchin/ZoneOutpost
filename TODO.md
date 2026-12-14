@@ -26,7 +26,7 @@
 
 ### Full map and GPU checks
 
-- The laptop used Mesa software rendering. Capture the six matched weather views and four detail views with `python dev/hidden.py --views=<absolute path to dev/views/outpost.json> --shots=<absolute folder>`. Compare Low and High against c1f9f85 with the same resolution and warmed shaders. Record frame times, draw calls and video memory, especially around the camp lights and apartment fittings.
+- The laptop used Mesa software rendering. Capture the six matched weather views and four detail views with `python dev/hidden.py --views=<absolute path to dev/views/outpost.json> --shots=<absolute folder>`. Compare Low and High against c1f9f85 with the same resolution and warmed shaders. Record frame times, draw calls and video memory, especially around the camp and apartment fittings.
 - Check shadow contact, window beams, dust, rain reflections, anomaly ripples and frost, and legibility at night through the gameplay camera. Check the three effects switches separately, including after reload. Inspect backpack, barter and settings on the in-game PDA at small resolutions.
 - Watch a day change, high wind and an emission. Check the birds, vegetation, curtains, laundry, signs, paper, breath, smoke and indoor dust in motion. Inspect the new apartment props and school text for clipping. Verify camp growth and the generator cable on uneven ground.
 - Investigate the three remaining navigation failures in the 103-room test (Tower 2 living room and two Block 3 kitchens). The baseline also failed these routes. All shelter and camp job destinations now pass. Check why Tolik can still arrive late during the emission.

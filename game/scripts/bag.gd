@@ -16,11 +16,6 @@ const BAD := Color(0.83, 0.42, 0.31)
 const CELL := 82.0
 const ORDER := ["gun", "ammo", "medkit", "art", "part", "thing", "quest", "up", "def"]
 
-const FILTERS := {
-	"All": [], "Gear": ["gun", "ammo", "up", "def"],
-	"Supplies": ["medkit", "thing"], "Finds": ["art", "part", "quest"]
-}
-var category := "All"
 var trading := false
 var stashing := false           # the locker in the bunker
 var give := {}                   # on the table: yours
@@ -47,7 +42,6 @@ func is_open() -> bool:
 	return visible
 
 func open(trade: bool, stash := false) -> void:
-	category = "All"
 	trading = trade
 	stashing = stash
 	give.clear()
@@ -217,10 +211,10 @@ func _build_trade(cols: Control) -> void:
 	sum.add_child(sv)
 	for key in ["Selling", "Buying", "Change", "Remaining"]:
 		var line := HBoxContainer.new()
-		var value := PropUi.label("", "mono", 20, BONE)
+		var value := PropUi.label("", "sign", 18, BONE)
 		value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		line.add_child(PropUi.label(key, "mono", 20, DIM))
+		line.add_child(PropUi.label(key, "stencil", 20, DIM))
 		line.add_child(value)
 		sv.add_child(line)
 		_labels[key] = value
@@ -265,18 +259,6 @@ func _build_bag(cols: Control) -> void:
 		left[1].add_child(pb)
 	_labels["slots"] = left[1]
 	var me := _panel("Backpack", 1.0, true)
-	var tabs := HBoxContainer.new()
-	var group := ButtonGroup.new()
-	me[1].add_child(tabs)
-	for title in FILTERS:
-		var tab := _button(title.to_upper(), 18, _filter.bind(title))
-		tab.toggle_mode = true
-		tab.button_group = group
-		tab.button_pressed = title == category
-		tab.custom_minimum_size.y = 40
-		tab.add_theme_color_override("font_pressed_color", PropUi.AMBER)
-		tab.draw.connect(_tab_icon.bind(tab, title))
-		tabs.add_child(tab)
 	_labels["money"] = me[2]
 	_list(me[1], "mine")
 	cols.add_child(me[0])
@@ -354,30 +336,6 @@ func _piles(key: String) -> Dictionary:
 			out[id] = n
 	return out
 
-func _tab_icon(tab: Button, title: String) -> void:
-	var c := PropUi.AMBER if tab.button_pressed else DIM
-	var center := Vector2(22, tab.size.y * 0.5)
-	match title:
-		"All":
-			for x in [-1, 1]:
-				for y in [-1, 1]:
-					tab.draw_rect(Rect2(center + Vector2(x, y) * 4 - Vector2.ONE * 3, Vector2(6, 6)), c)
-		"Gear":
-			tab.draw_rect(Rect2(center - Vector2(9, 5), Vector2(18, 12)), c, false, 2)
-			tab.draw_rect(Rect2(center - Vector2(4, 9), Vector2(8, 4)), c, false, 2)
-		"Supplies":
-			tab.draw_rect(Rect2(center - Vector2(8, 2), Vector2(16, 4)), c)
-			tab.draw_rect(Rect2(center - Vector2(2, 8), Vector2(4, 16)), c)
-		"Finds":
-			var points := PackedVector2Array()
-			for k in 5:
-				points.append(center + Vector2(0, -9).rotated(k * PI * 0.5))
-			tab.draw_polyline(points, c, 2, true)
-
-func _filter(title: String) -> void:
-	category = title
-	_fill()
-
 func _fill() -> void:
 	if _root == null:
 		return
@@ -393,8 +351,6 @@ func _fill() -> void:
 			var y := ORDER.find(Items.kind(b))
 			return x < y if x != y else Items.price(a, false) > Items.price(b, false))
 		for id in ids:
-			if category != "All" and Items.kind(id) not in FILTERS[category]:
-				continue
 			var c := Cell.new()
 			c.bag = self
 			c.id = id
@@ -682,7 +638,7 @@ class LoadGauge extends Control:
 			var width := (end - start) * scale_x - 2
 			draw_rect(Rect2(start * scale_x, 0, width, 5), Color(band[1], 0.28))
 			draw_rect(Rect2(start * scale_x, 0, width * clampf((kg - start) / (end - start), 0, 1), 5), band[1])
-			draw_string(PropUi.font("mono"), Vector2(start * scale_x, 23), "%s %d" % [band[2], end], HORIZONTAL_ALIGNMENT_RIGHT, width, 14, Bag.DIM)
+			draw_string(PropUi.font("sign"), Vector2(start * scale_x, 23), "%s %d" % [band[2], end], HORIZONTAL_ALIGNMENT_RIGHT, width, 14, Bag.DIM)
 			start = end
 
 class Plate extends PanelContainer:
@@ -772,12 +728,12 @@ class Cell extends Control:
 			_small(Items.rest(id), Vector2(6, 17), Bag.BONE, 15)
 		if kind == "gun" and key == "mine" and Items.rest(id) in Game.slots:
 			draw_rect(Rect2(1, 1, 56, 20), Color("45341c"))
-			_small("EQP %d" % (Game.slots.find(Items.rest(id)) + 1), Vector2(6, 16), PropUi.AMBER, 14)
+			_small("EQP %d" % (Game.slots.find(Items.rest(id)) + 1), Vector2(6, 16), PropUi.AMBER, 14, "sign")
 		if n > 1:
 			var w := f.get_string_size(str(n), HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
 			_small(str(n), Vector2(size.x - w - 6, size.y - 7), Color.WHITE, 19)
-	func _small(t: String, at: Vector2, c: Color, px: int) -> void:
-		var f := PropUi.font("mono")
+	func _small(t: String, at: Vector2, c: Color, px: int, face := "mono") -> void:
+		var f := PropUi.font(face)
 		draw_string_outline(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, 6, Color(0, 0, 0, 0.9))
 		draw_string(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, px, c)
 

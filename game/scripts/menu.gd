@@ -253,6 +253,8 @@ func _settings(box: Control, paper: bool) -> void:
 	for key in ["vignette", "distortion", "motion"]:
 		var toggle := CheckButton.new()
 		toggle.text = key.capitalize()
+		toggle.add_theme_font_override("font", PropUi.font("stencil" if paper else "sign"))
+		toggle.add_theme_font_size_override("font_size", 19)
 		toggle.button_pressed = Settings.get(key)
 		toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		toggle.toggled.connect(func(on: bool) -> void:

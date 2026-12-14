@@ -609,7 +609,7 @@ Cut and layered by `dev/audio/build.py`.
 
 ## Fonts
 
-Special Elite (Apache 2.0); Caveat, Share Tech Mono, Stardos Stencil and Roboto Condensed (SIL Open Font License): [Google Fonts](https://fonts.google.com).
+Special Elite (Apache 2.0); Marck Script, Russo One, Caveat, Share Tech Mono, Stardos Stencil and Roboto Condensed (SIL Open Font License): [Google Fonts](https://fonts.google.com).
 
 - Cooling tower concrete (tower.gdshader): ambientCG Concrete035 and Concrete044C (CC0), already in game/assets/tex.
 - Blowing leaves (flying_leaves.png, leaf.gdshader): eight leaves cut from ambientCG LeafSet007, LeafSet008, LeafSet021 and LeafSet030 (CC0).
