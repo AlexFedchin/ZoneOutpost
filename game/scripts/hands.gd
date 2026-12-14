@@ -98,7 +98,8 @@ func backdrop(root: Control) -> void:
 
 func fill_me(box: Control) -> void:
 	var p = Game.player
-	for r in [_gun_row(0), _gun_row(1), ["H  MEDKITS", str(Game.medkits)], ["MONEY", "%d RUB" % Game.money],
+	for r in [_gun_row(0), _gun_row(1), _gun_row(2), ["H  " + Items.title(Game.heal_pick).to_upper(), str(Items.count(Game.heal_pick))],
+			["X  " + Items.title(Game.rad_pick).to_upper(), str(Items.count(Game.rad_pick))], ["MONEY", "%d RUB" % Game.money],
 			["BARRICADES", "%d %%" % int(100.0 * Game.base_hp / Game.base_hp_max())], ["KILLS", str(Game.total_kills)]]:
 		_row(box, r[0], r[1])
 	_sep(box)

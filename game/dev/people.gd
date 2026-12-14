@@ -2,8 +2,12 @@ extends Node3D
 ## Every stalker in every pose (python dev/hidden.py engine:res://dev/people.tscn --out=<folder>)
 func _ready() -> void:
 	var out := ""
+	var poses := ["guard", "stand", "guard", "stand", "guard"]
+	var yaw := 0.0
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="): out = a.substr(6)
+		if a.begins_with("--poses="): poses = Array(a.substr(8).split(","))      # one for each stalker, e.g. clean,repair,rest,lean,chat
+		if a.begins_with("--yaw="): yaw = float(a.substr(6))
 	DirAccess.make_dir_recursive_absolute(out)
 	var we := WorldEnvironment.new(); var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR; e.background_color = Color(0.4, 0.44, 0.48)
@@ -13,10 +17,10 @@ func _ready() -> void:
 	var g := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(60, 60); g.mesh = pm; add_child(g)
 	var cam := Camera3D.new(); cam.fov = 40; add_child(cam); cam.current = true
 	var kinds := Person.MODELS.keys()
-	var poses := ["guard", "stand", "guard", "stand", "guard"]
 	var cast := []
 	for i in kinds.size():
-		var p := Person.make(kinds[i], poses[i])
+		var p := Person.make(kinds[i], poses[i % poses.size()])
+		p.rotation.y = yaw
 		p.position = Vector3(1.7 - i * 0.85, 0, 0); p.phase = 3.0 + i
 		add_child(p); cast.append(p); p.look = Vector3(0, 1.5, -4)
 	g.material_override = Game.mat("Asphalt026C", 3.0)

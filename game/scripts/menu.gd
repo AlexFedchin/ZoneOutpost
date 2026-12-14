@@ -288,8 +288,8 @@ func _slider(box: Control, paper: bool, name: String, now: float, lo: float, hi:
 	box.add_child(s)
 
 func _controls(box: Control, paper: bool) -> void:
-	for r in [["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump"], ["Left mouse", "Shoot"], ["Right mouse", "Aim (hold)"], ["R", "Reload"], ["1, 2, 3", "First gun, second gun, knife"], ["Q, wheel", "The other gun"],
-			["E", "Talk, search, trade, cut up"], ["F", "Flashlight"], ["H", "Use a medkit"], ["I", "Backpack: choose your guns"], ["Tab", "PDA: map, log"], ["M", "Map"], ["G", "Throw a bolt"], ["X", "Anti-rad"],["T (hold)", "Pass the time"], ["V", "Voices on or off"], ["F8", "Report a problem"], ["Esc", "Pause"]]:
+	for r in [["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump"], ["Left mouse", "Shoot"], ["Right mouse", "Aim (hold)"], ["R", "Reload"], ["1, 2, 3, 4", "Main gun, second gun, pistol, knife"], ["Q, wheel", "The next gun"],
+			["E", "Talk, search, trade, cut up"], ["F", "Flashlight"], ["H", "Heal: medkit or food (pick in the backpack)"], ["I", "Backpack: choose your guns"], ["Tab", "PDA: map, log"], ["M", "Map"], ["G", "Throw a bolt"], ["X", "Anti-rad or vodka (pick in the backpack)"],["T (hold)", "Pass the time"], ["V", "Voices on or off"], ["F8", "Report a problem"], ["Esc", "Pause"]]:
 		var h := HBoxContainer.new()
 		var k := PropUi.label(r[0], "type" if paper else "mono", 25, PropUi.RED if paper else PropUi.BRIGHT)
 		k.custom_minimum_size = Vector2(190, 41)

@@ -55,6 +55,14 @@ const CLIPS := {
 	"brute": ["idle-hurt", ["walk-large", "zombie-run"]],
 	"stalk": ["zombie-idle-2", ["walk-cautious", "jog", "sprint"]],      # the bloodsucker
 	"dead": ["idle-subtle", []],
+	# the camp's day jobs (npc.gd): on the ground with the rifle across the knees, a rag along it
+	"clean": ["sit-ground-idle", []],
+	"repair": ["fixing-kneeling", []],             # down on one knee, hands at work
+	"kneel": ["kneel", []],                        # going through a crate
+	"rest": ["sit-ground-idle", []],               # sitting by the fire, eating now and then
+	"chat": [["idle-talking", "idle-listening", "idle-talking", "idle-subtle"], []],
+	"lean": ["idle-rail", []],                     # elbows on the radio table
+	"watch": [["idle-listening", "idle-foldarms", "idle-subtle"], []],      # looking out over the fence
 }
 # recorded gestures for the poses worked out by hand
 const GESTURES := {"sit": ["sitting-talking", "head-nod", "reject"], "drink": ["head-nod", "yes"], "guitar": ["head-nod"], "recline": ["yes", "head-nod"], "warm": ["idle-talking", "head-nod", "clapping"], "hands": ["head-nod"]}
@@ -375,8 +383,8 @@ func kick() -> void:
 func animate(delta: float) -> void:
 	_t += delta
 	motion.twist = {}
-	var armed_now := armed and pose in HOLDING
-	var c: Array = CLIPS.get("stand+" if armed_now and pose != "aim" else pose, [])
+	var armed_now := armed and (pose in HOLDING or pose == "clean")
+	var c: Array = CLIPS.get("stand+" if armed_now and pose in HOLDING and pose != "aim" else pose, [])
 	if pose == "dead" and not _dead:
 		rotation.y += randf_range(-0.6, 0.6)
 		# only clips that were baked (a missing one plays nothing, and the body stays standing)
@@ -466,6 +474,10 @@ func _hold() -> void:
 	var aim := Transform3D(level, Vector3(lerpf(sh.x, body.x, 0.45), maxf(sh.y, body.y) - 0.015, sh.z) + level * Vector3(0, 0, -0.275 + _kick * 0.035))
 	var swap := chest * _lay(mid + Vector3(0.12, -0.24, -0.23), Vector3(-0.25, 0.32, -0.9), Vector3(-0.35, 1, 0))
 	var g := ease_.interpolate_with(port, _run).interpolate_with(aim, _aim).interpolate_with(swap, _mag)
+	if pose == "clean":                # across the knees, the muzzle to the left
+		var hips: Transform3D = _x["hips"]
+		var yaw := Basis(Vector3.UP, hips.basis.get_euler().y)
+		g = Transform3D(Basis.looking_at(yaw * CLEAN_DIR, Vector3.UP), hips * (_rest["hips"] as Vector3) + yaw * CLEAN_AT)
 	if _grip < 0.999:            # slung across the back, muzzle up
 		var slung := chest * _lay(mid + Vector3(-0.13, -0.40, 0.2), Vector3(0.45, 0.89, 0.06), Vector3(-0.89, 0.45, 0))
 		g = slung.interpolate_with(g, smoothstep(0.0, 1.0, _grip))
@@ -486,6 +498,8 @@ func _hold() -> void:
 				if (g * at).distance_to(arm) <= reach:
 					break
 				at.z += 0.02
+		if pose == "clean":            # the left hand holds it by the handguard, the right works a rag along the barrel
+			at = GRIP_L if s == "L" else Vector3(0.0, 0.03, -0.42 - 0.2 * (0.5 + 0.5 * sin((_t + phase) * 2.6)))
 		var goal := g * at
 		var turn := g.basis * b
 		if s == "L" and mag_phase() >= 0.0:      # to the magazine, to the belt, back again
@@ -510,6 +524,9 @@ func _hold() -> void:
 			_move("fore" + s, "arm" + s, Basis(Quaternion.IDENTITY.slerp(twist.normalized(), 0.5)) * fore)
 		_move("hand" + s, "fore" + s, hand)
 		grip_error = maxf(grip_error, ((_x["hand" + s] as Transform3D) * (_rest["hand" + s] as Vector3)).distance_to(goal))
+
+const CLEAN_AT := Vector3(0.18, 0.24, -0.2)      # from the hips, in the body's own turn
+const CLEAN_DIR := Vector3(-1.0, 0.32, -0.45)
 
 ## How far it is with reloading (0 to 1), or -1.
 func mag_phase() -> float:

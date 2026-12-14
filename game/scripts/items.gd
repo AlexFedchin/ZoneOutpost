@@ -60,6 +60,19 @@ static func kind(id: String) -> String:
 	if id == "anti-rad": return "medkit"
 	return "part" if PARTS.has(id) else "thing"
 
+# what H and X can use, best first: the one you pick goes first, then the other
+const HEALS := {"medkit": 55, "canned food": 25}            # health it puts back
+const RADS := {"anti-rad": 60, "vodka": 15}                 # dose it takes away
+
+## The one of `pair` (HEALS or RADS) to use now: the pick if you have it, else the other one, else "".
+static func pick(pair: Dictionary, chosen: String) -> String:
+	if count(chosen) > 0:
+		return chosen
+	for id in pair:
+		if count(id) > 0:
+			return id
+	return ""
+
 static func rest(id: String) -> String:
 	return id.get_slice(":", 1)
 
@@ -91,6 +104,9 @@ static func about(id: String) -> String:
 		"def": return DEFS[rest(id)][2]
 		"quest": return QUEST[rest(id)][1]
 		"medkit": return "Flushes out the radiation. Press X." if id == "anti-rad" else "Puts back 55 health. Press H."
+	match id:
+		"canned food": return THINGS[id][1] + " Puts back 25 health: right click it in the backpack to eat it on H."
+		"vodka": return THINGS[id][1] + " Takes a little radiation: right click it in the backpack to drink it on X."
 		"part": return PARTS[id][1]
 	return THINGS.get(id, [0, ""])[1]
 
@@ -135,15 +151,15 @@ static func give(id: String, n := 1) -> void:
 		"gun":
 			if n > 0 and not Game.guns.has(k):
 				Game.guns[k] = Guns.mag(k)
-				if Game.slots[0] == "" and Guns.of(k).get("long", false):
-					Game.slots[0] = k
-				elif Game.slots[1] == "":
-					Game.slots[1] = k
+				for i in (([0, 1, 2] if Guns.of(k).get("long", false) else [2, 0, 1]) as Array):
+					if Game.slots[i] == "":
+						Game.slots[i] = k
+						break
 			elif n < 0 and Game.guns.has(k):
 				var cal: String = Guns.of(k)["cal"]              # what's in it stays with you
 				Game.rounds[cal] = int(Game.rounds.get(cal, 0)) + int(Game.guns[k])
 				Game.guns.erase(k)
-				for i in 2:
+				for i in 3:
 					if Game.slots[i] == k:
 						Game.slots[i] = ""
 		"ammo":

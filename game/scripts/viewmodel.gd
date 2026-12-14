@@ -48,6 +48,12 @@ var _pm_gun: Node3D
 var _pm_tip := Vector3.ZERO
 var _slide := 0.0
 var _lower := 0.0                  # 1 = out of sight, while you change weapons
+var relaxed := false               # friendly ground: carried low, the muzzle at the floor
+var _relax := 0.0
+# how it is carried on friendly ground: [turn about the hand (pitch, yaw, roll), shift (m)]
+const RELAX := {"long": [Vector3(-0.38, 0.45, 0.3), Vector3(-0.02, -0.075, 0.02)],      # across the body, the muzzle down and left
+	"small": [Vector3(-0.4, 0.3, 0.12), Vector3(-0.03, -0.09, 0.03)],                     # low, the finger off the trigger
+	"knife": [Vector3(-0.45, 0.1, 0.2), Vector3(0.02, -0.12, 0.03)]}                      # down by the thigh
 var _want := "ak"
 var _flash: Node3D
 var _light: OmniLight3D
@@ -385,6 +391,7 @@ func _follow() -> void:
 	elif weapon == "knife" or weapon == "bolt":      # one hand will do: the other one is behind your back
 		for i in _hide_arm:
 			_arms.set_bone_global_pose(i, Transform3D(Basis().scaled(Vector3.ONE * 0.01), Vector3(0.6, 1.5, -2.0)))
+		_grip_turn()
 	var sk := _arms.global_transform
 	_pm_gun.global_transform = sk * _bone(_bones["Body"][0]) * (_bones["Body"][1] as Transform3D)
 	if _parts.has("slide"):
@@ -543,6 +550,65 @@ func _sides() -> void:
 			_rights.append(p[0])
 			if n.begins_with("Forearm_R"):
 				_elbow_r = p[0]
+
+## The knife never turns in the fist: it sits there as it does in the guard, and the arm turns
+## instead, so that the blade points where the move (`blade`) wants it. Most of the turn is the
+## forearm's, pivoting at the wrist, so the blade stays where the move put it; the wrist bends for
+## the rest. (Turning the knife about its grip pushed the handle through the palm and out of the
+## back of the hand.)
+const FOREARM_SHARE := 0.6
+const ARM_MAX := 1.15
+var reverse_grip := false
+## How the knife sits in the fist (about its grip): as in the guard, or turned over, point down.
+func grip(rev: bool) -> Basis:
+	var g := Basis.from_euler(GUARD[2])
+	return g * Basis(Vector3.RIGHT, PI) if rev else g
+var _hand_tree: Array = []         # the right hand and its fingers
+var _forearm_tree: Array = []      # the right forearm, the hand and the fingers
+func _grip_turn() -> void:
+	_sides()
+	if _hand_tree.is_empty():
+		for i in _arms.get_bone_count():
+			if _under(i, _hands_right):
+				_hand_tree.append(i)
+			if _elbow_r >= 0 and _under(i, _elbow_r):
+				_forearm_tree.append(i)
+	# two grips: the point out of the thumb side, or (for stabbing down) out of the little finger's;
+	# take the one that asks less of the arm
+	var kb := knife_at.basis
+	var want := kb * Basis.from_euler(blade)
+	var q_fwd := Quaternion((want * grip(false).inverse() * kb.inverse()).orthonormalized())
+	var q_rev := Quaternion((want * grip(true).inverse() * kb.inverse()).orthonormalized())
+	reverse_grip = q_rev.get_angle() < q_fwd.get_angle() - 0.2
+	var qd: Quaternion = q_rev if reverse_grip else q_fwd
+	if qd.get_angle() > ARM_MAX:           # no further than an arm goes: the knife lags a little instead
+		qd = Quaternion.IDENTITY.slerp(qd, ARM_MAX / qd.get_angle())
+	var d := Basis(qd)                     # in the hand's own space
+	var hand := _arms.get_bone_global_pose(_hands_right)
+	var q := Quaternion((hand.basis.orthonormalized() * d * hand.basis.orthonormalized().inverse()).orthonormalized())
+	if q.is_equal_approx(Quaternion.IDENTITY):
+		return
+	var wrist := hand.origin
+	var arm_q := Quaternion.IDENTITY.slerp(q, FOREARM_SHARE if not _forearm_tree.is_empty() else 0.0)
+	var fa := Basis(arm_q)
+	var hb := Basis(q * arm_q.inverse())
+	var tf := Transform3D(fa, wrist - fa * wrist)          # (the wrist stays where it is in both)
+	var th := Transform3D(hb, wrist - hb * wrist) * tf
+	var was := {}                      # all from one look: the poses read back are not fresh until the next update
+	for i in _forearm_tree + _hand_tree:
+		was[i] = _arms.get_bone_global_pose(i)
+	for i in _forearm_tree:
+		if not i in _hand_tree:
+			_arms.set_bone_global_pose(i, tf * was[i])
+	for i in _hand_tree:
+		_arms.set_bone_global_pose(i, th * was[i])
+
+func _under(i: int, root: int) -> bool:
+	while i >= 0:
+		if i == root:
+			return true
+		i = _arms.get_bone_parent(i)
+	return false
 
 # ------------------------------------------------------------ the medkit: a syringe into your left arm
 # when, in seconds: the cap comes off, the needle goes in, you press, it's empty, it comes out, all done
@@ -833,8 +899,8 @@ const KNIFE := {
 		[0.0, GUARD[0], GUARD[1], GUARD[2]],
 		[0.18, Vector3(0.0, 0.03, 0.02), Vector3(0.12, 0.02, 0.0), Vector3(2.4, 0.3, 0.0)],
 		[0.34, Vector3(0.0, 0.1, 0.0), Vector3(0.48, -0.06, -0.12), Vector3(3.6, 0.6, 0.0)],
-		[0.5, Vector3(-0.05, 0.0, -0.1), Vector3(-0.06, 0.2, 0.1), Vector3(3.0, 0.5, 0.0)],
-		[0.64, Vector3(-0.05, -0.02, -0.08), Vector3(-0.13, 0.22, 0.1), Vector3(3.0, 0.5, 0.0)],
+		[0.5, Vector3(-0.05, 0.0, -0.1), Vector3(-0.06, 0.2, 0.1), Vector3(3.75, 0.45, 0.0)],
+		[0.64, Vector3(-0.05, -0.02, -0.08), Vector3(-0.13, 0.22, 0.1), Vector3(3.7, 0.45, 0.0)],
 		[0.84, Vector3(0.0, 0.0, 0.0), Vector3(0.0, 0.05, 0.0), Vector3(1.7, 0.1, 0.0)],
 		[1.0, GUARD[0], GUARD[1], GUARD[2]]]},
 	# a bolt: drawn back and up beside the head, thrown overhand, the arm follows through down
@@ -1038,10 +1104,21 @@ func animate(delta: float, moving: float, floor: bool, reloading: bool, reload_t
 		var sh := _shoulder()
 		swing = Transform3D(Basis(), sh + (kp[0] as Vector3)) * Transform3D(Basis.from_euler(kp[1]), -sh)
 		blade = kp[2] if blade_test == Vector3.INF else blade_test
+	var was_relaxed := _relax > 0.5
+	_relax = move_toward(_relax, 1.0 if relaxed else 0.0, delta * 2.2)
+	if (_relax > 0.5) != was_relaxed:
+		Sfx.play("gun_down" if _relax > 0.5 else "gun_up", -18.0, 0.05)
+		Sfx.play("cloth", -22.0, 0.1)
 	if small and run:
 		pos += Vector3(sin(_bob * 1.4) * 0.02, -0.06 + absf(cos(_bob * 1.4)) * 0.02, 0.02)
 		rot.x -= 0.25
 	_hip = Transform3D(Basis.from_euler(rot), pos) * swing
+	if _relax > 0.0:                         # turned about the hand, not the eye, or it leaves the screen
+		var r := smoothstep(0.0, 1.0, _relax)
+		var turn: Vector3 = RELAX["knife" if weapon == "knife" else ("small" if small else "long")][0]
+		var move: Vector3 = RELAX["knife" if weapon == "knife" else ("small" if small else "long")][1]
+		var grip := Vector3(0.1, -0.16, -0.32)
+		_hip = Transform3D(Basis(), grip + move * r + Vector3(0, sin(_bob * 0.7) * 0.004 * r, 0)) * Transform3D(Basis.from_euler(turn * r), Vector3.ZERO) * Transform3D(Basis(), -grip) * _hip
 	var up := aim and not reloading and _want == weapon and _lower < 0.2
 	if up != _raised:
 		_raised = up
@@ -1090,8 +1167,8 @@ func show_gun() -> void:
 func _carry() -> void:
 	if weapon == "bolt":             # gone from the hand once thrown
 		_guns[weapon].visible = not _tossed or _slash > _slash_for * (1.0 - float(KNIFE["toss"]["hit"]))
-	if (weapon == "knife" and not _cutting) or weapon == "bolt":
-		_guns[weapon].global_transform = _arms.global_transform * (_arms.get_bone_global_pose(_hands_right) * knife_at).orthonormalized() * Transform3D(Basis.from_euler(blade), Vector3.ZERO)
+	if (weapon == "knife" and not _cutting) or weapon == "bolt":      # (the arm has turned for it: _grip_turn)
+		_guns[weapon].global_transform = _arms.global_transform * (_arms.get_bone_global_pose(_hands_right) * knife_at).orthonormalized() * Transform3D(grip(reverse_grip), Vector3.ZERO)
 	elif weapon == "knife" or weapon == "syringe":
 		_guns[weapon].global_transform = _arms.global_transform * (_arms.get_bone_global_pose(_hands_right) * knife_at).orthonormalized()
 	elif _guns.has(weapon):

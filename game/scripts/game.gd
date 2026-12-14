@@ -31,7 +31,9 @@ var time_scale := 1.0
 
 var money := 200
 var guns := {"ak": 30, "pm": 8}    # the ones you own -> rounds in them
-var slots: Array = ["ak", "pm"]    # in your hands, and the other one
+var slots: Array = ["ak", "", "pm"]    # 1 the main gun (all others are weighed against it), 2 the second, 3 a pistol
+var heal_pick := "medkit"          # what H uses: "medkit" or "canned food"
+var rad_pick := "anti-rad"         # what X uses: "anti-rad" or "vodka"
 var rounds := {"5.45x39": 90, "9x18": 32}       # spare ones, by calibre
 var stock := {}                    # what Kuzmich has
 var trader_money := 0
@@ -90,7 +92,9 @@ func reset() -> void:
 	time_scale = 1.0
 	money = 200
 	guns = {"ak": 30, "pm": 8}
-	slots = ["ak", "pm"]
+	slots = ["ak", "", "pm"]
+	heal_pick = "medkit"
+	rad_pick = "anti-rad"
 	rounds = {"5.45x39": 90, "9x18": 32}
 	stock = {}
 	bodies.clear()
@@ -126,10 +130,20 @@ func reset() -> void:
 	monsters.clear()
 	shelters.clear()
 
+## Three places for guns from what was saved (old saves had two: the second one may be a pistol).
+static func fit_slots(a: Array) -> Array:
+	var out := ["", "", ""]
+	for i in mini(3, a.size()):
+		out[i] = str(a[i])
+	if a.size() < 3 and out[1] != "" and not Guns.of(out[1]).get("long", false):
+		out[2] = out[1]
+		out[1] = ""
+	return out
+
 ## Everything worth keeping between sessions.
 func save_state() -> Dictionary:
 	var d := {}
-	for k in ["minutes", "day", "money", "guns", "slots", "rounds", "stock", "trader_money", "medkits", "loot", "upg", "base_hp", "kills_tonight", "npc_kills_tonight", "total_kills", "events", "emission_at",
+	for k in ["minutes", "day", "money", "guns", "slots", "heal_pick", "rad_pick", "rounds", "stock", "trader_money", "medkits", "loot", "upg", "base_hp", "kills_tonight", "npc_kills_tonight", "total_kills", "events", "emission_at",
 			"rad", "stash", "defences", "night_kind", "artifacts_found", "jobs_done", "story"]:
 		d[k] = get(k)
 	return d
@@ -149,7 +163,9 @@ func load_state(d: Dictionary) -> void:
 			out[n] = int(d[k][n])
 		set(k, out)
 	if d.has("slots"):
-		slots = [str(d["slots"][0]), str(d["slots"][1])]
+		slots = fit_slots(d["slots"])
+	heal_pick = str(d.get("heal_pick", "medkit"))
+	rad_pick = str(d.get("rad_pick", "anti-rad"))
 	if d.has("ammo"):            # saved before there were other guns
 		rounds = {"5.45x39": int(d["ammo"]), "9x18": int(d.get("pm_ammo", 24))}
 		for i in int(upg.get("damage", 0)):      # nobody sells heavier rounds any more
@@ -296,7 +312,7 @@ func _setup_input() -> void:
 		"fwd": KEY_W, "back": KEY_S, "left": KEY_A, "right": KEY_D,
 		"jump": KEY_SPACE, "sprint": KEY_SHIFT, "interact": KEY_E,
 		"reload": KEY_R, "flashlight": KEY_F, "medkit": KEY_H,
-		"fast": KEY_T, "tts": KEY_V, "help": KEY_F1, "pda": KEY_TAB, "bag": KEY_I, "weapon1": KEY_1, "weapon2": KEY_2, "weapon3": KEY_3, "weapon_other": KEY_Q,
+		"fast": KEY_T, "tts": KEY_V, "help": KEY_F1, "pda": KEY_TAB, "bag": KEY_I, "weapon1": KEY_1, "weapon2": KEY_2, "weapon3": KEY_3, "weapon4": KEY_4, "weapon_other": KEY_Q,
 	}
 	for a in keys:
 		if not InputMap.has_action(a):

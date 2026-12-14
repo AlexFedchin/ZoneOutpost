@@ -2502,6 +2502,28 @@ func _run_selftest() -> void:
 	while Game.emission != 0:
 		await get_tree().process_frame
 	print("[test] emission over at %s, player hp=%d" % [Game.clock_text(), player.health])
+	print("[test] in the bunker: safe=%d, gun lowered=%s" % [player.safe, player.lowered()])
+	# the day's work: everyone takes jobs about the camp and gets to them
+	var map2 := get_world_3d().navigation_map
+	var far: Array = []
+	for j in NpcScript.JOBS:
+		if j[1] is Vector3:
+			var path := NavigationServer3D.map_get_path(map2, Game.camp, j[1], true)
+			if path.is_empty() or Vector2(path[-1].x - j[1].x, path[-1].z - j[1].z).length() > 2.5:      # (npc.gd stands at the nearest place it can)
+				far.append("%s %s (nearest you can stand: %s)" % [j[0], j[1], NavigationServer3D.map_get_closest_point(map2, j[1]).snapped(Vector3.ONE * 0.1)])
+	print("[test] camp jobs that can't be reached: ", far)
+	var seen := {}
+	for round_ in 6:
+		await _frames(500)
+		var l: Array = []
+		for n in Game.npcs:
+			if n._job >= 0:
+				var what: String = NpcScript.JOBS[n._job][0] if NpcScript.JOBS[n._job][0] != "" else "fire"
+				l.append("%s: %s%s" % [n.npc_name.get_slice(" ", 0), what, " (at it)" if n._at_job else " (on the way)"])
+				if n._at_job:
+					seen[what] = true
+		print("[test] camp at %s: %s" % [Game.clock_text(), ", ".join(l)])
+	print("[test] camp jobs done today: ", seen.keys())
 	print("[test] done")
 	Engine.time_scale = 1.0
 	get_tree().quit()

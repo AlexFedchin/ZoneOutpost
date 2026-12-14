@@ -1,6 +1,7 @@
 extends CharacterBody3D
-## A stalker living at the outpost. Idles by the fire in the day, guards a post
-## at night, hides in the bunker during an emission, talks with the player.
+## A stalker living at the outpost. Works about the camp in the day (cleans a rifle,
+## fixes things, goes through the crates, keeps watch, eats, chats by the fire), guards
+## a post at night, hides in the bunker during an emission, talks with the player.
 
 var npc_name := "Stalker"
 var persona := ""
@@ -46,6 +47,35 @@ var _saw_day := false           # the downed one has lived through a day (and di
 var _patient: Node3D            # Vera: the fallen one she is walking to
 var _kneel := 0.0               # and the seconds she has knelt
 var _medic_t := 0.0
+# the day's jobs about the camp: [pose, where to be, what to face]. "fire": a spot by the fire
+# (any of RING), "mate": next to another stalker. Weights say how often each comes up.
+const C := Vector3(6, 0, 12)                    # (WorldScript.CAMP, the campfire)
+const RING := [Vector3(2.3, 0, 0.9), Vector3(-1.2, 0, 2.2), Vector3(-2.2, 0, -1.1), Vector3(0.9, 0, -2.4), Vector3(2.0, 0, -1.5)]
+const JOBS := [
+	["clean", "fire", C, 3.0],
+	["rest", "fire", C, 2.0],
+	["repair", Vector3(6.2, 0, -8.9), Vector3(6.2, 0, -10), 2.0],          # the weapon crate by the north gate
+	["repair", Vector3(12.7, 0, -9.3), Vector3(13.8, 0, -9.5), 1.5],       # the other crate
+	["repair", Vector3(12.6, 0, -6.6), Vector3(13.6, 0, -7.6), 1.5],       # the gas bottles
+	["repair", Vector3(-3, 0, -13.2), Vector3(-3, 0, -15), 1.5],           # the barricade at the north gate
+	["repair", Vector3(33.7, 0, -3), Vector3(35.5, 0, -3), 1.0],           # and at the east one
+	["kneel", Vector3(1.3, 0, 9.6), Vector3(0, 0, 9), 1.5],                # the crates and barrels by the fire
+	["kneel", Vector3(-4.6, 0, 6.8), Vector3(-5.5, 0, 6), 1.0],            # the weapon crate by the bunker
+	["lean", Vector3(12.45, 0, 5.4), Vector3(14.5, 0, 5.4), 2.0],          # the radio table: listening in
+	["watch", Vector3(3, 0, -13.4), Vector3(3, 0, -22), 1.5],              # looking out of the north gate
+	["watch", Vector3(34, 0, 3), Vector3(42, 0, 3), 1.0],                  # and the east one
+	["chat", "mate", Vector3.ZERO, 2.0],
+	["", "home", C, 1.5],                                                  # by the fire as always
+]
+static var _taken := {}             # job index -> who has it
+var _job := -1
+var _job_at := Vector3.ZERO
+var _job_face := Vector3.ZERO
+var _job_t := 0.0                   # seconds left at it
+var _job_walk := 0.0                # seconds spent getting there
+var _at_job := false
+var _mate: Node3D
+var _bite := 0.0
 const UP := "Up you get."
 const KNEEL_TIME := 8.0
 
@@ -242,6 +272,103 @@ func _stop_kneeling() -> void:
 		model.motion.stop_act()
 	_kneel = 0.0
 
+# ------------------------------------------------------------ the day's work
+## Where to be for the job in hand (taking a new one when it's done).
+func _day_job(delta: float) -> Vector3:
+	if _job < 0:
+		_pick_job()
+	if not _at_job:
+		_job_walk += delta
+		var d := global_position.distance_to(_job_at)
+		if d < 1.0 or (d < 2.5 and _job_walk > 3.0 and agent.is_navigation_finished()):
+			_at_job = true
+		elif _job_walk > 45.0:              # can't get there: something else, then
+			_end_job()
+			return global_position
+		return _job_at
+	if talking:
+		return global_position
+	_job_t -= delta
+	if JOBS[_job][0] == "rest":             # a bite to eat now and then
+		_bite -= delta
+		if _bite <= 0.0:
+			_bite = randf_range(9.0, 18.0)
+			model.act("consume", {"only": Person.UPPER, "in": 0.5, "out": 0.6})
+	if _job_t <= 0.0 or (_where(_job) == "mate" and not (is_instance_valid(_mate) and _mate.alive and _mate.global_position.distance_to(global_position) < 3.0)):
+		_end_job()
+	return global_position
+
+func _pick_job() -> void:
+	var total := 0.0
+	var free: Array = []
+	for i in JOBS.size():
+		if _taken.has(i) and is_instance_valid(_taken[i]) and _taken[i] != self:
+			continue
+		if _where(i) == "mate" and _mates().is_empty():
+			continue
+		free.append(i)
+		total += float(JOBS[i][3]) * (0.25 if i == _last_job else 1.0)
+	var r := randf() * total
+	_job = free[-1]
+	for i in free:
+		r -= float(JOBS[i][3]) * (0.25 if i == _last_job else 1.0)
+		if r <= 0.0:
+			_job = i
+			break
+	_taken[_job] = self
+	var j: Array = JOBS[_job]
+	match _where(_job):
+		"fire":                         # a free spot by the fire, facing it
+			var spots: Array = RING.duplicate()
+			spots.shuffle()
+			_job_at = C + spots[0]
+			for o in Game.npcs:
+				if o != self and is_instance_valid(o) and o._at_job and o._job_at.distance_to(_job_at) < 1.2:
+					_job_at = C + spots[1]
+			_job_face = C
+		"mate":                         # beside somebody, to talk
+			_mate = _mates().pick_random()
+			var side := (global_position - _mate.global_position)
+			side.y = 0.0
+			_job_at = _mate.global_position + (side.normalized() if side.length() > 0.1 else Vector3.RIGHT) * 1.3
+			_job_face = _mate.global_position
+		"home":
+			_job_at = home
+			_job_face = C
+		_:
+			_job_at = j[1]
+			_job_face = j[2]
+	var stand := NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, _job_at)
+	if stand != Vector3.ZERO and Vector2(stand.x - _job_at.x, stand.z - _job_at.z).length() < 2.5:
+		_job_at = stand                 # (right up against a crate there may be no room to stand)
+	_job_t = randf_range(25.0, 70.0)
+	_job_walk = 0.0
+	_at_job = false
+	_bite = randf_range(3.0, 8.0)
+
+var _last_job := -1
+## "fire", "mate" or "home" for the jobs with no fixed place, else "".
+static func _where(i: int) -> String:
+	return JOBS[i][1] if JOBS[i][1] is String else ""
+
+func _end_job() -> void:
+	if _job >= 0 and _taken.get(_job) == self:
+		_taken.erase(_job)
+	_last_job = _job
+	_job = -1
+	_at_job = false
+	_mate = null
+
+## The others in the camp, up and about in the daytime.
+func _mates() -> Array:
+	return Game.npcs.filter(func(o): return o != self and is_instance_valid(o) and o.alive and not o.downed and not o.is_trader)
+
+## What they look like doing it.
+func _job_pose() -> String:
+	if _at_job and _job >= 0 and JOBS[_job][0] != "" and not Game.is_night():
+		return JOBS[_job][0]
+	return idle
+
 func _choose_goal() -> Vector3:
 	if is_trader:
 		return home
@@ -279,11 +406,10 @@ func _physics_process(delta: float) -> void:
 			base_goal = tending
 	if base_goal != _goal and (base_goal.distance_to(_goal) > 3.0 or Game.emission >= 1):
 		_goal = base_goal
-	if not Game.is_night() and Game.emission == 0 and not is_trader and tending == Vector3.INF:
-		_wander -= delta
-		if _wander <= 0.0:
-			_wander = randf_range(15.0, 40.0)
-			_goal = home + Vector3(randf_range(-3, 3), 0, randf_range(-3, 3))
+	if not Game.is_night() and Game.emission == 0 and not is_trader and tending == Vector3.INF and not downed:
+		_goal = _day_job(delta)
+	elif _job >= 0:
+		_end_job()
 
 	var run := Game.emission >= 1
 	var speed := 3.6 if run else 1.35
@@ -320,7 +446,9 @@ func _physics_process(delta: float) -> void:
 		else:
 			velocity.x = 0
 			velocity.z = 0
-			if p and dp < 5.0 and not Game.is_night():
+			if _at_job and _job >= 0:
+				face_dir = (_mate.global_position if is_instance_valid(_mate) and _where(_job) == "mate" else _job_face) - global_position
+			elif p and dp < 5.0 and not Game.is_night():
 				face_dir = p.global_position - global_position
 			elif is_trader:
 				face_dir = Vector3.RIGHT
@@ -370,7 +498,7 @@ func _physics_process(delta: float) -> void:
 		model.act("rifle-reload", {"only": Person.UPPER})
 	_aim_t = maxf(0.0, _aim_t - delta)
 	if not is_trader:
-		model.pose = "aim" if _aim_t > 0.0 else ("stand" if run or model.walk > 0.2 or talking else idle)
+		model.pose = "aim" if _aim_t > 0.0 else ("stand" if run or model.walk > 0.2 or talking else _job_pose())
 	# people look at you when you come close
 	model.look = p.global_position + Vector3(0, 1.6, 0) if p and dp < 6.0 and _aim_t <= 0.0 else Vector3.INF
 

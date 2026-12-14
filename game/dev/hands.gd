@@ -41,6 +41,12 @@ func _ready() -> void:
 			vm.blade = Vector3(float(v[0]), float(v[1]), float(v[2]))
 			await _steps(3)
 			await _snap("blade_" + p[1].substr(6))
+		elif p.size() > 1 and p[1] == "relaxed":               # <gun>:relaxed, carried low on friendly ground
+			vm.set("relaxed", true)
+			await _steps(90)
+			await _snap(p[0] + "_relaxed")
+			vm.set("relaxed", false)
+			await _steps(90)
 		elif p.size() > 1 and p[1] == "reload":                # <gun>:reload, a strip through the reload
 			await _reload(p[0])
 		elif p.size() > 1:

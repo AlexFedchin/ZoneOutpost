@@ -10,6 +10,7 @@ const SENS := 0.0022
 
 var health := 100.0
 var shelter := 0
+var safe := 0                # inside the bunker: friendly ground, the gun stays down
 var frozen := false          # true while a dialogue/trade panel is open
 var reloading := 0.0
 var fire_cd := 0.0
@@ -92,7 +93,7 @@ func _ready() -> void:
 	legs.position.z = 0.30        # the belly stays below and behind the eyes, clear of the gun
 	add_child(legs)
 
-	take(Game.slots[0] if Game.slots[0] != "" else "knife")
+	take(first_gun())
 	var keys := {"bolt": KEY_G, "antirad": KEY_X, "map": KEY_M}
 	for a in keys:
 		if not InputMap.has_action(a):
@@ -135,9 +136,12 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("weapon2"):
 		take(Game.slots[1])
 	elif e.is_action_pressed("weapon3"):
+		take(Game.slots[2])
+	elif e.is_action_pressed("weapon4"):
 		take("knife")
 	elif e.is_action_pressed("weapon_other"):
-		take(Game.slots[1] if weapon == Game.slots[0] and Game.slots[1] != "" else Game.slots[0])
+		var back: bool = e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_WHEEL_UP
+		take(next_gun(-1 if back else 1))
 	elif e.is_action_pressed("interact") and not healing:
 		var hit := _ray(3.2, Game.LAYER_WORLD | Game.LAYER_NPC | Game.LAYER_BODY)
 		if hit and hit.collider.has_method("interact"):
@@ -161,16 +165,41 @@ func throw_bolt() -> bool:
 	Bolt.throw(cam, get_parent(), -cam.global_transform.basis.z, velocity)
 	return true
 
-## Something against the radiation: an anti-rad, else vodka.
+## The first gun you have a place for, else the knife.
+func first_gun() -> String:
+	for s in Game.slots:
+		if s != "":
+			return s
+	return "knife"
+
+## The next of your three guns and the knife, round and round (Q and the wheel).
+func next_gun(step := 1) -> String:
+	var all: Array = Game.slots.filter(func(s): return s != "")
+	all.append("knife")
+	var i := all.find(weapon)
+	return all[posmod(i + step, all.size())] if i >= 0 else all[0]
+
+## Friendly ground: the gun is lowered and won't fire.
+## (Unless something has got in after you: then it comes up.)
+func lowered() -> bool:
+	if safe <= 0:
+		return false
+	for m in Game.monsters:
+		if is_instance_valid(m) and not m.get("dead") and m.global_position.distance_squared_to(global_position) < 225.0:
+			return false
+	return true
+
+## Something against the radiation: the one you chose for X (anti-rad or vodka), else the other.
 func use_antirad() -> bool:
 	if dead or healing or skinning:
 		return false
-	if int(Game.loot.get("anti-rad", 0)) > 0:
+	var id := Items.pick(Items.RADS, Game.rad_pick)
+	if id == "anti-rad":
 		Items.give("anti-rad", -1)
 		Game.rad = maxf(0.0, Game.rad - 60.0)
 		Sfx.play("medkit_pills", -6.0)
 		Game.notify.emit("Anti-rad: the dose goes down")
-	elif int(Game.loot.get("vodka", 0)) > 0:
+	elif id == "vodka":
 		Items.give("vodka", -1)
 		Game.rad = maxf(0.0, Game.rad - 15.0)
 		Sfx.play("bottle_open", -8.0)           # the cap, then a long pull from the bottle
@@ -193,8 +222,14 @@ func push(v: Vector3) -> void:
 func pull(v: Vector3) -> void:
 	_drift = v
 
+## H: the one you chose (a medkit or a can of food), else the other.
 func use_medkit() -> bool:
-	if dead or healing or skinning or Game.medkits <= 0 or health >= 100.0:
+	if dead or healing or skinning or health >= 100.0:
+		return false
+	var id := Items.pick(Items.HEALS, Game.heal_pick)
+	if id == "canned food":
+		return eat()
+	if id != "medkit":
 		return false
 	healing = true
 	_heal_step = 0
@@ -202,6 +237,20 @@ func use_medkit() -> bool:
 	gun.begin_jab()
 	Sfx.play("cloth", -10.0)
 	return true
+
+## A can of food: no needle, the health comes back slowly while you chew, and the gun stays in your hand.
+var eating := 0.0                # seconds of chewing left
+func eat() -> bool:
+	if dead or eating > 0.0 or Items.count("canned food") <= 0:
+		return false
+	Items.give("canned food", -1)
+	eating = EAT_TIME
+	Sfx.play("cloth", -12.0)
+	Sfx.later(0.25, "eat", -6.0)
+	Game.notify.emit("A can of food: the health comes back slowly")
+	Blackbox.note("eat", {"hp": int(health), "left": Items.count("canned food")})
+	return true
+const EAT_TIME := 4.0
 
 ## How hurt you are, as it feels: 0 well, 1 dying. A scratch doesn't show.
 func hurting() -> float:
@@ -250,7 +299,14 @@ func recheck() -> void:
 	reloading = 0.0
 	if weapon != "knife" and not weapon in Game.slots:
 		weapon = ""
-		take(Game.slots[0] if Game.slots[0] != "" else (Game.slots[1] if Game.slots[1] != "" else "knife"))
+		take(first_gun())
+
+var _hint_cd := 0.0
+func _friendly_hint() -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	if now > _hint_cd:
+		_hint_cd = now + 4.0
+		Game.notify.emit("Friendly ground. Your gun stays down in here")
 
 func take(w: String) -> void:
 	if w == weapon or w == "" or dead:
@@ -375,10 +431,14 @@ func _loaded() -> void:
 
 ## The gun is empty and so are your pockets: take the other one, or the knife.
 func _out_of_ammo() -> void:
-	var other: String = Game.slots[1] if weapon == Game.slots[0] else Game.slots[0]
+	var other := ""
 	var has := 0
-	if other != "":
-		has = int(Game.guns[other]) + int(Game.rounds.get(Guns.of(other)["cal"], 0))
+	for s in Game.slots:
+		if s != "" and s != weapon and Game.guns.has(s):
+			has = int(Game.guns[s]) + int(Game.rounds.get(Guns.of(s)["cal"], 0))
+			if has > 0:
+				other = s
+				break
 	Blackbox.note("no_ammo", {"weapon": weapon, "other": has})
 	if has > 0:
 		Game.notify.emit("No more %s. The %s!" % [g()["cal"], Guns.title(other)])
@@ -496,6 +556,10 @@ func _physics_process(delta: float) -> void:
 	if _since > 0.15:
 		_bloom = move_toward(_bloom, 0.0, delta * 0.07)
 	_healing(delta)
+	if eating > 0.0:
+		eating -= delta
+		health = minf(100.0, health + float(Items.HEALS["canned food"]) * minf(delta, eating + delta) / EAT_TIME)
+	gun.relaxed = lowered()
 	if reloading > 0.0:
 		reloading -= delta
 		if reloading <= 0.0:
@@ -509,7 +573,7 @@ func _physics_process(delta: float) -> void:
 		if _cycle <= 0.0 and g().has("cycle"):
 			Sfx.play(g()["cycle"][0], g()["cycle"][2])
 			gun.work(0.45 if weapon != "mosin" else 0.95)
-	gun.aim = Input.is_action_pressed("aim") and not frozen and not healing and weapon != "knife" and not (weapon == "mosin" and fire_cd > 0.1)
+	gun.aim = Input.is_action_pressed("aim") and not frozen and not healing and not lowered() and weapon != "knife" and not (weapon == "mosin" and fire_cd > 0.1)
 	# no running with the gun at your eye. While you reload it is not there
 	var aiming := reloading <= 0.0 and gun.aim
 	var sprint := Input.is_action_pressed("sprint") and input.y < 0.0 and not aiming and not heavy
@@ -556,6 +620,9 @@ func _physics_process(delta: float) -> void:
 	if not frozen and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		if skinning or healing:
 			pass
+		elif lowered():
+			if Input.is_action_just_pressed("fire") or Input.is_action_just_pressed("aim"):
+				_friendly_hint()
 		elif weapon == "knife":
 			if Input.is_action_just_pressed("fire"):
 				_stab(false)

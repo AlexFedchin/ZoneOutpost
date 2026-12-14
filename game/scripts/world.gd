@@ -1130,6 +1130,12 @@ func _bunker() -> void:
 	b.add_child(area)
 	area.body_entered.connect(_shelter_in)
 	area.body_exited.connect(_shelter_out)
+	area.body_entered.connect(func(body: Node) -> void:      # our own people: the guns go down
+		if "safe" in body:
+			body.safe += 1)
+	area.body_exited.connect(func(body: Node) -> void:
+		if "safe" in body:
+			body.safe -= 1)
 	Game.shelters.append({"area": area, "node": b, "door": Vector3(-20, -4, 2), "label": "Bunker"})
 	_shop()
 	put("lantern", _o(0.3, "y", {"moss": 0.0}), Vector3(-19.6, -4.0, 5.0), 0, false)

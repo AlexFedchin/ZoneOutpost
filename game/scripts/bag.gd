@@ -228,12 +228,18 @@ func _build_trade(cols: Control) -> void:
 func _build_bag(cols: Control) -> void:
 	var left := _panel("In your hands", 0.8)
 	cols.add_child(left[0])
-	for i in 3:
+	for i in 4:
 		var s := SlotBox.new()
 		s.bag = self
 		s.slot = i
 		s.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		s.size_flags_stretch_ratio = 0.55 if i == 3 else 1.0
 		left[1].add_child(s)
+	for pair in [Items.HEALS, Items.RADS]:
+		var pb := PickBox.new()
+		pb.bag = self
+		pb.heal = pair == Items.HEALS
+		left[1].add_child(pb)
 	_labels["slots"] = left[1]
 	var me := _panel("Backpack", 1.0, true)
 	_labels["money"] = me[2]
@@ -351,7 +357,7 @@ func _fill() -> void:
 		_labels["his money"].text = "%.1f kg" % kg
 	else:
 		for c in _labels["slots"].get_children():
-			if c is SlotBox:
+			if c is SlotBox or c is PickBox:
 				c.queue_redraw()
 	point("")
 
@@ -474,24 +480,52 @@ func _some(id: String, n: int) -> String:
 	var t := Items.title(id)
 	return t if n == 1 else "%d x %s" % [n, t]
 
-## In the backpack: a gun into your hands, a medkit into you.
+## In the backpack: a gun into your hands, a medkit into you. A right click on
+## something for H or X (medkit, food, anti-rad, vodka) makes it the one the key uses.
 func use(id: String, second: bool) -> void:
 	if trading or stashing:
 		return
-	match Items.kind(id):
-		"gun":
-			equip(Items.rest(id), 1 if second else 0)
-		"medkit":
-			if Game.player.use_medkit():
-				close()
-				return
+	if Items.kind(id) == "gun":
+		equip(Items.rest(id), 1 if second else 0)
+	elif (Items.HEALS.has(id) or Items.RADS.has(id)) and second:
+		choose(id)
+	elif Items.HEALS.has(id):
+		var was: String = Game.heal_pick
+		Game.heal_pick = id                  # this one, now
+		var ok: bool = Game.player.use_medkit()
+		Game.heal_pick = was
+		if ok and id == "medkit":
+			close()
+			return
+		if not ok:
 			Sfx.ui("pda_deny", -12.0)
+	elif Items.RADS.has(id):
+		var was: String = Game.rad_pick
+		Game.rad_pick = id
+		if not Game.player.use_antirad():
+			Sfx.ui("pda_deny", -12.0)
+		Game.rad_pick = was
 	_fill()
 
+## What H (or X) will use from now on.
+func choose(id: String) -> void:
+	if Items.HEALS.has(id):
+		Game.heal_pick = id
+	else:
+		Game.rad_pick = id
+	Sfx.ui("pda_tick", -14.0)
+	_fill()
+
+## Into place 1 (the main gun), 2 or 3. Pistols only go in 3, and only pistols.
 func equip(gun: String, slot: int) -> void:
-	var other := 1 - slot
-	if Game.slots[other] == gun:
-		Game.slots[other] = Game.slots[slot]          # they change places
+	var long: bool = Guns.of(gun).get("long", false)
+	if not long:
+		slot = 2
+	elif slot == 2:
+		slot = 0
+	var was := Game.slots.find(gun)
+	if was >= 0 and was != slot:
+		Game.slots[was] = Game.slots[slot]          # they change places
 	Game.slots[slot] = gun
 	Sfx.ui("gun_up", -10.0)
 	Game.player.recheck()
@@ -504,7 +538,7 @@ func point(id: String) -> void:
 		_info.remove_child(c)
 		c.queue_free()
 	if id == "":
-		var hint := "Click puts one thing (or one box of rounds) on the other side; Shift + click moves all of it. You can also drag.\nNo one touches what is in here but you. Story things can't be left." if stashing else "Click puts one thing (or one box of rounds) on the table; Shift + click puts all of it. You can also drag.\nHe buys guns and rounds for about half of what he asks. Mutant parts he takes at full price." if trading else "Left click a gun: it becomes your first gun. Right click: your second. Or drag it onto a place on the left.\nIn the field: 1, 2 and 3 (the knife), Q or the wheel to change over. Click a medkit to use it."
+		var hint := "Click puts one thing (or one box of rounds) on the other side; Shift + click moves all of it. You can also drag.\nNo one touches what is in here but you. Story things can't be left." if stashing else "Click puts one thing (or one box of rounds) on the table; Shift + click puts all of it. You can also drag.\nHe buys guns and rounds for about half of what he asks. Mutant parts he takes at full price." if trading else "Left click a rifle: it becomes your main gun, the one every other is weighed against. Right click: your second. A pistol goes in place 3. Or drag.\nIn the field: 1, 2, 3, the knife on 4, Q or the wheel to change over. Click a medkit, food, an anti-rad or vodka to use it; right click it to put it on H or X."
 		var l := PropUi.label(hint, "mono", 21, DIM, 100)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -539,14 +573,24 @@ func point(id: String) -> void:
 		v.add_child(PropUi.label(txt, "mono", 20, PropUi.AMBER))
 	_info.add_child(v)
 	if gun:
-		var g := Guns.of(Items.rest(id))
+		var name := Items.rest(id)
+		var g := Guns.of(name)
 		var bars := Bars.new()
-		bars.custom_minimum_size = Vector2(430, 130)
-		bars.rows = [["Damage", clampf(float(g["dmg"]) * int(g.get("pellets", 1)) / 190.0, 0.05, 1.0)], ["Rate of fire", clampf(0.075 / float(g["cd"]), 0.04, 1.0)],
-			["Accuracy", clampf(1.0 - (float(g["hip"]) + float(g.get("spread", 0.0)) + float(g["bloom"]) * 2.0 - (0.02 if g.has("pierce") else 0.0)) / 0.075, 0.08, 1.0)],
-			["Steadiness", clampf(1.0 - float(g["kick"]) / 0.09, 0.05, 1.0)]]
-		bars.foot = "%s    holds %d%s" % [g["cal"], Guns.mag(Items.rest(id)), "    silent" if g.get("quiet", false) else ""]
+		bars.custom_minimum_size = Vector2(470, 130)
+		bars.rows = stats(name)
+		var main: String = Game.slots[0]
+		if main != "" and main != name:             # weighed against your main gun
+			bars.base = stats(main)
+			bars.base_name = Guns.title(main)
+		bars.foot = "%s    holds %d%s" % [g["cal"], Guns.mag(name), "    silent" if g.get("quiet", false) else ""]
 		_info.add_child(bars)
+
+## A gun's four bars, each 0…1: [name, share].
+static func stats(gun: String) -> Array:
+	var g := Guns.of(gun)
+	return [["Damage", clampf(float(g["dmg"]) * int(g.get("pellets", 1)) / 190.0, 0.05, 1.0)], ["Rate of fire", clampf(0.075 / float(g["cd"]), 0.04, 1.0)],
+		["Accuracy", clampf(1.0 - (float(g["hip"]) + float(g.get("spread", 0.0)) + float(g["bloom"]) * 2.0 - (0.02 if g.has("pierce") else 0.0)) / 0.075, 0.08, 1.0)],
+		["Steadiness", clampf(1.0 - float(g["kick"]) / 0.09, 0.05, 1.0)]]
 
 # ------------------------------------------------------------ its parts
 class Plate extends PanelContainer:
@@ -649,45 +693,106 @@ class SlotBox extends Control:
 	var slot := 0
 	func _ready() -> void:
 		mouse_entered.connect(func() -> void:
-			if slot < 2 and Game.slots[slot] != "":
+			if slot < 3 and Game.slots[slot] != "":
 				bag.point("gun:" + Game.slots[slot]))
 	func _gui_input(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-			Game.player.take(Game.slots[slot] if slot < 2 else "knife")
+			Game.player.take(Game.slots[slot] if slot < 3 else "knife")
 			bag._fill.call_deferred()
 	func _can_drop_data(_at: Vector2, d) -> bool:
-		return slot < 2 and typeof(d) == TYPE_DICTIONARY and Items.kind(d["id"]) == "gun"
+		if slot >= 3 or typeof(d) != TYPE_DICTIONARY or Items.kind(d["id"]) != "gun":
+			return false
+		return Guns.of(Items.rest(d["id"])).get("long", false) == (slot < 2)
 	func _drop_data(_at: Vector2, d) -> void:
 		bag.equip.call_deferred(Items.rest(d["id"]), slot)
 	func _draw() -> void:
-		var g: String = Game.slots[slot] if slot < 2 else "knife"
+		var g: String = Game.slots[slot] if slot < 3 else "knife"
 		var held: bool = Game.player != null and Game.player.weapon == g and g != ""
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.11, 0.105, 0.09, 0.9))
 		draw_rect(Rect2(Vector2.ONE, size - Vector2.ONE * 2), PropUi.AMBER if held else Color(Bag.METAL, 0.35), false, 2.0)
 		var f := PropUi.font("mono")
-		draw_string(f, Vector2(12, 28), "%d   %s" % [slot + 1, ["FIRST GUN", "SECOND GUN", "KNIFE"][slot]], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Bag.DIM)
+		draw_string(f, Vector2(12, 28), "%d   %s" % [slot + 1, ["MAIN GUN", "SECOND GUN", "PISTOL", "KNIFE"][slot]], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Bag.DIM)
 		if held:
 			draw_string(f, Vector2(0, 28), "IN HAND", HORIZONTAL_ALIGNMENT_RIGHT, size.x - 12, 18, PropUi.AMBER)
 		if g == "":
-			draw_string(f, Vector2(0, size.y * 0.5 + 8), "drag a gun here", HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, Color(Bag.DIM, 0.6))
+			draw_string(f, Vector2(0, size.y * 0.5 + 8), "drag a pistol here" if slot == 2 else "drag a rifle here", HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, Color(Bag.DIM, 0.6))
 			return
 		var t := Bag.icon("gun:" + g)
-		if t:
+		if t:                          # as large as the place allows (the pictures have room around them)
 			var ts := t.get_size()
-			var k := minf((size.x - 40.0) / ts.x, (size.y - 84.0) / ts.y)
-			draw_texture_rect(t, Rect2(Vector2((size.x - ts.x * k) * 0.5, 38.0 + (size.y - 84.0 - ts.y * k) * 0.5), ts * k), false)
-		draw_string(PropUi.font("stencil"), Vector2(12, size.y - 14), Guns.title(g), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Bag.BONE)
-		if slot < 2:
+			var k := minf(size.x * 0.6 / ts.x, (size.y - 20.0) / ts.y)
+			draw_texture_rect(t, Rect2((size - ts * k) * 0.5 + Vector2(0, 2), ts * k), false)
+		if slot < 3:
+			draw_string(PropUi.font("stencil"), Vector2(12, size.y - 14), Guns.title(g), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Bag.BONE)
+		if slot < 3:
 			draw_string(f, Vector2(0, size.y - 14), "%d / %d" % [Game.guns[g], Items.count("ammo:" + str(Guns.of(g)["cal"]))], HORIZONTAL_ALIGNMENT_RIGHT, size.x - 12, 22, PropUi.AMBER)
 
+## What H (or X) uses: two choices side by side, the chosen one lit. Click to choose.
+class PickBox extends Control:
+	var bag: Bag
+	var heal := true
+	func _ready() -> void:
+		custom_minimum_size.y = 76
+	func _ids() -> Array:
+		return (Items.HEALS if heal else Items.RADS).keys()
+	func _half(x: float) -> int:
+		return 0 if x < 44.0 + (size.x - 44.0) * 0.5 else 1
+	func _gui_input(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and e.position.x > 44.0:
+			bag.choose(_ids()[_half(e.position.x)])
+		elif e is InputEventMouseMotion:
+			bag.point(_ids()[_half(e.position.x)])
+	func _draw() -> void:
+		var f := PropUi.font("mono")
+		var chosen: String = Game.heal_pick if heal else Game.rad_pick
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.11, 0.105, 0.09, 0.9))
+		var key := "H" if heal else "X"
+		var kr := Rect2(8, size.y * 0.5 - 15, 30, 30)
+		draw_rect(kr, PropUi.AMBER, false, 2.0)
+		draw_string(f, kr.position + Vector2(0, 22), key, HORIZONTAL_ALIGNMENT_CENTER, 30, 21, PropUi.AMBER)
+		var w := (size.x - 50.0) * 0.5
+		var ids := _ids()
+		for i in 2:
+			var id: String = ids[i]
+			var r := Rect2(46.0 + i * w, 4, w - 4, size.y - 8)
+			var on := id == chosen
+			var n := Items.count(id)
+			draw_rect(r, Color(0.2, 0.17, 0.1, 0.9) if on else Color(0, 0, 0, 0.25))
+			draw_rect(r, PropUi.AMBER if on else Color(Bag.METAL, 0.3), false, 2.0 if on else 1.0)
+			var t := Bag.icon(id)
+			if t:
+				var k := minf(46.0 / t.get_size().x, 46.0 / t.get_size().y)
+				draw_texture_rect(t, Rect2(r.position + Vector2(6, (r.size.y - t.get_size().y * k) * 0.5), t.get_size() * k), false, Color(1, 1, 1, 1.0 if n > 0 else 0.35))
+			draw_string(f, r.position + Vector2(58, 28), Items.title(id), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 62, 17, Bag.BONE if on else Bag.DIM)
+			draw_string(f, r.position + Vector2(58, 52), "x %d" % n, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, PropUi.AMBER if on and n > 0 else Color(Bag.DIM, 0.8))
+
+## The bars, and over them (when `base` is given) your main gun's: what this one has more of
+## is bright green, what it has less of is a red stretch up to the main gun's mark.
 class Bars extends Control:
 	var rows: Array = []
+	var base: Array = []
+	var base_name := ""
 	var foot := ""
 	func _draw() -> void:
 		var f := PropUi.font("mono")
+		var full := size.x - 152.0
 		for i in rows.size():
 			var y := 20.0 + i * 25.0
+			var v := float(rows[i][1])
 			draw_string(f, Vector2(0, y), rows[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Bag.DIM)
 			draw_rect(Rect2(140, y - 13, size.x - 150, 13), Color(0, 0, 0, 0.6))
-			draw_rect(Rect2(141, y - 12, (size.x - 152) * float(rows[i][1]), 11), Color(Bag.GOOD, 0.85))
-		draw_string(f, Vector2(0, 124), foot, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, PropUi.AMBER)
+			if base.is_empty():
+				draw_rect(Rect2(141, y - 12, full * v, 11), Color(Bag.GOOD, 0.85))
+				continue
+			var b := float(base[i][1])
+			draw_rect(Rect2(141, y - 12, full * minf(v, b), 11), Color(Bag.GOOD, 0.55))
+			if v > b + 0.005:                  # better than yours
+				draw_rect(Rect2(141 + full * b, y - 12, full * (v - b), 11), Color(0.55, 1.0, 0.35, 0.95))
+			elif b > v + 0.005:                # worse: what you would lose
+				draw_rect(Rect2(141 + full * v, y - 12, full * (b - v), 11), Color(Bag.BAD, 0.6))
+			var mx := 141.0 + full * b         # your main gun's mark
+			draw_rect(Rect2(mx - 1.5, y - 16, 3, 19), PropUi.AMBER)
+		if not base.is_empty():
+			draw_rect(Rect2(0, 103, 3, 14), PropUi.AMBER)
+			draw_string(f, Vector2(9, 116), "your %s" % base_name, HORIZONTAL_ALIGNMENT_LEFT, size.x * 0.5, 16, Color(PropUi.AMBER, 0.85))
+		draw_string(f, Vector2(0 if base.is_empty() else size.x * 0.5, 124 if base.is_empty() else 116), foot, HORIZONTAL_ALIGNMENT_LEFT, -1, 19 if base.is_empty() else 16, PropUi.AMBER)
