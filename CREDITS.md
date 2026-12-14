@@ -50,6 +50,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Crashed Abandoned Car - Game Ready | Rashad Ibrahimli | CC Attribution | https://sketchfab.com/3d-models/crashed-abandoned-car-game-ready-66ef51a84c9843dda53bf0b4b9020011 |
 | Crashed helicopter | J1G4R | CC Attribution | https://sketchfab.com/3d-models/crashed-helicopter-1ad46b04f23d43dbb2730c9435c1a7cc |
 | Crates And Barrels | SpatialNeglect | CC Attribution | https://sketchfab.com/3d-models/crates-and-barrels-5ae3c72285474862a89d69c2f2ad2246 |
+| Crow Ascend | Lahcen.el | CC Attribution | https://sketchfab.com/3d-models/crow-ascend-e2e6d407b18547d2a9ed37a1707042e1 |
 | Crushed Van | Giallovero | CC Attribution | https://sketchfab.com/3d-models/crushed-van-97175219685b4fa39990e1708c03a98a |
 | Dead Tree | hayabuzaa | CC Attribution | https://sketchfab.com/3d-models/dead-tree-5bed8d70d0004c17b9ba319a4d9ed581 |
 | Debris Pack Concrete and Props Low poly 3D model | pranavy94 | CC Attribution | https://sketchfab.com/3d-models/debris-pack-concrete-and-props-low-poly-3d-model-2279242bd91743f8833dfd651e681d59 |
@@ -187,6 +188,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Rusted Czech Hedgehog | Kane Griffiths | CC Attribution | https://sketchfab.com/3d-models/rusted-czech-hedgehog-cfa712e8851a4881989ea890bfc6910e |
 | Rusted Generator | Sousinho | CC Attribution | https://sketchfab.com/3d-models/rusted-generator-4cb081e6c3b3401b82a856a0b4c05e2c |
 | Rusty fence near Pripyat | grs | CC Attribution | https://sketchfab.com/3d-models/rusty-fence-near-pripyat-14d60380bb5d40fdaa0e3e75a626c46f |
+| Rusty House Satellite Dish | TomasKiniulis | CC Attribution | https://sketchfab.com/3d-models/rusty-house-satellite-dish-929f056abe02416da19d7b1aa805d235 |
 | Rusty Industrial Wardrobe | Nikoleta.Zhecheva | CC Attribution | https://sketchfab.com/3d-models/rusty-industrial-wardrobe-4543aa4f542c46c3945c22568423cade |
 | Rusty Kerosene Lamp | Sanket Pushkar | CC Attribution | https://sketchfab.com/3d-models/rusty-kerosene-lamp-9b2f494cd0b542b49df065559d3c5be9 |
 | S.T.A.L.K.E.R PDA | kogu20083 | CC Attribution | https://sketchfab.com/3d-models/stalker-pda-1cff27a8222340fb83228e02ac4b6c6d |
@@ -242,6 +244,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | TRADER FROM TRUE STALKER | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/trader-from-true-stalker-c0cb9478efcf41f485ab7967e5c73b1b |
 | Transformer Substation | Ivan-Kanaev | CC Attribution | https://sketchfab.com/3d-models/transformer-substation-e490057f56e14d00adca63abdaf459ec |
 | Trash bags | Bohdan Lvov | CC Attribution | https://sketchfab.com/3d-models/trash-bags-cd134204748b4e28a9e3494638cc595f |
+| Tree Roots | falk lochmann | CC Attribution | https://sketchfab.com/3d-models/tree-roots-961841eefc0c4896a42648cc8d480482 |
 | trolley ZIU-682G / троллейбус ЗИУ-682Г | gildermanvladimir089 | CC Attribution | https://sketchfab.com/3d-models/trolley-ziu-682g-682-ad0b00db23164b13998150433c73fb4f |
 | TT-33 Tokarev (game ready) | filiphak | CC Attribution | https://sketchfab.com/3d-models/tt-33-tokarev-game-ready-84a6ee9627844b79b02cb8fe212e7fc1 |
 | Tushkano | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/tushkano-dd96fa0b93a14927ac404718c45fda8b |
@@ -258,6 +261,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Water | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/water-934e5df46d044f51bcd95654e5fb9864 |
 | Water Tower Water Tanker_14_MB | Mehdi Shahsavan | CC Attribution | https://sketchfab.com/3d-models/water-tower-water-tanker-14-mb-69811beb5b2d4c31901b3c99e1fcf219 |
 | Weathered Concrete Barriers | Guy in a Poncho | CC Attribution | https://sketchfab.com/3d-models/weathered-concrete-barriers-58b198cf6f054a68882852924c6a2a2c |
+| Weathered Wall Objects / Game Ready / 4K | bralunit | CC Attribution | https://sketchfab.com/3d-models/weathered-wall-objects-game-ready-4k-8e4d09438dfb4df7a28f457fada6bef6 |
 | Whiskey and Wine Low-Poly Bottles | Helyeouka | CC Attribution | https://sketchfab.com/3d-models/whiskey-and-wine-low-poly-bottles-99999f032f624e8cb05651f041dbf8eb |
 | Workbench | JJ Chalupnik | CC Attribution | https://sketchfab.com/3d-models/workbench-9634d6a81a494925a909512c8048f446 |
 | ZARYA FROM STALKER | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/zarya-from-stalker-eb09d342305e4ed3a014ab4a65c16774 |

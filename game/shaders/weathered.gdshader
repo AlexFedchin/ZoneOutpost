@@ -59,9 +59,18 @@ varying vec3 lp;
 varying vec3 ln;
 #endif
 
+global uniform float zone_wind;
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	v_h = wpos.y - MODEL_MATRIX[3].y;
+#ifdef PAPER
+	// A loose page skitters and lifts during a gust. Interior pages stay put.
+	float pulse = smoothstep(0.35, 1.0, sin(TIME * 1.3 + wpos.x * 0.35 + wpos.z * 0.27));
+	float lift = zone_wind * pulse;
+	vec3 page = vec3(0.75, 0.24 + 0.12 * sin(TIME * 9.0 + wpos.x * 6.0), 0.42) * lift;
+	VERTEX += (inverse(MODEL_MATRIX) * vec4(page,0.0)).xyz;
+	wpos += page;
+#endif
 #ifdef OBJECT
 	// the model's own position in metres: turning it changes nothing
 	opos = VERTEX * vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
@@ -74,7 +83,7 @@ void vertex() {
 	vec2 root = MODEL_MATRIX[3].xz;
 #endif
 	v_age = smoothstep(0.35, 0.65, textureLod(noise_tex, root * 0.037, 0.0).r);
-	float w = sin(TIME * 1.3 + wpos.x * 0.35 + wpos.z * 0.27) + 0.5 * sin(TIME * 2.9 + wpos.x);
+	float w = (0.25 + 2.1 * zone_wind) * sin(TIME * 1.3 + wpos.x * 0.35 + wpos.z * 0.27) + 0.5 * sin(TIME * 2.9 + wpos.x);
 	vec3 off = vec3(w, 0.0, w * 0.6) * 0.035 * clamp((wpos.y - MODEL_MATRIX[3].y) * 0.5, 0.0, 2.0);
 	VERTEX += (inverse(MODEL_MATRIX) * vec4(off, 0.0)).xyz;
 #endif
@@ -144,6 +153,12 @@ void fragment() {
 	vec2 pid = vec2(floor(lp.x / 3.0), floor((lp.y - floor_y) / floor_h));
 	float ph = h21(pid + vec2(tone * 31.0, 7.0));
 	c *= 0.92 + 0.16 * ph;
+	// Remnants of different paint jobs, strongest on the sheltered panels.
+	vec3 wash = mix(vec3(0.59,0.77,0.76),vec3(0.96,0.68,0.48),step(0.48,tone));
+	float paint = pale * smoothstep(0.34,0.67,n1 + 0.15 * ph) * (1.0 - smoothstep(0.45,0.7,n2));
+	c *= mix(vec3(1.0),wash,paint * 0.84);
+	float damp = (1.0-smoothstep(0.08,0.95,lp.y)) * smoothstep(0.18,0.65,n1 + 0.25*n2);
+	c *= mix(vec3(1.0),vec3(0.43,0.49,0.32),damp);
 	c = mix(c, c * vec3(0.8, 0.85, 0.9), step(0.8, h21(pid * 1.3 + 2.0)) * 0.5);
 	// long streaks below sills and the roof edge, darker with every storey down the wall
 	float fy = fract((lp.y - floor_y) / floor_h);

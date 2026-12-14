@@ -60,7 +60,7 @@ var _segs: Array = []              # every partition: [from, to]
 var _stairs: Array[Rect2] = []     # where no door can swing
 var _all := Rect2()                # inside the outer walls
 var _shell := {}                   # material -> SurfaceTool
-var _cloth: StandardMaterial3D
+var _cloth: ShaderMaterial
 var _pane: StandardMaterial3D
 var _plank: StandardMaterial3D      # boards over a window
 var _glow: StandardMaterial3D       # daylight in the gaps
@@ -106,10 +106,7 @@ func _init() -> void:
 	_glow = StandardMaterial3D.new()
 	_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_glow.albedo_color = Color(0.78, 0.86, 0.92)
-	_cloth = StandardMaterial3D.new()
-	_cloth.albedo_color = Color(0.40, 0.34, 0.24)
-	_cloth.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_cloth.roughness = 1.0
+	_cloth = Kit.cloth(Color(0.50, 0.44, 0.32), 0.075)
 
 ## Daylight through the windows, and what little there is elsewhere.
 func _process(delta: float) -> void:
@@ -583,6 +580,22 @@ func _hang(rc: Rect2, key: String, side: String, at: float, y: float) -> void:
 	var c: Vector2 = (l[0] as Vector2).lerp(l[1], u) + l[2] * (G + (it["size"] as Vector3).z / 2.0 + 0.012)
 	_put(it, Vector3(c.x, deep + y, c.y), Basis(Vector3.UP, atan2(l[2].x, l[2].y)))
 
+	if key == "blackboard":
+		var chalk := world._letter(b, Vector3(c.x, deep + y + it["size"].y * 0.55, c.y) + Vector3(l[2].x, 0, l[2].y) * (it["size"].z / 2.0 + 0.01), "Эвакуация   14:00\nСбор у школы", 0.18, Color("d9d7c6"), true) as Label3D
+		chalk.rotation.y = atan2(l[2].x, l[2].y)
+
+func _note(rc: Rect2, side: String, share: float, y: float, words: String, scale_: float) -> void:
+	var l := _line(rc, side)
+	var u := _clear_of_doors(l, share, 0.54, y)
+	if u < 0:
+		return
+	var c: Vector2 = l[0].lerp(l[1], u) + l[2] * (G + 0.018)
+	var basis_ := Basis(Vector3.UP, atan2(l[2].x, l[2].y))
+	var at := Vector3(c.x, deep + y, c.y)
+	_box(Game.flat(Color("c6b792"), 0.95), at, Vector3(0.54, 0.42, 0.005), basis_)
+	var note := world._letter(b, at + basis_.z * 0.008, words, scale_, Color("472821"), true) as Label3D
+	note.basis = basis_
+
 ## The nearest place on a wall (a share of its length) that's not across a doorway; -1 if there's none.
 func _clear_of_doors(l: Array, at: float, wide: float, y: float) -> float:
 	var long: float = (l[1] as Vector2).distance_to(l[0])
@@ -653,7 +666,7 @@ func _window(rc: Rect2, side: String, at: float, w := 1.5, o := {}) -> void:
 		sl.spot_angle_attenuation = 0.7
 		sl.spot_attenuation = 0.8
 		sl.light_specular = 0.15
-		sl.light_volumetric_fog_energy = 2.0
+		sl.light_volumetric_fog_energy = 2.4
 		sl.distance_fade_enabled = true
 		sl.distance_fade_begin = 22.0
 		sl.distance_fade_length = 10.0
@@ -879,7 +892,22 @@ func _flat(rc: Rect2, right: bool, entry: float) -> void:
 	var wood := parquet() if r.randf() < 0.6 else boards()
 	var hall: Rect2 = strip.call(0.0, w, h0, h1)
 	_room(hall, paper(), lino())
-	_against(hall, "drawers", out_side, 0.5, "drawers")
+	var chest := _against(hall, "drawers", out_side, 0.5, "drawers")
+	# Stay off the navigation mesh and keep the layout generator's seed intact.
+	match flats:
+		1, 7:
+			_on(chest, "suitcase")
+			_note(hall, out_side, 0.5, 1.94, "26  АПРЕЛЯ\n1986", 0.092)
+		3, 10:
+			_on(chest, "teddy", 0.1)
+			_note(hall, out_side, 0.5, 1.95, "МаМа  Я  ДоМа\nОля", 0.080)
+		6, 14:
+			_on(chest, "gp5")
+			_note(hall, out_side, 0.5, 1.95, "СМЕНА  21:00\nПроверить рацию", 0.065)
+		8, 21:
+			_on(chest, "lantern", 0.16)
+			_on(chest, "mug", -0.15)
+			_note(hall, out_side, 0.5, 1.95, "Домой.\n30 лет спустя", 0.078)
 	_mess(hall, 4)
 	var living: Rect2 = strip.call(0.0, us, h1, f)
 	_room(living, paper(), wood)
@@ -896,6 +924,13 @@ func _flat(rc: Rect2, right: bool, entry: float) -> void:
 	_against(bath, "toilet", in_side + out_side, 0.35)
 	_against(bath, "bucket")
 	_mess(bath, 2)
+	if flats in [4, 17]:
+		var wet := Game.flat(Color(0.13, 0.16, 0.14, 0.62), 0.07).duplicate() as StandardMaterial3D
+		wet.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		wet.metallic_specular = 0.86
+		var floor_area := bath.grow(-G)
+		_quad(wet, Vector3(floor_area.position.x, 0.078, floor_area.position.y), Vector3.RIGHT * floor_area.size.x, Vector3.BACK * floor_area.size.y, Vector3.UP)
+		_box(wet, Vector3(u.call(bw * 0.5), 0.067, h0), Vector3(0.6, 0.006, 0.9))
 	var kit: Rect2 = strip.call(bw, uk, back, h0)
 	_room(kit, painted([Color(0.30, 0.36, 0.30), Color(0.22, 0.31, 0.36), Color(0.42, 0.36, 0.22)][r.randi() % 3], 1.5), lino() if r.randf() < 0.5 else tiles())
 	_window(kit, "N", 0.5, 1.4)
@@ -951,8 +986,17 @@ func _kitchen(rc: Rect2) -> void:
 	_against(rc, "kitchencab", "WE")
 	var t := _against(rc, "table", "NWE")
 	_on(t, "mug", 0.15, 0.1)
-	_on(t, "vodka" if r.randf() < 0.5 else "jar", -0.2, 0.0)
-	_on(t, "conserve", 0.0, -0.25)
+	var bottle := "vodka" if r.randf() < 0.5 else "jar"
+	match flats:
+		1, 7:
+			_on(t, "bread", -0.22, -0.05, 18)
+			_on(t, "condmilk", 0.12, -0.17)
+		6, 14:
+			_on(t, "r354", -0.15, -0.04)
+			_on(t, "ashtray", 0.21, -0.17)
+		_:
+			_on(t, bottle, -0.2, 0.0)
+			_on(t, "conserve", 0.0, -0.25)
 	_against(rc, "stool", "NWE")
 	_against(rc, "chair")
 	_mess(rc, 4)

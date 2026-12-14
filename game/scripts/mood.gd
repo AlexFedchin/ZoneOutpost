@@ -8,12 +8,12 @@ extends RefCounted
 const LOOKS := {
 	"day":      [0.98, 0.95, 1.19, 0.40, 0.0, 0.0, Color(0.96, 1.00, 1.03), Color(1.04, 1.00, 0.94)],
 	"dusk":     [0.99, 1.00, 1.17, 0.48, 0.0, 0.2, Color(0.90, 0.95, 1.10), Color(1.12, 1.00, 0.84)],
-	"night":    [1.30, 0.40, 1.12, 0.62, 0.0, 0.4, Color(0.93, 0.98, 1.05), Color(1.00, 1.00, 1.01)],
+	"night":    [1.30, 0.55, 1.12, 0.52, 0.0, 0.0, Color(0.93, 0.98, 1.05), Color(1.00, 1.00, 1.01)],
 	"forest":   [1.10, 0.82, 1.12, 0.55, 0.0, 0.1, Color(0.96, 1.00, 0.97), Color(1.03, 1.00, 0.90)],
 	"rain":     [1.24, 0.60, 1.08, 0.50, 0.0, 0.2, Color(0.93, 1.00, 1.08), Color(0.95, 1.00, 1.05)],
 	"mist":     [0.94, 0.66, 1.12, 0.50, 0.0, 0.2, Color(0.95, 1.00, 1.05), Color(1.00, 1.00, 0.98)],
-	"indoors":  [0.95, 0.66, 1.10, 0.72, 0.0, 0.5, Color(0.92, 1.04, 0.95), Color(1.06, 1.02, 0.86)],
-	"indoors_night": [1.1, 0.45, 1.12, 0.85, 0.0, 0.8, Color(0.86, 1.00, 1.06), Color(1.02, 1.00, 0.94)],
+	"indoors":  [0.95, 0.66, 1.10, 0.46, 0.0, 0.0, Color(0.92, 1.04, 0.95), Color(1.06, 1.02, 0.86)],
+	"indoors_night": [1.1, 0.56, 1.12, 0.58, 0.0, 0.0, Color(0.86, 1.00, 1.06), Color(1.02, 1.00, 0.94)],
 	"fire":     [1.05, 1.06, 1.06, 0.60, 0.0, 0.1, Color(0.98, 0.94, 1.02), Color(1.14, 1.00, 0.80)],
 	"warning":  [0.96, 0.72, 1.14, 0.60, 0.0, 0.8, Color(1.04, 0.95, 0.96), Color(1.08, 0.98, 0.84)],
 	"emission": [0.98, 0.80, 1.18, 0.75, 0.02, 2.6, Color(1.06, 0.92, 0.94), Color(1.12, 0.96, 0.86)],
@@ -79,12 +79,15 @@ func apply(delta: float, env: Environment, lens: ShaderMaterial, player: Node3D,
 	env.adjustment_saturation = n[1] * (1.0 - low * 0.65) * (1.0 + 0.35 * rush)
 	env.adjustment_contrast = n[2] + low * 0.08
 	env.glow_bloom = 0.02 + 0.02 * Game.mist + (0.06 * Game.em_vis if Game.emission != 1 else 0.0)
-	lens.set_shader_parameter("vignette", n[3] + low * 0.2)
+	lens.set_shader_parameter("vignette", minf(n[3] + low * 0.12, 0.82) if Settings.vignette else 0.0)
 	lens.set_shader_parameter("grain", n[4])
 	lens.set_shader_parameter("hurt", player.hurting() if not player.dead else 0.0)
 	lens.set_shader_parameter("shadows", Vector3(n[6].r, n[6].g, n[6].b))
 	lens.set_shader_parameter("lights", Vector3(n[7].r, n[7].g, n[7].b))
-	lens.set_shader_parameter("aberration", n[5] + low * 1.5 + player.hurt_flash * 8.0 + Game.edge + rush * 5.0 + wave * 6.0)
+	var fringe: float = n[5] + minf(1.0, low + player.hurt_flash * 2.0 + rush) + Game.edge + wave * 6.0
+	lens.set_shader_parameter("aberration", fringe if Settings.distortion else 0.0)
+	lens.set_shader_parameter("distort", Settings.distortion)
+	lens.set_shader_parameter("motion", Settings.motion)
 	lens.set_shader_parameter("drops", Game.rain * (1.0 - Game.indoors))
 	lens.set_shader_parameter("rad", smoothstep(0.02, 3.0, player.rad_rate) if not player.dead else 0.0)
 	lens.set_shader_parameter("sick", smoothstep(45.0, 90.0, Game.rad) if not player.dead else 0.0)

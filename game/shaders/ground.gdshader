@@ -6,6 +6,7 @@ uniform sampler2DArray rough_arr : filter_linear_mipmap, repeat_enable;
 uniform sampler2DArray normal_arr : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D mask : filter_linear, repeat_disable;       // r asphalt, g pavement, b dirt
 global uniform float zone_wet;
+uniform vec3 ripple = vec3(0.0);
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D tufts : filter_linear, repeat_disable, hint_default_black;
 uniform float mask_size = 344.0;
@@ -146,7 +147,13 @@ void fragment() {
 	rough = mix(rough, 0.04, pud);
 	ALBEDO = a.rgb;
 	ROUGHNESS = rough;
-	SPECULAR = 0.35;
+	SPECULAR = mix(0.35, 0.78, pud);
+	if (pud > 0.02 && ripple.z > 0.0) {
+		vec2 wave = p - ripple.xy;
+		float dist = length(wave);
+		nm.xy += wave / max(0.01, dist) * sin(dist * 15.0 - TIME * 5.0)
+			* (1.0 - smoothstep(3.0, 9.0, dist)) * 0.054 * pud * ripple.z;
+	}
 	NORMAL_MAP = nm;
 	NORMAL_MAP_DEPTH = 1.2;
 }

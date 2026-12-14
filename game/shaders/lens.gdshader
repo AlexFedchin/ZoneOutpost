@@ -3,6 +3,8 @@ shader_type canvas_item;
 // sharpening against TAA blur, a grade for shadows and lights, vignette, film
 // grain and interference. mood.gd sets all of it for the place you're in.
 uniform sampler2D screen : hint_screen_texture, filter_linear, repeat_disable;
+uniform bool distort = true;
+uniform bool motion = true;
 uniform float grain = 0.028;
 uniform float sharp = 0.42;
 uniform float vignette = 0.42;
@@ -55,16 +57,16 @@ void fragment() {
 	vec2 px = SCREEN_PIXEL_SIZE;
 	vec2 uv = SCREEN_UV;
 	vec2 mid = uv - 0.5;
-	if (drops > 0.01) {
+	if (distort && motion && drops > 0.01) {
 		vec2 sq = uv * vec2(px.y / px.x, 1.0);
 		uv -= (drop_layer(sq, 13.0, TIME) + drop_layer(sq + 4.3, 24.0, TIME * 1.3) * 0.6) * 0.016;
 	}
-	if (sick > 0.001) {
+	if (distort && motion && sick > 0.001) {
 		float sw = sin(TIME * 0.9) * sin(TIME * 0.37 + 2.0);
 		uv += mid * dot(mid, mid) * sick * 0.03 * sw + vec2(sin(uv.y * 9.0 + TIME * 1.3), cos(uv.x * 7.0 + TIME)) * 0.0015 * sick;
 	}
 	float tear = step(0.985, h1(vec2(floor(uv.y * 90.0), floor(TIME * 18.0)))) * noise_burst;
-	uv.x += tear * (h1(vec2(floor(TIME * 30.0), 2.0)) - 0.5) * 0.05;
+	if (distort && motion) uv.x += tear * (h1(vec2(floor(TIME * 30.0), 2.0)) - 0.5) * 0.05;
 	vec3 c = texture(screen, uv).rgb;
 	if (aberration > 0.05) {
 		vec2 o = mid * dot(mid, mid) * aberration * 3.0 * px.x * 2.0;
@@ -72,8 +74,9 @@ void fragment() {
 		c.b = texture(screen, uv - o).b;
 	}
 	float far = length(mid * vec2(1.0, 0.86));
-	float beat = pow(max(0.0, sin(TIME * mix(5.0, 8.0, hurt))), 4.0);
+	float beat = motion ? pow(max(0.0, sin(TIME * mix(5.0, 8.0, hurt))), 4.0) : 0.0;
 	float blur = smoothstep(0.2, 0.95, hurt) * (smoothstep(0.10, 0.50, far) * 13.0 + hurt * (1.0 + beat * 2.0));
+	if (!distort) blur = 0.0;
 	if (blur > 0.2) {
 		vec3 sum = c;
 		for (int i = 0; i < 20; i++) {

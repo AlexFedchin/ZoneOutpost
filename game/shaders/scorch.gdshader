@@ -112,6 +112,23 @@ void fragment() {
 		alpha = max(alpha, dust * 0.35 + heat * 0.25);
 		alpha *= mask;
 	}
+	// Moisture condenses on the cold perimeter. Use the existing soil normal
+	// as crystalline grain, keeping all the detail in the original draw.
+	float edge = smoothstep(0.55,0.84,dd) * (1.0-smoothstep(0.86,1.08,dd));
+	float crystals = smoothstep(0.35,0.64,nm.g + (lum-0.45)*0.4);
+	if (mode == 2) {
+		float frost = edge * crystals;
+		col = mix(col,vec3(0.48,0.57,0.60),frost);
+		alpha = max(alpha,frost * 0.84);
+		rough = mix(rough,0.21,frost);
+	} else if (mode == 0) {
+		col = mix(col,vec3(0.04,0.025,0.012),edge);
+		alpha = max(alpha,edge * crystals * 0.82);
+	} else {
+		rough = mix(rough,0.09,edge);
+		alpha = max(alpha,edge * crystals * 0.68);
+		emit += vec3(0.09,0.21,0.32) * edge * crystals * (0.4+heat);
+	}
 	ALBEDO = col;
 	ALPHA = clamp(alpha, 0.0, 1.0);
 	NORMAL_MAP = nm;

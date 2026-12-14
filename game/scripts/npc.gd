@@ -76,6 +76,8 @@ var _job_walk := 0.0                # seconds spent getting there
 var _at_job := false
 var _mate: Node3D
 var _bite := 0.0
+var _breath: GPUParticles3D
+var _exhale := 0.0
 const UP := "Up you get."
 const KNEEL_TIME := 8.0
 
@@ -398,6 +400,14 @@ func _physics_process(delta: float) -> void:
 	var p: Node3D = Game.player
 	var dp := global_position.distance_to(p.global_position) if p else 999.0
 
+	_exhale -= delta
+	if _exhale <= 0.0 and dp < 9.0 and not is_trader and Settings.graphics > 0 and Game.minutes < 540.0 and Game.minutes > 300.0 and shelter == 0 and model._x.has("head"):
+		if not _breath:
+			_breath = Fx.wisps(false)
+			add_child(_breath)
+		_breath.global_position = model.joint("head") - global_basis.z * 0.135
+		_breath.restart()
+		_exhale = 2.8 + (npc_name.hash() % 15) * 0.1
 	var base_goal := _choose_goal()
 	var tending := Vector3.INF
 	if npc_name == "Vera":

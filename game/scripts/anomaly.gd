@@ -911,15 +911,16 @@ func _build_electro() -> void:
 	_arcs.visible = false
 	add_child(_arcs)
 
-## Nothing grows through the acid: hide the small plants (grass, ferns, weeds) standing in the pool.
-func _clear_grass() -> void:
-	if not is_inside_tree():
+## Once, after Kit.flush. Push stems outwards in a vortex, singe the
+## burner fringe and clear acid. Underground fields leave the surface alone.
+func dress_grass() -> void:
+	if not is_inside_tree() or kind == "electro":
 		return
 	var c := Vector2(global_position.x, global_position.z)
-	var reach := r * 1.05 + 0.3
+	var reach := r * (1.35 if kind == "vortex" else 1.05) + 0.3
 	for n in get_tree().get_nodes_in_group("kit"):
 		var mi := n as MultiMeshInstance3D
-		if mi == null or mi.multimesh == null or not mi.get_meta("low", false):
+		if mi == null or mi.multimesh == null or not mi.get_meta("grass", false):
 			continue
 		var box: AABB = mi.global_transform * mi.get_aabb()
 		if c.x < box.position.x - reach or c.x > box.end.x + reach or c.y < box.position.z - reach or c.y > box.end.z + reach:
@@ -928,9 +929,17 @@ func _clear_grass() -> void:
 		for i in mm.instance_count:
 			var t := mm.get_instance_transform(i)
 			var o := mi.global_transform * t.origin
-			if Vector2(o.x, o.z).distance_to(c) < reach and t.basis.get_scale().x > 0.001:
+			var offset := Vector2(o.x, o.z) - c
+			if absf(o.y - global_position.y) > 1.5 or offset.length_squared() >= reach * reach:
+				continue
+			if kind == "vortex" and offset.length_squared() > 0.1:
+				var axis := Vector3(offset.y, 0, -offset.x).normalized()
+				t.basis = Basis(axis, 1.26 * (1.0 - smoothstep(r * 0.65, reach, offset.length()))) * t.basis
+			elif kind == "burner":
+				t.basis = t.basis.scaled(Vector3(1, 0.04 + 0.22 * offset.length() / reach, 1))
+			else:
 				t.basis = Basis.from_scale(Vector3.ONE * 0.0001)
-				mm.set_instance_transform(i, t)
+			mm.set_instance_transform(i, t)
 
 ## A square of ground under the pool that follows the terrain (a flat plane cut straight
 ## lines where it met sloping ground). UVs run 0..1 across it like a PlaneMesh's.
@@ -972,8 +981,6 @@ func _build_acid() -> void:
 	pm.material_override = _ground_mat
 	pm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(pm)
-	for secs in [1.5, 6.0, 20.0]:      # the world's grass is planted after us: clear the pool, again as it loads
-		get_tree().create_timer(secs).timeout.connect(_clear_grass)
 	var wet := StandardMaterial3D.new()  # bubbles and drops of it: glossy, a little see-through
 	wet.albedo_color = Color(0.32, 0.36, 0.07, 0.75)
 	wet.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

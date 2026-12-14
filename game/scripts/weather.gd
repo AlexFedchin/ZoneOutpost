@@ -95,6 +95,7 @@ func _blend(k: float) -> void:
 	var em := Game.em_vis
 	Game.rain = lerpf(Game.rain, float(t[0]) * (1.0 - em), k)
 	Game.wind = lerpf(Game.wind, lerpf(t[1], 1.0, em), k)
+	RenderingServer.global_shader_parameter_set("zone_wind", Game.wind)
 	Game.overcast = lerpf(Game.overcast, t[2], k)
 	if Game.mist_override < 0.0 and _mist_hold <= 0.0:
 		Game.mist = lerpf(Game.mist, float(t[3]) * (1.0 - em), k)

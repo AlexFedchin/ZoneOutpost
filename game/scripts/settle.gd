@@ -7,6 +7,7 @@ const LEAVES := "res://assets/tex/ScatteredLeaves009_Color.jpg"
 
 ## model -> [strength, margin factor, height of the box]
 const LIST := {
+	"roots": [0.85, 0.45, 0.45], "campfire": [1.0, 0.42, 0.28], "sandbags": [0.85, 0.24, 0.45],
 	"zhiguli": [1.0, 0.35, 0.9], "vaz2104": [1.0, 0.35, 0.9], "pirozhok": [1.0, 0.35, 0.9], "moskvich": [1.0, 0.35, 0.9], "uaz469": [1.0, 0.35, 0.9],
 	"wreck1": [1.1, 0.4, 0.9], "wreck2": [1.1, 0.4, 0.9], "wreck4": [1.1, 0.4, 0.9], "crushedvan": [1.1, 0.4, 0.9],
 	"zil131": [1.0, 0.3, 1.0], "ural": [1.0, 0.3, 1.0], "zil130": [1.0, 0.3, 1.0], "btr70": [1.0, 0.3, 1.0], "lazbus": [1.0, 0.25, 1.0], "uaz452": [1.0, 0.35, 0.9],
@@ -35,6 +36,8 @@ static func build(world: Node3D) -> void:
 		_seen.clear()
 		return
 	var ground = world.get("ground")
+	if ground and world.has_node("Outpost"):
+		_tracks(world, ground)
 	var spots: Array = []   # [position, radius] of decals already laid
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -71,11 +74,26 @@ static func build(world: Node3D) -> void:
 		d.size = box
 		d.texture_albedo = _texture(box, r.randi() % 2)
 		d.modulate = Color(1, 1, 1, clampf(strength, 0.0, 1.0))
+		if model == "campfire":
+			d.modulate = Color(0.21, 0.18, 0.16)
+		elif model == "roots":
+			d.modulate = Color(0.76, 0.82, 0.53, 0.8)
+		elif model in ["zhiguli", "vaz2104", "uaz469", "moskvich", "wreck1", "wreck2", "wreck4"]:
+			# Cool, dark oil concentrated in a smaller patch under one axle.
+			var oil := Decal.new()
+			oil.texture_albedo = _texture(Vector3.ONE, 1)
+			oil.size = Vector3(1.55, 0.23, 1.9)
+			oil.modulate = Color(0.16, 0.2, 0.24, 0.92)
+			oil.transform = Transform3D(xf.basis, o + xf.basis * Vector3(fp.x * 0.27, 0, fp.y * 0.28))
+			oil.distance_fade_enabled = true
+			oil.distance_fade_begin = 24
+			oil.distance_fade_length = 9
+			world.add_child(oil)
 		d.upper_fade = 0.9
 		d.lower_fade = 0.3
 		d.normal_fade = 0.35
 		d.distance_fade_enabled = true
-		d.distance_fade_begin = 110.0
+		d.distance_fade_begin = 28.0 if model == "roots" else 85.0
 		d.distance_fade_length = 40.0
 		var b := xf.basis.orthonormalized()
 		var shift := b * Vector3(r.randf_range(-0.12, 0.12) * box.x, 0, r.randf_range(-0.12, 0.12) * box.z)
@@ -211,3 +229,31 @@ static func _mound(st: SurfaceTool, ground, xf: Transform3D, fp: Vector2, kind: 
 				st.set_color(q[t][1])
 				st.set_normal(Vector3.UP)
 				st.add_vertex(q[t][0])
+
+## Worn tracks through the two gates, with alternating scuffed heel and sole marks.
+## All four decals share one mask and cull before the rest of the litter.
+static func _tracks(world: Node3D, ground: Ground) -> void:
+	var image := Image.create_empty(96, 256, false, Image.FORMAT_RGBA8)
+	var noise := FastNoiseLite.new()
+	noise.frequency = 0.18
+	for y in 256:
+		for x in 96:
+			var step_ := y / 32
+			var u := x - 48.0 + (7.0 if step_ % 2 == 0 else -7.0) + 4.0 * sin(y * 0.046)
+			var v := y % 32 - 16.0
+			var scuff := 1.0 - smoothstep(0.7, 1.2, minf(Vector2(u / 4.5, (v + 3.0) / 7.0).length(), Vector2(u / 3.8, (v - 6.0) / 3.5).length()))
+			var wear := (0.25 + 0.45 * scuff) * (0.65 + noise.get_noise_2d(x,y))
+			wear *= smoothstep(0, 20, minf(y, 255 - y)) * (1.0 - smoothstep(10, 43, absf(u)))
+			image.set_pixel(x, y, Color(0.12, 0.08, 0.04, clampf(wear, 0.0, 0.82)))
+	image.generate_mipmaps()
+	var tex := ImageTexture.create_from_image(image)
+	for point in [Vector3(-0.45,0,-15), Vector3(0.65,0,-13), Vector3(35,0,0.35), Vector3(33,0,-0.5)]:
+		var mark := Decal.new()
+		mark.texture_albedo = tex
+		mark.size = Vector3(1.48, 0.55, 4.1)
+		mark.position = ground.on(point)
+		mark.rotation.y = (PI / 2.0 if point.x > 20 else 0.0) + 0.1 * sin(point.z)
+		mark.distance_fade_enabled = true
+		mark.distance_fade_begin = 16.0
+		mark.distance_fade_length = 8.0
+		world.add_child(mark)

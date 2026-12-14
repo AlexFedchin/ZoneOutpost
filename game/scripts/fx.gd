@@ -538,3 +538,37 @@ static func fire_flash(n: Node3D, size := 1.0) -> void:
 	n.get_tree().create_timer(0.045, false).timeout.connect(func() -> void:
 		if is_instance_valid(n):
 			n.visible = false)
+
+## Short, local wisps. Use one emitter per nearby person and one on the radio desk.
+static func wisps(smoke: bool) -> GPUParticles3D:
+	var p := GPUParticles3D.new()
+	p.amount = 11 if smoke else 6
+	p.lifetime = 2.4 if smoke else 0.88
+	p.one_shot = not smoke
+	p.emitting = smoke
+	p.local_coords = false
+	p.visibility_range_end = 12.0
+	p.visibility_aabb = AABB(Vector3(-2, -1, -2), Vector3(4, 3, 4))
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3.UP if smoke else Vector3.FORWARD
+	pm.gravity = Vector3(0.055, 0.13, 0.025)
+	pm.initial_velocity_min = 0.09 if smoke else 0.34
+	pm.initial_velocity_max = 0.18 if smoke else 0.57
+	pm.spread = 12.0
+	var ramp := GradientTexture1D.new()
+	ramp.gradient = Gradient.new()
+	ramp.gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
+	pm.color_ramp = ramp
+	p.process_material = pm
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = Anomaly._puff_tex()
+	mat.albedo_color = Color(0.85, 0.86, 0.88, 0.19)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.vertex_color_use_as_albedo = true
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.09, 0.21) if smoke else Vector2(0.21, 0.14)
+	quad.material = mat
+	p.draw_pass_1 = quad
+	return p

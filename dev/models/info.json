@@ -2430,5 +2430,37 @@
   "licence": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/rigged-female-character-leather-jacket-boots-05c240d89fb34089ad6491ba9499ad0c",
   "faces": 74668
+ },
+ "crow_flight": {
+  "uid": "e2e6d407b18547d2a9ed37a1707042e1",
+  "title": "Crow Ascend",
+  "author": "Lahcen.el",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/crow-ascend-e2e6d407b18547d2a9ed37a1707042e1",
+  "faces": 1606
+ },
+ "yard_dish": {
+  "uid": "929f056abe02416da19d7b1aa805d235",
+  "title": "Rusty House Satellite Dish",
+  "author": "TomasKiniulis",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/rusty-house-satellite-dish-929f056abe02416da19d7b1aa805d235",
+  "faces": 3176
+ },
+ "wall_fittings": {
+  "uid": "8e4d09438dfb4df7a28f457fada6bef6",
+  "title": "Weathered Wall Objects | Game Ready | 4K",
+  "author": "bralunit",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/weathered-wall-objects-game-ready-4k-8e4d09438dfb4df7a28f457fada6bef6",
+  "faces": 1104
+ },
+ "roots": {
+  "uid": "961841eefc0c4896a42648cc8d480482",
+  "title": "Tree Roots",
+  "author": "falk lochmann",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/tree-roots-961841eefc0c4896a42648cc8d480482",
+  "faces": 5200
  }
-}
+}

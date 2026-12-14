@@ -615,7 +615,8 @@ func _environment() -> void:
 	env.tonemap_exposure = 1.12
 	env.tonemap_white = 6.0
 	env.ssao_enabled = true
-	env.ssao_radius = 1.2
+	env.ssao_radius = 0.88
+	env.ssao_detail = 0.72
 	env.ssao_intensity = 2.4
 	env.ssao_power = 1.6
 	env.ssil_enabled = true
@@ -811,11 +812,20 @@ func _process(delta: float) -> void:
 	info["tint"] = 0.06 * Game.em_vis if Game.emission != 1 else 0.0
 	_tick_edge(delta, info)
 	hud.update(player, info)
-	for p in _drifting:
-		p.visible = Game.indoors < 0.5
+	if _drifting.size() >= 2:
+		var leaves: GPUParticles3D = _drifting[0]
+		var dust: GPUParticles3D = _drifting[1]
+		var still := 1.0 - smoothstep(0.05, 0.26, Game.wind)
+		leaves.visible = Game.indoors < 0.5 and still * Game.forest < 0.7
+		leaves.speed_scale = 0.35 + Game.wind * 1.65
+		dust.position.y = lerpf(3.5, 1.75, Game.indoors)
+		dust.speed_scale = lerpf(1.0, 0.35, Game.indoors) + 1.5 * Game.em_vis
+		var drift := dust.process_material as ParticleProcessMaterial
+		drift.emission_box_extents = Vector3(14, 4, 14).lerp(Vector3(3.5, 1.1, 3.5), Game.indoors)
+		drift.gravity = Vector3(0.008, -0.048 - 0.8 * Game.em_vis * Game.indoors, 0.008)
 
 	# camera shake during the storm
-	if Game.emission == 2:
+	if Settings.motion and Game.emission == 2:
 		# a slow sway, and a soft surge when the lightning strikes
 		var st := Time.get_ticks_msec() * 0.001
 		_surge = move_toward(_surge, 1.0 if _lightning > 0.0 else 0.0, delta * (4.0 if _lightning > 0.0 else 1.0))

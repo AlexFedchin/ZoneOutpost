@@ -12,10 +12,10 @@ SIMPLIFY = {"claw": (0.012, 0.02), "ferris_src": (0.12, 0.01), "energetik": (0.2
             "vaz2104": (0.4, 0.003), "brutal": (0.4, 0.002),
             "viktor": (0.5, 0.001), "gray": (0.4, 0.001), "lukyanych": (0.5, 0.001), "vera": (0.5, 0.001), "insurgent": (0.5, 0.001)}
 # facades are seen from close by: keep their textures sharper
-TEX = {"panel12": 2048, "fpsak": 2048, "fppm": 2048, "pm": 2048,
+TEX = {"roots": 512, "crow_flight": 512, "yard_dish": 512, "panel12": 2048, "fpsak": 2048, "fppm": 2048, "pm": 2048,
        **dict.fromkeys("panelapt panelka brick9 oldbrick factory khrush2 tower16".split(), 2048)}
 # several objects in one file: keep them as separate nodes
-PACKS = set("""lightpoles treepack tallgrass birches zhiguli grasspack undergrowth fence_old vegpack garages debris
+PACKS = set("""wall_fittings crow_flight lightpoles treepack tallgrass birches zhiguli grasspack undergrowth fence_old vegpack garages debris
 panel12 pallets barrels barrels2 streetlights sandbags cratesbarrels tires drygrass foliage ivy trash barrier sticks panelpair stacks playground
 viktor gray lukyanych vera ozk insurgent fpsak fppm pm bunkerdoor conifers forestpack journal clipboard lantern campfire utensils cans bottles newspapers paper trashbags
 g_aksu g_akm g_val g_lr g_smg g_toz g_obrez g_pump g_saiga g_mosin g_svd g_nagant g_tt g_aps g_knife a_boxes p_hand

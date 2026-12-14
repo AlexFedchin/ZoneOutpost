@@ -10,12 +10,17 @@ signal dealt(text: String)         # what was traded
 
 const METAL := Color(0.62, 0.60, 0.50)
 const BONE := Color(0.86, 0.83, 0.73)
-const DIM := Color(0.55, 0.53, 0.46)
+const DIM := Color(0.70, 0.67, 0.58)
 const GOOD := Color(0.66, 0.80, 0.45)
-const BAD := Color(0.86, 0.33, 0.22)
+const BAD := Color(0.83, 0.42, 0.31)
 const CELL := 82.0
 const ORDER := ["gun", "ammo", "medkit", "art", "part", "thing", "quest", "up", "def"]
 
+const FILTERS := {
+	"All": [], "Gear": ["gun", "ammo", "up", "def"],
+	"Supplies": ["medkit", "thing"], "Finds": ["art", "part", "quest"]
+}
+var category := "All"
 var trading := false
 var stashing := false           # the locker in the bunker
 var give := {}                   # on the table: yours
@@ -42,6 +47,7 @@ func is_open() -> bool:
 	return visible
 
 func open(trade: bool, stash := false) -> void:
+	category = "All"
 	trading = trade
 	stashing = stash
 	give.clear()
@@ -104,6 +110,11 @@ func _panel(title: String, wide := 1.0, kg := false) -> Array:
 	line.color = Color(METAL, 0.35)
 	line.custom_minimum_size.y = 2
 	v.add_child(line)
+	if kg:
+		var gauge := LoadGauge.new()
+		gauge.custom_minimum_size.y = 28
+		v.add_child(gauge)
+		_labels["gauge"] = gauge
 	return [p, v, r]
 
 func _list(v: Control, key: String) -> void:
@@ -204,6 +215,15 @@ func _build_trade(cols: Control) -> void:
 	var sv := VBoxContainer.new()
 	sv.add_theme_constant_override("separation", 8)
 	sum.add_child(sv)
+	for key in ["Selling", "Buying", "Change", "Remaining"]:
+		var line := HBoxContainer.new()
+		var value := PropUi.label("", "mono", 20, BONE)
+		value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		line.add_child(PropUi.label(key, "mono", 20, DIM))
+		line.add_child(value)
+		sv.add_child(line)
+		_labels[key] = value
 	var bal := PropUi.label("", "mono", 24, BONE)
 	bal.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sv.add_child(bal)
@@ -220,6 +240,9 @@ func _build_trade(cols: Control) -> void:
 		_fill()))
 	row.add_child(_button("LEAVE", 20, close))
 	var him := _panel("Kuzmich", 1.15)
+	var spacer := Control.new()
+	spacer.custom_minimum_size.y = 28
+	him[1].add_child(spacer)
 	_face(him[1], "face_kuzmich")
 	_labels["his money"] = him[2]
 	_list(him[1], "his")
@@ -242,6 +265,18 @@ func _build_bag(cols: Control) -> void:
 		left[1].add_child(pb)
 	_labels["slots"] = left[1]
 	var me := _panel("Backpack", 1.0, true)
+	var tabs := HBoxContainer.new()
+	var group := ButtonGroup.new()
+	me[1].add_child(tabs)
+	for title in FILTERS:
+		var tab := _button(title.to_upper(), 18, _filter.bind(title))
+		tab.toggle_mode = true
+		tab.button_group = group
+		tab.button_pressed = title == category
+		tab.custom_minimum_size.y = 40
+		tab.add_theme_color_override("font_pressed_color", PropUi.AMBER)
+		tab.draw.connect(_tab_icon.bind(tab, title))
+		tabs.add_child(tab)
 	_labels["money"] = me[2]
 	_list(me[1], "mine")
 	cols.add_child(me[0])
@@ -267,9 +302,21 @@ func _face(v: Control, what: String) -> void:
 	r.texture = t
 	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	r.custom_minimum_size = Vector2(0, 128)
+	r.custom_minimum_size = Vector2(0, 114)
 	r.clip_contents = true
-	r.modulate = Color(0.62, 0.60, 0.55)
+	var portrait := ShaderMaterial.new()
+	portrait.shader = Shader.new()
+	portrait.shader.code = """shader_type canvas_item;
+void fragment() {
+	vec4 p = texture(TEXTURE, UV);
+	float key = 1.0 - smoothstep(0.32, 0.65, UV.x);
+	vec3 lit = mix(p.rgb, vec3(dot(p.rgb, vec3(.3,.6,.1))), .26);
+	lit *= mix(vec3(.38,.42,.45), vec3(.95,.83,.65), key);
+	float grain = fract(sin(dot(floor(FRAGCOORD.xy),vec2(12.99,78.23)))*4375.5);
+	vec3 plate = vec3(.20,.18,.13) * (1.0 - smoothstep(.02,.48,abs(UV.x-.5)));
+	COLOR = vec4(mix(plate,lit,p.a) + (grain-.5)*.045,1.);
+}"""
+	r.material = portrait
 	v.add_child(r)
 
 func _button(t: String, px: int, f: Callable) -> Button:
@@ -307,6 +354,30 @@ func _piles(key: String) -> Dictionary:
 			out[id] = n
 	return out
 
+func _tab_icon(tab: Button, title: String) -> void:
+	var c := PropUi.AMBER if tab.button_pressed else DIM
+	var center := Vector2(22, tab.size.y * 0.5)
+	match title:
+		"All":
+			for x in [-1, 1]:
+				for y in [-1, 1]:
+					tab.draw_rect(Rect2(center + Vector2(x, y) * 4 - Vector2.ONE * 3, Vector2(6, 6)), c)
+		"Gear":
+			tab.draw_rect(Rect2(center - Vector2(9, 5), Vector2(18, 12)), c, false, 2)
+			tab.draw_rect(Rect2(center - Vector2(4, 9), Vector2(8, 4)), c, false, 2)
+		"Supplies":
+			tab.draw_rect(Rect2(center - Vector2(8, 2), Vector2(16, 4)), c)
+			tab.draw_rect(Rect2(center - Vector2(2, 8), Vector2(4, 16)), c)
+		"Finds":
+			var points := PackedVector2Array()
+			for k in 5:
+				points.append(center + Vector2(0, -9).rotated(k * PI * 0.5))
+			tab.draw_polyline(points, c, 2, true)
+
+func _filter(title: String) -> void:
+	category = title
+	_fill()
+
 func _fill() -> void:
 	if _root == null:
 		return
@@ -322,6 +393,8 @@ func _fill() -> void:
 			var y := ORDER.find(Items.kind(b))
 			return x < y if x != y else Items.price(a, false) > Items.price(b, false))
 		for id in ids:
+			if category != "All" and Items.kind(id) not in FILTERS[category]:
+				continue
 			var c := Cell.new()
 			c.bag = self
 			c.id = id
@@ -336,6 +409,11 @@ func _fill() -> void:
 		_labels["his money"].text = "%d RUB" % Game.trader_money
 		_labels["give"].text = "%d" % g
 		_labels["take"].text = "%d" % t
+		_labels["Selling"].text = "+%d RUB" % g
+		_labels["Buying"].text = "−%d RUB" % t
+		_labels["Change"].text = "%+d RUB" % (g - t)
+		_labels["Remaining"].text = "%d RUB" % (Game.money + g - t)
+		_labels["Remaining"].add_theme_color_override("font_color", BAD if Game.money + g < t else PropUi.AMBER)
 		var b: Label = _labels["balance"]
 		var why := _why_not()
 		_deal.disabled = why != "" or give.is_empty() and take.is_empty()
@@ -366,6 +444,7 @@ func _weigh() -> void:
 	if not _labels.has("kg"):
 		return
 	var kg := Items.carried()
+	_labels["gauge"].queue_redraw()
 	var l: Label = _labels["kg"]
 	l.text = "%.1f / %d kg" % [kg, int(Items.CARRY_MAX)]
 	l.add_theme_color_override("font_color", BAD if kg > Items.CARRY_HEAVY else (PropUi.AMBER if kg > Items.CARRY_EASY else BONE))
@@ -593,6 +672,19 @@ static func stats(gun: String) -> Array:
 		["Steadiness", clampf(1.0 - float(g["kick"]) / 0.09, 0.05, 1.0)]]
 
 # ------------------------------------------------------------ its parts
+class LoadGauge extends Control:
+	func _draw() -> void:
+		var kg := Items.carried()
+		var start := 0.0
+		for band in [[Items.CARRY_EASY, Bag.GOOD, "Slow"], [Items.CARRY_HEAVY, PropUi.AMBER, "Walk"], [Items.CARRY_MAX, Bag.BAD, "Full"]]:
+			var end: float = band[0]
+			var scale_x := size.x / Items.CARRY_MAX
+			var width := (end - start) * scale_x - 2
+			draw_rect(Rect2(start * scale_x, 0, width, 5), Color(band[1], 0.28))
+			draw_rect(Rect2(start * scale_x, 0, width * clampf((kg - start) / (end - start), 0, 1), 5), band[1])
+			draw_string(PropUi.font("mono"), Vector2(start * scale_x, 23), "%s %d" % [band[2], end], HORIZONTAL_ALIGNMENT_RIGHT, width, 14, Bag.DIM)
+			start = end
+
 class Plate extends PanelContainer:
 	var _tex: Texture2D
 	func _init() -> void:
@@ -672,14 +764,15 @@ class Cell extends Control:
 		var f := PropUi.font("mono")
 		if t:
 			var ts := t.get_size()
-			var k := minf((size.x - 10.0) / ts.x, (size.y - 10.0) / ts.y)
-			draw_texture_rect(t, Rect2((size - ts * k) * 0.5, ts * k), false)
+			var k := minf((size.x - 16.0) / ts.x, (size.y - 18.0) / ts.y)
+			draw_texture_rect(t, Rect2((size - ts * k) * 0.5, ts * k), false, Color(1.12, 1.10, 1.04) if kind == "part" else Color.WHITE)
 		else:
 			draw_multiline_string(f, Vector2(6, 26), Items.title(id), HORIZONTAL_ALIGNMENT_CENTER, size.x - 12, 16, 3, Bag.BONE)
 		if kind == "ammo":
 			_small(Items.rest(id), Vector2(6, 17), Bag.BONE, 15)
 		if kind == "gun" and key == "mine" and Items.rest(id) in Game.slots:
-			_small(str(Game.slots.find(Items.rest(id)) + 1), Vector2(8, 22), PropUi.AMBER, 22)
+			draw_rect(Rect2(1, 1, 56, 20), Color("45341c"))
+			_small("EQP %d" % (Game.slots.find(Items.rest(id)) + 1), Vector2(6, 16), PropUi.AMBER, 14)
 		if n > 1:
 			var w := f.get_string_size(str(n), HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
 			_small(str(n), Vector2(size.x - w - 6, size.y - 7), Color.WHITE, 19)
@@ -787,7 +880,7 @@ class Bars extends Control:
 			var b := float(base[i][1])
 			draw_rect(Rect2(141, y - 12, full * minf(v, b), 11), Color(Bag.GOOD, 0.55))
 			if v > b + 0.005:                  # better than yours
-				draw_rect(Rect2(141 + full * b, y - 12, full * (v - b), 11), Color(0.55, 1.0, 0.35, 0.95))
+				draw_rect(Rect2(141 + full * b, y - 12, full * (v - b), 11), Bag.GOOD)
 			elif b > v + 0.005:                # worse: what you would lose
 				draw_rect(Rect2(141 + full * v, y - 12, full * (b - v), 11), Color(Bag.BAD, 0.6))
 			var mx := 141.0 + full * b         # your main gun's mark

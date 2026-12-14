@@ -614,8 +614,9 @@ func _physics_process(delta: float) -> void:
 	legs.heading = atan2(-lv.x, -lv.z) if moving > 0.15 else 0.0
 	legs.visible = cam.rotation.x < -0.35 and not frozen and skinning == null      # only worth drawing when you look down
 	_shake = lerpf(_shake, 0.0, clampf(delta * 14.0, 0.0, 1.0))
-	cam.rotation.z = sin(Time.get_ticks_msec() * 0.07) * _shake * (0.012 + 0.008 * gun.ads) + gun.knife_lean()
-	cam.fov = lerpf(75.0, float(g().get("fov", 75.0)), smoothstep(0.0, 1.0, gun.ads)) + _shake * 0.9 * (1.0 - 0.6 * gun.ads) + rush * 5.0
+	var shake := _shake if Settings.motion else 0.0
+	cam.rotation.z = sin(Time.get_ticks_msec() * 0.07) * shake * (0.012 + 0.008 * gun.ads) + gun.knife_lean()
+	cam.fov = lerpf(75.0, float(g().get("fov", 75.0)), smoothstep(0.0, 1.0, gun.ads)) + shake * 0.9 * (1.0 - 0.6 * gun.ads) + (rush * 5.0 if Settings.motion else 0.0)
 
 	if not frozen and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		if skinning or healing:

@@ -350,6 +350,19 @@ func _build_lights() -> void:
 	_root.add_child(post)
 	var base := _ground(SEARCH_AT.x, SEARCH_AT.z)
 	post.global_position = base + Vector3(0, 2.75, 0)
+	# Feed the light from the generator. Keep the whole run with the upgrade.
+	var wire := ImmediateMesh.new()
+	wire.surface_begin(Mesh.PRIMITIVE_LINE_STRIP, dark)
+	var top := base + Vector3.UP * 5.2
+	for i in 13:
+		var t := i / 12.0
+		wire.surface_add_vertex((b.position + Vector3.UP * 0.8).lerp(top, t) - Vector3.UP * (2.8 * t * (1.0 - t)))
+	wire.surface_end()
+	var run := MeshInstance3D.new()
+	run.mesh = wire
+	run.visibility_range_end = 40
+	run.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_root.add_child(run)
 	var head := Node3D.new()
 	_root.add_child(head)
 	head.global_position = base + Vector3(0, 5.6, 0)

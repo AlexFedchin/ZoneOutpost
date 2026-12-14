@@ -22,6 +22,7 @@ varying flat float v_age;
 
 float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 
+global uniform float zone_wind;
 void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz;
 	v_age = smoothstep(0.35, 0.65, textureLod(noise_tex, o.xz * 0.037, 0.0).r);
@@ -41,7 +42,7 @@ void vertex() {
 	float s = size * sc * (v_fade > 0.0 ? 1.0 : 0.0);
 	float up = 1.0 - UV.y;
 	wpos = o + right * (UV.x - 0.5) * s + vec3(0.0, up * s, 0.0);
-	float w = sin(TIME * 1.3 + wpos.x * 0.35 + wpos.z * 0.27);
+	float w = (0.25 + 2.1 * zone_wind) * sin(TIME * 1.3 + wpos.x * 0.35 + wpos.z * 0.27);
 	wpos += vec3(w, 0.0, w * 0.6) * 0.06 * up;
 	if (IN_SHADOW_PASS) wpos -= to * size * sc * 0.22;      // so that it doesn't shade its own picture
 	VERTEX = wpos;

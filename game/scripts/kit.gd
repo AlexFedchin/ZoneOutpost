@@ -188,6 +188,8 @@ static func weather(src: Material, opts := {}, facade := false) -> Material:
 		defs.append("SCISSOR")
 	if facade:
 		defs.append("FACADE")
+	if opts.get("loose", false):
+		defs.append("PAPER")
 	if opts.get("sway", false):
 		defs.append("SWAY")
 	if opts.has("fade"):
@@ -280,6 +282,8 @@ static func flush(parent: Node3D) -> void:
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				if sz < 3.0:
 					mi.set_meta("low", true)
+					if o.get("grass", false):
+						mi.set_meta("grass", true)
 					fit_shadow(mi)
 			parent.add_child(mi)
 	_batches.clear()
@@ -300,3 +304,12 @@ static func fit_range(mi: GeometryInstance3D) -> void:
 
 static func reset() -> void:
 	_batches.clear()
+
+static func cloth(dye: Color, travel: float, roof := false) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/cloth.gdshader")
+	mat.set_shader_parameter("grain", noise())
+	mat.set_shader_parameter("dye", Vector3(dye.r, dye.g, dye.b))
+	mat.set_shader_parameter("travel", travel)
+	mat.set_shader_parameter("roof", roof)
+	return mat

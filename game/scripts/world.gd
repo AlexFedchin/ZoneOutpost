@@ -63,7 +63,7 @@ var _boards: MultiMeshInstance3D
 var _boards_level := 0
 
 
-func build() -> void:
+func _init_lot() -> void:
 	rng.seed = 1986
 	rh.seed = 4242
 	m_wall = Game.mat("Plaster007", 4.0, Color(0.62, 0.6, 0.55))
@@ -83,6 +83,8 @@ func build() -> void:
 	interiors.world = self
 	add_child(interiors)
 
+func build() -> void:
+	_init_lot()
 	await _stage(0.05, "Asking the way to Pripyat")
 	_streets()
 	_buildings()
@@ -383,6 +385,9 @@ func building(pos: Vector3, w: float, d: float, h: float, rot_y: float, wall: Ma
 	if not dressed:
 		box(b, Vector3(0, h + 0.4, 0), Vector3(w + 0.1, 0.8, d + 0.1), m_concrete, false)  # parapet band
 
+	if dressed and (label.begins_with("Block ") or look == "tower16"):
+		for i in ds.size():
+			_entrance(b, label, d / 2.0, ds[i], i, look == "tower16")
 	if windows and not dressed:
 		_windows(b, w, d, h, ih, h > 12.0)
 
@@ -408,6 +413,9 @@ func building(pos: Vector3, w: float, d: float, h: float, rot_y: float, wall: Ma
 		rng.randf_range(0.0, 1.0)
 	if dressed and h > 7.0 and look != "tower16":
 		_roof_clutter(b, w, d, h, label)
+		if label.begins_with("Block "):
+			b.set_meta("roof", h)
+			_pipes_and_dishes(b, w, d, h, label)
 	interiors.furnish(b, w, d, h, t, ih, doors, label)
 	return b
 
@@ -532,7 +540,7 @@ func _facade(b: Node3D, w: float, d: float, h: float, look: String, doors: Array
 				continue
 			b.add_child(mi)
 			if look in OVERHANG:
-				_overhang_faces(mi, clip, w, d, out_faces)
+				_overhang_faces(mi, clip, w, d, doors, out_faces)
 			if BOARDED.has(str(b.get_meta("label"))) and RECESS.has(look):
 				_note_frames(str(b.get_meta("label")), mi, clip, RECESS[look], d / 2.0 + 0.05)
 			for si in mi.mesh.get_surface_count():
@@ -570,7 +578,7 @@ const OVERHANG := ["khrush2", "panelka", "panelapt", "tower16"]
 
 ## The triangles of a facade part (in the building's space) that stand outside the building's box,
 ## low enough to walk into, and inside the part of the copy that is shown.
-func _overhang_faces(mi: MeshInstance3D, clip: Vector4, w: float, d: float, out: PackedVector3Array) -> void:
+func _overhang_faces(mi: MeshInstance3D, clip: Vector4, w: float, d: float, doors: Array, out: PackedVector3Array) -> void:
 	var f := mi.mesh.get_faces()
 	var xf := mi.transform
 	for i in range(0, f.size(), 3):
@@ -582,9 +590,25 @@ func _overhang_faces(mi: MeshInstance3D, clip: Vector4, w: float, d: float, out:
 			continue
 		if absf(m.z) < d / 2.0 + 0.15 and absf(m.x) < w / 2.0 + 0.15:
 			continue
-		out.append(a)
-		out.append(bb)
-		out.append(c)
+		# The facade shader cuts door openings out of the model. Split
+		# protruding triangles at the jambs too, or the porch blocks the navmesh.
+		var faces := PackedVector3Array([a, bb, c])
+		if m.z > d * 0.5 and minf(a.y, minf(bb.y, c.y)) < 2.5:
+			for x in doors:
+				if maxf(a.x, maxf(bb.x, c.x)) < x - 1.3 or minf(a.x, minf(bb.x, c.x)) > x + 1.3:
+					continue
+				var kept := PackedVector3Array()
+				for j in range(0, faces.size(), 3):
+					var poly := faces.slice(j, j + 3)
+					for plane in [Plane(Vector3.LEFT, 1.3 - x), Plane(Vector3.RIGHT, x + 1.3), Plane(Vector3.UP, 2.5)]:
+						var piece := Geometry3D.clip_polygon(poly, -plane)
+						for k in range(2, piece.size()):
+							kept.append_array(PackedVector3Array([piece[0], piece[k - 1], piece[k]]))
+						poly = Geometry3D.clip_polygon(poly, plane)
+						if poly.size() < 3:
+							break
+				faces = kept
+		out.append_array(faces)
 
 ## Copies of a model that make a block of this size: sections side by side, each
 ## shortened by taking its two ends, with storeys repeated or left out.
@@ -896,6 +920,8 @@ func _outpost() -> void:
 	put("pallets", _o(3.0, "x", {"low": 0.22}), Vector3(16, 0, 1), 30)      # low enough to step over
 	_bunker()
 	_outpost_things()
+	_noticeboard()
+	_direction_signs()
 
 	# floodlights bolted onto the yard lamp posts by the gates
 	for spec in [[Vector3(-5, 0, -15.5), Vector3(-8, 0, -45)], [Vector3(5, 0, -15.5), Vector3(8, 0, -45)],
@@ -948,6 +974,7 @@ func _outpost() -> void:
 		var sl := SpotLight3D.new()
 		sl.light_color = Color(0.85, 0.9, 1.0)
 		sl.light_energy = 12.0
+		sl.light_volumetric_fog_energy = 1.35
 		sl.spot_range = 60.0
 		sl.spot_angle = 40.0
 		sl.shadow_enabled = true
@@ -1180,6 +1207,7 @@ func _wedge(parent: Node3D, outline: Array, z: float, t: float, m: Material) -> 
 func _shop() -> void:
 	var xf := Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(-24.5, -4.0, 2.0))
 	box(_node(Vector3.ZERO, 0, "Shop"), xf * Vector3(0, 0.46, 0), Vector3(0.6, 0.92, 4.2), m_wood)
+	_shop_signs(xf)
 	var clean := {"dirt": 0.35, "moss": 0.0, "sat": 0.9}
 	#   model, size, axis, x from the middle, z from the counter's middle, turn
 	for e in [["stbread", 0.24, "x", -1.75, 0.05, 20], ["kolbasa", 0.24, "x", -1.35, 0.10, 70], ["conserve", 0.10, "y", -1.05, 0.12, 0],
@@ -1332,7 +1360,7 @@ func _litter() -> void:
 	var o := {"range": 55.0, "shadow": false, "gi": false, "moss": 0.2, "dirt": 0.9, "sat": 0.7, "cell": 24.0}
 	var small := []
 	for i in 6:
-		small.append(Kit.item("paper", {"pick": "Paper_0%d" % (i + 1), "size": 0.36, "axis": "x", "bright": 0.75}.merged(o)))
+		small.append(Kit.item("paper", {"loose": i < 2, "pick": "Paper_0%d" % (i + 1), "size": 0.36, "axis": "x", "bright": 0.75}.merged(o)))
 	for i in [0, 1, 4, 5, 6, 7, 8]:
 		small.append(Kit.item("newspapers", {"pick": "/Plane_%d/" % i if i == 0 else "/Plane_00%d_%d/" % [i, i], "size": 0.62, "axis": "x", "bright": 0.85}.merged(o)))
 	for c in ["Can_01", "Can_02", "Can_03"]:
@@ -1447,6 +1475,10 @@ func _grow_tree(k: String, p: Vector2, s: float) -> void:
 	var y := ground.at(p.x, p.y) if absf(p.x) < HALF and absf(p.y) < HALF else -0.5
 	var yaw := rng.randf() * 360.0
 	var tilt := Vector3(rng.randf_range(-0.04, 0.04), 0, rng.randf_range(-0.04, 0.04))
+	if s > 0.96 and ground.district.has_point(p) and absf(p.x) < 96 and absf(p.y) < 110:
+		var root := Kit.item("roots", {"size": 1.75, "axis": "x", "sink": 0.47, "moss": 0.8, "range": 21.0, "shadow": false})
+		Kit.place(root, Vector3(p.x, y, p.y), yaw, s)
+		Settle.note("roots", Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), Vector3(p.x, y, p.y)), Vector3(1.4, 0.3, 1.2), true)
 	Trees.plant(k, Transform3D((Basis(Vector3.UP, deg_to_rad(yaw)) * Basis.from_euler(tilt)).scaled_local(Vector3.ONE * s), Vector3(p.x, y - 0.08, p.y)))
 
 func _atlas_tree(id: String, h: float, dist := 1000.0) -> Dictionary:
@@ -1846,6 +1878,9 @@ func _bounds() -> void:
 # ------------------------------------------------------------ the campaign: places and changes
 func _process(delta: float) -> void:
 	_time += delta
+	for sign_ in _signs:
+		var gust := sin(_time * 1.3 + sign_.position.x * 0.35 + sign_.position.z * 0.27)
+		sign_.rotation.x = 0.05 + Game.wind * (0.25 * gust + 0.05 * sin(_time * 4.1))
 	for e in _lenses:          # the searchlight glass follows its lamp (switched, boosted)
 		var sl: SpotLight3D = e[0]
 		var m: StandardMaterial3D = e[1]
@@ -1863,6 +1898,9 @@ func _process(delta: float) -> void:
 	_poll -= delta
 	if _poll <= 0.0:           # a loaded game sets the day and the barricades after the map is built
 		_poll = 1.0
+		if _time >= _next_flight:
+			_next_flight = _time + 83.0
+			_scatter()
 		if Game.day > _camp_built:
 			grow_camp(Game.day)
 		if int(Game.upg["fence"]) != _boards_level:
@@ -2187,17 +2225,20 @@ func _roof() -> void:
 func _radio_table() -> void:
 	var at := Vector3(13.5, 0, 5.5)
 	var c := ground.on(at)
-	var bench := Kit.item("workbench", _o(2.4, "x", {"dirt": 0.4, "moss": 0.0}))
-	var tb := put("workbench", _o(2.4, "x", {"dirt": 0.4, "moss": 0.0}), at, 90.0)
-	var lean := Basis(Vector3.UP, deg_to_rad(90.0))
-	var top := func(p: Vector3) -> float:     # the bench's top under a point (world), or its size if unknown
-		return _top_under(bench, Transform3D(lean, c), p, tb.y if tb != Vector3.ZERO else 0.9)
-	if tb == Vector3.ZERO:
-		box(self, c + Vector3(0, 0.45, 0), Vector3(0.9, 0.9, 2.2), m_wood)
-	var rp := c + Vector3(0, 0, 0.4)
-	put("radio_set", _o(0.62, "x", {"dirt": 0.3, "moss": 0.0}), rp + Vector3(0, top.call(rp), 0), 90.0, false)
-	var lp := c + Vector3(0.1, 0, -0.7)
-	put("lantern", _o(0.3, "y", {"moss": 0.0}), lp + Vector3(0, top.call(lp), 0), 0.0, false)
+	# A level table keeps the equipment seated even on a sloping patch.
+	var table := Kit.item("sovtable", _o(0.86, "y", {"dirt": 0.45, "moss": 0.0}))
+	var scale_ := Vector3(0.94, 0.86, 1.94) / (table["size"] as Vector3)
+	Kit.add(table, Transform3D(Basis.from_scale(scale_), c))
+	_solid(c + Vector3.UP * 0.43, Vector3(0.91, 0.86, 1.9))
+	var rp := c + Vector3(0, 0.86, 0.34)
+	put("radio_set", _o(0.62, "x", {"dirt": 0.3, "moss": 0.0}), rp, -90.0, false)
+	put("lantern", _o(0.30, "y", {"moss": 0.0}), c + Vector3(0.19, 0.86, -0.65), 0.0, false)
+	put("mug", _o(0.11, "y"), c + Vector3(-0.25, 0.86, -0.48), 25.0, false)
+	var ash := c + Vector3(-0.21, 0.86, -0.18)
+	put("ashtray", _o(0.14, "x"), ash, 14.0, false)
+	var wisp := Fx.wisps(true)
+	wisp.position = ash + Vector3.UP * 0.03
+	add_child(wisp)
 	# four poles and a canvas tied to their tops, sagging between them
 	var tops: Array[Vector3] = []
 	for sx in [-1.3, 1.3]:
@@ -2206,33 +2247,10 @@ func _radio_table() -> void:
 			var hgt := 2.4 if sx < 0.0 else 2.2          # one side lower, for the rain
 			cyl(self, foot + Vector3(0, hgt * 0.5, 0), 0.04, hgt, m_wood, false)
 			tops.append(foot + Vector3(0, hgt, 0))
+	_camp_power(tops[1])
 	_tarp(tops[0], tops[2], tops[1], tops[3], Color(0.30, 0.33, 0.22))
-	_place("radio", rp + Vector3(0, top.call(rp) + 0.2, 0), "the radio", 4.0)
+	_place("radio", rp + Vector3.UP * 0.2, "the radio", 4.0)
 
-## The highest upward-facing surface of a placed model above `p` (within 25 cm), measured from the model's base.
-func _top_under(it: Dictionary, at: Transform3D, p: Vector3, fallback: float) -> float:
-	var best := -1.0
-	for part in it.get("parts", []):
-		var mesh: Mesh = part[0]
-		var xf: Transform3D = at * (part[1] as Transform3D)
-		for si in mesh.get_surface_count():
-			var arr := mesh.surface_get_arrays(si)
-			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
-			var n := idx.size() if not idx.is_empty() else v.size()
-			for t in range(0, n - 2, 3):
-				var a := xf * v[idx[t] if not idx.is_empty() else t]
-				var b := xf * v[idx[t + 1] if not idx.is_empty() else t + 1]
-				var c := xf * v[idx[t + 2] if not idx.is_empty() else t + 2]
-				var up := (b - a).cross(c - a).normalized()
-				if absf(up.y) < 0.85:
-					continue
-				var mid := (a + b + c) / 3.0
-				if Vector2(mid.x - p.x, mid.z - p.z).length() < 0.25 and mid.y - at.origin.y > best:
-					best = mid.y - at.origin.y
-	return best if best > 0.1 else fallback
-
-## A canvas between four corners (a, b along one edge; c, d along the other), hanging slack in the middle.
 func _tarp(a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -2249,9 +2267,7 @@ func _tarp(a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	var m := Game.flat(col, 0.95)
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = m
+	mi.material_override = Kit.cloth(col, 0.14, true)
 	add_child(mi)
 
 # ---- the lab under the school
@@ -2364,7 +2380,17 @@ func _camp_day(day: int) -> void:
 			box(n, mid, Vector3(0.012, 0.012, a.distance_to(z)), Game.flat(Color(0.5, 0.45, 0.35), 0.9), false, Vector3(0, yaw, 0))
 			for k in 4:
 				var q := a.lerp(z, 0.18 + 0.2 * k) + Vector3(0, 1.62, 0)
-				box(n, q, Vector3(0.015, 0.75, 0.5), Game.flat([Color(0.55, 0.5, 0.4), Color(0.3, 0.35, 0.28), Color(0.6, 0.58, 0.55), Color(0.4, 0.3, 0.25)][k], 0.95), false, Vector3(0, yaw + 90.0 + rh.randf_range(-6, 6), 0))
+				var towel := MeshInstance3D.new()
+				var cloth := QuadMesh.new()
+				cloth.size = Vector2(0.50, 0.75)
+				cloth.subdivide_width = 5
+				cloth.subdivide_depth = 5
+				towel.mesh = cloth
+				towel.position = q
+				towel.rotation_degrees.y = yaw + 90.0 + rh.randf_range(-6, 6)
+				towel.material_override = Kit.cloth([Color("81786b"), Color("535c42"), Color("afa495"), Color("725244")][k], 0.34)
+				towel.visibility_range_end = 48
+				n.add_child(towel)
 		3:            # ammunition
 			var at := Vector3(14.0, 0, 25.5)
 			var y := 0.0
@@ -2494,3 +2520,166 @@ func board_windows(level: int) -> void:
 	_boards.material_override = m_wood
 	_boards.visibility_range_end = 140.0
 	add_child(_boards)
+
+# Local signs use the same two Cyrillic typefaces as the shelter and the notebook.
+func _letter(parent: Node3D, at: Vector3, words: String, height: float, ink: Color, handwritten := false) -> Label3D:
+	var text := Label3D.new()
+	text.font = load("res://assets/fonts/Caveat.ttf" if handwritten else "res://assets/fonts/RobotoCondensed.ttf")
+	text.font_size = 64
+	text.pixel_size = height / 64.0
+	text.text = words
+	text.modulate = ink
+	text.outline_size = 0
+	text.shaded = true
+	text.position = at
+	text.visibility_range_end = clampf(height * 230, 14, 85)
+	text.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(text)
+	return text
+
+func _entrance(b: Node3D, label: String, front: float, x: float, index: int, tower: bool) -> void:
+	var number := label.get_slice(" ", 1)
+	if tower:
+		number = "17" if label.begins_with("Tower 2") else "5"
+		# The model's lobby is asymmetric. Bridge its recess right up to the
+		# rendered room shell, leaving the full 2.6 m collision opening clear.
+		for side in [-1, 1]:
+			var width := 6.25 if side < 0 else 0.32
+			var mid: float = side * (1.3 + width * 0.5)
+			box(b, Vector3(mid, 1.53, front + 0.035), Vector3(width, 3.14, 0.18), m_wall3, false)
+			box(b, Vector3(mid, 0.22, front + 0.15), Vector3(width, 0.5, 0.10), m_concrete, false)
+		box(b, Vector3(-2.95, 2.95, front + 0.04), Vector3(9.2, 0.90, 0.23), m_concrete, false)
+		box(b, Vector3(-4.4, 3.30, front + 0.14), Vector3(6.4, 0.12, 0.42), m_metal, false)
+		_letter(b, Vector3(-4, 1.65, front + 0.15), number, 1.65, Color("ddd3ae"))
+	var enamel: Color = [Color("354c4c"), Color("3b515e"), Color("664433")][int(number) % 3]
+	var plate := Vector3(x, 2.745, front + 1.62)
+	box(b, plate, Vector3(1.38, 0.32, 0.055), Game.flat(enamel, 0.56), false).visibility_range_end = 70
+	_letter(b, plate + Vector3.BACK * 0.033, "ДОМ  %s    •    ПОД.  %d" % [number, index + 1], 0.145, Color("e6e1ca"))
+
+func _shop_signs(xf: Transform3D) -> void:
+	var wall := _node(xf.origin, 90, "Price board")
+	var dark := Game.flat(Color("253733"), 0.92)
+	box(wall, Vector3(0, 2.02, -2.32), Vector3(3.28, 0.50, 0.08), dark, false)
+	_letter(wall, Vector3(0, 2.02, -2.26), "Л А В К А    К У З Ь М И Ч А", 0.27, Color("ffcb76")).shaded = false
+	for i in [-1, 1]:
+		var here := Vector3(i * 1.22, 1.26, -2.30)
+		box(wall, here, Vector3(0.82, 0.84, 0.06), dark, false)
+		var goods := "Тушёнка  %d\nВодка  %d" % [ceili(Items.price("canned food", false)), ceili(Items.price("vodka", false))]
+		var meds := "Аптечка  %d\nАнтирад  %d" % [ceili(Items.price("medkit", false)), ceili(Items.price("anti-rad", false))]
+		_letter(wall, here + Vector3.BACK * 0.04, goods if i < 0 else meds, 0.146, Color("ded6ba"), true)
+	for i in 5:
+		put("conserve", _o(0.10, "y"), xf * Vector3(-2.85 + i * 0.13, 1.37, -2.04), 21.0 * i, false)
+
+func _camp_power(radio: Vector3) -> void:
+	var cables: Array[Transform3D] = []
+	var bulbs: Array[Transform3D] = []
+	var anchors := [Vector3(-9, 3.12, 3), radio, ground.on(TENTS[1][0], 3.35), ground.on(TENTS[0][0], 3.35)]
+	for span in range(1, anchors.size()):
+		var a: Vector3 = anchors[span - 1]
+		var z: Vector3 = anchors[span]
+		var last := a
+		for i in range(1, 17):
+			var t := i / 16.0
+			var p := a.lerp(z, t) - Vector3.UP * (2.1 * t * (1.0 - t))
+			cables.append(_seg(last, p, 0.018))
+			last = p
+			if i % 2 == 1:
+				cables.append(_seg(p, p - Vector3.UP * 0.09, 0.045))
+				bulbs.append(Transform3D(Basis(), p - Vector3.UP * 0.13))
+	var glass := SphereMesh.new()
+	glass.radius = 0.052
+	glass.height = 0.135
+	glass.radial_segments = 8
+	glass.rings = 4
+	_mm(cables, _cyl_mesh(0.5, 0.5, 1), Game.flat(Color("201e18"), 0.7))
+	_mm(bulbs, glass, Game.flat(Color("ffc178"), 0.38, 5.0))
+	# Only two unshadowed pools of light for the whole string.
+	for p in [radio + Vector3(0.8, -0.37, -1.6), anchors[2].lerp(anchors[3], 0.5) - Vector3.UP * 0.74]:
+		var lamp := OmniLight3D.new()
+		lamp.position = p
+		lamp.light_color = Color("ffb564")
+		lamp.light_energy = 2.1
+		lamp.omni_range = 6.0
+		lamp.distance_fade_enabled = true
+		lamp.distance_fade_begin = 32.0
+		lamp.distance_fade_length = 12.0
+		add_child(lamp)
+
+func _pipes_and_dishes(b: Node3D, w: float, d: float, h: float, label: String) -> void:
+	var id := int(label.get_slice(" ", 1))
+	var pipe := Kit.item("wall_fittings", {"pick": "RAINPIPE", "size": 4.0, "axis": "y", "rust": 0.6, "range": 55.0})
+	var cable := Kit.item("wall_fittings", {"pick": "CABLE_", "size": 4.0, "axis": "y", "yaw": -90.0, "range": 42.0})
+	var dish := Kit.item("yard_dish", {"size": 1.15, "axis": "x", "range": 82.0, "dirt": 0.5})
+	for side in [-1, 1]:
+		var at := b.transform * Transform3D(Basis(), Vector3(side * (w * 0.5 - 0.54), 0.0, d * 0.5 + 0.09))
+		var count := ceili(h / 4.0)
+		var length := h / count
+		for i in range(1 if (id + side) % 4 == 0 else 0, count):
+			Kit.add(pipe, at * Transform3D(Basis.from_scale(Vector3(1, length / 4.0, 1)), Vector3.UP * (i * length)))
+		if side > 0:
+			Kit.add(cable, at * Transform3D(Basis(), Vector3(-0.74, 0.4, -0.035)))
+		if (id + side) % 3 != 0:
+			Kit.add(dish, at * Transform3D(Basis(Vector3.UP, side * 0.22), Vector3(-side * 0.65, 4.5 + 2.8 * (id % 3), 0.35)))
+
+func _noticeboard() -> void:
+	# Facing the yard, mounted on the existing south blast wall.
+	var board := _node(Vector3(-8.74, 0.79, 3.56), 0, "Camp notices")
+	box(board, Vector3.ZERO, Vector3(1.42, 0.78, 0.07), m_wood, false)
+	var notes := ["ПРОПАЛ\nСемён\nУшёл к школе", "Работа\nНужен медик\nСпросить Веру", "Дежурство\n21:00 — 05:30\nСеверные ворота"]
+	for i in 3:
+		var paper := Node3D.new()
+		board.add_child(paper)
+		paper.position = Vector3((i - 1) * 0.45, 0.05 * sin(i * 5.0), 0.045)
+		paper.rotation.z = [0.07, -0.11, 0.03][i]
+		box(paper, Vector3.ZERO, Vector3(0.39, 0.54, 0.006), Game.flat(Color("c3b38d"), 0.9), false)
+		_letter(paper, Vector3(0, -0.12 if i == 0 else 0, 0.009), notes[i], 0.047, Color("432e25"), true)
+		if i == 0:
+			var photo := Sprite3D.new()
+			photo.texture = Game.tex("res://assets/ui/photo1.jpg")
+			photo.pixel_size = 0.29 / photo.texture.get_width()
+			photo.position = Vector3(0, 0.12, 0.012)
+			photo.shaded = true
+			photo.visibility_range_end = 15
+			paper.add_child(photo)
+
+var _next_flight := 12.0
+
+func _scatter() -> void:
+	if Game.is_night() or not is_instance_valid(Game.player) or Game.indoors > 0.4:
+		return
+	var eye: Vector3 = Game.player.global_position
+	for building_ in _bldgs.values():
+		var b: Node3D = building_
+		if not b.has_meta("roof") or b.position.distance_to(eye) > 54:
+			continue
+		var start := b.position + Vector3.UP * (float(b.get_meta("roof")) + 1.6)
+		var flock := _node(start, 0, "Crows")
+		for i in 4:
+			var bird := (load("res://assets/m/crow_flight.glb") as PackedScene).instantiate() as Node3D
+			flock.add_child(bird)
+			bird.scale = Vector3.ONE * 0.27
+			bird.position = Vector3(-i * 1.1, 0.18 * i, sin(i * 8.0) * 2.7)
+			var players := bird.find_children("*", "AnimationPlayer", true, false)
+			if not players.is_empty():
+				var anim: AnimationPlayer = players[0]
+				for clip in anim.get_animation_list():
+					if clip != "RESET":
+						anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+						anim.play(clip, -1, 0.87 + i * 0.08)
+						break
+			var flight := create_tween().bind_node(bird)
+			flight.tween_interval(i * 0.24)
+			flight.tween_property(bird, "position", Vector3(68, 23 + i * 4, i * 5 - 8), 8.5)
+			flight.tween_property(bird, "scale", Vector3.ZERO, 1.5)
+		get_tree().create_timer(11.0).timeout.connect(flock.queue_free)
+		return
+
+var _signs: Array[Node3D] = []
+
+func _direction_signs() -> void:
+	for i in [1, 3]:
+		var place: Vector3 = POSTS[i]
+		var hinge := _node(ground.on(place, 2.85), 0.0 if i == 1 else -90.0, "Gate sign")
+		box(hinge, Vector3(0, -0.19, 0.19), Vector3(1.09, 0.36, 0.025), m_rust, false).visibility_range_end = 48
+		_letter(hinge, Vector3(0, -0.19, 0.21), "СЕВЕР" if i == 1 else "ШОССЕ", 0.19, Color("f4e3bc"))
+		_signs.append(hinge)

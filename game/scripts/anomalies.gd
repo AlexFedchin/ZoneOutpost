@@ -18,6 +18,7 @@ var main: Node
 var anomalies: Array[Anomaly] = []
 var fields: Array = []           # [{"n", "label", "pos": Vector3, "r", "list": Array[Anomaly]}]
 var arts: Array = []             # the Art nodes lying about
+var _torch_energy := 1.0
 var _scan := 0.0
 var _beep := 0.0
 var _click := 0.0
@@ -42,8 +43,11 @@ class Art extends StaticBody3D:
 
 # ------------------------------------------------------------ the world
 func ready_world() -> void:
+	_torch_energy = main.player.flashlight.light_energy
 	_build_fields()
 	_extras()
+	for a in anomalies:
+		a.dress_grass()
 	if arts.is_empty():                  # day 1: a couple lie about already
 		if main.expedition:
 			for i in mini(2, fields.size()):
@@ -311,11 +315,25 @@ func _process(delta: float) -> void:
 
 func _look(pos: Vector3) -> void:
 	_anom_d = 99.0
+	var closest: Anomaly
+	var closest_d := 16.0
 	for a in anomalies:
 		var d := Vector2(pos.x - a.global_position.x, pos.z - a.global_position.z).length()
 		a.set_near(d < SHOW + a.r)
 		if absf(pos.y - a.global_position.y) < 6.0:
+			if d < closest_d:
+				closest = a
+				closest_d = d
 			_anom_d = minf(_anom_d, maxf(0.0, d - a.r))
+	var land := _ground()
+	if land and land._mat:
+		var ripple := Vector3.ZERO
+		if closest:
+			ripple = Vector3(closest.position.x, closest.position.z, 1.0 - smoothstep(10, 16, closest_d))
+		land._mat.set_shader_parameter("ripple", ripple)
+	if main.player.flashlight:
+		var interference := closest and closest.kind == "electro" and closest_d < closest.r + 4.0
+		main.player.flashlight.light_energy = _torch_energy * (0.32 if interference and sin(Time.get_ticks_msec() * 0.035) > 0.5 else 1.0)
 	_art_d = 99.0
 	for a in arts:
 		_art_d = minf(_art_d, pos.distance_to(a.global_position))
