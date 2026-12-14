@@ -37,7 +37,9 @@ Rules:
 - Credit what you add in `CREDITS.md`.
 
 ## Sounds and music
-- Freesound API key: the Windows user variable `FREESOUND_KEY`. If the shell doesn't have it: `powershell -NoProfile -Command "[Environment]::GetEnvironmentVariable('FREESOUND_KEY','User')"`. Never print or commit it. Use only the API; don't scrape the site.
+- Freesound API key: the variable `FREESOUND_KEY`. Never print or commit it. Use only the API; don't scrape the site.
+  - Windows: a user variable. If the shell doesn't have it: `powershell -NoProfile -Command "[Environment]::GetEnvironmentVariable('FREESOUND_KEY','User')"`.
+  - Ubuntu: exported in `~/.profile`, which is read only at login. If the shell doesn't have it: `source ~/.profile`, or restart VS Code.
 - More recordings: the user's SFX library in `F:/Музыка/SFX` (Sonniss zips). Don't synthesize a sound unless no real one exists.
 - The user disliked the AI-generated music: use real music found online, dark and moody (guitar riffs, heavy bass, S.T.A.L.K.E.R. mood).
 
