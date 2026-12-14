@@ -24,7 +24,7 @@ const LOOK := {
 	"tt": {"m": "g_tt", "fwd": Vector3.BACK, "len": 0.195, "trig": Vector2(0.43, 0.05), "rear": Vector2(0.05, 0.305), "front": Vector2(0.97, 0.305), "skip": ["cartridge", "bullet"]},
 	"aps": {"m": "g_aps", "fwd": Vector3.RIGHT, "len": 0.225, "trig": Vector2(0.42, 0.045), "rear": Vector2(0.04, 0.335), "front": Vector2(0.97, 0.335)},
 }
-const SMALL := ["pm", "nagant", "tt", "aps", "knife", "syringe"]     # held like a pistol
+const SMALL := ["pm", "nagant", "tt", "aps", "knife", "syringe", "bolt"]     # held like a pistol
 const AK_TRIG := Vector3(0, 0.047, 0.068)                 # on the rifle's mesh
 const PM_TRIG := Vector3(0, -0.066, -0.10)                # in the pistol's space
 const BIG := 1.257                 # the rifle's hands against the pistol's
@@ -382,7 +382,7 @@ func _follow() -> void:
 		_inject()
 	elif weapon == "knife" and _cutting and _cut_w > 0.0:
 		_reach()
-	elif weapon == "knife":              # one hand will do: the other one is behind your back
+	elif weapon == "knife" or weapon == "bolt":      # one hand will do: the other one is behind your back
 		for i in _hide_arm:
 			_arms.set_bone_global_pose(i, Transform3D(Basis().scaled(Vector3.ONE * 0.01), Vector3(0.6, 1.5, -2.0)))
 	var sk := _arms.global_transform
@@ -478,6 +478,18 @@ func _make_knife() -> void:
 	_dress(node)
 	node.visible = false
 	_guns["knife"] = node
+	var bolt := Bolt.model()
+	bolt.scale = Vector3.ONE * 1.47
+	for mi in bolt.get_children():
+		mi.layers = 2
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var holder := Node3D.new()
+	holder.add_child(bolt)
+	bolt.rotation = Vector3(PI / 2, 0, 0)
+	bolt.position = Vector3(0, 0, -0.06)          # it sticks out of the fist, the way the knife does
+	add_child(holder)
+	holder.visible = false
+	_guns["bolt"] = holder
 	for i in _arms.get_bone_count():
 		var n := _arms.get_bone_name(i)
 		if n.begins_with("Arm_L") or n.begins_with("UpArm_L") or n.begins_with("Forearm_L") or ".L" in n or "_L" in n:
@@ -825,6 +837,13 @@ const KNIFE := {
 		[0.64, Vector3(-0.05, -0.02, -0.08), Vector3(-0.13, 0.22, 0.1), Vector3(3.0, 0.5, 0.0)],
 		[0.84, Vector3(0.0, 0.0, 0.0), Vector3(0.0, 0.05, 0.0), Vector3(1.7, 0.1, 0.0)],
 		[1.0, GUARD[0], GUARD[1], GUARD[2]]]},
+	# a bolt: drawn back and up beside the head, thrown overhand, the arm follows through down
+	"toss": {"len": 0.62, "hit": 0.5, "keys": [
+		[0.0, Vector3(0.0, -0.04, 0.0), Vector3(0.0, 0.0, 0.0), GUARD[2]],
+		[0.3, Vector3(0.06, 0.03, -0.02), Vector3(0.26, -0.12, -0.15), Vector3(0.2, -0.2, 0.0)],
+		[0.5, Vector3(-0.01, 0.03, -0.1), Vector3(0.05, 0.12, 0.05), Vector3(0.9, -0.2, 0.0)],
+		[0.72, Vector3(-0.03, -0.08, -0.05), Vector3(-0.4, 0.22, 0.12), Vector3(1.0, -0.2, 0.0)],
+		[1.0, Vector3(-0.02, -0.2, 0.0), Vector3(-0.6, 0.18, 0.1), Vector3(1.0, -0.2, 0.0)]]},
 }
 const LIGHT := ["slash_r", "slash_l", "slash_d"]
 const HEAVY := ["thrust", "gut", "hammer"]
@@ -893,7 +912,19 @@ func swap(to: String) -> void:
 	_want = to
 
 func busy() -> bool:
-	return _want != weapon or _lower > 0.35
+	return _want != weapon or _lower > 0.35 or weapon == "bolt"
+
+## Throw a bolt: the gun dips, the free hand comes up with it and throws overhand.
+## Returns the seconds until it leaves the hand, or -1 if a throw is already going.
+func toss() -> float:
+	if weapon == "bolt" or _want == "bolt" or not _guns.has("bolt"):
+		return -1.0
+	_toss_back = _want
+	_want = "bolt"
+	_tossed = false
+	return (1.0 - _lower) / 8.0 + 1.0 / 8.0 + float(KNIFE["toss"]["len"]) * float(KNIFE["toss"]["hit"])
+var _toss_back := ""
+var _tossed := false
 
 ## The gun has weight: it is late when you turn, swings past and settles.
 func _trail(delta: float) -> void:
@@ -962,13 +993,19 @@ func animate(delta: float, moving: float, floor: bool, reloading: bool, reload_t
 	recoil = lerpf(recoil, 0.0, clampf(delta * 15.0, 0.0, 1.0))
 	_slide = maxf(0.0, _slide - delta * 14.0) if not (weapon == "pm" and empty and not reloading) else 0.9
 	_light.light_energy = maxf(0.0, _light.light_energy - delta * 130.0)
-	_lower = move_toward(_lower, 1.0 if _want != weapon else 0.0, delta * 5.0)
+	_lower = move_toward(_lower, 1.0 if _want != weapon else 0.0, delta * (8.0 if "bolt" in [_want, weapon] else 5.0))
 	if _lower >= 1.0 and _want != weapon:
 		weapon = _want
 		show_gun()
 		heat *= 0.3
 		if rig_of(weapon) == "ak":
 			_ak_anim.play("Rig|AK_Draw", 0.0)
+	if weapon == "bolt" and _want == "bolt" and _lower <= 0.0:
+		if not _tossed:                 # the hand is up: throw
+			_tossed = true
+			knife_move("toss")
+		elif _slash <= 0.0:             # thrown: back to the gun
+			_want = _toss_back
 	_bob += delta * moving
 	_walk = lerpf(_walk, clampf(moving / 4.2, 0.0, 1.6) if floor and moving > 0.4 else 0.0, clampf(delta * 7.0, 0.0, 1.0))
 	var run := moving > 5.2 and floor
@@ -996,7 +1033,7 @@ func animate(delta: float, moving: float, floor: bool, reloading: bool, reload_t
 		rot += Vector3(-0.06, 0.03, -0.14) * w
 	# the knife swings from the shoulder, not from the eye: the arm's open end stays out of sight
 	var swing := Transform3D()
-	if weapon == "knife" and not _cutting:
+	if (weapon == "knife" and not _cutting) or weapon == "bolt":
 		var kp := _knife_pose()
 		var sh := _shoulder()
 		swing = Transform3D(Basis(), sh + (kp[0] as Vector3)) * Transform3D(Basis.from_euler(kp[1]), -sh)
@@ -1044,14 +1081,16 @@ func show_gun() -> void:
 		_guns[id].visible = id == weapon
 	for id in _mags:
 		_mags[id].visible = id == weapon
-	_light.visible = weapon != "knife"
+	_light.visible = weapon != "knife" and weapon != "bolt"
 	if _lamp:
 		_lamp.visible = weapon == "syringe"
 		_lamp.light_energy = 0.16 if Game.is_night() else 0.55
 
 ## Put it where the hands are.
 func _carry() -> void:
-	if weapon == "knife" and not _cutting:
+	if weapon == "bolt":             # gone from the hand once thrown
+		_guns[weapon].visible = not _tossed or _slash > _slash_for * (1.0 - float(KNIFE["toss"]["hit"]))
+	if (weapon == "knife" and not _cutting) or weapon == "bolt":
 		_guns[weapon].global_transform = _arms.global_transform * (_arms.get_bone_global_pose(_hands_right) * knife_at).orthonormalized() * Transform3D(Basis.from_euler(blade), Vector3.ZERO)
 	elif weapon == "knife" or weapon == "syringe":
 		_guns[weapon].global_transform = _arms.global_transform * (_arms.get_bone_global_pose(_hands_right) * knife_at).orthonormalized()

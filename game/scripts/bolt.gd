@@ -34,41 +34,53 @@ func _ready() -> void:
 	physics_material_override = pm
 	var cs := CollisionShape3D.new()
 	var sh := SphereShape3D.new()
-	sh.radius = 0.025
+	sh.radius = 0.035
 	cs.shape = sh
 	add_child(cs)
-	var shaft := CylinderMesh.new()
-	shaft.top_radius = 0.011
-	shaft.bottom_radius = 0.011
-	shaft.height = 0.05
-	shaft.radial_segments = 8
-	shaft.rings = 1
-	var mi := MeshInstance3D.new()
-	mi.mesh = shaft
-	mi.material_override = _steel()
-	add_child(mi)
-	var head := CylinderMesh.new()
-	head.top_radius = 0.02
-	head.bottom_radius = 0.02
-	head.height = 0.014
-	head.radial_segments = 6
-	head.rings = 1
-	var hi := MeshInstance3D.new()
-	hi.mesh = head
-	hi.material_override = _steel()
-	hi.position.y = 0.03
-	add_child(hi)
+	add_child(Bolt.model())
 	body_entered.connect(_on_hit)
 	get_tree().create_timer(LIFE, false).timeout.connect(queue_free)
 
 static var _mat: StandardMaterial3D
 
+## A big M16 bolt with its nut, rusty from years in the rain.
+static func model() -> Node3D:
+	var n := Node3D.new()
+	var shaft := CylinderMesh.new()
+	shaft.top_radius = 0.0085
+	shaft.bottom_radius = 0.0085
+	shaft.height = 0.075
+	shaft.radial_segments = 10
+	shaft.rings = 1
+	var head := CylinderMesh.new()
+	head.top_radius = 0.0145
+	head.bottom_radius = 0.0145
+	head.height = 0.011
+	head.radial_segments = 6
+	head.rings = 1
+	var nut := head.duplicate() as CylinderMesh
+	nut.height = 0.013
+	for e in [[shaft, 0.0], [head, 0.042], [nut, -0.02]]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = e[0]
+		mi.position.y = e[1]
+		mi.material_override = _steel()
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		n.add_child(mi)
+	return n
+
 static func _steel() -> StandardMaterial3D:
 	if _mat == null:
 		_mat = StandardMaterial3D.new()
-		_mat.albedo_color = Color(0.5, 0.5, 0.52)
-		_mat.metallic = 0.9
-		_mat.roughness = 0.4
+		_mat.albedo_texture = Game.tex("res://assets/tex/Rust009_Color.jpg")
+		_mat.normal_enabled = true
+		_mat.normal_texture = Game.tex("res://assets/tex/Rust009_NormalGL.jpg")
+		_mat.roughness_texture = Game.tex("res://assets/tex/Rust009_Roughness.jpg")
+		_mat.albedo_color = Color(0.85, 0.78, 0.72)
+		_mat.metallic = 0.35
+		_mat.roughness = 1.0
+		_mat.uv1_triplanar = true
+		_mat.uv1_scale = Vector3.ONE * 18.0
 	return _mat
 
 func _on_hit(_b: Node) -> void:

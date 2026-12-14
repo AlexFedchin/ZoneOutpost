@@ -310,3 +310,4 @@ roof_antenna 2bcae1a760d641339eb1ad63e1f7cf89
 cattail 00cf5598ba274050b784b8a4beb00f03
 reeds bc77ea5218e44f2dbc23b2a4aef0c898
 broken_slab 0061f67f72a740debe33433c709fcba2
+vera 05c240d89fb34089ad6491ba9499ad0c

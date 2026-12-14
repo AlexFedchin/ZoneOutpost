@@ -10,6 +10,7 @@ const MODELS := {
 	"viktor": ["res://assets/m/viktor.glb", "cc", 1.80],
 	"gray": ["res://assets/m/gray.glb", "cc", 1.84],
 	"lukyanych": ["res://assets/m/lukyanych.glb", "cc", 1.74],
+	"vera": ["res://assets/m/vera.glb", "cc", 1.70],
 	"ozk": ["res://assets/m/ozk.glb", "ozk", 1.76],
 	"degtyarov": ["res://assets/m/degtyarov.glb", "xr", 1.82],
 	"sttrader": ["res://assets/m/sttrader.glb", "xr", 1.74],

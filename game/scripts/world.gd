@@ -862,7 +862,7 @@ func _outpost() -> void:
 		put("weaponbox", _o(1.1, "x"), p[0], p[1])
 		put("ammobox", _o(0.55, "x"), p[0] + Vector3(0.9, 0, 0.7), p[1] + 30.0, false)
 	put("villagebench", _o(1.6, "z"), CAMP + Vector3(1, 0, -5.5), 80)
-	put("pallets", _o(3.0, "x"), Vector3(16, 0, 1), 30)
+	put("pallets", _o(3.0, "x", {"low": 0.22}), Vector3(16, 0, 1), 30)      # low enough to step over
 	_bunker()
 	_outpost_things()
 
@@ -1921,20 +1921,23 @@ func _ramp(a: Vector3, b: Vector3, w: float, m: Material, steps: int, rails := t
 	var bs := Basis.looking_at(-dir, Vector3.UP)
 	var side := bs.x
 	var yaw := Basis.looking_at(-Vector3(dir.x, 0, dir.z).normalized(), Vector3.UP)
-	_slab((a + b) / 2.0 - bs.y * 0.15, Vector3(w, 0.3, len + 0.3), bs, m, true, not solid)
+	_slab((a + b) / 2.0 - bs.y * 0.15, Vector3(w, 0.3, len + 0.3), bs, m, true, false)     # walked on, never seen
 	var treads: Array[Transform3D] = []
 	var run := Vector2(d.x, d.z).length() / steps
 	var rise := absf(d.y) / steps
 	for i in steps:
-		if solid:                    # each step's top level with the ramp at its upper edge, deep enough to hide it
-			var hi := maxf(a.y, b.y) - rise * (i if d.y < 0.0 else steps - 1 - i)
-			var p := a + d * ((i + 0.5) / steps)
+		var hi := maxf(a.y, b.y) - rise * (i if d.y < 0.0 else steps - 1 - i)      # each step's top: the ramp at its upper edge
+		var p := a + d * ((i + 0.5) / steps)
+		if solid:                    # deep enough to hide what is under it
 			p.y = hi - (rise + 0.4) / 2.0
 			treads.append(Transform3D(yaw * Basis.from_scale(Vector3(w, rise + 0.4, run + 0.01)), p))
-		else:
-			var p := a + d * ((i + 0.5) / steps) + Vector3(0, 0.05, 0)
-			treads.append(Transform3D(yaw * Basis.from_scale(Vector3(w - 0.1, 0.04, 0.3)), p))
+		else:                        # open steel treads: a flat plate with a lip, air between them
+			p.y = hi - 0.025
+			treads.append(Transform3D(yaw * Basis.from_scale(Vector3(w - 0.14, 0.05, run + 0.04)), p))
 	_mm(treads, BoxMesh.new(), m)
+	if not solid:                    # the two stringers the treads sit between
+		for s in [-1.0, 1.0]:
+			_slab((a + b) / 2.0 + side * s * (w / 2.0 - 0.04) - bs.y * 0.12, Vector3(0.06, 0.26, len + 0.2), bs, m, false)
 	if rails:
 		for s in [-1.0, 1.0]:
 			var top: Vector3 = (a + b) / 2.0 + side * s * (w / 2.0 - 0.04) + Vector3(0, 0.95, 0)
@@ -2147,17 +2150,72 @@ func _roof() -> void:
 func _radio_table() -> void:
 	var at := Vector3(13.5, 0, 5.5)
 	var c := ground.on(at)
+	var bench := Kit.item("workbench", _o(2.4, "x", {"dirt": 0.4, "moss": 0.0}))
 	var tb := put("workbench", _o(2.4, "x", {"dirt": 0.4, "moss": 0.0}), at, 90.0)
-	var h := tb.y if tb != Vector3.ZERO else 0.9
+	var lean := Basis(Vector3.UP, deg_to_rad(90.0))
+	var top := func(p: Vector3) -> float:     # the bench's top under a point (world), or its size if unknown
+		return _top_under(bench, Transform3D(lean, c), p, tb.y if tb != Vector3.ZERO else 0.9)
 	if tb == Vector3.ZERO:
 		box(self, c + Vector3(0, 0.45, 0), Vector3(0.9, 0.9, 2.2), m_wood)
-	put("radio_set", _o(0.62, "x", {"dirt": 0.3, "moss": 0.0}), c + Vector3(0, h, 0.4), 90.0, false)
-	put("lantern", _o(0.3, "y", {"moss": 0.0}), c + Vector3(0.1, h, -0.7), 0.0, false)
-	for sx in [-1.0, 1.0]:
+	var rp := c + Vector3(0, 0, 0.4)
+	put("radio_set", _o(0.62, "x", {"dirt": 0.3, "moss": 0.0}), rp + Vector3(0, top.call(rp), 0), 90.0, false)
+	var lp := c + Vector3(0.1, 0, -0.7)
+	put("lantern", _o(0.3, "y", {"moss": 0.0}), lp + Vector3(0, top.call(lp), 0), 0.0, false)
+	# four poles and a canvas tied to their tops, sagging between them
+	var tops: Array[Vector3] = []
+	for sx in [-1.3, 1.3]:
 		for sz in [-1.7, 1.7]:
-			cyl(self, c + Vector3(sx * 1.3, 1.2, sz), 0.04, 2.4, m_wood, false)
-	box(self, c + Vector3(0, 2.45, 0), Vector3(3.2, 0.04, 4.0), Game.flat(Color(0.30, 0.34, 0.23), 0.95), false, Vector3(0, 0, 5))        # the tarp
-	_place("radio", c + Vector3(0, h + 0.2, 0.4), "the radio", 4.0)
+			var foot := ground.on(c + Vector3(sx, 0, sz))
+			var hgt := 2.4 if sx < 0.0 else 2.2          # one side lower, for the rain
+			cyl(self, foot + Vector3(0, hgt * 0.5, 0), 0.04, hgt, m_wood, false)
+			tops.append(foot + Vector3(0, hgt, 0))
+	_tarp(tops[0], tops[2], tops[1], tops[3], Color(0.30, 0.33, 0.22))
+	_place("radio", rp + Vector3(0, top.call(rp) + 0.2, 0), "the radio", 4.0)
+
+## The highest upward-facing surface of a placed model above `p` (within 25 cm), measured from the model's base.
+func _top_under(it: Dictionary, at: Transform3D, p: Vector3, fallback: float) -> float:
+	var best := -1.0
+	for part in it.get("parts", []):
+		var mesh: Mesh = part[0]
+		var xf: Transform3D = at * (part[1] as Transform3D)
+		for si in mesh.get_surface_count():
+			var arr := mesh.surface_get_arrays(si)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+			var n := idx.size() if not idx.is_empty() else v.size()
+			for t in range(0, n - 2, 3):
+				var a := xf * v[idx[t] if not idx.is_empty() else t]
+				var b := xf * v[idx[t + 1] if not idx.is_empty() else t + 1]
+				var c := xf * v[idx[t + 2] if not idx.is_empty() else t + 2]
+				var up := (b - a).cross(c - a).normalized()
+				if absf(up.y) < 0.85:
+					continue
+				var mid := (a + b + c) / 3.0
+				if Vector2(mid.x - p.x, mid.z - p.z).length() < 0.25 and mid.y - at.origin.y > best:
+					best = mid.y - at.origin.y
+	return best if best > 0.1 else fallback
+
+## A canvas between four corners (a, b along one edge; c, d along the other), hanging slack in the middle.
+func _tarp(a: Vector3, b: Vector3, c: Vector3, d: Vector3, col: Color) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 10
+	var at := func(u: float, w: float) -> Vector3:
+		var p := a.lerp(b, u).lerp(c.lerp(d, u), w)
+		return p - Vector3(0, 0.28 * sin(u * PI) * sin(w * PI) + 0.03 * sin(u * 23.0 + w * 17.0), 0)
+	for i in n:
+		for j in n:
+			var q := [at.call(float(i) / n, float(j) / n), at.call(float(i + 1) / n, float(j) / n), at.call(float(i + 1) / n, float(j + 1) / n), at.call(float(i) / n, float(j + 1) / n)]
+			for k in [0, 1, 2, 0, 2, 3]:
+				st.set_uv(Vector2(float(i + (1 if k in [1, 2] else 0)) / n, float(j + (1 if k in [2, 3] else 0)) / n))
+				st.add_vertex(q[k])
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var m := Game.flat(col, 0.95)
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	add_child(mi)
 
 # ---- the lab under the school
 ## From the library's floor (cut open, in front of its door) a stair runs west and down to a corridor

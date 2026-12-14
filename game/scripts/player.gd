@@ -145,8 +145,17 @@ func _unhandled_input(e: InputEvent) -> void:
 func throw_bolt() -> bool:
 	if dead or healing or skinning or frozen or _bolt_cd > 0.0:
 		return false
-	_bolt_cd = 0.35
+	if reloading > 0.0 or gun.busy():
+		return false
+	var wait: float = gun.toss()
+	if wait < 0.0:
+		return false
+	_bolt_cd = wait + 0.5
 	Sfx.play("cloth", -14.0)
+	await get_tree().create_timer(wait, false).timeout
+	if dead:
+		return true
+	Sfx.play("cloth", -18.0)
 	Bolt.throw(cam, get_parent(), -cam.global_transform.basis.z, velocity)
 	return true
 
@@ -405,6 +414,28 @@ var _climb_for := 1.0
 var _climb_from := Vector3.ZERO
 var _climb_to := Vector3.ZERO
 
+## Walk up onto something low (a pallet, a kerb, a fallen board) instead of stopping at it.
+const STEP := 0.36
+func _step_up(dir: Vector3, delta: float) -> void:
+	var fwd := dir * maxf(0.12, WALK * delta * 1.5)
+	var up := PhysicsTestMotionParameters3D.new()
+	up.from = global_transform
+	up.motion = Vector3(0, STEP, 0)
+	if PhysicsServer3D.body_test_motion(get_rid(), up):
+		return                          # no room above
+	var over := PhysicsTestMotionParameters3D.new()
+	over.from = global_transform.translated(Vector3(0, STEP, 0))
+	over.motion = fwd
+	if PhysicsServer3D.body_test_motion(get_rid(), over):
+		return                          # too high: still a wall up there
+	var down := PhysicsTestMotionParameters3D.new()
+	down.from = over.from.translated(fwd)
+	down.motion = Vector3(0, -STEP - 0.05, 0)
+	var res := PhysicsTestMotionResult3D.new()
+	if not PhysicsServer3D.body_test_motion(get_rid(), down, res) or res.get_collision_normal().y < 0.7:
+		return                          # nothing to stand on, or too steep
+	global_position = down.from.origin + res.get_travel()
+
 ## Is there something in front too high to jump on, but low enough to climb (a car, a
 ## rubbish container, tyres)? Then pull yourself up.
 func _vault(dir: Vector3) -> bool:
@@ -497,7 +528,10 @@ func _physics_process(delta: float) -> void:
 		if _vault(dir):
 			return
 		velocity.y = JUMP
+	var was_floor := is_on_floor()
 	move_and_slide()
+	if was_floor and is_on_wall() and dir.length() > 0.1:
+		_step_up(dir, delta)
 	velocity -= _drift
 	_drift = Vector3.ZERO
 	_steps(delta)

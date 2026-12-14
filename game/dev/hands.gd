@@ -30,6 +30,10 @@ func _ready() -> void:
 	await _steps(10)
 	for t in todo:
 		var p := t.split(":")
+		if t.begins_with("bolt"):                                # bolt[:<gun>]: throwing one, a strip
+			await _hold(p[1] if p.size() > 1 else "ak")
+			await _strip("bolt", func() -> void: vm.toss(), 1.3)
+			continue
 		await _hold(p[0])
 		if p.size() > 1 and p[1].begins_with("blade="):        # knife:blade=x;y;z, to find the hand's axes
 			var v := p[1].substr(6).split(";")
@@ -111,3 +115,22 @@ func _reload(g: String) -> void:
 	for i in frames.size():
 		sheet.blit_rect(frames[i], Rect2i(0, 0, w, h), Vector2i((i % 4) * w, (i / 4) * h))
 	sheet.save_jpg(out.path_join("reload_" + g + ".jpg"), 0.88)
+
+## Eight frames over `length` seconds after `start`, side by side.
+func _strip(name: String, start: Callable, length: float) -> void:
+	start.call()
+	var n := 8
+	var frames: Array[Image] = []
+	var steps := int(length / DT)
+	for i in steps:
+		if i % (steps / n) == 0 and frames.size() < n:
+			await RenderingServer.frame_post_draw
+			var img := get_viewport().get_texture().get_image()
+			img.resize(img.get_width() / 2, img.get_height() / 2)
+			frames.append(img)
+		await _steps(1)
+	var w := frames[0].get_width(); var h := frames[0].get_height()
+	var sheet := Image.create(w * 4, h * 2, false, frames[0].get_format())
+	for i in frames.size():
+		sheet.blit_rect(frames[i], Rect2i(0, 0, w, h), Vector2i((i % 4) * w, (i / 4) * h))
+	sheet.save_jpg(out.path_join(name + ".jpg"), 0.88)

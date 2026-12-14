@@ -14,6 +14,12 @@ const THINGS := {
 	"gasmaskfilter": ["gp5", CLEAN, Vector3(5, 20, 0)], "huskhand": ["p_hand", {"moss": 0.0, "dirt": 0.7, "sat": 0.6, "bright": 0.75}, Vector3(0, 30, -40)], "dogclaw": ["p_claw", {"moss": 0.0, "dirt": 0.2, "bright": 1.5}, Vector3(0, 20, 0)],
 	"bruteheart": ["p_heart", {"moss": 0.0, "dirt": 0.5, "sat": 0.8, "bright": 0.7}, Vector3(0, 10, 8)], "mutanteye": ["p_eye", {"plain": true}, Vector3(10, -28, 0)],
 	"mutantgland": ["p_heart", {"moss": 0.0, "dirt": 1.0, "sat": 0.35, "bright": 0.55}, Vector3(160, 60, 30)], "u_armor": ["vest", CLEAN, Vector3(8, 20, 0)], "u_fence": ["sandbags", CLEAN, Vector3(18, 25, 0)],
+	"art_thorns": ["art_thorns", {"plain_art": true}, Vector3(15, 30, 0)], "art_cyan": ["art_cyan", {"plain_art": true}, Vector3(15, 30, 0)],
+	"art_brain": ["art_brain", {"plain_art": true}, Vector3(15, 30, 0)], "art_crystal": ["art_crystal", {"plain_art": true}, Vector3(15, 30, 0)],
+	"anti-rad": ["syringe", CLEAN, Vector3(0, 0, 35)], "u_suit": ["ozk", CLEAN, Vector3(5, 25, 0)],
+	"def_wire": ["wire_coil", CLEAN, Vector3(25, 30, 0)], "def_mg": ["dshk", CLEAN, Vector3(10, 60, 0)], "def_flares": ["flare", CLEAN, Vector3(20, 30, 30)], "def_lights": ["generator", CLEAN, Vector3(18, 35, 0)],
+	"q_notebook": ["journal", CLEAN, Vector3(40, 20, 0)], "q_notes": ["journal", OLD, Vector3(70, -30, 0)], "q_dampener": ["lab_jar", CLEAN, Vector3(10, 30, 0)],
+	"q_package": ["weaponbox", OLD, Vector3(18, 35, 0)], "q_sensor": ["jbox", CLEAN, Vector3(18, 35, 0)], "q_pda": ["pda", CLEAN, Vector3(10, 20, 0)],
 }
 # guns: model, options, turn so that the muzzle points right and up is up
 const GUNS := {
@@ -78,6 +84,8 @@ func _model(k: String, d: Array, px: Vector2i) -> void:
 			if d[1].get("plain", false):
 				m = m.duplicate()
 				if m is BaseMaterial3D: m.albedo_color = Color(0.8, 0.72, 0.6, m.albedo_color.a); m.metallic = 0.0
+			elif d[1].get("plain_art", false):
+				pass                      # artifacts glow and gleam as they are
 			elif gun:
 				m = m.duplicate()
 				if m is BaseMaterial3D: m.metallic = minf(m.metallic, 0.45)
@@ -152,6 +160,17 @@ func _made() -> void:
 			var c := CylinderMesh.new(); c.radial_segments = 6; c.top_radius = 0.0; c.bottom_radius = 0.16 - 0.02 * i; c.height = 1.0 - 0.14 * i
 			add.call(c, Color(0.22, 0.75, 0.85), 0.1, Vector3([0.0, 0.17, -0.18, 0.08, -0.06][i], -0.07 * i, [0.0, 0.05, 0.02, 0.16, 0.15][i]), Vector3([0, -8, 6, 24, 20][i], 0, [0, -24, 28, -10, 14][i]), 0.35)
 		await _shoot("anomalouscrystal", Vector2i(190, 190))
+	if _want("bloodsuckertentacle"):       # a curled, tapering feeler, dark and wet
+		_clear()
+		var n := 40
+		for i in n:
+			var t := float(i) / n
+			var r := 0.085 * (1.0 - t * 0.85) + 0.008
+			var sp := SphereMesh.new(); sp.radius = r; sp.height = r * 2.0
+			var a := t * 4.6
+			add.call(sp, Color(0.30, 0.09, 0.08).lerp(Color(0.5, 0.25, 0.22), t * 0.6), 0.0, Vector3(cos(a) * (0.5 - t * 0.32), sin(a) * (0.5 - t * 0.32), t * 0.1))
+		stage.rotation_degrees = Vector3(20, 10, 0)
+		await _shoot("bloodsuckertentacle", Vector2i(190, 190))
 
 func _bone_at(n: Node, part: String) -> Vector3:
 	for sk in n.find_children("*", "Skeleton3D", true, false):

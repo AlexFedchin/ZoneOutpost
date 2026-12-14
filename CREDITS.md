@@ -182,6 +182,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Red Brick Pile Rubble Debris | 3DWALKABOUT | CC Attribution | https://sketchfab.com/3d-models/red-brick-pile-rubble-debris-a61ea99ff8da40c8998741afb8a57a84 |
 | Retro Display Fridge | Coozy | CC Attribution | https://sketchfab.com/3d-models/retro-display-fridge-02db5309fbb24c3888841b483c85f485 |
 | Retro Industrial Control Cabinet | meipal | CC Attribution | https://sketchfab.com/3d-models/retro-industrial-control-cabinet-bea0fc94bec448e8a778c2b5685cd5ed |
+| Rigged Female Character: Leather Jacket & Boots | Massimo Javer | CC Attribution | https://sketchfab.com/3d-models/rigged-female-character-leather-jacket-boots-05c240d89fb34089ad6491ba9499ad0c |
 | Russian school desk | Neerofler | CC Attribution | https://sketchfab.com/3d-models/russian-school-desk-7887c57f8e86477ca0d1dce8d2b87f56 |
 | Rusted Czech Hedgehog | Kane Griffiths | CC Attribution | https://sketchfab.com/3d-models/rusted-czech-hedgehog-cfa712e8851a4881989ea890bfc6910e |
 | Rusted Generator | Sousinho | CC Attribution | https://sketchfab.com/3d-models/rusted-generator-4cb081e6c3b3401b82a856a0b4c05e2c |
@@ -286,7 +287,7 @@ Attacks, flinches and deaths of the four-legged mutants (only the movements are 
 
 ## Textures
 
-Asphalt025C, Asphalt026C, Asphalt031, Bricks060, Bricks070, Concrete032, Concrete035, Concrete042C, Concrete044C, Concrete044D, Grass001, Grass004, Ground023, Ground037, Ground067, LeafSet007, LeafSet008, LeafSet021, LeafSet030, Moss002, PaintedPlaster016, PaintedPlaster018, Planks033B, Planks037A, Plaster007, Rust009, ScatteredLeaves009, Terrazzo012, Tiles133A, Wallpaper002C, WoodFloor052: [ambientCG](https://ambientcg.com) (CC0).
+Asphalt025C, Asphalt026C, Asphalt031, Bricks060, Bricks070, Concrete032, Concrete035, Concrete042C, Concrete044C, Concrete044D, Grass001, Grass004, Ground023, Ground037, Ground067, Moss002, PaintedPlaster016, PaintedPlaster018, Planks033B, Planks037A, Plaster007, Rust009, ScatteredLeaves009, SurfaceImperfections017, Terrazzo012, Tiles133A, Wallpaper002C, WoodFloor052: [ambientCG](https://ambientcg.com) (CC0).
 
 ## Sounds (Freesound)
 

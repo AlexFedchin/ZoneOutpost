@@ -180,6 +180,7 @@ Red Army Knife - tnnv - CC Attribution
 Red Brick Pile Rubble Debris - 3DWALKABOUT - CC Attribution
 Retro Display Fridge - Coozy - CC Attribution
 Retro Industrial Control Cabinet - meipal - CC Attribution
+Rigged Female Character: Leather Jacket & Boots - Massimo Javer - CC Attribution
 Russian school desk - Neerofler - CC Attribution
 Rusted Czech Hedgehog - Kane Griffiths - CC Attribution
 Rusted Generator - Sousinho - CC Attribution
@@ -555,6 +556,12 @@ cut_1, cut_2 - Tear/Skin Gore - Err0rC0de - CC0
 cut_3 - 48_CortandoCarne.wav - Lextao - CC BY
 cut_4 - ZombieEatingFlesh.wav - Sclolex - CC0
 rip - rip_tear FLESH!!!!.wav - aust_paul - CC0
+Open_Rusty_Metal_Door.m4a - 81120889 - CC BY-NC
+Drinking from a glass bottle - JakLocke - CC BY
+Glass in the Hole - magnuswaker - CC0
+gun lee enfield 303 rifle fire shot loud badass.wav - kyles - CC0
+Shotgun 02.wav - Clueless79 - CC0
+Gunshot, Distant, A.wav - InspectorJ - CC BY
 
 MUSIC
 

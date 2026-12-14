@@ -771,7 +771,7 @@ func _spawn_npcs() -> void:
 		["Grisha 'Lantern'", "a young, talkative stalker, nervous at night, loves rumours and stories about the Zone, looks up to anyone brave.",
 			WorldScript.CAMP + Vector3(-3.2, 0, 2.3), posts[1], "grisha", false, "csky", "warm", "Stalker"],
 		["Vera", "the outpost's medic and its best shot. Sarcastic, calm, tired of men showing off, but always patches people up.",
-			WorldScript.CAMP + Vector3(3.3, 0, 2.9), posts[2], "vera", false, "ecolog", "guard", "Medic"],
+			WorldScript.CAMP + Vector3(3.3, 0, 2.9), posts[2], "vera", false, "vera", "guard", "Medic"],
 		["Tolik 'Mute'", "a huge, quiet machine-gunner who speaks in as few words as possible. Blunt and superstitious about the Zone.",
 			WorldScript.CAMP + Vector3(-2.6, 0, -3.4), posts[3], "tolik", false, "stsuit", "stand", "Machine-gunner"],
 	]
