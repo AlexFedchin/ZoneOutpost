@@ -615,3 +615,6 @@ Special Elite (Apache 2.0); Marck Script, Russo One, Caveat, Share Tech Mono, St
 - Blowing leaves (flying_leaves.png, leaf.gdshader): eight leaves cut from ambientCG LeafSet007, LeafSet008, LeafSet021 and LeafSet030 (CC0).
 - Gun grime (viewmodel.gd): ambientCG SurfaceImperfections017 (CC0).
 - Game icon (game/icon.svg): drawn for the game.
+- Boot prints (game/assets/tex/bootprint.png): generated for the game with PIL.
+- Fallen leaves along walls, kerbs and under the yard trees (ground.gdshader): ambientCG ScatteredLeaves009 (CC0), already in game/assets/tex.
+- Balcony cladding and boards (world.gd): ambientCG Rust009, Planks033B and Concrete035 (CC0), already in game/assets/tex.

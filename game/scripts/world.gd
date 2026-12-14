@@ -61,6 +61,7 @@ var _frames := {}                                  # label -> points on the sunk
 var _wins := {}                                 # label -> [[centre, width, height]] (the building's own space)
 var _boards: MultiMeshInstance3D
 var _boards_level := 0
+var _lamps: Array[Vector3] = []                    # where the lamp posts stand (the trolleybus wires hang from them)
 
 
 func _init_lot() -> void:
@@ -103,6 +104,7 @@ func build() -> void:
 	await _stage(0.4, "Sneaking past the checkpoint")
 	_outpost()
 	_town()
+	_trolley_wires()
 	_litter()
 	await _stage(0.55, "Cutting through the wire")
 	_lab()
@@ -446,7 +448,7 @@ func building(pos: Vector3, w: float, d: float, h: float, rot_y: float, wall: Ma
 		_roof_clutter(b, w, d, h, label)
 		if label.begins_with("Block "):
 			b.set_meta("roof", h)
-			_pipes_and_dishes(b, w, d, h, label)
+			_pipes_and_cables(b, w, d, h, label)
 	interiors.furnish(b, w, d, h, t, ih, doors, label)
 	return b
 
@@ -522,11 +524,13 @@ func _windows(b: Node3D, w: float, d: float, h: float, ih: float, _balconies := 
 ## "cut" models are shortened in the middle, others are squeezed to fit;
 ## "canopy" models have no porch of their own.
 ## "fit" models are stretched to the building; "tile" ones are repeated along it.
+## "skip": parts of the model left out (node names): what could not hang on a block in 1986,
+## khrush2's split-system air conditioners and brick9's notice board of 1990s adverts.
 const FACADES := {
-	"khrush2": {"s": 1.481, "x": Vector2(-13, 13), "z": Vector2(-8, 0), "base": 0.6, "floor": 2.0, "floors": 5, "roof": 10.8, "cut": true, "canopy": true, "yaw": -90.0, "dirt": 0.9, "sat": 0.75, "bright": 1.1},
+	"khrush2": {"s": 1.481, "x": Vector2(-13, 13), "z": Vector2(-8, 0), "base": 0.6, "floor": 2.0, "floors": 5, "roof": 10.8, "cut": true, "canopy": true, "yaw": -90.0, "dirt": 0.9, "sat": 0.75, "bright": 1.1, "skip": ["Object_18"]},
 	"panelapt": {"s": 1.25, "x": Vector2(0, 23.4), "z": Vector2(-9.36, 0), "base": 0.77, "floor": 2.34, "floors": 5, "roof": 13.3, "cut": true, "yaw": 0.0, "dirt": 0.9, "sat": 0.8, "bright": 1.05},
 	"panelka": {"s": 0.93, "x": Vector2(-27.6, 65.3), "z": Vector2(-12.93, 0), "ground": 0.4, "base": 1.91, "floor": 3.19, "floors": 5, "roof": 19.3, "cut": true, "yaw": -90.0, "dirt": 0.9, "sat": 0.6, "bright": 1.25},
-	"brick9": {"s": 1.0, "x": Vector2(-19.21, 3.61), "z": Vector2(-12.43, -1.2), "base": 0.0, "floor": 3.0, "floors": 9, "roof": 31.0, "yaw": -90.0, "dirt": 0.8, "sat": 0.85, "bright": 1.2},
+	"brick9": {"s": 1.0, "x": Vector2(-19.21, 3.61), "z": Vector2(-12.43, -1.2), "base": 0.0, "floor": 3.0, "floors": 9, "roof": 31.0, "yaw": -90.0, "dirt": 0.8, "sat": 0.85, "bright": 1.2, "skip": ["ads_board"]},
 	"oldbrick": {"s": 1.15, "x": Vector2(-7.25, 7.3), "z": Vector2(-7.25, 7.25), "base": -0.33, "floor": 3.5, "floors": 2, "roof": 7.0, "yaw": 0.0, "dirt": 0.6, "sat": 0.8, "bright": 0.95},
 	"factory": {"s": 0.00593, "x": Vector2(-925, 2465), "z": Vector2(-470, 633), "ground": -684.0, "base": -684.0, "floor": 1517.0, "floors": 1, "roof": 832.0, "canopy": true, "yaw": 90.0, "dirt": 0.8, "sat": 0.7, "bright": 1.1},
 	"tower16": {"roof": 33.0, "full": 38.0, "half": 11.0, "len": 11.6, "yaw": 0.0, "dirt": 0.9, "sat": 0.75, "bright": 0.95},
@@ -559,6 +563,7 @@ func _facade(b: Node3D, w: float, d: float, h: float, look: String, doors: Array
 	var tone := fposmod(absf(b.position.x * 0.37 + b.position.z * 0.91), 1.0)      # (not from rng: that would change the map)
 	opts["tint"] = Color(0.97 + 0.07 * tone, 0.98 + 0.03 * sin(tone * 9.0), 1.0 - 0.07 * tone)
 	var out_faces := PackedVector3Array()
+	var slabs := []           # the balconies' floors, for _balconies
 	for cp in copies:
 		for p in parts:
 			var mi := MeshInstance3D.new()
@@ -571,7 +576,7 @@ func _facade(b: Node3D, w: float, d: float, h: float, look: String, doors: Array
 				continue
 			b.add_child(mi)
 			if look in OVERHANG:
-				_overhang_faces(mi, clip, w, d, doors, out_faces)
+				_overhang_faces(mi, clip, w, d, doors, out_faces, slabs, look in BALCONIES)
 			if BOARDED.has(str(b.get_meta("label"))) and RECESS.has(look):
 				_note_frames(str(b.get_meta("label")), mi, clip, RECESS[look], d / 2.0 + 0.05)
 			for si in mi.mesh.get_surface_count():
@@ -595,6 +600,8 @@ func _facade(b: Node3D, w: float, d: float, h: float, look: String, doors: Array
 				m.set_shader_parameter("tame", 0.95 if look == "tower16" else 0.4)
 				mi.set_surface_override_material(si, m)
 	root.free()
+	if not slabs.is_empty():
+		_balconies(b, w, d, fl_h, doors, look, slabs)
 	if out_faces.size() > 0:          # what sticks out of the box (balconies, porches, wings) is solid where you walk
 		var sh := ConcavePolygonShape3D.new()
 		sh.backface_collision = true
@@ -608,10 +615,14 @@ func _facade(b: Node3D, w: float, d: float, h: float, look: String, doors: Array
 
 ## Facades whose balconies and porches stand out of the building's box (the others fit it, or are too detailed to collide with).
 const OVERHANG := ["khrush2", "panelka", "panelapt", "tower16"]
+## Panel blocks whose lower balconies people filled up (see _balconies). (panelapt has none of its own.)
+const BALCONIES := ["khrush2", "panelka", "panelapt"]
 
 ## The triangles of a facade part (in the building's space) that stand outside the building's box,
 ## low enough to walk into, and inside the part of the copy that is shown.
-func _overhang_faces(mi: MeshInstance3D, clip: Vector4, w: float, d: float, doors: Array, out: PackedVector3Array) -> void:
+## With `floors`, also the flat ones sticking out front or back up to 13 m (balcony floors) into `slabs`:
+## [side, y, from x, to x, how far out, area].
+func _overhang_faces(mi: MeshInstance3D, clip: Vector4, w: float, d: float, doors: Array, out: PackedVector3Array, slabs: Array = [], floors := false) -> void:
 	var f := mi.mesh.get_faces()
 	var xf := mi.transform
 	for i in range(0, f.size(), 3):
@@ -619,6 +630,11 @@ func _overhang_faces(mi: MeshInstance3D, clip: Vector4, w: float, d: float, door
 		var bb := xf * f[i + 1]
 		var c := xf * f[i + 2]
 		var m := (a + bb + c) / 3.0
+		if floors and m.y > 2.0 and m.y < 13.0 and absf(m.z) > d / 2.0 + 0.25 and m.x > clip.x and m.x < clip.y and m.y > clip.z and m.y < clip.w:
+			var n := (bb - a).cross(c - a)
+			if n.y * n.y > 0.81 * n.length_squared() and n.length_squared() > 1e-8:
+				slabs.append([signf(m.z), m.y, maxf(clip.x, minf(a.x, minf(bb.x, c.x))), minf(clip.y, maxf(a.x, maxf(bb.x, c.x))),
+						maxf(absf(a.z), maxf(absf(bb.z), absf(c.z))), n.length() * 0.5])
 		if m.y < 0.15 or m.y > 3.0 or m.x < clip.x or m.x > clip.y:
 			continue
 		if absf(m.z) < d / 2.0 + 0.15 and absf(m.x) < w / 2.0 + 0.15:
@@ -642,6 +658,321 @@ func _overhang_faces(mi: MeshInstance3D, clip: Vector4, w: float, d: float, door
 							break
 				faces = kept
 		out.append_array(faces)
+
+## What people kept on their balconies: [model, size, axis, yaw] ("skis" are two painted boards).
+const BALCONY_JUNK := [["bicycle", 1.7, "x", 0.0], ["tirestack", 0.9, "y", 0.0], ["drawers", 1.15, "x", -90.0], ["cardboard", 0.8, "x", 0.0],
+		["suitcase", 0.7, "x", 0.0], ["brokenchair", 0.85, "y", 0.0], ["stool", 0.45, "y", 0.0], ["bucket", 0.32, "y", 0.0],
+		["sovchair", 0.95, "y", -90.0], ["pedalcar", 0.9, "x", 0.0], ["skis", 0.0, "", 0.0], ["skis", 0.0, "", 0.0]]
+const LAUNDRY := [Color("d8d4c8"), Color("9aa7b4"), Color("b9a58a"), Color("8c5a4e"), Color("6f7d5c"), Color("c9c0a6")]
+const SHEET_PAINT := [Color(0.5, 0.6, 0.52), Color(0.5, 0.57, 0.66), Color(0.7, 0.64, 0.54), Color(0.66, 0.66, 0.64)]
+var _corr_mesh: ArrayMesh
+var _balc_mats := {}
+
+## Street-level balconies as people left them in 1986: some glazed in old wooden frames, some closed with
+## corrugated sheet or boards, washing lines, skis, tyres and junk; about half are left bare.
+## Found from the facade's own balcony floors (`faces`, see _overhang_faces), on the 2nd to 4th floors.
+## Its own dice (from the label): the map stays as it was.
+func _balconies(b: Node3D, w: float, d: float, fl_h: float, doors: Array, look: String, faces: Array) -> void:
+	var label := str(b.get_meta("label"))
+	# the triangles, merged into floors: [side, y, from x, to x, out, area]
+	var rows := {}
+	for e in faces:
+		var k := Vector2i(int(e[0]), roundi(float(e[1]) * 5.0))
+		if not rows.has(k):
+			rows[k] = []
+		rows[k].append(e)
+	var all := []
+	for k in rows:
+		var es: Array = rows[k]
+		es.sort_custom(func(p: Array, q: Array) -> bool: return p[2] < q[2])
+		var cur := []
+		for e in es:
+			if not cur.is_empty() and float(e[2]) < float(cur[3]) + 0.15:
+				cur[1] = maxf(cur[1], e[1])
+				cur[3] = maxf(cur[3], e[3])
+				cur[4] = maxf(cur[4], e[4])
+				cur[5] = float(cur[5]) + float(e[5])
+			else:
+				if not cur.is_empty():
+					all.append(cur)
+				cur = (e as Array).duplicate()
+		if not cur.is_empty():
+			all.append(cur)
+	var taken: Array[Vector2] = []        # _panel_details' glazed balcony and the birch in the broken rail
+	if look == "panelka":
+		var id := int(label.get_slice(" ", 1))
+		var gap := _rail_gap(w, id)
+		taken.append(Vector2(14.08 - w * 0.5, 5.57 if id in [6, 14] else 8.54))
+		taken.append(Vector2(gap.x + 0.15, gap.y - 0.09))
+	var keep := []
+	for s in all:
+		var wd: float = float(s[3]) - float(s[2])
+		var out: float = float(s[4]) - d / 2.0
+		if float(s[5]) < 0.8 or wd < 1.8 or wd > 6.5 or out < 0.4 or out > 1.45 or float(s[1]) > 2.5 + fl_h * 3.0:
+			continue
+		var free := true
+		for o in all:
+			if is_same(o, s) or o[0] != s[0] or minf(o[3], s[3]) - maxf(o[2], s[2]) < wd * 0.5:
+				continue
+			var up: float = float(o[1]) - float(s[1])
+			if (up > 0.0 and up <= 0.4 and float(o[5]) > 0.8) or (up > 0.4 and up < 2.3 and float(o[5]) > 0.3):
+				free = false         # the slab's underside (its floor is just above), or something stands on it already
+		if s[0] > 0.0:
+			for x in doors:
+				if float(x) > float(s[2]) - 0.3 and float(x) < float(s[3]) + 0.3:
+					free = false
+			for t in taken:
+				if t.x > float(s[2]) - 0.3 and t.x < float(s[3]) + 0.3 and t.y - float(s[1]) > -0.5 and t.y - float(s[1]) < fl_h:
+					free = false
+		if free:
+			keep.append(s)
+	keep.sort_custom(func(p: Array, q: Array) -> bool:
+		if p[0] != q[0]:
+			return p[0] > q[0]
+		if roundi(float(p[1]) * 2.0) != roundi(float(q[1]) * 2.0):
+			return p[1] < q[1]
+		return p[2] < q[2])
+	var r := RandomNumberGenerator.new()
+	r.seed = (label + "/balconies").hash()
+	var unit := _unit_box()
+	var boards := Game.mat("Planks033B", 1.2, Color(0.62, 0.56, 0.48))
+	var rope := Game.flat(Color(0.5, 0.48, 0.42), 0.9)
+	var parts := {}
+	var prev := []
+	var dressed := 0
+	for s in keep:
+		if not prev.is_empty() and prev[0] == s[0] and absf(float(prev[1]) - float(s[1])) < 0.3 and absf(float(prev[2]) + float(prev[3]) - float(s[2]) - float(s[3])) < 1.0:
+			continue             # the same balcony from two copies of the model
+		prev = s
+		var face := b.transform * Transform3D(Basis(Vector3.UP, 0.0 if s[0] > 0.0 else PI), Vector3.ZERO)
+		var x0: float = float(s[2]) if s[0] > 0.0 else -float(s[3])
+		var x1: float = float(s[3]) if s[0] > 0.0 else -float(s[2])
+		var y: float = s[1]
+		var wall := d / 2.0
+		var out: float = s[4]
+		var deep := out - wall
+		var wd := x1 - x0
+		var xm := (x0 + x1) / 2.0
+		var rail := 1.0                   # the parapet
+		var top := y + fl_h - 0.3         # under the floor above
+		var roll := r.randf()
+		var kind := r.randf()
+		var extra := r.randf()
+		var paint := _sheet_mat(r.randi() % SHEET_PAINT.size())
+		if roll > 0.52:
+			continue                      # left bare
+		dressed += 1
+		var lower := ""
+		var upper := ""
+		if kind < 0.36:
+			upper = "glass"
+			lower = "sheet" if extra < 0.45 else ""
+		elif kind < 0.56:
+			lower = "sheet"
+			upper = "sheet" if extra < 0.3 else ""
+		elif kind < 0.68:
+			lower = "boards"
+			upper = "boards" if extra < 0.25 else ""
+		if look == "khrush2":             # its balconies are glazed already: only the parapet, and washing out on brackets
+			upper = ""
+			lower = "sheet" if kind < 0.3 else ("boards" if kind < 0.45 else "")
+		# the parapet closed with corrugated sheet or boards
+		if lower == "sheet":
+			_sheet(parts, paint, face, x0, x1, y - 0.03, y + rail, out + 0.03, wall)
+		elif lower == "boards":
+			_planks(parts, boards, face, x0, x1, y, y + rail, out + 0.03, r, 0.12)
+			for sx in [x0 - 0.015, x1 + 0.015]:
+				_balc_add(parts, boards, unit, face * Transform3D(Basis.from_scale(Vector3(0.025, rail, deep)), Vector3(sx, y + rail / 2.0, wall + deep / 2.0)))
+		# above it: old wooden frames, or shut up for a storeroom
+		var hgt := top - (y + rail)
+		if upper == "glass":
+			var it := Kit.item("windows", {"size": 3.0, "axis": "x", "range": 80.0, "dirt": 0.9, "bright": 0.75, "moss": 0.0})
+			if it["ok"]:
+				var sz: Vector3 = it["size"]
+				Kit.add(it, face * Transform3D(Basis.from_scale(Vector3(wd / sz.x, hgt / sz.y, 1.0)), Vector3(xm, y + rail, out - 0.06)))
+				for sx in [x0 + 0.02, x1 - 0.02]:
+					_balc_add(parts, m_wood, unit, face * Transform3D(Basis.from_scale(Vector3(0.04, hgt, deep)), Vector3(sx, y + rail + hgt / 2.0, wall + deep / 2.0)))
+				_balc_add(parts, _sheet_mat(3), unit, face * Transform3D(Basis.from_scale(Vector3(wd + 0.1, 0.035, 0.16)), Vector3(xm, y + rail - 0.01, out - 0.02)))
+		elif upper == "sheet":
+			_sheet(parts, paint, face, x0, x1, y + rail - 0.03, top, out + 0.03, wall)
+		elif upper == "boards":
+			_planks(parts, boards, face, x0, x1, y + rail, top, out + 0.03, r, 0.3)
+		# a washing line, inside or out on two brackets
+		if upper == "" and (r.randf() < 0.6 or look == "khrush2"):
+			var outside := r.randf() < 0.45 or look == "khrush2"
+			var ly := y + (1.3 if outside else 1.8)
+			var lz := out + 0.38 if outside else wall + deep * 0.55
+			if outside:
+				for sx in [x0 + 0.12, x1 - 0.12]:
+					_balc_add(parts, _sheet_mat(3), unit, face * Transform3D(Basis.from_scale(Vector3(0.03, 0.03, 0.45)), Vector3(sx, ly, out + 0.2)), false)
+			_balc_add(parts, rope, unit, face * Transform3D(Basis.from_scale(Vector3(wd - 0.2, 0.012, 0.012)), Vector3(xm, ly, lz)), false)
+			var cx := x0 + 0.2 + r.randf_range(0.0, 0.3)
+			while true:
+				var cw := r.randf_range(0.3, 0.95)
+				var ch := r.randf_range(0.35, 0.8)
+				var k := r.randi() % LAUNDRY.size()
+				var turn := r.randf_range(-0.1, 0.1)
+				if cx + cw > x1 - 0.15:
+					break
+				_balc_add(parts, _cloth_mat(k), _cloth_mesh(), face * Transform3D(Basis(Vector3.UP, turn) * Basis.from_scale(Vector3(cw, ch, 1.0)), Vector3(cx + cw / 2.0, ly - ch / 2.0 + 0.01, lz)), false)
+				cx += cw + r.randf_range(0.05, 0.5)
+		# junk against the wall
+		if upper in ["", "glass"] and r.randf() < 0.7 and look != "khrush2":
+			var used := []
+			for n in 1 + r.randi() % 3:
+				var e: Array = BALCONY_JUNK[r.randi() % BALCONY_JUNK.size()]
+				var xr := r.randf()
+				var yaw := r.randf_range(-12.0, 12.0)
+				var jars := r.randf() < 0.7
+				if e[0] == "skis":
+					var sx := x0 + 0.3 if xr < 0.5 else x1 - 0.4
+					if _clash(used, sx - 0.15, sx + 0.25):
+						continue
+					used.append([sx - 0.15, sx + 0.25])
+					var lean := Basis(Vector3.RIGHT, -0.2) * Basis(Vector3.UP, deg_to_rad(yaw * 0.5))
+					var paint2: Material = m_wood
+					if xr > 0.25 and xr < 0.75:
+						paint2 = Game.flat(Color(0.42, 0.14, 0.11), 0.6)
+					for k in 2:
+						var base := Vector3(sx + k * 0.09, y, wall + 0.42)
+						_balc_add(parts, paint2, unit, face * Transform3D(lean * Basis.from_scale(Vector3(0.07, 1.75, 0.02)), base + lean * Vector3(0, 0.875, 0)), false)
+					continue
+				var it := Kit.item(e[0], {"size": e[1], "axis": e[2], "yaw": e[3], "range": 60.0, "shadow": false, "gi": false, "dirt": 0.7, "moss": 0.0, "sat": 0.8})
+				if not it["ok"]:
+					continue
+				var sz: Vector3 = it["size"]
+				if sz.x > wd - 0.3:
+					continue
+				var px := lerpf(x0 + sz.x / 2.0 + 0.1, x1 - sz.x / 2.0 - 0.1, xr)
+				if _clash(used, px - sz.x / 2.0, px + sz.x / 2.0):
+					continue
+				used.append([px - sz.x / 2.0, px + sz.x / 2.0])
+				var pz := wall + clampf(sz.z / 2.0 + 0.06, 0.1, maxf(0.1, deep - 0.05))
+				Kit.add(it, face * Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), Vector3(px, y, pz)))
+				if e[0] in ["drawers", "cardboard"] and jars:      # jars of pickles on top
+					var jar := Kit.item("jar", {"size": 0.17, "axis": "y", "range": 45.0, "shadow": false, "gi": false, "dirt": 0.5, "moss": 0.0})
+					for j in 2 + n % 3:
+						Kit.add(jar, face * Transform3D(Basis(), Vector3(px - sz.x * 0.35 + j * 0.16, y + sz.y, pz)))
+	_balc_flush(parts)
+	print("[world] balconies on %s: %d found, %d dressed" % [label, keep.size(), dressed])
+
+func _clash(used: Array, a: float, b: float) -> bool:
+	for u in used:
+		if a < float(u[1]) and b > float(u[0]):
+			return true
+	return false
+
+## Corrugated sheet across a balcony front (from x0 to x1, y0 to y1, at z) and down both its sides back to the wall.
+func _sheet(parts: Dictionary, m: Material, face: Transform3D, x0: float, x1: float, y0: float, y1: float, z: float, wall: float) -> void:
+	var c := _corrugated()
+	_balc_add(parts, m, c, face * Transform3D(Basis.from_scale(Vector3(x1 - x0 + 0.04, y1 - y0, 1.0)), Vector3((x0 + x1) / 2.0, y0, z)))
+	for sx in [x0 - 0.02, x1 + 0.02]:
+		_balc_add(parts, m, c, face * Transform3D(Basis(Vector3.UP, PI / 2.0) * Basis.from_scale(Vector3(z - wall, y1 - y0, 1.0)), Vector3(sx, y0, (z + wall) / 2.0)))
+
+## Odd planks nailed across (some missing).
+func _planks(parts: Dictionary, m: Material, face: Transform3D, x0: float, x1: float, y0: float, y1: float, z: float, r: RandomNumberGenerator, miss: float) -> void:
+	var n := maxi(3, roundi((y1 - y0) / 0.17))
+	var h := (y1 - y0) / n
+	for i in n:
+		var gone := r.randf() < miss
+		var len := x1 - x0 + r.randf_range(0.0, 0.12)
+		var dx := r.randf_range(-0.04, 0.04)
+		var tilt := r.randf_range(-0.02, 0.02)
+		if not gone:
+			_balc_add(parts, m, _unit_box(), face * Transform3D(Basis(Vector3.BACK, tilt) * Basis.from_scale(Vector3(len, h - 0.025, 0.025)), Vector3((x0 + x1) / 2.0 + dx, y0 + (i + 0.5) * h, z)))
+
+func _balc_add(parts: Dictionary, m: Material, mesh: Mesh, xf: Transform3D, shadow := true) -> void:
+	var k := "%d|%d|%s|%s" % [m.get_instance_id(), mesh.get_instance_id(), shadow, Vector2i(floori(xf.origin.x / 16.0), floori(xf.origin.z / 16.0))]
+	if not parts.has(k):
+		parts[k] = {"m": m, "mesh": mesh, "shadow": shadow, "xf": []}
+	parts[k]["xf"].append(xf)
+
+## The balconies' boards, sheets and laundry: a MultiMesh for each material, every 16 m, drawn to 80 m (with the graphics settings).
+func _balc_flush(parts: Dictionary) -> void:
+	for k in parts:
+		var e: Dictionary = parts[k]
+		var xfs: Array = e["xf"]
+		var origin := Vector3.ZERO
+		for x in xfs:
+			origin += (x as Transform3D).origin
+		origin /= xfs.size()
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = e["mesh"]
+		mm.instance_count = xfs.size()
+		for i in xfs.size():
+			var t: Transform3D = xfs[i]
+			t.origin -= origin
+			mm.set_instance_transform(i, t)
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.material_override = e["m"]
+		mi.position = origin
+		mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		if not e["shadow"]:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.set_meta("range", 80.0 if e["shadow"] else 62.0)
+		mi.set_meta("from", 0.0)
+		mi.set_meta("pad", 8.0)
+		mi.add_to_group("kit")
+		Kit.fit_range(mi)
+		add_child(mi)
+
+func _unit_box() -> BoxMesh:
+	if not _balc_mats.has("box"):
+		var bm := BoxMesh.new()
+		bm.size = Vector3.ONE
+		_balc_mats["box"] = bm
+	return _balc_mats["box"]
+
+## A washing-line cloth: a 1 m square hanging from its top edge (cloth.gdshader sways it).
+func _cloth_mesh() -> QuadMesh:
+	if not _balc_mats.has("quad"):
+		var q := QuadMesh.new()
+		q.size = Vector2.ONE
+		q.subdivide_width = 3
+		q.subdivide_depth = 3
+		_balc_mats["quad"] = q
+	return _balc_mats["quad"]
+
+func _cloth_mat(k: int) -> Material:
+	var key := "cloth%d" % k
+	if not _balc_mats.has(key):
+		_balc_mats[key] = Kit.cloth(LAUNDRY[k], 0.3)
+	return _balc_mats[key]
+
+## Old paint on rusty sheet metal, seen from both sides.
+func _sheet_mat(k: int) -> Material:
+	var key := "sheet%d" % k
+	if not _balc_mats.has(key):
+		var m := (Game.mat("Rust009", 1.2, SHEET_PAINT[k]) as StandardMaterial3D).duplicate() as StandardMaterial3D
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_balc_mats[key] = m
+	return _balc_mats[key]
+
+## A 1 x 1 m corrugated sheet standing on its lower edge, facing +z.
+func _corrugated() -> ArrayMesh:
+	if _corr_mesh != null:
+		return _corr_mesh
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 120
+	var waves := 24.0
+	var amp := 0.012
+	var vs := []
+	for i in n + 1:
+		var x := float(i) / n
+		var a := TAU * waves * x
+		vs.append([Vector3(x - 0.5, 0.0, amp * sin(a)), Vector3(-amp * TAU * waves * cos(a) / 3.0, 0.0, 1.0).normalized()])
+	for i in n:
+		var p: Array = vs[i]
+		var q: Array = vs[i + 1]
+		# clockwise seen from the front: top left, top right, bottom right; top left, bottom right, bottom left
+		for v in [[p, 1.0], [q, 1.0], [q, 0.0], [p, 1.0], [q, 0.0], [p, 0.0]]:
+			st.set_normal(v[0][1])
+			st.add_vertex(v[0][0] + Vector3(0, v[1], 0))
+	_corr_mesh = st.commit()
+	return _corr_mesh
 
 ## Copies of a model that make a block of this size: sections side by side, each
 ## shortened by taking its two ends, with storeys repeated or left out.
@@ -1319,6 +1650,7 @@ func lamp_post(pos: Vector3, yaw: float) -> Vector3:
 	else:
 		cyl(self, p + Vector3(0, 4.5, 0), 0.14, 9.0, m_concrete, false, 0.1)
 	_solid(p + Vector3(0, 4.5, 0), Vector3(0.4, 9, 0.4))
+	_lamps.append(p)
 	return p + Vector3(0, 8.4, 0)
 
 func _lamp_row(a: Vector3, b: Vector3, yaw: float, step := 30.0) -> void:
@@ -1389,6 +1721,139 @@ func _town() -> void:
 				_junk(p)
 			else:
 				barrel(p)
+
+## The trolleybus line down the main street: two contact wires 0.6 m apart over each lane, 5.8 m up, hung
+## from cross-span wires between the lamp posts on the south pavement and concrete poles on the north one.
+## Two sections have snapped and lie in the road, away from the trolleybus and the yard's gate.
+## Thin and dark, nothing to bump into but the poles. Its own dice: the map stays as it was.
+func _trolley_wires() -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = "trolleybus line".hash()
+	const SOUTH := -40.8                 # the lamp posts
+	const NORTH := -29.2
+	const ROAD_Z := -35.0
+	var x_from := -102.0
+	var x_to := ROAD_X - 6.0
+	var stops := []                      # [x on the south side, a lamp post stands there]
+	for p in _lamps:
+		if absf(p.z - SOUTH) < 0.3 and p.x > x_from - 2.0 and p.x < x_to + 2.0:
+			stops.append([p.x, true])
+	stops.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	if stops.is_empty() or float(stops[0][0]) - x_from > 8.0:
+		stops.push_front([x_from, false])
+	if float(stops[-1][0]) < x_to - 8.0:
+		stops.append([x_to, false])
+	var filled := []                     # no span longer than 40 m: poles of our own between
+	for i in stops.size():
+		if i > 0:
+			var gap: float = float(stops[i][0]) - float(stops[i - 1][0])
+			var n := ceili(gap / 36.0) - 1
+			for k in n:
+				filled.append([lerpf(stops[i - 1][0], stops[i][0], float(k + 1) / (n + 1)), false])
+		filled.append(stops[i])
+	var concrete := Game.mat("Concrete035", 2.0, Color(0.86, 0.85, 0.82))
+	var wire: Array[Transform3D] = []
+	var span_ys := []                    # the contact wires' points at each span: [[x, y, z] x4]
+	var lanes := [ROAD_Z - 1.75 - 0.3, ROAD_Z - 1.75 + 0.3, ROAD_Z + 1.75 - 0.3, ROAD_Z + 1.75 + 0.3]
+	for st in filled:
+		var sx: float = st[0]
+		if not st[1]:
+			sx = _pole_spot(sx, SOUTH)
+			_trolley_pole(Vector3(sx, 0, SOUTH), concrete)
+		var nx := _pole_spot(sx, NORTH)
+		_trolley_pole(Vector3(nx, 0, NORTH), concrete)
+		var a := ground.on(Vector3(sx, 0, SOUTH)) + Vector3(0, 7.0, 0.14)
+		var b := ground.on(Vector3(nx, 0, NORTH)) + Vector3(0, 7.0, -0.18)
+		_sagging(a, b, 0.45, 8, 0.022, wire)
+		var pts := []
+		for z in lanes:
+			var t: float = (z - a.z) / (b.z - a.z)
+			var hang := a.lerp(b, t) - Vector3(0, 0.45 * 4.0 * t * (1.0 - t), 0)
+			var p := Vector3(hang.x, ground.on(Vector3(hang.x, 0, z)).y + 5.8, z)
+			wire.append(_seg(hang, p + Vector3(0, 0.05, 0), 0.014))       # the hanger
+			pts.append(p)
+		for k in [0, 2]:                 # the bar that holds a pair apart
+			wire.append(_seg(pts[k] + Vector3(0, 0.06, -0.05), pts[k + 1] + Vector3(0, 0.06, 0.05), 0.035))
+		span_ys.append(pts)
+	# two spans away from the trolleybus (x 52) and the gate (x 0) have lost a wire
+	var broken := {}
+	for range_ in [Vector2(-96, -58), Vector2(72, 100)]:
+		var options := []
+		for i in span_ys.size() - 1:
+			var mid := (float(span_ys[i][0].x) + float(span_ys[i + 1][0].x)) / 2.0
+			if mid > range_.x and mid < range_.y:
+				options.append(i)
+		if not options.is_empty():
+			broken[options[r.randi() % options.size()]] = r.randi() % 4
+	for i in span_ys.size() - 1:
+		for k in 4:
+			var p: Vector3 = span_ys[i][k]
+			var q: Vector3 = span_ys[i + 1][k]
+			if int(broken.get(i, -1)) == k:
+				var at := r.randf_range(0.35, 0.6)
+				_snapped(p, q, at, r, wire)
+				_snapped(q, p, 1.0 - at, r, wire)
+			else:
+				var slack := 0.9 if int(broken.get(i, -1)) == (k ^ 1) else 0.18       # its pair, gone slack
+				_sagging(p, q, slack, 10, 0.028, wire)
+	var mi := MultiMeshInstance3D.new()
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = _unit_box()
+	mm.instance_count = wire.size()
+	for i in wire.size():
+		mm.set_instance_transform(i, wire[i])
+	mi.multimesh = mm
+	mi.material_override = Game.flat(Color(0.07, 0.065, 0.06), 0.45)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	mi.name = "TrolleyWires"
+	add_child(mi)
+
+## A clear spot for a pole on the pavement near x (not in a side street or a building).
+func _pole_spot(x: float, z: float) -> float:
+	for dx in [0.0, 3.0, -3.0, 6.0, -6.0, 9.0, -9.0]:
+		if not ground.kind(x + dx, z) in ["road", "drive", "building"]:
+			return x + dx
+	return x
+
+## A tapered concrete pole, 8 m tall.
+func _trolley_pole(at: Vector3, m: Material) -> void:
+	var p := ground.on(at)
+	cyl(self, p + Vector3(0, 4.0, 0), 0.17, 8.0, m, false, 0.1).visibility_range_end = 400.0
+	_solid(p + Vector3(0, 2.0, 0), Vector3(0.34, 4.0, 0.34))
+
+## A wire from a to b sagging `sag` metres in the middle, as n thin boxes.
+func _sagging(a: Vector3, b: Vector3, sag: float, n: int, thick: float, out: Array[Transform3D]) -> void:
+	var prev := a
+	for i in range(1, n + 1):
+		var t := float(i) / n
+		var p := a.lerp(b, t) - Vector3(0, sag * 4.0 * t * (1.0 - t), 0)
+		out.append(_seg(prev, p, thick))
+		prev = p
+
+## A contact wire that snapped `at` of the way from its support `from` towards `to`: it droops to the road and lies along it.
+func _snapped(from: Vector3, to: Vector3, at: float, r: RandomNumberGenerator, out: Array[Transform3D]) -> void:
+	var dir := (to - from) * Vector3(1, 0, 1)
+	var len := dir.length() * at
+	dir = dir.normalized()
+	var side := Vector3(-dir.z, 0, dir.x) * r.randf_range(-0.8, 0.8)
+	var down := from + dir * len * 0.45 + side
+	down.y = ground.on(Vector3(down.x, 0, down.z)).y + 0.03
+	var c := from + dir * len * 0.3 + Vector3(0, -0.6, 0)        # the bezier's middle point: it bends down near the support
+	var prev := from
+	for i in range(1, 11):
+		var t := i / 10.0
+		var p := from * (1.0 - t) * (1.0 - t) + c * 2.0 * (1.0 - t) * t + down * t * t
+		out.append(_seg(prev, p, 0.028))
+		prev = p
+	var lie := len * 0.55 + 1.5                                     # then along the road, in a loose curl
+	for i in range(1, 9):
+		var t := i / 8.0
+		var p := down + dir * lie * t + Vector3(-dir.z, 0, dir.x) * sin(t * 5.0 + at * 9.0) * 0.35
+		p.y = ground.on(Vector3(p.x, 0, p.z)).y + 0.02
+		out.append(_seg(prev, p, 0.028))
+		prev = p
 
 func _junk(p: Vector3) -> void:
 	put_any([["bricks", _o(2.4, "x")], ["debris", _o(3.2, "x")], ["garbage", _o(2.2, "x")], ["tires", _o(1.5, "x")], ["pallets", _o(2.6, "x")]], p, rng.randf() * 360.0, false)
@@ -2692,11 +3157,11 @@ func _panel_details(b: Node3D, w: float, h: float, id: int) -> void:
 		panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		b.add_child(panel)
 
-func _pipes_and_dishes(b: Node3D, w: float, d: float, h: float, label: String) -> void:
+## Rainpipes down both ends of the front and a cable by the entrance. (No satellite dishes: not in 1986.)
+func _pipes_and_cables(b: Node3D, w: float, d: float, h: float, label: String) -> void:
 	var id := int(label.get_slice(" ", 1))
 	var pipe := Kit.item("wall_fittings", {"pick": "RAINPIPE", "size": 4.0, "axis": "y", "rust": 0.6, "range": 55.0})
 	var cable := Kit.item("wall_fittings", {"pick": "CABLE_", "size": 4.0, "axis": "y", "yaw": -90.0, "range": 42.0})
-	var dish := Kit.item("yard_dish", {"size": 1.15, "axis": "x", "range": 82.0, "dirt": 0.5})
 	for side in [-1, 1]:
 		var at := b.transform * Transform3D(Basis(), Vector3(side * (w * 0.5 - 0.54), 0.0, d * 0.5 + 0.09))
 		var count := ceili(h / 4.0)
@@ -2705,8 +3170,6 @@ func _pipes_and_dishes(b: Node3D, w: float, d: float, h: float, label: String) -
 			Kit.add(pipe, at * Transform3D(Basis.from_scale(Vector3(1, length / 4.0, 1)), Vector3.UP * (i * length)))
 		if side > 0:
 			Kit.add(cable, at * Transform3D(Basis(), Vector3(-0.74, 0.4, -0.035)))
-		if (id + side) % 3 != 0:
-			Kit.add(dish, at * Transform3D(Basis(Vector3.UP, side * 0.22), Vector3(-side * 0.65, 4.5 + 2.8 * (id % 3), 0.35)))
 
 func _noticeboard() -> void:
 	# Facing the yard, mounted on the existing south blast wall.

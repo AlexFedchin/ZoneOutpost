@@ -59,7 +59,12 @@ static func far(k: String) -> Dictionary:
 	return it
 
 ## Plant one: both versions at the same spot.
+const SHEDS := ["birch1", "birch3", "maple", "oak", "yard1", "yard2", "yard4"]
+
 static func plant(k: String, xf: Transform3D, with_near := true) -> void:
+	var g := Ground.current
+	if g and k in SHEDS and g.district.grow(8.0).has_point(Vector2(xf.origin.x, xf.origin.z)):
+		g.paint_litter(xf.origin.x, xf.origin.z, 4.2 * xf.basis.get_scale().x)
 	var f := far(k)
 	if with_near or not f["ok"]:
 		Kit.add(near(k), xf)

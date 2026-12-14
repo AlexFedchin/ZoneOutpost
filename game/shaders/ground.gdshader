@@ -6,6 +6,8 @@ uniform sampler2DArray rough_arr : filter_linear_mipmap, repeat_enable;
 uniform sampler2DArray normal_arr : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D mask : filter_linear, repeat_disable;       // r asphalt, g pavement, b dirt
 global uniform float zone_wet;
+global uniform float zone_rain;
+uniform sampler2D litter : filter_linear, repeat_disable, hint_default_black;   // r foot of a wall, g under a leafy tree
 uniform vec3 ripple = vec3(0.0);
 uniform sampler2D noise_tex : filter_linear_mipmap, repeat_enable;
 uniform sampler2D tufts : filter_linear, repeat_disable, hint_default_black;
@@ -27,6 +29,23 @@ float cell_edge(vec2 x) {
 		if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) d2 = d;
 	}
 	return sqrt(d2) - sqrt(d1);
+}
+
+// raindrops landing in a puddle: a ring from each, two drops a second per 45 cm cell
+vec2 rain_rings(vec2 p, float t) {
+	vec2 acc = vec2(0.0);
+	for (int k = 0; k < 3; k++) {
+		vec2 q = p * 2.2 + vec2(0.37, 0.71) * float(k);
+		vec2 id = floor(q);
+		vec2 r = h2(id + float(k) * 13.0);
+		vec2 d = fract(q) - 0.5 - (r - 0.5) * 0.3;
+		float ph = fract(t * (0.8 + 0.4 * r.y) + r.x);
+		float dist = length(d);
+		float rad = ph * 0.35;
+		float ring = sin((dist - rad) * 70.0) * smoothstep(0.06, 0.0, abs(dist - rad)) * (1.0 - ph);
+		acc += d / max(dist, 0.001) * ring;
+	}
+	return acc;
 }
 
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
@@ -89,6 +108,23 @@ void fragment() {
 	// the moss itself, brightest in the middle, thinning out over the cracks
 	a.rgb = mix(a.rgb, vec3(0.076, 0.070, 0.032) * (0.6 + 0.8 * n3), patch_ * smoothstep(0.35, 0.6, n2 * 0.5 + n3 * 0.5) * 0.7);
 	a.rgb *= 1.0 - rim * 0.42;
+	// ---- dry leaves heaped against the walls, along the kerbs and under the yard trees
+	vec2 lt = texture(litter, p / mask_size + 0.5).rg;
+	float kerb = asph * (1.0 - smoothstep(0.55, 0.8, m.r)) + pave * (1.0 - smoothstep(0.55, 0.8, m.g)) * 0.7;
+	// thick in a narrow drift against the wall, thinning to single leaves further out
+	float heap = clamp(pow(lt.r, 2.4) * 1.0 + lt.g * 0.75 + kerb * 0.55, 0.0, 1.0);
+	float leafy = smoothstep(0.5, 0.85, heap + (n2 - 0.5) * 0.6 + (n3 - 0.5) * 0.55) * (1.0 - forest) * (1.0 - patch_);
+	if (leafy > 0.01) {
+		vec4 lv = textureGrad(albedo_arr, vec3(p * 0.37, 2.0), dx * 0.37, dy * 0.37);
+		lv.rgb = mix(vec3(dot(lv.rgb, vec3(0.3, 0.59, 0.11))), lv.rgb, 0.5) * vec3(0.6, 0.53, 0.42);   // a year old, brown
+		lv.a = textureGrad(rough_arr, vec3(p * 0.37, 2.0), dx * 0.37, dy * 0.37).r;
+		a = mix(a, lv, leafy * 0.9);
+		nm = mix(nm, textureGrad(normal_arr, vec3(p * 0.37, 2.0), dx * 0.37, dy * 0.37).rgb, leafy * 0.9);
+	}
+	// the foot of a wall: shade, and a skirt of dust and soil washed off the roof
+	float foot = lt.r * lt.r;
+	a.rgb *= 1.0 - foot * 0.38;
+	a.rgb = mix(a.rgb, vec3(0.12, 0.105, 0.08) * (0.7 + 0.6 * n3), foot * (asph + pave) * smoothstep(0.3, 0.7, n2) * 0.55);
 	// large-scale variation so the tiling does not show
 	a.rgb *= 0.72 + 0.5 * n0 * (0.6 + 0.8 * n1);
 	// mud and dust on the hard surfaces, damp patches that catch the sky
@@ -99,7 +135,7 @@ void fragment() {
 	float pool = (hard + soil * 0.5) * smoothstep(0.50, 0.40, n1 * 0.6 + n0 * 0.4) * zone_wet;
 	a.rgb *= 1.0 - zone_wet * 0.32;
 	a.a = mix(a.a, a.a * 0.55, zone_wet * hard);
-	wet = max(wet, pool);
+	wet = max(wet, max(pool, foot * zone_wet * 0.8));       // water off the roofs runs down the walls
 	nm = mix(nm, vec3(0.5, 0.5, 1.0), pool * 0.85);
 	a.rgb *= 1.0 - wet * 0.45;
 	float rough = mix(mix(a.a, 0.22, wet * 0.8), 0.06, pool * 0.8);
@@ -113,7 +149,7 @@ void fragment() {
 	float crack = 1.0 - smoothstep(0.0, 0.022 + 0.03 * n3, e1);
 	crack = max(crack, (1.0 - smoothstep(0.0, 0.03, e2)) * smoothstep(0.42, 0.58, n1) * 0.8);
 	float cwide = 1.0 - smoothstep(0.0, 0.10 + 0.12 * n2, e1 * (0.6 + 0.8 * n3));
-	crack *= pv * near;
+	crack *= pv * near * (1.0 - leafy);
 	// moss along the cracks and where the asphalt meets the earth
 	float rim_band = smoothstep(0.30, 0.52, m.r) * (1.0 - smoothstep(0.62, 0.85, m.r));
 	float moss = clamp(cwide * pv * smoothstep(0.35, 0.65, n1 * 0.5 + n2 * 0.5) * 0.85 + rim_band * asph * smoothstep(0.30, 0.55, n2 * 0.6 + n3 * 0.4) * 0.9, 0.0, 1.0);
@@ -153,6 +189,9 @@ void fragment() {
 		float dist = length(wave);
 		nm.xy += wave / max(0.01, dist) * sin(dist * 15.0 - TIME * 5.0)
 			* (1.0 - smoothstep(3.0, 9.0, dist)) * 0.054 * pud * ripple.z;
+	}
+	if (pud > 0.02 && zone_rain > 0.02) {
+		nm.xy += rain_rings(p, TIME) * 0.3 * pud * zone_rain * smoothstep(32.0, 12.0, -VERTEX.z);
 	}
 	NORMAL_MAP = nm;
 	NORMAL_MAP_DEPTH = 1.2;

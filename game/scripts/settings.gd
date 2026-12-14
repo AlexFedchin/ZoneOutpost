@@ -7,6 +7,7 @@ const PRESETS := ["Low", "Medium", "High", "Ultra"]
 var vignette := true
 var distortion := true
 var motion := true
+var head_bob := true          # the head moves with your stride, lands, breathes (player.gd _head)
 var graphics := 2
 var fullscreen := false
 var volume := 1.0
@@ -17,7 +18,7 @@ var voices := false           # live voices: off, they do not fit next to the ga
 func _ready() -> void:
 	var c := ConfigFile.new()
 	if c.load(FILE) == OK:
-		for key in ["vignette", "distortion", "motion"]:
+		for key in ["vignette", "distortion", "motion", "head_bob"]:
 			set(key, c.get_value("s", key, true))
 		graphics = clampi(c.get_value("s", "graphics", graphics), 0, 3)
 		fullscreen = c.get_value("s", "fullscreen", fullscreen)
@@ -38,7 +39,7 @@ func _ready() -> void:
 func apply_and_save() -> void:
 	apply()
 	var c := ConfigFile.new()
-	for k in ["graphics", "fullscreen", "volume", "music", "mouse", "voices", "vignette", "distortion", "motion"]:
+	for k in ["graphics", "fullscreen", "volume", "music", "mouse", "voices", "vignette", "distortion", "motion", "head_bob"]:
 		c.set_value("s", k, get(k))
 	c.save(FILE)
 

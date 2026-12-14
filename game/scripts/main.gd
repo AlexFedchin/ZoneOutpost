@@ -1012,6 +1012,9 @@ func _update_sky(delta: float) -> void:
 			sun.rotation_degrees = Vector3(-14.0, az + 180.0, 0.0)
 
 	mood.apply(delta, env, lens, player, dayness, golden)
+	# down the sights: gun.ads already eases in and out; through a scope it has its own ring
+	var aim_k: float = smoothstep(0.0, 1.0, player.gun.ads) if player and player.gun and not player.dead and not player._scoped else 0.0
+	lens.set_shader_parameter("aim", aim_k)
 	var lights_on := dayness < 0.35
 	for f in world.floodlights:
 		f.visible = lights_on
@@ -2308,6 +2311,94 @@ func _run_nightsim() -> void:
 	print("[night] over: kills %d + %d, deaths see above, stalkers %s" % [Game.kills_tonight, Game.npc_kills_tonight, Game.npcs.map(func(x): return int(x.hp) if x.alive else 0)])
 	get_tree().quit()
 
+## The head as you move (player.gd _head), in numbers: centimetres and degrees per gait,
+## where in the bob each footstep lands, the landing dip, breathing, and the boot prints left.
+func _head_test() -> void:
+	var p = player
+	Settings.head_bob = true
+	var wet0: float = Game.wet
+	var start: Vector3 = world.ground.on(Vector3(2, 0, 34), 0.1)
+	var gaits := [["walk", [], 0.0], ["sprint", ["sprint"], 0.0], ["aim walk", ["aim"], 0.0], ["walk wet", [], 1.0]]
+	for gait in gaits:
+		p.global_position = start
+		p.rotation.y = PI
+		p.velocity = Vector3.ZERO
+		Game.wet = gait[2]
+		for i in 20:
+			await get_tree().physics_frame
+		var prints0: int = Fx.now.prints_shown()
+		Input.action_press("fwd")
+		for a in gait[1]:
+			Input.action_press(a)
+		var ys := []
+		var xs := []
+		var rolls := []
+		var at_step := []
+		var trace := []
+		var kinds := {}
+		var foot: bool = p._foot
+		for i in 150:
+			await get_tree().physics_frame
+			if i < 40:
+				continue                  # up to speed first
+			var h: Vector3 = p.head
+			ys.append(h.y); xs.append(h.x); rolls.append(h.z)
+			if p._foot != foot:
+				foot = p._foot
+				at_step.append(h.y)
+				kinds[world.ground.kind(p.global_position.x, p.global_position.z)] = true
+			if i >= 60 and i < 108 and i % 3 == 0:
+				trace.append("%+.1f" % (h.y * 100.0))
+		Input.action_release("fwd")
+		for a in gait[1]:
+			Input.action_release(a)
+		var lo: float = ys.min()
+		var hi: float = ys.max()
+		var step_y: float = at_step.reduce(func(s_, v): return s_ + v, 0.0) / maxf(1.0, at_step.size())
+		print("[test] head %s at %.1f m/s, ads %.2f: up-down %.1f cm, side %.1f cm, roll %.2f deg; %d steps, each at %.0f%% of the way down (100 = lowest); prints left %d on %s" % [
+			gait[0], Vector2(p.velocity.x, p.velocity.z).length(), p.gun.ads, (hi - lo) * 100.0, (xs.max() - xs.min()) * 100.0,
+			rad_to_deg(maxf(rolls.max(), -rolls.min())), at_step.size(), 100.0 * (hi - step_y) / maxf(hi - lo, 1e-5),
+			Fx.now.prints_shown() - prints0, kinds.keys()])
+		print("[test]   cm every 3rd frame: ", " ".join(trace))
+	Game.wet = wet0
+	# landing: a jump, then a 3 m drop
+	for drop in [0.0, 3.0]:
+		p.global_position = start + Vector3(0, drop, 0)
+		p.velocity = Vector3.ZERO
+		for i in 3:
+			await get_tree().physics_frame
+		if drop == 0.0:
+			for i in 20:
+				await get_tree().physics_frame
+			Input.action_press("jump")
+		var low := 0.0
+		var t_low := 0
+		var fall := 0.0
+		var landed := -1
+		for i in 140:
+			await get_tree().physics_frame
+			if i == 2:
+				Input.action_release("jump")
+			fall = minf(fall, p.velocity.y)
+			if landed < 0 and p.is_on_floor() and i > 4:
+				landed = i
+			if landed >= 0 and p.head.y < low:
+				low = p.head.y
+				t_low = i - landed
+		print("[test] head landing from %s: came down at %.1f m/s, dips %.1f cm, lowest %d ms after, back at %+.2f cm" % [
+			"a jump" if drop == 0.0 else "3 m", -fall, -low * 100.0, t_low * 1000 / Engine.physics_ticks_per_second, p.head.y * 100.0])
+	# breathing, standing
+	var ys2 := []
+	for i in 300:
+		await get_tree().physics_frame
+		ys2.append(p.head.y)
+	Settings.head_bob = false
+	for i in 30:
+		await get_tree().physics_frame
+	var off: float = p.head.length()
+	Settings.head_bob = true
+	print("[test] head standing: breathing %.2f cm over 5 s; with head bob off the offset is %.4f" % [(ys2.max() - ys2.min()) * 100.0, off])
+
 func _run_selftest() -> void:
 	Game.test_mode = true
 	started = true
@@ -2378,6 +2469,7 @@ func _run_selftest() -> void:
 		Input.action_release("fwd")
 		print("[test] climbing %.1f m: up to %.2f, then at z %.1f (%s)" % [high, top, player.global_position.z, "over" if player.global_position.z < 29.2 else "not over"])
 		block.free()
+	await _head_test()
 	# looting
 	for c in world.crates.slice(0, 4):
 		c.interact(player)

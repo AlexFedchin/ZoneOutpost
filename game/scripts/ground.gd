@@ -14,6 +14,8 @@ var mask := PackedByteArray()         # rgb: asphalt, pavement, dirt
 var blocked := PackedByteArray()      # 1 where a building stands (mask grid)
 const T := HALF * 8                 # 0.25 m
 var tufts := PackedByteArray()       # where plants broke through the asphalt
+var litter := PackedByteArray()      # rg (mask grid): the foot of a wall, under a leafy tree
+static var current: Ground           # the one being built, for Trees.plant
 var _mat: ShaderMaterial
 var _flat := PackedFloat32Array()     # 0 = level (buildings), 1 = free
 var _low := FastNoiseLite.new()
@@ -33,6 +35,8 @@ func prepare(buildings: Array, streets: Array, dirt_spots: Array) -> void:
 	mask.resize(M * M * 3); mask.fill(0)
 	blocked.resize(M * M); blocked.fill(0)
 	tufts.resize(T * T); tufts.fill(0)
+	litter.resize(M * M * 2); litter.fill(0)
+	current = self
 	for b in buildings:
 		_raster_building(b[0], b[1], b[2])
 	for iz in N:
@@ -63,8 +67,15 @@ func _raster_building(c: Vector3, half: Vector2, yaw: float) -> void:
 		for ix in range(maxi(0, int((c.x - r + HALF) * 2)), mini(M, int((c.x + r + HALF) * 2))):
 			var dx := ix * 0.5 - HALF - c.x
 			var dz := iz * 0.5 - HALF - c.z
-			if absf(dx * cs - dz * sn) < half.x + 0.3 and absf(dx * sn + dz * cs) < half.y + 0.3:
+			var lx := absf(dx * cs - dz * sn) - half.x
+			var lz := absf(dx * sn + dz * cs) - half.y
+			if lx < 0.3 and lz < 0.3:
 				blocked[iz * M + ix] = 1
+			# leaves, dust and shade gather in the last 3 m before a wall
+			var q := Vector2(maxf(0.0, lx), maxf(0.0, lz)).length()
+			if q < 3.0:
+				var j := (iz * M + ix) * 2
+				litter[j] = maxi(litter[j], int((1.0 - q / 3.0) * 255.0))
 
 func _raster_street(a: Vector2, b: Vector2, width: float, kind: String) -> void:
 	var dir := (b - a).normalized()
@@ -150,9 +161,21 @@ func paint_tuft(x: float, z: float, r: float) -> void:
 			var i := iz * T + ix
 			tufts[i] = maxi(tufts[i], int(clampf(1.0 - d / r, 0.0, 1.0) * 255.0))
 
+## Fallen leaves under a tree that sheds them (Trees.plant).
+func paint_litter(x: float, z: float, r: float) -> void:
+	for iz in range(clampi(int((z - r + HALF) * 2), 0, M), clampi(int((z + r + HALF) * 2) + 2, 0, M)):
+		for ix in range(clampi(int((x - r + HALF) * 2), 0, M), clampi(int((x + r + HALF) * 2) + 2, 0, M)):
+			var d := Vector2(ix * 0.5 - HALF - x, iz * 0.5 - HALF - z).length()
+			if d < r:
+				var j := (iz * M + ix) * 2 + 1
+				litter[j] = mini(255, litter[j] + int((1.0 - d / r) * 150.0))
+
 func finish() -> void:
+	if current == self:
+		current = null
 	if _mat and DisplayServer.get_name() != "headless":
 		_mat.set_shader_parameter("tufts", ImageTexture.create_from_image(Image.create_from_data(T, T, false, Image.FORMAT_R8, tufts)))
+		_mat.set_shader_parameter("litter", ImageTexture.create_from_image(Image.create_from_data(M, M, false, Image.FORMAT_RG8, litter)))
 
 func build(body: StaticBody3D) -> void:
 	var m := _material()

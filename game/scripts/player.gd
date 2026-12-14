@@ -52,6 +52,17 @@ const BLOOM_MAX := 0.04
 const AIM_WALK := 2.1
 
 var _kg := 0.0                   # what you carry (Items.carried), rechecked now and then
+# the head as you walk (see _head): a few centimetres, under a degree, separate from the gun's bob
+var head := Vector3.ZERO         # this frame's offset: x right, y up (metres), z roll (radians)
+var _foot := false               # the foot that came down last: true the right
+var _bob_amt := 0.0              # how much of the stride shows: 0 standing, 1 on the move
+var _dip := 0.0                  # the knees taking a landing, metres (negative: down)
+var _dip_v := 0.0
+var _fall_v := 0.0               # how fast you were coming down, m/s (negative)
+var _airborne := false
+var _breath := 0.0
+var _puff := 0.0                 # out of breath after a run: 0...1
+var _settle: Tween               # the eye going back to its place after kneeling
 var _kg_t := 0.0
 
 func _ready() -> void:
@@ -74,15 +85,7 @@ func _ready() -> void:
 	add_child(cam)
 	cam.current = true
 
-	flashlight = SpotLight3D.new()
-	flashlight.light_color = Color(1.0, 0.93, 0.8)
-	flashlight.light_energy = 3.0
-	flashlight.spot_range = 35.0
-	flashlight.spot_angle = 24.0
-	flashlight.spot_attenuation = 0.8
-	flashlight.shadow_enabled = true
-	flashlight.position = Vector3(0.15, -0.1, 0)
-	flashlight.visible = false
+	flashlight = make_flashlight()
 	cam.add_child(flashlight)
 
 	gun = ViewModel.new()
@@ -101,6 +104,37 @@ func _ready() -> void:
 			var ev := InputEventKey.new()
 			ev.physical_keycode = keys[a]
 			InputMap.action_add_event(a, ev)
+
+## The torch, as a real one throws it: a bright hot spot with a fairly sharp edge, inside a
+## wide dim spill that sits a touch off-centre (a cheap reflector is never quite true),
+## and a beam you can see in fog, mist and dust. The spill is a second light, without
+## shadows, under the first: hide the torch and both go. (dev/realism.gd calls this too.)
+static func make_flashlight() -> SpotLight3D:
+	var f := SpotLight3D.new()
+	f.light_color = Color(1.0, 0.93, 0.8)
+	f.light_energy = 2.4
+	f.spot_range = 36.0
+	f.spot_attenuation = 0.8         # with distance, as before
+	f.spot_angle = 15.0              # the hot spot: flat in the middle, a defined edge
+	f.spot_angle_attenuation = 2.0
+	f.light_volumetric_fog_energy = 2.5
+	f.shadow_enabled = true
+	f.position = Vector3(0.15, -0.1, 0)
+	f.visible = false
+	var spill := SpotLight3D.new()
+	spill.name = "Spill"
+	spill.light_color = Color(1.0, 0.9, 0.74)     # the edge of the beam is warmer
+	spill.light_energy = 1.0
+	spill.spot_range = 30.0
+	spill.spot_attenuation = 0.8
+	spill.spot_angle = 32.0
+	spill.spot_angle_attenuation = 0.7           # a soft fall to the rim
+	spill.light_volumetric_fog_energy = 0.8
+	spill.light_specular = 0.3
+	spill.shadow_enabled = false
+	spill.rotation = Vector3(deg_to_rad(-1.2), deg_to_rad(0.9), 0.0)
+	f.add_child(spill)
+	return f
 
 ## Shift can stick (its release lost while a window or a menu had it): every
 ## other key or click says whether Shift is really down, so trust them.
@@ -595,6 +629,8 @@ func _physics_process(delta: float) -> void:
 			return
 		velocity.y = JUMP
 	var was_floor := is_on_floor()
+	if not was_floor:
+		_fall_v = velocity.y
 	move_and_slide()
 	if was_floor and is_on_wall() and dir.length() > 0.1:
 		_step_up(dir, delta)
@@ -615,7 +651,8 @@ func _physics_process(delta: float) -> void:
 	legs.visible = cam.rotation.x < -0.35 and not frozen and skinning == null      # only worth drawing when you look down
 	_shake = lerpf(_shake, 0.0, clampf(delta * 14.0, 0.0, 1.0))
 	var shake := _shake if Settings.motion else 0.0
-	cam.rotation.z = sin(Time.get_ticks_msec() * 0.07) * shake * (0.012 + 0.008 * gun.ads) + gun.knife_lean()
+	_head(delta)
+	cam.rotation.z = sin(Time.get_ticks_msec() * 0.07) * shake * (0.012 + 0.008 * gun.ads) + gun.knife_lean() + head.z
 	cam.fov = lerpf(75.0, float(g().get("fov", 75.0)), smoothstep(0.0, 1.0, gun.ads)) + shake * 0.9 * (1.0 - 0.6 * gun.ads) + (rush * 5.0 if Settings.motion else 0.0)
 
 	if not frozen and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -632,6 +669,8 @@ func _physics_process(delta: float) -> void:
 		elif Input.is_action_pressed("fire") if g().get("auto", false) else Input.is_action_just_pressed("fire"):
 			_fire()
 
+	if flashlight.visible:           # the beam in the air: dust shows it indoors, thick mist needs less
+		flashlight.light_volumetric_fog_energy = 2.5 * (1.0 + Game.indoors) * (1.0 - 0.4 * Game.mist)
 	_bolt_cd = maxf(0.0, _bolt_cd - delta)
 	_radiation(delta)
 
@@ -820,7 +859,8 @@ func _skin_over() -> void:
 	rotation.y = atan2(here.basis.z.x, here.basis.z.z)
 	cam.global_transform = here
 	cam.rotation = Vector3(clampf(cam.rotation.x, -1.2, 1.2), 0, 0)
-	create_tween().tween_property(cam, "position", Vector3(0, 1.65, 0), 0.3).set_trans(Tween.TRANS_SINE)
+	_settle = create_tween()
+	_settle.tween_property(cam, "position", Vector3(0, 1.65, 0), 0.3).set_trans(Tween.TRANS_SINE)
 	take(_skin_back)
 
 ## Feet: a step for every stride, and a thud when you land.
@@ -839,12 +879,82 @@ func _steps(delta: float) -> void:
 	var run := v > 5.4
 	if v > 0.8 and _stride > (2.35 if run else 1.75):
 		_stride = 0.0
+		_foot = not _foot
+		_footprint()
 		what = Sfx.surface(global_position, shelter > 0)
 		Sfx.play(what, (-4.0 if run else -8.0) - (3.0 if what == "step_concrete" else 0.0), 0.08)
 		if what != "step_mud" and Game.wet > 0.5 and shelter <= 0:
 			Sfx.play("step_mud", -24.0, 0.15)      # the water in it
 		if run and randf() < 0.5:
 			Sfx.play("cloth", -24.0, 0.1)
+
+## The head as you move, on top of where the eye is: down as each foot comes down (the step's
+## sound plays at the lowest point), a little to the side of the foot you stand on, a dip
+## when you land, and slow breathing standing still. Small, and smaller down the sights.
+const HEAD_WALK := [0.022, 0.011, 0.0035]    # height travel, sideways, roll: walking
+const HEAD_RUN := [0.036, 0.016, 0.0060]     # sprinting
+func _head(delta: float) -> void:
+	var dt := minf(delta, 0.05)
+	var v := Vector2(velocity.x, velocity.z).length()
+	var floor_ := is_on_floor()
+	var run := v > 5.4
+	# landing: the harder you come down, the deeper the knees give (a jump ~3.5 cm, 3 m drop ~8)
+	if floor_ and _airborne:
+		var hit := clampf((-_fall_v - 2.0) * 0.012, 0.0, 0.1)
+		_dip_v -= hit * 13.0 * 2.718 * 0.8
+	_airborne = not floor_
+	_dip_v += (-_dip * 170.0 - _dip_v * 19.0) * dt   # ω 13/s, a little under critical: one soft rebound
+	_dip += _dip_v * dt
+	_puff = move_toward(_puff, 1.0 if run else 0.0, dt * (0.1 if run else 0.05))
+	var want := clampf(v / WALK, 0.0, 1.0) if floor_ and v > 0.8 else 0.0
+	_bob_amt = move_toward(_bob_amt, want, dt * 4.0)
+	var k := smoothstep(WALK, SPRINT, v)
+	var ph := clampf(_stride / (2.35 if run else 1.75), 0.0, 1.0)
+	var calm := lerpf(1.0, 0.2, gun.ads)
+	var amt := _bob_amt * calm
+	var side := sin(PI * ph) * (1.0 if _foot else -1.0)
+	var y := -0.5 * lerpf(HEAD_WALK[0], HEAD_RUN[0], k) * cos(TAU * ph) * amt
+	var x := lerpf(HEAD_WALK[1], HEAD_RUN[1], k) * side * amt
+	var roll := -lerpf(HEAD_WALK[2], HEAD_RUN[2], k) * side * amt
+	# breathing: slow, deeper and quicker after a run
+	_breath += dt * TAU / lerpf(4.2, 2.0, _puff)
+	y += sin(_breath) * (0.0022 + 0.0045 * _puff) * lerpf(1.0, 0.35, gun.ads) * (1.0 - 0.7 * _bob_amt)
+	var to := Vector3(x, y + _dip, roll)
+	if not Settings.head_bob or frozen:
+		to = Vector3.ZERO
+		_dip = 0.0
+		_dip_v = 0.0
+	head = head.lerp(to, clampf(dt * 30.0, 0.0, 1.0))
+	if skinning == null and not (_settle and _settle.is_running()):
+		cam.position = Vector3(head.x, 1.65 + head.y, 0.0)
+
+## A boot print where the foot came down: in mud and soft earth, and on asphalt when wet.
+## Not indoors, and not on what stands on the ground (a board, a kerb, a car).
+func _footprint() -> void:
+	if shelter > 0 or Fx.now == null:
+		return
+	var w = get_parent().get("world")
+	if w == null or w.get("ground") == null:
+		return
+	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	if flat.length() < 0.5:
+		return
+	var dir := flat.normalized()
+	var right := dir.cross(Vector3.UP)
+	var at := global_position + right * (0.1 if _foot else -0.1) + dir * 0.12
+	var kind: String = w.ground.kind(at.x, at.z)
+	var strength := 0.0
+	match kind:
+		"dirt": strength = 0.7 + 0.25 * Game.wet
+		"soil": strength = 0.3 + 0.45 * Game.wet         # the grass hides most of it, unless it's mud
+		"road", "pave": strength = 0.65 * smoothstep(0.3, 0.8, Game.wet)
+	if strength < 0.02:
+		return
+	var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, 0.4, 0), at - Vector3(0, 0.5, 0), Game.LAYER_WORLD, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if hit.is_empty() or hit["normal"].y < 0.75 or hit["position"].y - w.ground.at(at.x, at.z) > 0.2:
+		return
+	Fx.now.footprint(hit["position"], hit["normal"], dir, _foot, strength, kind)
 
 ## `from` is where it came from, if from anywhere.
 func hurt(amount: float, by: String, from := Vector3.INF, quiet := false) -> void:

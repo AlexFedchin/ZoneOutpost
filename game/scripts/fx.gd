@@ -20,6 +20,14 @@ var _tex := {}
 var _tracers: Array[MeshInstance3D] = []
 var _tracer_mat: StandardMaterial3D
 var _lights: Array[OmniLight3D] = []
+const PRINTS := 80                 # the player's boot prints: the oldest goes when a new one comes
+const PRINT_LIFE := 150.0          # seconds a print lasts (rain washes them out faster)
+var _prints: Array[Decal] = []
+var _print_age: Array[float] = []
+var _print_power: Array[float] = []
+var _print_turn := 0
+var _print_tex: Array[Texture2D] = []   # left, right
+var _print_t := 0.0
 
 func _ready() -> void:
 	now = self
@@ -332,6 +340,90 @@ func mark(kind: String, at: Vector3, normal: Vector3, size: float, depth := 0.25
 	d.texture_albedo = _tex[kind][randi() % _tex[kind].size()]
 	d.size = Vector3(size, depth, size)
 	d.global_transform = Transform3D(_up_to(normal) * Basis(Vector3.UP, randf() * TAU), at)
+
+# ------------------------------------------------------------ boot prints
+## A boot print, toe along `dir`, on the ground at `at`. strength 0...1; kind as ground.kind():
+## earth leaves dark brown mud, wet asphalt only a darker, wetter print.
+func footprint(at: Vector3, normal: Vector3, dir: Vector3, right: bool, strength: float, kind: String) -> void:
+	if _print_tex.is_empty():
+		_print_tex = _boot_prints()
+	var d: Decal
+	var i := _prints.size()
+	if i < PRINTS:
+		d = Decal.new()
+		d.cull_mask = 1               # the ground, not people or what you hold
+		d.distance_fade_enabled = true
+		d.distance_fade_begin = 22.0
+		d.distance_fade_length = 8.0
+		d.upper_fade = 0.3
+		d.lower_fade = 0.3
+		d.normal_fade = 0.5           # not up the grass blades and walls
+		add_child(d)
+		_prints.append(d)
+		_print_age.append(0.0)
+		_print_power.append(0.0)
+	else:
+		i = _print_turn
+		_print_turn = (_print_turn + 1) % PRINTS
+		d = _prints[i]
+	d.texture_albedo = _print_tex[1 if right else 0]
+	d.size = Vector3(0.13, 0.24, 0.32)
+	var n := normal.normalized()
+	var fwd := (dir - n * dir.dot(n)).normalized()
+	d.global_transform = Transform3D(Basis.looking_at(fwd, n) * Basis(Vector3.UP, randf_range(-0.07, 0.07)), at + n * 0.02)
+	var tint := Color(0.16, 0.15, 0.14) if kind in ["road", "pave"] else Color(1.0, 1.0, 1.0)
+	tint.a = clampf(strength, 0.0, 1.0)
+	d.modulate = tint
+	d.visible = true
+	_print_age[i] = 0.0
+	_print_power[i] = tint.a
+
+## The prints fade: slowly, and faster in the rain.
+func _process(delta: float) -> void:
+	if _prints.is_empty():
+		return
+	_print_t += delta
+	if _print_t < 0.5:
+		return
+	var step := _print_t * (1.0 + 2.0 * Game.rain)
+	_print_t = 0.0
+	for i in _prints.size():
+		var d := _prints[i]
+		if not d.visible:
+			continue
+		_print_age[i] += step
+		var k := 1.0 - smoothstep(PRINT_LIFE * 0.45, PRINT_LIFE, _print_age[i])
+		if k <= 0.0:
+			d.visible = false
+		else:
+			d.modulate.a = _print_power[i] * k
+
+## The worn sole of an army boot (assets/tex/bootprint.png, the right foot; the left is it mirrored).
+func _boot_prints() -> Array[Texture2D]:
+	var path := "res://assets/tex/bootprint.png"
+	var img: Image
+	if ResourceLoader.exists(path):
+		img = (load(path) as Texture2D).get_image()
+	else:
+		img = Image.load_from_file(ProjectSettings.globalize_path(path))     # not imported yet
+	if img == null or img.is_empty():
+		img = Image.create_empty(32, 80, false, Image.FORMAT_RGBA8)
+		for y in 80:
+			for x in 32:
+				var e := Vector2((x - 15.5) / 15.0, (y - 39.5) / 39.0).length()
+				img.set_pixel(x, y, Color(0.1, 0.08, 0.06, smoothstep(1.0, 0.8, e) * 0.8))
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	var l := img.duplicate() as Image
+	l.flip_x()
+	img.generate_mipmaps()
+	l.generate_mipmaps()
+	return [ImageTexture.create_from_image(l), ImageTexture.create_from_image(img)]
+
+## How many prints are on the ground now (for the self-test).
+func prints_shown() -> int:
+	return _prints.filter(func(d: Decal) -> bool: return d.visible).size()
 
 # ------------------------------------------------------------ what others call
 ## A bullet hits the world. what: "soil", "concrete", "wood" or "metal".

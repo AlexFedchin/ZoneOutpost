@@ -250,9 +250,9 @@ func _settings(box: Control, paper: bool) -> void:
 	_choice(box, paper, "Improvised lines", ["Text only", "Voiced"], 1 if Settings.voices else 0, func(i: int) -> void: Settings.voices = i == 1)
 	var effects := HBoxContainer.new()
 	box.add_child(effects)
-	for key in ["vignette", "distortion", "motion"]:
+	for key in ["vignette", "distortion", "motion", "head_bob"]:
 		var toggle := CheckButton.new()
-		toggle.text = key.capitalize()
+		toggle.text = "Head bob" if key == "head_bob" else key.capitalize()
 		toggle.add_theme_font_override("font", PropUi.font("stencil" if paper else "sign"))
 		toggle.add_theme_font_size_override("font_size", 19)
 		toggle.button_pressed = Settings.get(key)

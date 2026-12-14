@@ -14,6 +14,7 @@ uniform float noise_burst = 0.0;
 uniform float rad = 0.0;            // 0...1: a hot place. Grain, and white specks where particles strike the camera
 uniform float sick = 0.0;           // 0 well, 1 a heavy dose taken: colour drains and the edges swim
 uniform float hurt = 0.0;           // 0 well, 1 dying: the edges blur and close in, with the heart
+uniform float aim = 0.0;            // 0...1 down the sights: the eye on the sights, the edges go soft and a little darker
 uniform vec3 shadows = vec3(0.94, 1.0, 1.04);
 uniform vec3 lights = vec3(1.04, 1.0, 0.94);
 
@@ -76,6 +77,7 @@ void fragment() {
 	float far = length(mid * vec2(1.0, 0.86));
 	float beat = motion ? pow(max(0.0, sin(TIME * mix(5.0, 8.0, hurt))), 4.0) : 0.0;
 	float blur = smoothstep(0.2, 0.95, hurt) * (smoothstep(0.10, 0.50, far) * 13.0 + hurt * (1.0 + beat * 2.0));
+	blur = max(blur, aim * smoothstep(0.26, 0.62, far) * 3.2);
 	if (!distort) blur = 0.0;
 	if (blur > 0.2) {
 		vec3 sum = c;
@@ -93,6 +95,7 @@ void fragment() {
 	c *= mix(shadows, lights, smoothstep(0.05, 0.75, l));
 	float v = length(mid);
 	c *= 1.0 - smoothstep(0.36, 0.92, v) * vignette;
+	c *= 1.0 - aim * 0.2 * smoothstep(0.24, 0.8, far);
 	float tunnel = smoothstep(0.35, 1.0, hurt);
 	float open = mix(0.75, 0.15, tunnel) - beat * 0.05 * tunnel;
 	c *= mix(vec3(1.0), vec3(0.06, 0.012, 0.01), smoothstep(open, open + 0.42, far) * min(1.0, tunnel * 1.6));

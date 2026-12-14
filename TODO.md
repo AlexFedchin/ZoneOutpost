@@ -34,3 +34,18 @@
 - Check the new upper balconies, door leaves and murals at oblique angles in the city, including Block 16. Look for intersections between nearby scenery, sloped garage thresholds, tyre weeds and the leaning barricade sheets. Check foliage fade at distance.
 - Rerun the complete silent headless self-test after the final prop adjustments. An earlier run reached the end. The later run reached the camp simulation before interruption. Capture a close view of garage gravel with the district scene’s --detail option on the GPU machine. The comparison page includes the wider garage view.
 - Check weathered signs and paper in the full city at dusk, especially the shop prices, stairwell plates and school chalk. The isolated material checks used simplified walls and lighting to stay within the memory budget.
+
+## Realism pass, 14 December 2026
+
+The laptop renders with software Vulkan (llvmpipe), so these were checked only on a small test lot (`res://dev/realism.tscn`, see the report page). On the GPU machine, play or use `python dev/hidden.py --shots=<folder>`:
+
+- **Cloud shadows** (`cloud_shadow.gdshader`, `Weather.make_clouds/place_clouds`): watch them drift on a clear and on a cloudy day. Check their size and speed, that they don't flicker or show a dither pattern at a distance, the cost per cascade, and that they disappear at dawn and dusk (sun below about 8°) and during an emission.
+- **Rain splashes** (the rain's sub-emitter in `weather.gd`): the stills were too small to show them. Check that they appear on the ground and on roofs, not indoors, and the cost in a storm.
+- **Raindrop rings in puddles** (`rain_rings` in `ground.gdshader`): check them in motion in rain, close to the camera.
+- **Flashlight** (`Player.make_flashlight`, hot spot plus spill, energies 2.4 / 1.0, fog 2.5 / 0.8): the final values were never rendered. Check at night in mist and indoors that the hot spot stands out and the beam isn't too bright near the camera. If it doesn't work, try a `light_projector` texture.
+- **Footprints** (`player.gd _footprint`, `fx.gd footprint`): check that they show on wet asphalt (tint 0.16, strength 0.65) and don't creep up grass blades.
+- **Aiming blur** (`aim` in `lens.gdshader`) and **muzzle-flash shadows** on High and Ultra: check how they look and what they cost. No GPU capture of aiming was made.
+- **Head bob, landing dip and breathing** (`player.gd _head`): the self-test checked them only in numbers (walking 2.2 cm, sprinting 3.3 cm, landing 2.4–5 cm). Play with them on and off (Settings → Head bob).
+- **Balconies** (`_balconies` in `world.gd`): look at the dressed balconies of Blocks 6, 8, 10, 14, 16 and 18 and the Khrushchyovka in the full city. Check that nothing floats or clips, and check the wood cladding's colour at dusk.
+- **Trolleybus wires** (`_trolley_wires`): walk the main street. Check the new poles against the curbs and lamp posts, the snapped spans at x -96..-58 and 72..100, and the wires at a distance (aliasing).
+- **Leaves and wall feet** (`litter` in `ground.gdshader` and `ground.gd`): check the drifts along every block and under the yard birches in the full city, at dusk and in rain.

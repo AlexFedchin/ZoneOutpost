@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zone Outpost: the realism pass</title>
+<meta name="claude:search" content="A before and after report on visual realism changes to a game set in an abandoned Soviet housing estate. Drag the sliders over paired screenshots of building fronts, balconies, trolleybus wires, wet streets and a flashlight at night. Dark game-style page with full-screen images.">
+<link rel="stylesheet" href="kit.css"></head><body><main>
+<h1>Zone Outpost: the realism pass</h1>
+<p>Ten fixes for what still looked like a game: things from the wrong decade, empty balconies, a trolleybus with no wires, bare ground at the foot of the walls, a still sky, a flat torch and a camera that never moved. Drag a divider to compare before (left) with now (right). Every image opens full screen.</p>
+<p class="dim">14 December 2026 · <a href="#period">Out of period</a> · <a href="#balconies">Balconies</a> · <a href="#wires">Trolleybus wires</a> · <a href="#ground">Ground and sky</a> · <a href="#feel">The player</a> · <a href="#check">Still to check</a></p>
+
+<h2 id="period">Nothing from after 1986</h2>
+<p>The flats were left in 1986, so the split-system air conditioners on the five-storey blocks are gone. So are the satellite dishes on the block fronts and the plastic-window adverts on the brick block's notice board. Rainpipes and cables stay.</p>
+<figure class="compare"><img src="../../shots/realism/before/khrush.jpg" alt="Five-storey block with white air conditioners"><img src="../../shots/realism/after/khrush.jpg" alt="The same block without them"><figcaption>Block 8 from the main street. Overhead: the new trolleybus wires.</figcaption></figure>
+
+<h2 id="balconies">Balconies people lived on</h2>
+<p>About half the balconies on floors 2 to 4 are now dressed, differently on every block:</p>
+<ul>
+<li>glazed in old wooden frames</li>
+<li>clad in painted corrugated sheet or uneven planks, some shut up completely</li>
+<li>washing lines with laundry that moves in the wind</li>
+<li>junk against the wall: bicycles, tyres, jars of pickles, suitcases, chairs, skis and a toy pedal car</li>
+</ul>
+<p>Block 8's balconies are already glazed in the model, so they only get cladding and laundry. Blocks of the panelapt type have no balconies.</p>
+<figure class="compare"><img src="../../shots/realism/before/balcony.jpg" alt="Bare concrete balconies"><img src="../../shots/realism/after/balcony.jpg" alt="Planked and sheeted balconies"><figcaption>Block 6, looking up from the pavement.</figcaption></figure>
+<figure class="shot"><img src="../../shots/realism/after/kback.jpg" alt="Five-storey block with clad balconies and laundry"><figcaption>Block 8 from the yard: cladding and laundry hung outside.</figcaption></figure>
+<figure class="shot"><img src="../../shots/realism/after/pbalc.jpg" alt="Panel block balconies from the street"><figcaption>Block 6 at an angle, with the cross-span wires.</figcaption></figure>
+
+<h2 id="wires">The trolleybus has its wires</h2>
+<p>Four contact wires hang 5.8 m above the main street, a pair over each lane. Cross-span wires carry them from the lamp posts on one side to new concrete poles on the other, and every wire sags. Two spans have a snapped wire lying across the road, well away from the trolleybus and the gate. The wires have no collision.</p>
+<figure class="compare"><img src="../../shots/realism/before/wires.jpg" alt="Main street with a trolleybus and no wires"><img src="../../shots/realism/after/wires.jpg" alt="Wires over the street"><figcaption>The main street, with the satellite dish gone from Block 6 on the right.</figcaption></figure>
+<figure class="compare"><img src="../../shots/realism/before/street.jpg" alt="Trolleybus under an empty sky"><img src="../../shots/realism/after/street.jpg" alt="Trolleybus under its wires, with cloud shade on the road"><figcaption>The trolleybus under its wires. The darker patches on the road are cloud shade.</figcaption></figure>
+<figure class="shot"><img src="../../shots/realism/after/snapped.jpg" alt="A wire hanging down to the road"><figcaption>A snapped span at the west end of the street.</figcaption></figure>
+
+<h2 id="ground">Ground and sky</h2>
+<h3>Walls that stand in the ground</h3>
+<p>The ground now darkens in the last few metres before a wall, with dust and soil washed off the roof against it and a drift of dead leaves. Leaves also gather along the kerbs and under every birch, maple and oak in the district. In rain, the ground beside the walls gets wetter than the rest.</p>
+<figure class="compare"><img src="../../shots/realism/before/foot.jpg" alt="Clean grass up to the wall"><img src="../../shots/realism/after/foot.jpg" alt="Shade and leaves at the foot of the wall, under a cloud"><figcaption>The foot of Block 6. In the new picture a cloud's shadow happens to cover the whole view.</figcaption></figure>
+<h3>Clouds pass over</h3>
+<p>Cloud shade drifts over the district with the wind: a few small clouds on a clear day, more on a cloudy one, none when the sun is low or during an emission. It takes away only the sun, never the sky light, so nothing indoors darkens.</p>
+<h3>Rain</h3>
+<p>Raindrops splash on the ground and on roofs, and each drop rings in the puddles. Both move too fast and are too small to show in a still at this size. They are on the GPU checklist below.</p>
+<figure class="compare"><img src="../../shots/realism/before/puddle.jpg" alt="Wet street"><img src="../../shots/realism/after/puddle.jpg" alt="Wet street with falling rain"><figcaption>The same wet street in rain.</figcaption></figure>
+
+<h2 id="feel">The player</h2>
+<h3>The torch</h3>
+<p>The flashlight now has a bright hot spot inside a wider, warmer spill that sits slightly off centre, like a cheap reflector. The beam shows in mist and in indoor dust.</p>
+<figure class="compare"><img src="../../shots/realism/before/night.jpg" alt="Old flashlight at night"><img src="../../shots/realism/after/night.jpg" alt="New flashlight with hot spot and spill"><figcaption>The main street at night in mist.</figcaption></figure>
+<figure class="compare"><img src="../../shots/realism/feel/torch_old_lane.jpg" alt="Old torch on a lane"><img src="../../shots/realism/feel/torch_new_lane.jpg" alt="New torch on a lane"><figcaption>The same lane, old torch and new. This render is one tuning step earlier; the final values are a little brighter in the middle.</figcaption></figure>
+<h3>Footprints</h3>
+<p>Boots leave prints in mud and soft earth, and on asphalt when it's wet. The prints alternate feet, follow the way you walk and fade after a couple of minutes, faster in rain.</p>
+<figure class="shot"><img src="../../shots/realism/feel/steps_close.jpg" alt="Boot prints in grass and mud"><figcaption>Prints on soil.</figcaption></figure>
+<h3>The head moves</h3>
+<p>None of these can be shown in a still. The self-test measured them:</p>
+<ul>
+<li>walking: the eye moves 2.2 cm up and down, with each footstep sounding at the lowest point</li>
+<li>sprinting: 3.3 cm</li>
+<li>landing: the knees take 2.4 cm after a jump and 5 cm after a 3 m drop</li>
+<li>standing still: slow breathing, deeper after a run</li>
+<li>aiming: about a tenth of all this</li>
+</ul>
+<p><b>Head bob</b> in the settings turns it all off.</p>
+<p>Down the sights, the edges of the screen now soften and darken a little. Your own muzzle flash casts shadows on High and Ultra.</p>
+
+<h2 id="check">Still to check on the GPU machine</h2>
+<p>These pictures come from software rendering on the laptop, on a small test lot (<code>res://dev/realism.tscn</code>) with fixed light, no city around it and no colour grade. Anything that moves, or depends on the real lighting, is listed in TODO.md:</p>
+<ul>
+<li>cloud shade drifting</li>
+<li>splashes and rings in rain</li>
+<li>the final torch brightness</li>
+<li>prints on wet asphalt</li>
+<li>the aiming blur</li>
+<li>muzzle-flash shadows</li>
+<li>the head bob in play</li>
+<li>the balconies and wires across the full city</li>
+</ul>
+<p class="dim">The headless self-test ran to the end with no script errors.</p>
+</main><script src="kit.js"></script></body></html>

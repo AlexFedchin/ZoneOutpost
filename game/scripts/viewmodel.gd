@@ -114,7 +114,8 @@ func _ready() -> void:
 	_light.light_color = Color(1.0, 0.8, 0.52)
 	_light.light_energy = 0.0
 	_light.omni_range = 9.0
-	_light.shadow_enabled = false
+	_light.shadow_enabled = Settings.graphics >= 2      # your own flash throws shadows on High and Ultra
+	_light.shadow_bias = 0.15
 	muzzle.add_child(_light)
 	# what rises from a hot barrel
 	_wisp = GPUParticles3D.new()
@@ -1013,6 +1014,7 @@ func shot(last: bool) -> void:
 	if Guns.of(weapon).get("quiet", false):
 		loud = 0.12
 	_light.light_energy = 4.8 * loud * (1.0 - 0.5 * ads)
+	_light.shadow_enabled = Settings.graphics >= 2        # (the setting may have changed since)
 	# down the sights the barrel is right in front of your eye: keep it small
 	_light.light_cull_mask = 0xFFFFF if ads < 0.5 else 0xFFFFD      # and the sights dark
 	Fx.fire_flash(_flash, 0.75 * loud * lerpf(1.0, 0.55, ads))

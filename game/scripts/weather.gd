@@ -31,6 +31,11 @@ var _mist_hold := 0.0            # seconds left of easing the mist back after a 
 var _rain: GPUParticles3D
 var _mesh_mat: StandardMaterial3D
 var _roof: GPUParticlesCollisionHeightField3D
+var _splash: GPUParticles3D
+var _splash_mat: StandardMaterial3D
+var _clouds: MeshInstance3D
+var _drift := Vector2.ZERO
+const CLOUD_UP := 150.0          # metres above you
 
 func _ready() -> void:
 	_rain = GPUParticles3D.new()
@@ -52,6 +57,8 @@ func _ready() -> void:
 	m.gravity = Vector3(0, -4, 0)
 	m.scale_min = 0.6
 	m.collision_mode = ParticleProcessMaterial.COLLISION_HIDE_ON_CONTACT
+	m.sub_emitter_mode = ParticleProcessMaterial.SUB_EMITTER_AT_COLLISION     # a splash where each drop lands
+	m.sub_emitter_amount_at_collision = 1
 	_rain.process_material = m
 	var q := QuadMesh.new()
 	q.size = Vector2(0.012, 0.45)
@@ -76,12 +83,92 @@ func _ready() -> void:
 	q.material = _mesh_mat
 	_rain.draw_pass_1 = q
 	add_child(_rain)
+	_splash = _splashes()
+	add_child(_splash)
+	_rain.sub_emitter = _rain.get_path_to(_splash)
+	_clouds = make_clouds()
+	add_child(_clouds)
 	# roofs keep the rain off
 	_roof = GPUParticlesCollisionHeightField3D.new()
 	_roof.size = Vector3(34, 40, 34)
 	_roof.resolution = GPUParticlesCollisionHeightField3D.RESOLUTION_1024
 	_roof.update_mode = GPUParticlesCollisionHeightField3D.UPDATE_MODE_WHEN_MOVED
 	add_child(_roof)
+
+## Droplets thrown up where the rain lands, on the ground and on roofs (the rain's sub-emitter).
+func _splashes() -> GPUParticles3D:
+	var p := GPUParticles3D.new()
+	p.amount = 2400
+	p.lifetime = 0.22
+	p.emitting = false
+	p.local_coords = false
+	p.visibility_aabb = AABB(Vector3(-20, -20, -20), Vector3(40, 30, 40))
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var m := ParticleProcessMaterial.new()
+	m.direction = Vector3.UP
+	m.spread = 55.0
+	m.initial_velocity_min = 0.5
+	m.initial_velocity_max = 1.4
+	m.gravity = Vector3(0, -9.8, 0)
+	m.scale_min = 0.5
+	m.scale_max = 1.2
+	var fade := Curve.new()
+	fade.add_point(Vector2(0.0, 0.6))
+	fade.add_point(Vector2(0.3, 1.0))
+	fade.add_point(Vector2(1.0, 0.0))
+	var ct := CurveTexture.new()
+	ct.curve = fade
+	m.scale_curve = ct
+	p.process_material = m
+	var q := QuadMesh.new()
+	q.size = Vector2(0.035, 0.05)
+	_splash_mat = StandardMaterial3D.new()
+	_splash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_splash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_splash_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	var dot := GradientTexture2D.new()
+	dot.fill = GradientTexture2D.FILL_RADIAL
+	dot.fill_from = Vector2(0.5, 0.5)
+	dot.fill_to = Vector2(0.5, 0.0)
+	dot.width = 16
+	dot.height = 16
+	dot.gradient = Gradient.new()
+	dot.gradient.set_color(0, Color(1, 1, 1, 1))
+	dot.gradient.set_color(1, Color(1, 1, 1, 0))
+	_splash_mat.albedo_texture = dot
+	_splash_mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	_splash_mat.distance_fade_min_distance = 0.3
+	_splash_mat.distance_fade_max_distance = 1.0
+	q.material = _splash_mat
+	p.draw_pass_1 = q
+	return p
+
+## A sheet high above that only casts shadows: the clouds' shade drifting over the ground (cloud_shadow.gdshader).
+static func make_clouds() -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(900, 900)
+	mi.mesh = pm
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/cloud_shadow.gdshader")
+	m.set_shader_parameter("noise_tex", Kit.noise())
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+	mi.extra_cull_margin = 400.0
+	return mi
+
+## Put the sheet between the sun and the ground round you, and let it drift with the wind.
+static func place_clouds(mi: MeshInstance3D, sun: DirectionalLight3D, at: Vector3, drift: Vector2, cover: float) -> void:
+	var dir := -sun.global_transform.basis.z           # the way the light travels
+	mi.visible = sun.visible and dir.y < -0.14 and cover > 0.02
+	if not mi.visible:
+		return
+	var back := Vector2(dir.x, dir.z) / -dir.y * CLOUD_UP
+	mi.global_position = Vector3(at.x - back.x, at.y + CLOUD_UP, at.z - back.y).snapped(Vector3(8, 1, 8))
+	var m: ShaderMaterial = mi.material_override
+	m.set_shader_parameter("drift", drift)
+	m.set_shader_parameter("cover", cover)
 
 func change(k: String, now := false) -> void:
 	kind = k
@@ -120,6 +207,7 @@ func tick(delta: float, player: Node3D, dayness: float) -> void:
 	_blend(clampf(dm * 0.03, 0.0, 1.0))
 	Game.wet = move_toward(Game.wet, 1.0 if Game.rain > 0.25 else 0.0, dm * (0.04 if Game.rain > 0.25 else 0.008))
 	RenderingServer.global_shader_parameter_set("zone_wet", Game.wet)
+	RenderingServer.global_shader_parameter_set("zone_rain", Game.rain)
 	# where you are
 	var p := player.global_position
 	Game.indoors = lerpf(Game.indoors, 1.0 if player.shelter > 0 else 0.0, clampf(delta * 2.5, 0.0, 1.0))
@@ -132,9 +220,14 @@ func tick(delta: float, player: Node3D, dayness: float) -> void:
 		var c := cam.global_position.snapped(Vector3(3, 100, 3))
 		if Game.rain > 0.02 and _roof.global_position.distance_to(Vector3(c.x, 14, c.z)) > 4.5:
 			_roof.global_position = Vector3(c.x, 14, c.z)
+	var sun = get_parent().get("sun")
+	if cam and sun is DirectionalLight3D:
+		_drift += Vector2(0.89, 0.45) * (3.0 + Game.wind * 12.0) * delta * Game.time_scale
+		place_clouds(_clouds, sun, cam.global_position, _drift, clampf(0.12 + Game.overcast * 0.6, 0.0, 0.75) * (1.0 - Game.em_vis))
 	_rain.emitting = Game.rain > 0.03
 	_rain.amount_ratio = clampf(Game.rain, 0.05, 1.0)
 	_mesh_mat.albedo_color = Color(0.62, 0.66, 0.7, 0.3) * Color(lerpf(0.16, 0.85, dayness), lerpf(0.18, 0.85, dayness), lerpf(0.24, 0.85, dayness), 1.0)
+	_splash_mat.albedo_color = Color(_mesh_mat.albedo_color, 0.45)
 	if kind == "storm" and Game.rain > 0.6 and not get_tree().paused:
 		_bolt -= delta
 		if _bolt <= 0.0:
