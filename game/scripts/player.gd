@@ -43,6 +43,8 @@ var rad_rate := 0.0          # radiation dose you are taking in, per second
 var _extra_rad := 0.0
 var _geiger := 0.0
 var _crazy: AudioStreamPlayer
+var _alarm_cd := 0.0
+var _was_rate := 0.0
 var _bolt_cd := 0.0
 var _drift := Vector3.ZERO   # a pull (a vortex) for this frame
 const BLOOM_MAX := 0.04
@@ -578,8 +580,8 @@ func _radiation(delta: float) -> void:
 	_extra_rad = 0.0
 	for k in Game.places:
 		var pl: Dictionary = Game.places[k]
-		if pl.has("rad") and global_position.distance_to(pl["pos"]) < float(pl.get("r", 5.0)):
-			rate += float(pl["rad"])
+		if pl.has("rad"):
+			rate += float(pl["rad"]) * rad_falloff(global_position.distance_to(pl["pos"]), float(pl.get("r", 5.0)))
 	rate += Items.art_rad() * Game.MIN_PER_SEC * Game.time_scale
 	if int(Game.upg.get("suit", 0)) >= 1:
 		rate *= 0.3
@@ -595,6 +597,20 @@ func _radiation(delta: float) -> void:
 		Sfx.ui("geiger_tick", minf(-11.0 + rate * 2.5, -3.0), 0.12)
 	if rate > 3.0 and (_crazy == null or not is_instance_valid(_crazy)):
 		_crazy = Sfx.play("geiger_crazy", -14.0, 0.0)
+	# the dosimeter's alarm: three beeps when the rate goes over the line
+	_alarm_cd = maxf(0.0, _alarm_cd - delta)
+	if rate > 1.0 and _was_rate <= 1.0 and _alarm_cd <= 0.0:
+		_alarm_cd = 8.0
+		for i in 3:
+			Sfx.later(0.16 * i, "pda_beep", -6.0)
+	_was_rate = rate
+
+## How much of a hot place's dose reaches you at `d` metres from its middle: all of it
+## inside its radius, and a tail outside it so the counter starts to click as you come near.
+func rad_falloff(d: float, radius: float) -> float:
+	if d < radius:
+		return 1.0
+	return 0.3 * pow(1.0 - smoothstep(radius, radius * 1.8, d), 2.0)
 
 var _scoped := false
 var _cycle := 0.0                # seconds until you work the pump or the bolt

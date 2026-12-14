@@ -86,7 +86,8 @@ func apply(delta: float, env: Environment, lens: ShaderMaterial, player: Node3D,
 	lens.set_shader_parameter("lights", Vector3(n[7].r, n[7].g, n[7].b))
 	lens.set_shader_parameter("aberration", n[5] + low * 1.5 + player.hurt_flash * 8.0 + Game.edge + rush * 5.0 + wave * 6.0)
 	lens.set_shader_parameter("drops", Game.rain * (1.0 - Game.indoors))
-	lens.set_shader_parameter("rad", smoothstep(0.05, 4.0, player.rad_rate) if not player.dead else 0.0)
+	lens.set_shader_parameter("rad", smoothstep(0.02, 3.0, player.rad_rate) if not player.dead else 0.0)
+	lens.set_shader_parameter("sick", smoothstep(45.0, 90.0, Game.rad) if not player.dead else 0.0)
 	lens.set_shader_parameter("noise_burst", Game.edge * 0.5 + (0.35 * (1.0 - Game.indoors) * Game.em_vis if Game.emission != 1 else 0.0))
 	if fill == null:
 		fill = OmniLight3D.new()

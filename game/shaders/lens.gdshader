@@ -10,6 +10,7 @@ uniform float aberration = 0.0;      // in pixels at the edge
 uniform float drops = 0.0;
 uniform float noise_burst = 0.0;
 uniform float rad = 0.0;            // 0...1: a hot place. Grain, and white specks where particles strike the camera
+uniform float sick = 0.0;           // 0 well, 1 a heavy dose taken: colour drains and the edges swim
 uniform float hurt = 0.0;           // 0 well, 1 dying: the edges blur and close in, with the heart
 uniform vec3 shadows = vec3(0.94, 1.0, 1.04);
 uniform vec3 lights = vec3(1.04, 1.0, 0.94);
@@ -58,6 +59,10 @@ void fragment() {
 		vec2 sq = uv * vec2(px.y / px.x, 1.0);
 		uv -= (drop_layer(sq, 13.0, TIME) + drop_layer(sq + 4.3, 24.0, TIME * 1.3) * 0.6) * 0.016;
 	}
+	if (sick > 0.001) {
+		float sw = sin(TIME * 0.9) * sin(TIME * 0.37 + 2.0);
+		uv += mid * dot(mid, mid) * sick * 0.03 * sw + vec2(sin(uv.y * 9.0 + TIME * 1.3), cos(uv.x * 7.0 + TIME)) * 0.0015 * sick;
+	}
 	float tear = step(0.985, h1(vec2(floor(uv.y * 90.0), floor(TIME * 18.0)))) * noise_burst;
 	uv.x += tear * (h1(vec2(floor(TIME * 30.0), 2.0)) - 0.5) * 0.05;
 	vec3 c = texture(screen, uv).rgb;
@@ -91,11 +96,37 @@ void fragment() {
 	float r = h1(floor(SCREEN_UV / px / 1.4) + fract(TIME * 7.0) * 100.0);
 	c += (r - 0.5) * (grain + noise_burst * 0.06 + rad * 0.09) * (1.0 - l * 0.5);
 	if (rad > 0.001) {
-		// specks: a pixel or two lit for a frame, more of them the hotter it is
-		vec2 cell = floor(SCREEN_UV / px / 2.0);
-		float hit = h1(cell + floor(TIME * 24.0) * 1.37);
-		float speck = step(1.0 - rad * rad * 0.0014 - rad * 0.0004, hit);
-		c = mix(c, vec3(0.92, 0.95, 0.9), speck * (0.55 + 0.45 * h1(cell + 5.1)));
+		// what radiation does to a camera: pixels struck for a frame, a few in a cluster,
+		// and now and then a short bright track where a particle skims across the sensor
+		vec2 pix = SCREEN_UV / px;
+		vec2 cell = floor(pix / 3.0);
+		float f = floor(TIME * 24.0);
+		float hit = h1(cell + f * 1.37);
+		float speck = step(1.0 - rad * rad * 0.004 - rad * 0.0008, hit);
+		vec2 at = (cell + vec2(h1(cell + f), h1(cell - f)) * 0.6 + 0.2) * 3.0;
+		speck *= smoothstep(1.6, 0.4, length(pix - at));
+		vec2 big = floor(pix / 40.0);
+		float th = h1(big + f * 2.17);
+		float track = 0.0;
+		if (th > 1.0 - rad * 0.03) {
+			vec2 o = (big + vec2(h1(big + f + 3.0), h1(big + f + 7.0))) * 40.0;
+			float a = h1(big + f + 11.0) * 6.2831;
+			vec2 dir = vec2(cos(a), sin(a));
+			float along = dot(pix - o, dir);
+			float len = 6.0 + 18.0 * h1(big + f + 13.0);
+			float across = abs(dot(pix - o, vec2(-dir.y, dir.x)));
+			track = smoothstep(1.2, 0.2, across) * step(0.0, along) * step(along, len) * (1.0 - along / len * 0.6);
+		}
+		c = mix(c, vec3(0.95, 0.97, 0.92), clamp(speck * (0.6 + 0.4 * h1(cell + 5.1)) + track, 0.0, 1.0));
+		// the picture flickers a little with the noise
+		c *= 1.0 - rad * 0.06 * h1(vec2(f, 3.0));
+	}
+	if (sick > 0.001) {
+		// radiation sickness: the colour drains in slow waves, and the edges darken and swim
+		float wave = 0.5 + 0.5 * sin(TIME * 0.7) * sin(TIME * 0.31 + 1.0);
+		float g = dot(c, vec3(0.3, 0.59, 0.11));
+		c = mix(c, vec3(g) * vec3(0.95, 1.0, 0.88), sick * (0.25 + 0.35 * wave));
+		c *= 1.0 - smoothstep(0.3, 0.9, far) * sick * (0.25 + 0.3 * wave);
 	}
 	COLOR = vec4(c, 1.0);
 }

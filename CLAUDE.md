@@ -48,6 +48,7 @@ Rules:
 - Logic tests: run Godot with `--headless`, with `-- --no-llm --no-voice --no-autostart --selftest` after it.
 - Screenshots: `python dev/hidden.py --shots=<absolute folder>`. Headless Godot can't render images, so this runs the game on a hidden Windows desktop with audio off.
 - Never launch `Play.cmd` or the game normally to test.
+- Effects (anomalies, bullet hits, the radiation screen) on their own: the scene `res://dev/fxlab.tscn` with `-- --out=<folder> [--only=burner,electro,acid,vortex,impact,rad]`. On Ubuntu, run the Linux Godot in `engine/` under `xvfb-run` with `--audio-driver Dummy`. It takes about a minute, even without a GPU.
 
 ## The player's logs
 - The game records every session in `logs/`, and F8 in the game saves a report (screenshot, state, the user's words) in `logs/reports/`. When the user mentions a report, a problem in the game or the difficulty, run `python dev/logs.py` first.
