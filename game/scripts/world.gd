@@ -519,6 +519,7 @@ func _facade(b: Node3D, w: float, d: float, h: float, look: String, doors: Array
 	var fl_y := (float(f["base"]) - float(f.get("ground", 0.0))) * float(f["s"]) - 0.25 - fl_h * 3.0 if f.has("s") else 0.0
 	var tone := fposmod(absf(b.position.x * 0.37 + b.position.z * 0.91), 1.0)      # (not from rng: that would change the map)
 	opts["tint"] = Color(0.97 + 0.07 * tone, 0.98 + 0.03 * sin(tone * 9.0), 1.0 - 0.07 * tone)
+	var out_faces := PackedVector3Array()
 	for cp in copies:
 		for p in parts:
 			var mi := MeshInstance3D.new()
@@ -530,6 +531,8 @@ func _facade(b: Node3D, w: float, d: float, h: float, look: String, doors: Array
 				mi.free()
 				continue
 			b.add_child(mi)
+			if look in OVERHANG:
+				_overhang_faces(mi, clip, w, d, out_faces)
 			if BOARDED.has(str(b.get_meta("label"))) and RECESS.has(look):
 				_note_frames(str(b.get_meta("label")), mi, clip, RECESS[look], d / 2.0 + 0.05)
 			for si in mi.mesh.get_surface_count():
@@ -551,9 +554,37 @@ func _facade(b: Node3D, w: float, d: float, h: float, look: String, doors: Array
 				m.set_shader_parameter("tame", 0.95 if look == "tower16" else 0.4)
 				mi.set_surface_override_material(si, m)
 	root.free()
+	if out_faces.size() > 0:          # what sticks out of the box (balconies, porches, wings) is solid where you walk
+		var sh := ConcavePolygonShape3D.new()
+		sh.backface_collision = true
+		sh.set_faces(out_faces)
+		var cs := CollisionShape3D.new()
+		cs.shape = sh
+		_body_for(b).add_child(cs)
 	if h > 12.0 and look != "tower16":
 		_ivy(b, w, d, h, 4.5 if look == "tower16" else 2.0)
 	return true
+
+## Facades whose balconies and porches stand out of the building's box (the others fit it, or are too detailed to collide with).
+const OVERHANG := ["khrush2", "panelka", "panelapt", "tower16"]
+
+## The triangles of a facade part (in the building's space) that stand outside the building's box,
+## low enough to walk into, and inside the part of the copy that is shown.
+func _overhang_faces(mi: MeshInstance3D, clip: Vector4, w: float, d: float, out: PackedVector3Array) -> void:
+	var f := mi.mesh.get_faces()
+	var xf := mi.transform
+	for i in range(0, f.size(), 3):
+		var a := xf * f[i]
+		var bb := xf * f[i + 1]
+		var c := xf * f[i + 2]
+		var m := (a + bb + c) / 3.0
+		if m.y < 0.15 or m.y > 3.0 or m.x < clip.x or m.x > clip.y:
+			continue
+		if absf(m.z) < d / 2.0 + 0.15 and absf(m.x) < w / 2.0 + 0.15:
+			continue
+		out.append(a)
+		out.append(bb)
+		out.append(c)
 
 ## Copies of a model that make a block of this size: sections side by side, each
 ## shortened by taking its two ends, with storeys repeated or left out.
