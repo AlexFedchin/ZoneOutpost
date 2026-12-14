@@ -10,8 +10,9 @@ const FONTS := {
 }
 const INK := Color(0.10, 0.10, 0.16)
 const RED := Color(0.62, 0.10, 0.07)
-const GREEN := Color(0.55, 0.95, 0.62)
+const GLOW := Color(1.0, 0.70, 0.26)      # the PDA screen: the same amber as the HUD
 const AMBER := Color(1.0, 0.76, 0.33)
+const BRIGHT := Color(1.0, 0.93, 0.74)    # what is chosen or worth a look, on the PDA
 
 var kind := ""
 var size_m := Vector2.ONE
@@ -113,7 +114,7 @@ void fragment() {
 	c *= 0.93 + 0.07 * sin(u.y * 940.0 * 1.57);
 	float v = smoothstep(0.0, 0.05, u.x) * smoothstep(1.0, 0.95, u.x) * smoothstep(0.0, 0.04, u.y) * smoothstep(1.0, 0.96, u.y);
 	c *= 0.45 + 0.55 * v;
-	c += vec3(0.05, 0.06, 0.06) * smoothstep(0.25, 0.0, abs(u.x * 0.8 + u.y - 0.55) ) * 0.6;   // dusty glass
+	c += vec3(0.06, 0.05, 0.04) * smoothstep(0.25, 0.0, abs(u.x * 0.8 + u.y - 0.55) ) * 0.6;   // dusty glass
 	ALBEDO = c * lit;
 }"""
 		sm.shader = sh
@@ -172,17 +173,17 @@ static func theme_for(k: String) -> Theme:
 	var paper := k == "clipboard"
 	th.default_font = font("type" if paper else "mono")
 	th.default_font_size = 26 if paper else 28
-	th.set_color("font_color", "Label", INK if paper else GREEN)
-	th.set_color("default_color", "RichTextLabel", INK if paper else GREEN)
-	th.set_color("font_color", "Button", INK if paper else GREEN)
+	th.set_color("font_color", "Label", INK if paper else GLOW)
+	th.set_color("default_color", "RichTextLabel", INK if paper else GLOW)
+	th.set_color("font_color", "Button", INK if paper else GLOW)
 	for s in ["font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
-		th.set_color(s, "Button", RED if paper else Color(0.03, 0.06, 0.04))
-	th.set_color("font_disabled_color", "Button", Color(INK, 0.35) if paper else Color(GREEN, 0.3))
+		th.set_color(s, "Button", RED if paper else Color(0.07, 0.04, 0.01))
+	th.set_color("font_disabled_color", "Button", Color(INK, 0.35) if paper else Color(GLOW, 0.3))
 	var none := StyleBoxEmpty.new()
 	none.content_margin_left = 10
 	none.content_margin_right = 10
 	var on := StyleBoxFlat.new()
-	on.bg_color = Color(GREEN, 0.9)
+	on.bg_color = Color(GLOW, 0.9)
 	on.content_margin_left = 10
 	on.content_margin_right = 10
 	for s in ["normal", "hover", "focus", "pressed", "disabled", "hover_pressed"]:

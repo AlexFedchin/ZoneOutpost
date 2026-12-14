@@ -141,7 +141,7 @@ func _open() -> void:
 	box.offset_top = -190
 	box.add_theme_constant_override("separation", 14)
 	dim.add_child(box)
-	box.add_child(PropUi.label("What is wrong?", "stencil", 44, PropUi.GREEN))
+	box.add_child(PropUi.label("What is wrong?", "stencil", 44, PropUi.GLOW))
 	_text = TextEdit.new()
 	_text.custom_minimum_size = Vector2(760, 190)
 	_text.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY

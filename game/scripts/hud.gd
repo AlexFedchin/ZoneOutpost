@@ -27,10 +27,12 @@ var _who: Node3D
 var _seen := 0.0
 var _talk := ""              # who you are talking to
 var _trading := false
-var _log: RichTextLabel
 var _opts: VBoxContainer
 var bag: Bag                 # the backpack, and the trade
-var _money: Label
+var _holo: Holo              # your answers in a conversation
+var _holo_on := false
+var _who_lab: Label
+var _root: Control
 var dose: Label              # the radiation dose
 var det: Label               # what the detector shows
 
@@ -64,6 +66,23 @@ class Tape extends PanelContainer:
 		lab.add_theme_constant_override("shadow_offset_y", 2)
 		add_child(lab)
 		rotation = rot
+	## The HUD's amber instead: dark glass, a glowing bar at the left, amber letters.
+	func amber(text_col: Color) -> Tape:
+		var s := (get_theme_stylebox("panel") as StyleBoxFlat).duplicate() as StyleBoxFlat
+		s.bg_color = Color(0.035, 0.022, 0.006, 0.74)
+		s.border_color = Color(Holo.TONE, 0.9)
+		s.border_width_top = 0
+		s.border_width_left = 3
+		s.shadow_color = Color(Holo.TONE, 0.10)
+		s.shadow_size = 6
+		s.shadow_offset = Vector2.ZERO
+		add_theme_stylebox_override("panel", s)
+		lab.add_theme_color_override("font_color", text_col)
+		lab.add_theme_color_override("font_shadow_color", Color(Holo.TONE, 0.35))
+		lab.add_theme_constant_override("shadow_offset_x", 0)
+		lab.add_theme_constant_override("shadow_offset_y", 0)
+		lab.add_theme_constant_override("shadow_outline_size", 6)
+		return self
 	func say(t: String) -> void:
 		if lab.text != t:
 			lab.text = t
@@ -72,13 +91,14 @@ class Tape extends PanelContainer:
 func _ready() -> void:
 	layer = 5
 	var root := Control.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var th := Theme.new()
 	th.default_font = PropUi.font("type")
 	th.default_font_size = 20
 	root.theme = th
 	add_child(root)
+	_root = root
 
 	vignette = ColorRect.new()
 	vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -119,11 +139,11 @@ void fragment() {
 	gunmark = GunMark.new()
 	root.add_child(gunmark)
 
-	prompt = Tape.new(19)
+	prompt = Tape.new(19).amber(Holo.TONE)
 	root.add_child(prompt)
-	name_tape = Tape.new(25, Color(0.36, 0.06, 0.05, 0.96), -0.035)
+	name_tape = Tape.new(25).amber(Holo.BRIGHT)
 	root.add_child(name_tape)
-	role_tape = Tape.new(16, Color(0.075, 0.075, 0.085, 0.96), 0.02)
+	role_tape = Tape.new(16).amber(Holo.TONE)
 	root.add_child(role_tape)
 
 	warn = _label(root, "", 25, HORIZONTAL_ALIGNMENT_CENTER)
@@ -132,7 +152,8 @@ void fragment() {
 	_outline(warn, 8)
 
 	center = _label(root, "", 44, HORIZONTAL_ALIGNMENT_CENTER)
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)      # offsets too, or it sits in the corner
+	center.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	center.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_outline(center, 10)
 
@@ -151,6 +172,7 @@ void fragment() {
 	subs.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(subs)
 
+	_build_holo()
 	bag = Bag.new()
 	add_child(bag)
 	bag.closed.connect(func() -> void:
@@ -240,6 +262,10 @@ func update(p, info: Dictionary) -> void:
 			role_tape.position = name_tape.position + Vector2(16, name_tape.size.y + 1)
 			name_tape.modulate.a = k
 			role_tape.modulate.a = k
+	var want := dialog_open() and not bag.is_open()
+	if want != _holo_on:
+		_holo_on = want
+		_holo.show_it(want)
 	var what: String = f.prompt() if f and not (f is CharacterBody3D) else ""
 	prompt.visible = what != ""
 	if what != "":
@@ -288,50 +314,46 @@ func subtitle(who: String, t: String, radio: bool) -> void:
 func big(t: String) -> void:
 	center.text = t
 
-# ------------------------------------------------------------------ the clipboard: talking
-func _head(t: String, right := "") -> void:
-	var h := PropUi.label(t.to_upper(), "stencil", 50 if t.length() < 14 else 40, Color(PropUi.INK, 0.92))
-	h.position = Vector2(60, 112)
-	hands.board.root.add_child(h)
-	_money = PropUi.label(right, "hand", 46, PropUi.RED)
-	_money.position = Vector2(60, 204)
-	hands.board.root.add_child(_money)
+# ------------------------------------------------------------------ talking: an amber hologram of your answers
+const HOLO_W := 820.0
+
+func _build_holo() -> void:
+	_holo = Holo.new()
+	_holo.visible = false
+	_place(_holo, 0.5, 1.0, -HOLO_W * 0.5, -300, HOLO_W, 270)
+	_root.add_child(_holo)
+	var v := VBoxContainer.new()
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.offset_left = 26
+	v.offset_right = -26
+	v.offset_top = 16
+	v.offset_bottom = -14
+	v.add_theme_constant_override("separation", 2)
+	_holo.root.add_child(v)
+	_who_lab = PropUi.label("", "mono", 21, Color(Holo.BRIGHT, 0.85))
+	v.add_child(_who_lab)
+	var line := ColorRect.new()
+	line.color = Color(Holo.TONE, 0.45)
+	line.custom_minimum_size = Vector2(0, 2)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(line)
+	_opts = VBoxContainer.new()
+	_opts.add_theme_constant_override("separation", 0)
+	v.add_child(_opts)
+	var hint := PropUi.label("CLICK OR PRESS 1-9.  ESC TO LEAVE", "mono", 16, Color(Holo.TONE, 0.5))
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	v.add_child(hint)
 
 func open_dialog(who: String) -> void:
 	_talk = who
-	hands.raise("board")
-	_dialog_page()
-	_log.clear()
+	_who_lab.text = "TALKING TO  " + who.to_upper()
+	Sfx.ui("pda_on", -16.0)
 
-func _dialog_page() -> void:
-	hands.board.clear()
-	_head(_talk)
-	if _log == null or not is_instance_valid(_log) or _log.is_queued_for_deletion():
-		_log = RichTextLabel.new()
-		_log.bbcode_enabled = true
-		_log.scroll_following = true
-		_log.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_log.add_theme_font_override("normal_font", PropUi.font("type"))
-		_log.add_theme_font_size_override("normal_font_size", 27)
-		_log.add_theme_color_override("default_color", PropUi.INK)
-		_log.add_theme_constant_override("line_separation", 3)
-		_log.position = Vector2(62, 214)
-		_log.size = Vector2(586, 332)
-	hands.board.root.add_child(_log)
-	_opts = VBoxContainer.new()
-	_opts.position = Vector2(54, 562)
-	_opts.size = Vector2(600, 340)
-	_opts.add_theme_constant_override("separation", -7)
-	hands.board.root.add_child(_opts)
-	var hint := PropUi.label("click or press 1-9. Esc to leave.", "type", 19, Color(PropUi.INK, 0.5))
-	hint.position = Vector2(62, 918)
-	hands.board.root.add_child(hint)
-
+## A line of the conversation: shown as a subtitle like any other speech.
 func add_line(who: String, t: String, mine := false) -> void:
-	if _log == null or not is_instance_valid(_log):
+	if not dialog_open():
 		return
-	Sfx.ui("pencil", -20.0)
-	_log.append_text("[color=%s]%s[/color] %s\n" % ["#3a4f35" if mine else "#8c1f15", "-" if mine else who.split(" ")[-1].replace("'", "") + ":", t])
+	subtitle("You" if mine else who, t, false)
 
 ## Show the player's reply options. `items`: [{"text", "dim"}]
 func set_options(items: Array) -> void:
@@ -340,13 +362,28 @@ func set_options(items: Array) -> void:
 	for c in _opts.get_children():
 		_opts.remove_child(c)
 		c.queue_free()
+	var rows := 0
 	for i in items.size():
-		var b := PropUi.InkButton.new("%d.  %s" % [i + 1, items[i]["text"]], 41)
+		var b := Button.new()
+		b.text = "%d.  %s" % [i + 1, items[i]["text"]]
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.custom_minimum_size.x = HOLO_W - 52.0
+		b.add_theme_font_size_override("font_size", 25)
 		b.focus_mode = Control.FOCUS_NONE
 		if items[i].get("dim", false):
-			b.add_theme_color_override("font_color", Color(PropUi.INK, 0.45))
-		b.pressed.connect(func() -> void: option_chosen.emit(i), CONNECT_DEFERRED)
+			b.add_theme_color_override("font_color", Color(Holo.TONE, 0.5))
+		b.mouse_entered.connect(func() -> void: Sfx.ui("pda_tick", -24.0))
+		b.pressed.connect(func() -> void:
+			Sfx.ui("pda_key", -16.0)
+			option_chosen.emit(i), CONNECT_DEFERRED)
 		_opts.add_child(b)
+		rows += 1 + int(str(items[i]["text"]).length() / 52)
+	var h := 76.0 + rows * 41.0
+	_holo.offset_top = -h - 28.0
+	_holo.offset_bottom = -28.0
+	subs.offset_bottom = _holo.offset_top - 10.0
+	subs.offset_top = subs.offset_bottom - 240.0
 
 func close_dialog() -> void:
 	if not dialog_open():
@@ -355,7 +392,9 @@ func close_dialog() -> void:
 		_trading = false
 		bag.close()
 	_talk = ""
-	hands.raise("")
+	Sfx.ui("pda_off", -16.0)
+	subs.offset_bottom = -40.0
+	subs.offset_top = -280.0
 	dialog_closed.emit()
 
 func dialog_open() -> bool:

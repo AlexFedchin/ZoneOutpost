@@ -132,16 +132,21 @@ func _draw() -> void:
 	var at := Vector2(-f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x * 0.5, R + 38.0)
 	draw_string_outline(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, 9, Color(0, 0, 0, 0.85))
 	draw_string(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, TONE)
-	# the nearest active job
+	# the tracked job (chosen on the PDA) and the step you are on
 	var task: String = jobs.task_line() if jobs else ""
 	if task != "":
 		var tf := PropUi.font("type")
-		var line_h := tf.get_height(20)
-		var cut := task
-		while cut.length() > 3 and tf.get_multiline_string_size(cut, HORIZONTAL_ALIGNMENT_LEFT, 330.0, 20).y > line_h * 2.0 + 1.0:
-			cut = cut.substr(0, cut.length() - 2).strip_edges()
-			task = cut + "..."
-		# left aligned, at least 8 px inside the screen
-		var tat := Vector2(8.0 - global_position.x - _c.x, R + 66.0)
-		draw_multiline_string_outline(tf, tat, task, HORIZONTAL_ALIGNMENT_LEFT, 330.0, 20, 2, 6, Color(0, 0, 0, 0.85))
-		draw_multiline_string(tf, tat, task, HORIZONTAL_ALIGNMENT_LEFT, 330.0, 20, 2, Color(TONE, 0.9))
+		var parts := task.split("\n")
+		var tat := Vector2(8.0 - global_position.x - _c.x, R + 66.0)       # left aligned, 8 px inside the screen
+		for i in parts.size():
+			var fs := 20 if i == 0 else 17
+			var lines := 2
+			var cut := parts[i]
+			var txt := cut
+			while cut.length() > 3 and tf.get_multiline_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, 330.0, fs).y > tf.get_height(fs) * lines + 1.0:
+				cut = cut.substr(0, cut.length() - 2).strip_edges()
+				txt = cut + "..."
+			var hgt := tf.get_multiline_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, 330.0, fs).y
+			draw_multiline_string_outline(tf, tat, txt, HORIZONTAL_ALIGNMENT_LEFT, 330.0, fs, lines, 6, Color(0, 0, 0, 0.85))
+			draw_multiline_string(tf, tat, txt, HORIZONTAL_ALIGNMENT_LEFT, 330.0, fs, lines, Color(TONE, 0.9 if i == 0 else 0.7))
+			tat.y += hgt + 2.0

@@ -35,6 +35,8 @@ var _hurt_snd := 0.0
 var _bloom := 0.0            # error added by firing, radians
 var _since := 9.0            # seconds since the last shot
 var _kick := Vector2.ZERO    # how fast recoil is turning the view: yaw, pitch
+var _jolt := Vector2.ZERO    # the muzzle's jump that springs back: yaw, pitch, radians
+var _jolt_v := Vector2.ZERO
 var _pull := 0.0             # to which side the gun climbs just now
 var last_dir := Vector3.ZERO # where the last bullet went
 var rad_rate := 0.0          # radiation dose you are taking in, per second
@@ -160,7 +162,8 @@ func use_antirad() -> bool:
 	elif int(Game.loot.get("vodka", 0)) > 0:
 		Items.give("vodka", -1)
 		Game.rad = maxf(0.0, Game.rad - 15.0)
-		Sfx.play("medkit_pills", -10.0)
+		Sfx.play("bottle_open", -8.0)           # the cap, then a long pull from the bottle
+		Sfx.later(0.55, "drink_bottle", -6.0)
 		Game.notify.emit("Vodka: a little less radiation")
 	else:
 		Game.notify.emit("Nothing against radiation")
@@ -376,9 +379,15 @@ func _out_of_ammo() -> void:
 ## Recoil turns the view.
 func _process(delta: float) -> void:
 	_since += delta
+	# the jump: a stiff, slightly bouncy spring that brings the sights back near where they were
+	var was := _jolt
+	var step := minf(delta, 0.033)
+	_jolt_v += (-_jolt * 210.0 - _jolt_v * 19.0) * step
+	_jolt += _jolt_v * step
 	if not dead and skinning == null:
-		rotate_y(_kick.x * delta)
-		cam.rotation.x = clampf(cam.rotation.x + _kick.y * delta, -1.45, 1.45)
+		var dj := _jolt - was
+		rotate_y((_kick.x * delta) + dj.x)
+		cam.rotation.x = clampf(cam.rotation.x + _kick.y * delta + dj.y, -1.45, 1.45)
 	_kick *= exp(-14.0 * delta)
 
 ## How far off a bullet can go, radians. Nothing when you look down the sights.
@@ -505,7 +514,7 @@ func _physics_process(delta: float) -> void:
 	legs.heading = atan2(-lv.x, -lv.z) if moving > 0.15 else 0.0
 	legs.visible = cam.rotation.x < -0.35 and not frozen and skinning == null      # only worth drawing when you look down
 	_shake = lerpf(_shake, 0.0, clampf(delta * 14.0, 0.0, 1.0))
-	cam.rotation.z = sin(Time.get_ticks_msec() * 0.07) * _shake * (0.012 + 0.008 * gun.ads)
+	cam.rotation.z = sin(Time.get_ticks_msec() * 0.07) * _shake * (0.012 + 0.008 * gun.ads) + gun.knife_lean()
 	cam.fov = lerpf(75.0, float(g().get("fov", 75.0)), smoothstep(0.0, 1.0, gun.ads)) + _shake * 0.9 * (1.0 - 0.6 * gun.ads) + rush * 5.0
 
 	if not frozen and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -547,8 +556,9 @@ func _radiation(delta: float) -> void:
 	elif Game.rad > 50.0:
 		hurt(0.5 * delta, "radiation sickness", Vector3.INF, true)
 	# the counter
-	if rate > 0.0 and randf() < (1.5 + rate * 6.0) * delta:
-		Sfx.ui("geiger_tick", minf(-20.0 + rate * 2.0, -10.0), 0.1)
+	# the counter: clicks come faster and louder the hotter it is (it was easy to miss)
+	if rate > 0.02 and randf() < (2.0 + rate * 9.0) * delta:
+		Sfx.ui("geiger_tick", minf(-11.0 + rate * 2.5, -3.0), 0.12)
 	if rate > 3.0 and (_crazy == null or not is_instance_valid(_crazy)):
 		_crazy = Sfx.play("geiger_crazy", -14.0, 0.0)
 
@@ -576,7 +586,7 @@ func _fire() -> void:
 	recoil = 1.0
 	_shake = minf(1.6, _shake + clampf(float(d["kick"]) * 28.0, 0.35, 1.5))
 	gun.shot(rounds() <= 0)
-	Sfx.play(d["snd"][0], d["snd"][1], 0.04)
+	Sfx.gun(d["snd"][0], d["snd"][1], float(d.get("boom", 0.0)), d["cal"] == "12 gauge")
 	if d.has("cycle"):
 		_cycle = d["cycle"][1]
 	if d.get("reload", "") != "break" and weapon != "nagant":
@@ -594,7 +604,11 @@ func _fire() -> void:
 	var long := 1.0 + 0.7 * _bloom / BLOOM_MAX
 	_pull = clampf(_pull * 0.8 + randf_range(-0.6, 0.6), -1.0, 1.0)
 	var k: float = d["kick"]
-	_kick += Vector2((_pull * 0.005 + randf_range(-0.003, 0.003)) * float(d["side"]), k * randf_range(0.8, 1.2)) * long * (0.7 + 0.3 * gun.ads) * 14.0
+	var push := Vector2((_pull * 0.005 + randf_range(-0.003, 0.003)) * float(d["side"]), k * randf_range(0.8, 1.2)) * long * (0.7 + 0.3 * gun.ads)
+	# most of it is a sharp jump that comes back; a little stays, more on full auto
+	var stays := 0.45 if d.get("auto", false) else 0.2
+	_kick += push * stays * 14.0
+	_jolt_v += push * Vector2(1.0, 1.0) * (1.0 - stays) * 34.0 * (1.25 if d.get("zoom", false) else 1.0)
 	_bloom = minf(BLOOM_MAX, _bloom + float(d["bloom"]))
 	_since = 0.0
 	var n: int = d.get("pellets", 1)
@@ -638,11 +652,11 @@ func _bullet(from: Vector3, dirv: Vector3, d: Dictionary, i: int, hurt_: Diction
 func _stab(deep: bool) -> void:
 	if fire_cd > 0.0 or gun.busy():
 		return
-	fire_cd = 0.95 if deep else 0.5
-	gun.slash(deep)
-	Sfx.later(0.06 if not deep else 0.16, "knife", -5.0)
+	var m: Array = gun.slash(deep)          # [how long it takes, when the blade bites]
+	fire_cd = float(m[0]) * (0.92 if deep else 0.78)
+	Sfx.later(maxf(0.02, float(m[1]) - 0.1), "knife", -5.0)
 	Blackbox.count("slashes")
-	await get_tree().create_timer(0.3 if deep else 0.14, false).timeout
+	await get_tree().create_timer(float(m[1]), false).timeout
 	if dead or weapon != "knife":
 		return
 	_shake = 0.5

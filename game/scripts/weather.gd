@@ -92,7 +92,7 @@ func change(k: String, now := false) -> void:
 
 func _blend(k: float) -> void:
 	var t: Array = KINDS[kind]
-	var em := 1.0 if Game.emission == 2 else (clampf(Game.emission_t / 75.0, 0.0, 1.0) * 0.7 if Game.emission == 1 else 0.0)
+	var em := Game.em_vis
 	Game.rain = lerpf(Game.rain, float(t[0]) * (1.0 - em), k)
 	Game.wind = lerpf(Game.wind, lerpf(t[1], 1.0, em), k)
 	Game.overcast = lerpf(Game.overcast, t[2], k)
@@ -114,7 +114,7 @@ func tick(delta: float, player: Node3D, dayness: float) -> void:
 		Game.mist = move_toward(Game.mist, Game.mist_override, delta / 20.0)
 	elif _mist_hold > 0.0:
 		_mist_hold -= delta
-		var em := 1.0 if Game.emission == 2 else (clampf(Game.emission_t / 75.0, 0.0, 1.0) * 0.7 if Game.emission == 1 else 0.0)
+		var em := Game.em_vis
 		Game.mist = move_toward(Game.mist, float(KINDS[kind][3]) * (1.0 - em), delta / 20.0)
 	_blend(clampf(dm * 0.03, 0.0, 1.0))
 	Game.wet = move_toward(Game.wet, 1.0 if Game.rain > 0.25 else 0.0, dm * (0.04 if Game.rain > 0.25 else 0.008))

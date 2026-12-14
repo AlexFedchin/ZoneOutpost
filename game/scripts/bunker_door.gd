@@ -42,7 +42,7 @@ func _physics_process(delta: float) -> void:
 			break
 	if want != _was_open:
 		_was_open = want
-		Sfx.at("creak" if want else "door_metal", global_position + Vector3(0, 1.2, 0), -2.0, 6.0, 0.08, 0.8 if want else 1.0)
+		Sfx.at("door_heavy_open" if want else "door_metal", global_position + Vector3(0, 1.2, 0), -3.0 if want else -2.0, 6.0, 0.06)
 	_k = move_toward(_k, 1.0 if want else 0.0, delta * (1.6 if want else 1.0))
 	var a := smoothstep(0.0, 1.0, _k) * OPEN
 	for l in _leaves:

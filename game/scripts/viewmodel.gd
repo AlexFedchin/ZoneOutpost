@@ -67,6 +67,10 @@ var _ak_body := -1
 var _ak_bind := Transform3D()      # the rifle's mesh -> that bone
 var _ak_mesh: Array = []
 var _guns := {}                    # gun -> the node it is drawn by
+var _mags := {}                    # rifle -> its magazine, drawn apart so a reload can pull it out
+var _ak_mag := -1                  # the bone the reload animation moves the magazine with
+var _mag_rel := Transform3D()      # the rifle's bone seen from the magazine's, when it sits in the gun
+var _reloading := false
 var _tips := {}                    # gun -> the end of its barrel, in that node
 var _hide_arm: Array = []          # the left arm's bones
 var _hands_right := -1
@@ -157,17 +161,43 @@ func _ready() -> void:
 	_ak_anim.play("Rig|AK_Draw")
 	_pm.visible = false
 
-func _dress(m: Node3D) -> void:
+## Ready a model for the hands. `grime`: how worn and dirty a gun is (the hands themselves stay as they are).
+func _dress(m: Node3D, grime := 1.0) -> void:
 	for mi in m.find_children("*", "MeshInstance3D", true, false):
 		var g := mi as MeshInstance3D
 		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		g.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		g.extra_cull_margin = 2.0
 		g.layers = 2                  # no bullet marks on it
+		var hands := "arm" in str(g.name).to_lower() or "arm" in str(g.mesh.resource_name).to_lower()
 		for si in g.mesh.get_surface_count():
 			var mt := g.mesh.surface_get_material(si).duplicate() as BaseMaterial3D
 			mt.metallic_specular = 0.35
+			if grime > 0.0 and not hands:
+				_grime(mt, grime)
 			g.set_surface_override_material(si, mt)
+
+const GRIME := {"mosin": 1.9, "svd": 1.5, "toz": 1.4, "obrez": 1.4}     # how much more worn than the rest
+
+## Years in the Zone: handled with dirty gloves, oiled and never polished. Duller and
+## rougher, darker, with real grime (an ambientCG overlay) over it in object space.
+func _grime(mt: BaseMaterial3D, k: float) -> void:
+	var c := mt.albedo_color
+	if mt.albedo_texture == null and (c.r + c.g + c.b) / 3.0 > 0.55:     # bare white steel: blued and worn dark
+		mt.albedo_color = Color(0.27, 0.27, 0.26)
+		mt.metallic = maxf(mt.metallic, 0.6)
+	mt.albedo_color = mt.albedo_color * Color(1.0, 1.0, 1.0).lerp(Color(0.78, 0.75, 0.70), k)
+	mt.metallic = mt.metallic * lerpf(1.0, 0.55, k)
+	mt.roughness = clampf(lerpf(mt.roughness, maxf(mt.roughness, 0.62) + 0.12, k), 0.0, 1.0)
+	mt.metallic_specular = lerpf(0.35, 0.22, k)
+	mt.detail_enabled = true
+	mt.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MIX
+	mt.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
+	mt.uv2_triplanar = true
+	mt.uv2_world_triplanar = false
+	mt.uv2_scale = Vector3.ONE * 6.0
+	mt.detail_albedo = Game.tex("res://assets/tex/SurfaceImperfections017_Color.jpg")
+	mt.detail_mask = Game.tex("res://assets/tex/SurfaceImperfections017_Opacity.jpg")
 
 ## The models look along -Y with Z up, and are drawn round a "head camera"
 ## bone, which goes where our camera is.
@@ -204,6 +234,9 @@ func _make_ak() -> void:
 	add_child(_ak)
 	_ak_sk = _ak.find_children("*", "Skeleton3D", true, false)[0]
 	_stand(_ak, _ak_sk, Vector3(0.02, -0.25, -0.015))
+	for i in _ak_sk.get_bone_count():
+		if _ak_sk.get_bone_name(i).begins_with("Pmag_0"):
+			_ak_mag = i
 	_open_sights()
 	_dress(_ak)
 	_ak_anim = _ak.find_children("*", "AnimationPlayer", true, false)[0]
@@ -317,7 +350,7 @@ func _make_pm() -> void:
 		if "bolt" in f[3]:
 			_sights["pm"] = [mi.transform * PM_REAR, mi.transform * PM_FRONT, Vector3.UP]
 		_parts["slide" if "bolt" in f[3] else ("mag" if "magazine" in f[3] else f[3])] = holder
-	_dress(_pm_gun)
+	_dress(_pm_gun, 1.35)            # it was the shiniest of them all
 	_pm_tip = Vector3(0, -0.02, -0.161 * 1.47)
 	model.free()
 	# where it sits in the hand, by the way the hand stands at rest
@@ -386,14 +419,23 @@ func _make_gun(id: String) -> void:
 	var norm := Transform3D(turn.scaled(Vector3.ONE * k), home - (at.call(d["trig"]) as Vector3) * k)
 	var node := Node3D.new()
 	add_child(node)
+	var mag := Node3D.new()
 	for e in found:
 		var mi := MeshInstance3D.new()
 		mi.mesh = e[0]
 		mi.transform = norm * (e[1] as Transform3D)
-		node.add_child(mi)
-	_dress(node)
+		var is_mag := not small and _ak_mag >= 0 and str(e[2].name).to_lower().begins_with("mag")
+		(mag if is_mag else node).add_child(mi)
+	_dress(node, GRIME.get(id, 1.0))
 	node.visible = false
 	_guns[id] = node
+	if mag.get_child_count() > 0:
+		add_child(mag)
+		_dress(mag)
+		mag.visible = false
+		_mags[id] = mag
+	else:
+		mag.free()
 	var fix := func(p: Vector2) -> Vector3: return home + ((at.call(p) as Vector3) - (at.call(d["trig"]) as Vector3)) * k
 	_sights[id] = [fix.call(d["rear"]), fix.call(d["front"]), Vector3.UP]
 	_tips[id] = fix.call(Vector2(1.0, d["front"].y - 0.02))
@@ -445,6 +487,8 @@ func _make_knife() -> void:
 
 # where the knife sits on the right hand's bone
 var knife_at := Transform3D(Basis.from_euler(Vector3(0, 0, 0)), Vector3(0, 0.10, 0.0))
+var blade := Vector3.ZERO          # how the knife is turned in the hand now (euler, about the grip)
+var blade_test := Vector3.INF      # dev/hands.gd: hold it so, to find the hand's axes
 
 # cutting up a body: where the knife and the left hand should be, in the world
 var _cutting := false
@@ -584,7 +628,7 @@ func _make_syringe() -> void:
 				mi.add_child(_liquid)
 				_liquid.add_child(_rod(0.81, 4.8, 2.4, Color(0.95, 0.48, 0.06, 0.8), 0.0))
 	root.free()
-	_dress(node)
+	_dress(node, 0.0)
 
 func _rod(r: float, length: float, x: float, c: Color, metal: float) -> MeshInstance3D:
 	var mesh := CylinderMesh.new()
@@ -729,11 +773,116 @@ func _shoulder() -> Vector3:
 	return global_transform.affine_inverse() * _arms.global_transform * _arms.get_bone_global_pose(_shoulder_bone).origin
 var _shoulder_bone := -1
 
-## A slash across, or a stab.
-func slash(deep: bool) -> void:
-	_deep = deep
-	_slash_for = 0.6 if deep else 0.4
+# The knife's moves, keyed: [share of the move, where the hand goes (m), how the arm turns about
+# the shoulder (pitch, yaw, roll), how the knife turns in the hand (tip forward, tip to the
+# right, roll of the edge)]. "len": seconds; "hit": the share at which it bites.
+# Every move starts and ends in the guard: knife up and forward, the point towards the enemy.
+const GUARD := [Vector3(0.0, -0.01, -0.02), Vector3(0.05, 0.06, 0.0), Vector3(0.75, -0.25, 0.0)]
+const KNIFE := {
+	# forehand: cocked back over the right shoulder, then flat across to the left hip, the point leading
+	"slash_r": {"len": 0.5, "hit": 0.42, "keys": [
+		[0.0, GUARD[0], GUARD[1], GUARD[2]],
+		[0.22, Vector3(0.05, 0.05, 0.05), Vector3(0.25, -0.38, -0.35), Vector3(0.3, 0.9, 0.4)],
+		[0.42, Vector3(-0.02, -0.02, -0.06), Vector3(-0.05, 0.2, 0.22), Vector3(0.55, -1.25, 1.45)],
+		[0.58, Vector3(-0.05, -0.08, -0.02), Vector3(-0.25, 0.46, 0.38), Vector3(0.5, -1.0, 1.5)],
+		[1.0, GUARD[0], GUARD[1], GUARD[2]]]},
+	# backhand: back across from the left to the right, the edge turned the other way
+	"slash_l": {"len": 0.48, "hit": 0.42, "keys": [
+		[0.0, GUARD[0], GUARD[1], GUARD[2]],
+		[0.22, Vector3(-0.06, 0.03, 0.03), Vector3(0.12, 0.42, 0.35), Vector3(0.4, -1.1, -1.3)],
+		[0.42, Vector3(0.0, -0.01, -0.06), Vector3(0.0, -0.06, -0.12), Vector3(0.55, 1.2, -1.5)],
+		[0.6, Vector3(0.05, -0.05, -0.03), Vector3(-0.15, -0.42, -0.3), Vector3(0.5, 1.0, -1.5)],
+		[1.0, GUARD[0], GUARD[1], GUARD[2]]]},
+	# from high on the right down across the body to low on the left
+	"slash_d": {"len": 0.55, "hit": 0.45, "keys": [
+		[0.0, GUARD[0], GUARD[1], GUARD[2]],
+		[0.25, Vector3(0.05, 0.1, 0.05), Vector3(0.45, -0.3, -0.25), Vector3(-0.1, 0.75, 0.5)],
+		[0.45, Vector3(-0.02, 0.0, -0.06), Vector3(-0.15, 0.18, 0.3), Vector3(0.5, -1.1, 1.2)],
+		[0.62, Vector3(-0.06, -0.09, -0.02), Vector3(-0.42, 0.42, 0.42), Vector3(0.4, -0.9, 1.3)],
+		[1.0, GUARD[0], GUARD[1], GUARD[2]]]},
+	# drawn back to the hip, the blade flat, then driven in at the crosshair, a twist, and out
+	"thrust": {"len": 0.7, "hit": 0.4, "keys": [
+		[0.0, GUARD[0], GUARD[1], GUARD[2]],
+		[0.25, Vector3(0.05, -0.04, 0.06), Vector3(-0.1, -0.12, -0.2), Vector3(0.45, -0.5, 1.57)],
+		[0.4, Vector3(-0.03, 0.01, -0.12), Vector3(0.06, 0.24, 0.1), Vector3(0.55, -0.85, 1.57)],
+		[0.55, Vector3(-0.03, 0.01, -0.11), Vector3(0.06, 0.24, 0.14), Vector3(0.55, -0.85, 2.3)],
+		[0.75, Vector3(0.02, -0.03, 0.02), Vector3(-0.05, 0.0, -0.05), Vector3(0.6, -0.4, 0.8)],
+		[1.0, GUARD[0], GUARD[1], GUARD[2]]]},
+	# low and to the middle, then a steep stab up under the ribs, and ripped out
+	"gut": {"len": 0.7, "hit": 0.45, "keys": [
+		[0.0, GUARD[0], GUARD[1], GUARD[2]],
+		[0.25, Vector3(-0.02, -0.07, 0.03), Vector3(-0.28, 0.12, 0.15), Vector3(0.15, -0.3, 0.3)],
+		[0.45, Vector3(-0.05, 0.03, -0.1), Vector3(0.22, 0.32, 0.2), Vector3(-0.15, -0.45, 0.4)],
+		[0.58, Vector3(-0.05, 0.05, -0.09), Vector3(0.3, 0.32, 0.25), Vector3(-0.2, -0.45, 1.2)],
+		[0.78, Vector3(0.0, -0.04, 0.02), Vector3(-0.1, 0.05, 0.0), Vector3(0.5, -0.3, 0.3)],
+		[1.0, GUARD[0], GUARD[1], GUARD[2]]]},
+	# the knife flipped point-down in the fist, raised high, and brought down into the neck
+	"hammer": {"len": 0.85, "hit": 0.5, "keys": [
+		[0.0, GUARD[0], GUARD[1], GUARD[2]],
+		[0.18, Vector3(0.0, 0.03, 0.02), Vector3(0.12, 0.02, 0.0), Vector3(2.4, 0.3, 0.0)],
+		[0.34, Vector3(0.0, 0.1, 0.0), Vector3(0.48, -0.06, -0.12), Vector3(3.6, 0.6, 0.0)],
+		[0.5, Vector3(-0.05, 0.0, -0.1), Vector3(-0.06, 0.2, 0.1), Vector3(3.0, 0.5, 0.0)],
+		[0.64, Vector3(-0.05, -0.02, -0.08), Vector3(-0.13, 0.22, 0.1), Vector3(3.0, 0.5, 0.0)],
+		[0.84, Vector3(0.0, 0.0, 0.0), Vector3(0.0, 0.05, 0.0), Vector3(1.7, 0.1, 0.0)],
+		[1.0, GUARD[0], GUARD[1], GUARD[2]]]},
+}
+const LIGHT := ["slash_r", "slash_l", "slash_d"]
+const HEAVY := ["thrust", "gut", "hammer"]
+var _move := "slash_r"
+var _last_cut := -10.0             # when the last light cut ended: quick ones chain into a combination
+
+## A slash across (they chain: right, back left, down) or a heavy stab. Returns [seconds, when it bites].
+func slash(deep: bool) -> Array:
+	var now := Time.get_ticks_msec() / 1000.0
+	var m := ""
+	if deep:
+		m = HEAVY[randi() % HEAVY.size()]
+		if m == _move:
+			m = HEAVY[(HEAVY.find(m) + 1 + randi() % 2) % HEAVY.size()]
+	elif now - _last_cut < 0.45 and _move in LIGHT:
+		m = LIGHT[(LIGHT.find(_move) + 1) % LIGHT.size()]
+	else:
+		m = ["slash_r", "slash_d"][randi() % 2]
+	var length := knife_move(m)
+	if not deep:
+		_last_cut = now + length
+	return [length, length * float(KNIFE[m]["hit"])]
+
+## Play one move by name. Returns its length in seconds.
+func knife_move(m: String) -> float:
+	_move = m
+	_deep = m in HEAVY
+	_slash_for = float(KNIFE[m]["len"])
 	_slash = _slash_for
+	return _slash_for
+
+## The hand, the arm and the knife at share s of the move: smooth through every key.
+func _knife_pose() -> Array:
+	if _slash <= 0.0 or not KNIFE.has(_move):
+		return GUARD
+	var keys: Array = KNIFE[_move]["keys"]
+	var s := clampf(1.0 - _slash / _slash_for, 0.0, 1.0)
+	var i := 0
+	while i < keys.size() - 2 and s > float(keys[i + 1][0]):
+		i += 1
+	var t0: float = keys[i][0]
+	var t1: float = keys[i + 1][0]
+	var u := clampf((s - t0) / maxf(t1 - t0, 0.001), 0.0, 1.0)
+	var out := []
+	for c in [1, 2, 3]:
+		var p0: Vector3 = keys[maxi(i - 1, 0)][c]
+		var p1: Vector3 = keys[i][c]
+		var p2: Vector3 = keys[i + 1][c]
+		var p3: Vector3 = keys[mini(i + 2, keys.size() - 1)][c]
+		out.append(p1.cubic_interpolate(p2, p0, p3, u))
+	return out
+
+## How the arm's turn tips your head with it: a little lean into the cut.
+func knife_lean() -> float:
+	if weapon != "knife" or _slash <= 0.0:
+		return 0.0
+	var k := _knife_pose()
+	return (k[1] as Vector3).z * 0.05 + (k[1] as Vector3).y * -0.03
 
 ## Work the pump or the bolt.
 func work(sec: float) -> void:
@@ -797,6 +946,7 @@ func reload_length(empty: bool) -> float:
 	return _pm_anim.get_animation("Rig|MK_Reload" + ("Full" if empty else "Fast")).length
 
 func animate(delta: float, moving: float, floor: bool, reloading: bool, reload_time: float, empty: bool) -> void:
+	_reloading = reloading and not Guns.of(weapon).get("shells", false)
 	heat = maxf(0.0, heat - delta * 0.11)
 	if _blood_mat:
 		_blood = maxf(0.0, _blood - delta * 0.012)
@@ -809,7 +959,7 @@ func animate(delta: float, moving: float, floor: bool, reloading: bool, reload_t
 	_slash = maxf(0.0, _slash - delta)
 	var shells: bool = Guns.of(weapon).get("shells", false) or Guns.of(weapon).get("reload", "") == "break"
 	_open = move_toward(_open, 1.0 if reloading and shells else 0.0, delta * 4.0)
-	recoil = lerpf(recoil, 0.0, clampf(delta * 12.0, 0.0, 1.0))
+	recoil = lerpf(recoil, 0.0, clampf(delta * 15.0, 0.0, 1.0))
 	_slide = maxf(0.0, _slide - delta * 14.0) if not (weapon == "pm" and empty and not reloading) else 0.9
 	_light.light_energy = maxf(0.0, _light.light_energy - delta * 130.0)
 	_lower = move_toward(_lower, 1.0 if _want != weapon else 0.0, delta * 5.0)
@@ -846,22 +996,11 @@ func animate(delta: float, moving: float, floor: bool, reloading: bool, reload_t
 		rot += Vector3(-0.06, 0.03, -0.14) * w
 	# the knife swings from the shoulder, not from the eye: the arm's open end stays out of sight
 	var swing := Transform3D()
-	if weapon == "knife" and _slash > 0.0:
-		var s := 1.0 - _slash / _slash_for
-		var sp := Vector3.ZERO
-		var sr := Vector3.ZERO
-		if _deep:                                 # drawn back, then straight in
-			var b := smoothstep(0.0, 0.3, s) * (1.0 - smoothstep(0.35, 0.5, s))
-			var t := smoothstep(0.35, 0.5, s) * (1.0 - smoothstep(0.7, 1.0, s))
-			sp = Vector3(-0.02 * t, 0.03 * b, 0.07 * b - 0.22 * t)
-			sr = Vector3(0.25 * b - 0.12 * t, 0.06 * t, 0.0)
-		else:                                     # cocked up to the right, then across to the left
-			var b := smoothstep(0.0, 0.25, s) * (1.0 - smoothstep(0.25, 0.5, s))
-			var t := smoothstep(0.25, 0.5, s) * (1.0 - smoothstep(0.65, 1.0, s))
-			sp = Vector3(0.03 * b - 0.05 * t, 0.04 * b - 0.03 * t, -0.06 * t)
-			sr = Vector3(0.18 * b - 0.05 * t, -0.25 * b + 0.42 * t, -0.15 * b + 0.12 * t)
+	if weapon == "knife" and not _cutting:
+		var kp := _knife_pose()
 		var sh := _shoulder()
-		swing = Transform3D(Basis(), sh + sp) * Transform3D(Basis.from_euler(sr), -sh)
+		swing = Transform3D(Basis(), sh + (kp[0] as Vector3)) * Transform3D(Basis.from_euler(kp[1]), -sh)
+		blade = kp[2] if blade_test == Vector3.INF else blade_test
 	if small and run:
 		pos += Vector3(sin(_bob * 1.4) * 0.02, -0.06 + absf(cos(_bob * 1.4)) * 0.02, 0.02)
 		rot.x -= 0.25
@@ -903,6 +1042,8 @@ func show_gun() -> void:
 	_pm_gun.visible = weapon == "pm"
 	for id in _guns:
 		_guns[id].visible = id == weapon
+	for id in _mags:
+		_mags[id].visible = id == weapon
 	_light.visible = weapon != "knife"
 	if _lamp:
 		_lamp.visible = weapon == "syringe"
@@ -910,11 +1051,19 @@ func show_gun() -> void:
 
 ## Put it where the hands are.
 func _carry() -> void:
-	if weapon == "knife" or weapon == "syringe":
+	if weapon == "knife" and not _cutting:
+		_guns[weapon].global_transform = _arms.global_transform * (_arms.get_bone_global_pose(_hands_right) * knife_at).orthonormalized() * Transform3D(Basis.from_euler(blade), Vector3.ZERO)
+	elif weapon == "knife" or weapon == "syringe":
 		_guns[weapon].global_transform = _arms.global_transform * (_arms.get_bone_global_pose(_hands_right) * knife_at).orthonormalized()
 	elif _guns.has(weapon):
 		if rig_of(weapon) == "ak":
-			_guns[weapon].global_transform = _ak_sk.global_transform * _ak_sk.get_bone_global_pose(_ak_body) * _ak_bind
+			var body := _ak_sk.get_bone_global_pose(_ak_body)
+			_guns[weapon].global_transform = _ak_sk.global_transform * body * _ak_bind
+			if _mags.has(weapon):
+				var mp := _ak_sk.get_bone_global_pose(_ak_mag)
+				if not _reloading:          # it sits in the gun: learn where, the reload takes it from there
+					_mag_rel = mp.affine_inverse() * body
+				_mags[weapon].global_transform = _ak_sk.global_transform * mp * _mag_rel * _ak_bind
 		else:
 			_guns[weapon].global_transform = _pm_gun.global_transform
 

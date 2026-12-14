@@ -9,6 +9,7 @@ uniform float vignette = 0.42;
 uniform float aberration = 0.0;      // in pixels at the edge
 uniform float drops = 0.0;
 uniform float noise_burst = 0.0;
+uniform float rad = 0.0;            // 0...1: a hot place. Grain, and white specks where particles strike the camera
 uniform float hurt = 0.0;           // 0 well, 1 dying: the edges blur and close in, with the heart
 uniform vec3 shadows = vec3(0.94, 1.0, 1.04);
 uniform vec3 lights = vec3(1.04, 1.0, 0.94);
@@ -88,6 +89,13 @@ void fragment() {
 	float open = mix(0.75, 0.15, tunnel) - beat * 0.05 * tunnel;
 	c *= mix(vec3(1.0), vec3(0.06, 0.012, 0.01), smoothstep(open, open + 0.42, far) * min(1.0, tunnel * 1.6));
 	float r = h1(floor(SCREEN_UV / px / 1.4) + fract(TIME * 7.0) * 100.0);
-	c += (r - 0.5) * (grain + noise_burst * 0.06) * (1.0 - l * 0.5);
+	c += (r - 0.5) * (grain + noise_burst * 0.06 + rad * 0.09) * (1.0 - l * 0.5);
+	if (rad > 0.001) {
+		// specks: a pixel or two lit for a frame, more of them the hotter it is
+		vec2 cell = floor(SCREEN_UV / px / 2.0);
+		float hit = h1(cell + floor(TIME * 24.0) * 1.37);
+		float speck = step(1.0 - rad * rad * 0.0014 - rad * 0.0004, hit);
+		c = mix(c, vec3(0.92, 0.95, 0.9), speck * (0.55 + 0.45 * h1(cell + 5.1)));
+	}
 	COLOR = vec4(c, 1.0);
 }

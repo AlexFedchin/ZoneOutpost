@@ -13,7 +13,7 @@ const NEAR_LAIR := 60.0                    # the mutants of a hunt appear when y
 const MEASURE_SEC := 5.0
 # what each of them may ask for: thing, from how many, to how many
 const FETCH := {
-	"vera": [["dog claw", 3, 5], ["husk hand", 2, 3], ["mutant gland", 1, 2], ["mutant eye", 2, 4], ["vodka", 2, 3], ["tushkano carcass", 3, 4]],
+	"vera": [["dog claw", 3, 3], ["husk hand", 2, 2], ["mutant gland", 1, 1], ["mutant eye", 2, 2], ["vodka", 2, 3], ["tushkano carcass", 3, 3]],    # parts are scarcer now
 	"kuzmich": [["scrap copper", 3, 5], ["old radio", 1, 1], ["gas mask filter", 2, 3], ["Soviet medals", 1, 2], ["canned food", 3, 5]],
 	"grisha": [["gas mask filter", 2, 3], ["old radio", 1, 1], ["scrap copper", 3, 4]],
 }
@@ -38,6 +38,7 @@ var _pickups := {}                         # job id -> Pickup
 var _mobs := {}                            # job id -> the mutants of that hunt
 var _marks := {}                           # job id -> the sensor left in a field
 var _inside := 0.0                         # seconds in the field (measure)
+var tracked := ""                          # the job whose way the minimap shows (chosen on the PDA)
 var _t := 0.0
 
 ## Something lying at a job's place that the player takes with E (see crate.gd).
@@ -363,30 +364,73 @@ func _progress(j: Dictionary) -> String:
 				return _need_text(j["need"])
 	return ""
 
-## For the minimap: [{"pos": Vector3, "label": String, "story": bool}] of places to go to.
-func markers() -> Array:
-	var out: Array = []
+## The job the minimap follows: the chosen one, else the first one taken.
+func tracked_job() -> Dictionary:
 	for j in active:
-		var p := _target(j)
-		if p != Vector3.INF:
-			out.append({"pos": p, "label": str(j["title"]), "story": bool(j.get("story", false))})
+		if str(j["id"]) == tracked:
+			return j
+	if active.is_empty():
+		return {}
+	tracked = str(active[0]["id"])
+	return active[0]
+
+## Follow this job on the minimap (from the PDA's task page).
+func track(id: String) -> void:
+	tracked = id
+	var j := tracked_job()
+	if not j.is_empty():
+		Sfx.quiet_notify("Tracking: " + str(j["title"]))
+
+## The steps of a job for the PDA: [[text, done], ...]. The last one is always going back.
+func steps(j: Dictionary) -> Array:
+	var out: Array = []
+	var place := _label(str(j.get("place", ""))) if str(j.get("place", "")) != "" else ""
+	match str(j["kind"]):
+		"hunt":
+			var n := int(j.get("n", 1))
+			out.append(["Kill %d %s at %s  (%d of %d)" % [n, PLURAL.get(str(j.get("mob", "")), "mutants"), place, n - maxi(0, int(j.get("left", 0))), n], int(j.get("left", 1)) <= 0])
+		"measure":
+			out.append(["Stand in %s with the sensor until it has read the field" % place, bool(j.get("measured", false))])
+		"bolts":
+			out.append(["Throw bolts into %d different anomalies  (%d of %d)" % [int(j.get("n", 3)), j.get("seen", []).size(), int(j.get("n", 3))], is_ready(j)])
+		"goto":
+			out.append(["Find the package at %s" % place, is_ready(j)])
+		_:
+			var need: Dictionary = j.get("need", {})
+			for k in need:
+				var n := int(need[k])
+				var t := "artifacts (any kind)" if k == "art:*" else Items.title(k)
+				out.append(["Get %d x %s  (%d of %d)" % [n, t, mini(_count(k), n), n], _count(k) >= n])
+			if need.is_empty():
+				out.append([str(j.get("text", j["title"])), is_ready(j)])
+	out.append(["Go back to %s" % NAMES.get(str(j["to"]), str(j["to"])), false])
 	return out
 
-## The small amber line under the minimap: the nearest active job.
+## For the minimap: [{"pos": Vector3, "label": String, "story": bool}] of where the tracked job leads.
+func markers() -> Array:
+	var j := tracked_job()
+	if j.is_empty():
+		return []
+	var p := _target(j)
+	if p == Vector3.INF and is_ready(j):          # done: back to the one who waits for it
+		var n = _npc(str(j["to"]))
+		if n and is_instance_valid(n):
+			p = n.global_position
+	if p == Vector3.INF:
+		return []
+	return [{"pos": p, "label": str(j["title"]), "story": bool(j.get("story", false))}]
+
+## The small amber line under the minimap: the tracked job and the step you are on.
 func task_line() -> String:
-	var pl = Game.player
-	if active.is_empty() or pl == null or not is_instance_valid(pl):
+	var j := tracked_job()
+	if j.is_empty():
 		return ""
-	var best: Dictionary = {}
-	var bd := INF
-	for j in active:
-		var p := _target(j)
-		var d: float = pl.global_position.distance_to(Game.camp if p == Vector3.INF else p)
-		if d < bd:
-			bd = d
-			best = j
-	var pr := _progress(best)
-	return str(best["title"]) + ("  (%s)" % pr if pr != "" else "")
+	var step := ""
+	for st in steps(j):
+		if not st[1]:
+			step = st[0]
+			break
+	return str(j["title"]) + ("\n" + step if step != "" else "")
 
 func _sync() -> void:
 	var ts: PackedStringArray = []
@@ -451,6 +495,8 @@ func accept(j: Dictionary) -> void:
 		"measure": Items.give("q:sensor", 1)
 		"goto": _spawn_pickup(j)
 	Game.notify.emit("New task: " + str(j["title"]))
+	if active.size() == 1 or j.get("story", false) or not active.any(func(a: Dictionary) -> bool: return str(a["id"]) == tracked):
+		tracked = str(j["id"])
 	Game.log_event("Newbie took a job from %s: %s." % [NAMES[j["giver"]], j["title"]])
 	_sync()
 
@@ -664,7 +710,7 @@ func _leave_sensor(j: Dictionary) -> void:
 
 # ------------------------------------------------------------------ saving
 func save_state() -> Dictionary:
-	return {"offers": offers, "active": active, "n": _n}
+	return {"offers": offers, "active": active, "n": _n, "tracked": tracked}
 
 func load_state(d: Dictionary) -> void:
 	for id in _pickups.keys() + _marks.keys():
@@ -672,6 +718,7 @@ func load_state(d: Dictionary) -> void:
 	offers = _clean(d.get("offers", []))
 	active = _clean(d.get("active", []))
 	_n = int(d.get("n", 0))
+	tracked = str(d.get("tracked", ""))
 	for j in active:
 		if str(j["kind"]) == "goto" and not j.get("taken", false) and not is_ready(j):
 			_spawn_pickup(j)

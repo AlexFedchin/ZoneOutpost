@@ -59,6 +59,7 @@ var events: Array[String] = []
 var emission := 0
 var emission_at := -1.0
 var emission_t := 0.0
+var em_vis := 0.0                   # how much of the storm is seen and heard: rises with it, fades out after it
 
 # the surroundings, each 0…1 (weather.gd)
 var rain := 0.0
@@ -112,6 +113,7 @@ func reset() -> void:
 	emission = 0
 	emission_at = -1.0
 	emission_t = 0.0
+	em_vis = 0.0
 	rain = 0.0
 	wind = 0.22
 	overcast = 0.15

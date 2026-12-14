@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="70%">
+      <stop offset="0" stop-color="#2a2116"/>
+      <stop offset="1" stop-color="#0b0906"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffb12e" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#ffb12e" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="36" fill="url(#bg)"/>
+  <rect x="8" y="8" width="240" height="240" rx="36" fill="none" stroke="#5a4320" stroke-width="4"/>
+  <circle cx="128" cy="128" r="104" fill="url(#glow)"/>
+  <!-- broken outer ring -->
+  <g fill="none" stroke="#ffb12e" stroke-width="9" stroke-linecap="round">
+    <path d="M 128 34 A 94 94 0 0 1 209 81"/>
+    <path d="M 218 110 A 94 94 0 0 1 166 214"/>
+    <path d="M 140 221 A 94 94 0 0 1 41 160"/>
+    <path d="M 36 128 A 94 94 0 0 1 104 37"/>
+  </g>
+  <!-- three blades of the trefoil -->
+  <g fill="#ffb12e">
+    <path d="M 128 128 L 98 76 A 60 60 0 0 1 158 76 Z"/>
+    <path d="M 128 128 L 188 128 A 60 60 0 0 1 158 180 Z"/>
+    <path d="M 128 128 L 98 180 A 60 60 0 0 1 68 128 Z"/>
+  </g>
+  <!-- the outpost: a watchtower in the hub -->
+  <circle cx="128" cy="128" r="25" fill="#0f0c08" stroke="#ffb12e" stroke-width="5"/>
+  <g fill="#ffb12e">
+    <path d="M 116 116 L 140 116 L 136 121 L 120 121 Z"/>
+    <rect x="121" y="121" width="14" height="5"/>
+    <path d="M 122 126 L 126 126 L 122 142 L 118 142 Z"/>
+    <path d="M 134 126 L 130 126 L 134 142 L 138 142 Z"/>
+    <rect x="121" y="132" width="14" height="2.5"/>
+  </g>
+</svg>

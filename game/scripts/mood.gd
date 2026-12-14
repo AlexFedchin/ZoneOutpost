@@ -60,6 +60,8 @@ func _target(dayness: float, golden: float, player: Node3D) -> Array:
 		t = _mix(t, LOOKS["warning"], clampf(Game.emission_t / 60.0, 0.0, 1.0))
 	elif Game.emission == 2:
 		t = _mix(LOOKS["emission"], LOOKS["shelter"], Game.indoors)
+	elif Game.em_vis > 0.0:             # after it: back to the day slowly
+		t = _mix(t, _mix(LOOKS["emission"], LOOKS["shelter"], Game.indoors), Game.em_vis)
 	return t
 
 func apply(delta: float, env: Environment, lens: ShaderMaterial, player: Node3D, dayness: float, golden: float) -> void:
@@ -76,7 +78,7 @@ func apply(delta: float, env: Environment, lens: ShaderMaterial, player: Node3D,
 	env.tonemap_exposure = 1.12 * n[0] * (1.0 + 0.4 * rush) * (1.0 + 0.7 * wave * wave)
 	env.adjustment_saturation = n[1] * (1.0 - low * 0.65) * (1.0 + 0.35 * rush)
 	env.adjustment_contrast = n[2] + low * 0.08
-	env.glow_bloom = 0.02 + 0.02 * Game.mist + (0.06 if Game.emission == 2 else 0.0)
+	env.glow_bloom = 0.02 + 0.02 * Game.mist + (0.06 * Game.em_vis if Game.emission != 1 else 0.0)
 	lens.set_shader_parameter("vignette", n[3] + low * 0.2)
 	lens.set_shader_parameter("grain", n[4])
 	lens.set_shader_parameter("hurt", player.hurting() if not player.dead else 0.0)
@@ -84,7 +86,8 @@ func apply(delta: float, env: Environment, lens: ShaderMaterial, player: Node3D,
 	lens.set_shader_parameter("lights", Vector3(n[7].r, n[7].g, n[7].b))
 	lens.set_shader_parameter("aberration", n[5] + low * 1.5 + player.hurt_flash * 8.0 + Game.edge + rush * 5.0 + wave * 6.0)
 	lens.set_shader_parameter("drops", Game.rain * (1.0 - Game.indoors))
-	lens.set_shader_parameter("noise_burst", Game.edge * 0.5 + (0.35 * (1.0 - Game.indoors) if Game.emission == 2 else 0.0))
+	lens.set_shader_parameter("rad", smoothstep(0.05, 4.0, player.rad_rate) if not player.dead else 0.0)
+	lens.set_shader_parameter("noise_burst", Game.edge * 0.5 + (0.35 * (1.0 - Game.indoors) * Game.em_vis if Game.emission != 1 else 0.0))
 	if fill == null:
 		fill = OmniLight3D.new()
 		fill.omni_range = 17.0
@@ -95,5 +98,5 @@ func apply(delta: float, env: Environment, lens: ShaderMaterial, player: Node3D,
 		fill.position.y = 1.9
 		player.add_child(fill)
 	fill.visible = Game.indoors > 0.02
-	fill.light_energy = Game.indoors * lerpf(0.05, 0.3, dayness) * (0.5 if Game.emission == 2 else 1.0)
-	fill.light_color = Color(0.86, 0.95, 1.0) if Game.emission != 2 else Color(1.0, 0.42, 0.32)
+	fill.light_energy = Game.indoors * lerpf(0.05, 0.3, dayness) * (1.0 - 0.5 * Game.em_vis if Game.emission != 1 else 1.0)
+	fill.light_color = Color(0.86, 0.95, 1.0).lerp(Color(1.0, 0.42, 0.32), Game.em_vis if Game.emission != 1 else 0.0)

@@ -165,6 +165,14 @@ static func _shader(defs: Array, cull: String) -> Shader:
 		_shaders[k] = sh
 	return _shaders[k]
 
+## Glass by its look or its name: see-through and untextured, or called so.
+static func _glassy(b: BaseMaterial3D) -> bool:
+	var n := b.resource_name.to_lower()
+	for w in ["glass", "window", "windshield", "windscreen", "lens", "стекл", "steklo", "okno"]:
+		if w in n:
+			return true
+	return b.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED and b.albedo_texture == null
+
 ## The weathered version of an imported material.
 static func weather(src: Material, opts := {}, facade := false) -> Material:
 	if src is ShaderMaterial:
@@ -209,6 +217,9 @@ static func weather(src: Material, opts := {}, facade := false) -> Material:
 	for k in ["rust", "moss", "dirt", "sat", "bright"]:
 		if opts.has(k):
 			m.set_shader_parameter(k, opts[k])
+	if not facade and _glassy(b):            # car windows and the like: no rust on glass
+		m.set_shader_parameter("window_pane", true)
+		m.set_shader_parameter("rust", 0.0)
 	if opts.has("fade"):
 		m.set_shader_parameter("fade_r", opts["fade"])
 	_mats[key] = m

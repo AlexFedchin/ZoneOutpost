@@ -21,6 +21,7 @@ uniform float moss = 0.5;
 uniform float dirt = 0.6;
 uniform float sat = 0.8;
 uniform float bright = 1.0;
+uniform bool window_pane = false;          // glass (a car window, a lamp): never rusts, only grimes over
 #ifdef FACADE
 #include "res://shaders/cut.gdshaderinc"
 uniform mat4 to_local;
@@ -43,6 +44,7 @@ varying flat float v_fade;
 float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 #endif
 varying vec3 wpos;
+varying float v_h;                  // height above the thing's own origin: rust gathers low down
 #ifdef SWAY
 #include "res://shaders/autumn.gdshaderinc"
 varying flat float v_age;
@@ -59,6 +61,7 @@ varying vec3 ln;
 
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_h = wpos.y - MODEL_MATRIX[3].y;
 #ifdef OBJECT
 	// the model's own position in metres: turning it changes nothing
 	opos = VERTEX * vec3(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz), length(MODEL_MATRIX[2].xyz));
@@ -165,11 +168,29 @@ void fragment() {
 #else
 	c = mix(c, c * vec3(0.50, 0.45, 0.37), dirt * smoothstep(0.3, 0.7, n1));
 #endif
-	if (rust > 0.0) {
-		float k = smoothstep(0.74 - rust * 0.25, 0.84 - rust * 0.25, n2 * 0.7 + n1 * 0.4);
+	if (rust > 0.0 && !window_pane) {
+		// Real rust: broad soft patches that gather low down, where water stands and salt
+		// splashes, with the rust photo's own grain breaking up their edges and brown runs
+		// below them. Dark and brown, not the orange of a fresh scratch.
 		vec2 ru = abs(pn.y) > 0.6 ? pp.xz : (abs(pn.x) > abs(pn.z) ? pp.zy : pp.xy);
-		c = mix(c, texture(rust_tex, ru * 0.9).rgb * 0.75, k * 0.85);
-		r = mix(r, 0.95, k);
+		vec3 rt = texture(rust_tex, ru * 0.55).rgb;
+		float grain = dot(rt, vec3(0.3, 0.59, 0.11));
+		float big = texture(noise_tex, pp.xz * 0.045 + pp.yy * 0.035 + vec2(0.31, 0.17)).r;
+		float low = 1.0 - smoothstep(0.15, 1.1, v_h);
+		float lip = smoothstep(0.55, 0.95, pn.y) * 0.15;         // tops and sills hold water
+		float m = big * 0.75 + n2 * 0.2 + low * 0.35 + lip + (grain - 0.45) * 0.35;
+		float k = smoothstep(0.78 - rust * 0.3, 1.02 - rust * 0.3, m);
+		// runs of rust down a vertical face, below the patches
+		float run = texture(noise_tex, vec2((pp.x + pp.z) * 0.8, pp.y * 0.05)).r;
+		float wall = 1.0 - smoothstep(0.3, 0.7, abs(pn.y));
+		k = max(k, wall * smoothstep(0.62, 0.8, run) * smoothstep(0.55, 0.85, big) * 0.45 * rust);
+		// glass painted into the same texture (dark and bluish, or see-through) stays clear
+		float lum_t = dot(t.rgb, vec3(0.3, 0.59, 0.11));
+		k *= 1.0 - (1.0 - smoothstep(0.1, 0.28, lum_t)) * smoothstep(0.0, 0.05, t.b - t.r);
+		k *= smoothstep(0.6, 0.95, t.a);
+		vec3 rc = mix(vec3(grain), rt, 0.65) * vec3(0.62, 0.48, 0.38);
+		c = mix(c, rc * mix(0.55, 0.9, n1), k * 0.8);
+		r = mix(r, 0.92, k);
 	}
 	float up = smoothstep(0.45, 0.9, pn.y) * smoothstep(0.42, 0.66, n1 * 0.6 + n2 * 0.4);
 	c = mix(c, mix(vec3(0.11, 0.108, 0.045), vec3(0.16, 0.13, 0.08), n2), up * moss);
@@ -178,10 +199,17 @@ void fragment() {
 #endif
 	ALBEDO = c;
 	ROUGHNESS = mix(max(r, 0.35), 1.0, up * moss);
+	if (window_pane) {      // dark, smooth and a little reflective, with grime where rain dried
+		float grime = smoothstep(0.35, 0.85, n1 * 0.7 + n2 * 0.3);
+		c = t.rgb * mix(0.35, 0.6, grime) * mix(vec3(1.0), vec3(0.62, 0.58, 0.5), grime * dirt);
+		up = 0.0;
+		ALBEDO = c;
+		ROUGHNESS = mix(0.06, 0.55, grime * dirt);
+	}
 	ALBEDO *= 1.0 - zone_wet * 0.28;
 	ROUGHNESS *= 1.0 - zone_wet * 0.35;
-	METALLIC = metal * (1.0 - dirt * 0.6);
-	SPECULAR = 0.35;
+	METALLIC = window_pane ? 0.0 : metal * (1.0 - dirt * 0.6);
+	SPECULAR = window_pane ? 0.7 : 0.35;
 	NORMAL_MAP = texture(normal_tex, UV).rgb;
 #ifdef FACADE
 	{

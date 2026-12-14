@@ -1,6 +1,6 @@
 extends CanvasLayer
-## Menus as things you hold: the main menu is written on the clipboard by the
-## campfire (camp.gd), the pause menu and your notes are on the PDA (hands.gd).
+## Menus as things you hold: the main menu is on the PDA in your lap by the
+## campfire (camp.gd), the pause menu and your notes are on the PDA in your hand (hands.gd).
 ## Also the loading screen. Saves live in user://.
 
 signal play(continued: bool)
@@ -10,7 +10,7 @@ signal quit_game
 
 var SAVE := "user://save.json"      # tests use another file
 
-var page := ""            # "", "loading", "main", "confirm", "settings", "controls", "me", "map", "log", "system"
+var page := ""            # "", "loading", "main", "confirm", "settings", "controls", "me", "tasks", "map", "log", "system"
 var camp: Node3D          # the campfire scene, while the main menu is up
 var hands: Hands          # the player's PDA and clipboard, while the game runs
 var _back_to := "main"
@@ -57,7 +57,7 @@ func progress(part: float, text: String) -> void:
 
 func show_page(p: String) -> void:
 	if camp and page != "" and p != page and p != "loading":
-		Sfx.ui("page", -13.0)
+		Sfx.ui("pda_key", -14.0)
 	page = p
 	_load.visible = p == "loading"
 	if p == "loading":
@@ -66,7 +66,7 @@ func show_page(p: String) -> void:
 	if camp:
 		camp.board.clear()
 		if p != "":
-			_paper(camp.board.root, p)
+			_lap(camp.board.root, p)
 	elif hands:
 		hands.raise("pda" if p != "" else "")
 		if p != "":
@@ -130,47 +130,50 @@ func _input(e: InputEvent) -> void:
 	if used:
 		get_viewport().set_input_as_handled()
 
-# ------------------------------------------------------------ the clipboard by the fire
-func _paper(root: Control, p: String) -> void:
-	var big := p in ["main", "confirm"]
-	var head: String = {"main": "ZONE\nOUTPOST", "confirm": "START\nOVER?", "settings": "SETTINGS", "controls": "CONTROLS"}[p]
-	var t := PropUi.label(head, "stencil", 102 if big else 84, Color(0.13, 0.12, 0.12, 0.92))
-	t.add_theme_constant_override("line_spacing", -34)
-	t.position = Vector2(62, 92 if big else 100)
-	root.add_child(t)
+# ------------------------------------------------------------ the PDA by the fire
+func _lap(root: Control, p: String) -> void:
+	var bd := Hands.Backdrop.new()
+	bd.head = "ZONE OUTPOST"
+	bd.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(bd)
+	var line := ColorRect.new()
+	line.color = Color(PropUi.GLOW, 0.5)
+	line.position = Vector2(24, 96)
+	line.size = Vector2(672, 2)
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(line)
 	var box := VBoxContainer.new()
-	box.position = Vector2(62, 352 if big else 216)
-	box.size = Vector2(590, 560)
-	box.add_theme_constant_override("separation", 0)
+	box.position = Vector2(40, 118)
+	box.size = Vector2(640, 790)
+	box.add_theme_constant_override("separation", 6)
 	root.add_child(box)
 	match p:
 		"main":
-			var st := Stamp.new()
-			st.position = Vector2(525, 800)
-			root.add_child(st)
-			box.add_child(PropUi.label("Pripyat outskirts, 30 years after", "type", 27, Color(PropUi.INK, 0.75)))
-			_gap(box, 16)
+			box.add_child(PropUi.label("PRIPYAT OUTSKIRTS, 30 YEARS AFTER", "mono", 24, Color(PropUi.GLOW, 0.6)))
+			_gap(box, 40)
 			if has_save():
-				_ink(box, "Continue", func() -> void: play.emit(true))
-				_ink(box, "New game", func() -> void: show_page("confirm"))
+				_key(box, "Continue", func() -> void: play.emit(true))
+				_key(box, "New game", func() -> void: show_page("confirm"))
 			else:
-				_ink(box, "Play", func() -> void: play.emit(false))
-			_ink(box, "Settings", _sub.bind("settings", "main"))
-			_ink(box, "Controls", _sub.bind("controls", "main"))
-			_ink(box, "Quit", func() -> void: quit_game.emit())
+				_key(box, "Play", func() -> void: play.emit(false))
+			_key(box, "Settings", _sub.bind("settings", "main"))
+			_key(box, "Controls", _sub.bind("controls", "main"))
+			_key(box, "Quit", func() -> void: quit_game.emit())
 		"confirm":
-			box.add_child(PropUi.label("Your saved game will be lost. Nobody will remember you.", "type", 29, PropUi.INK, 560))
-			_gap(box, 24)
-			_ink(box, "Yes, start again", func() -> void: play.emit(false))
-			_ink(box, "No, go back", func() -> void: show_page("main"))
+			box.add_child(PropUi.label("START OVER?", "mono", 40, PropUi.BRIGHT))
+			_gap(box, 10)
+			box.add_child(PropUi.label("Your saved game will be lost. Nobody will remember you.", "mono", 28, PropUi.GLOW, 620))
+			_gap(box, 30)
+			_key(box, "Yes, start again", func() -> void: play.emit(false))
+			_key(box, "No, go back", func() -> void: show_page("main"))
 		"settings":
-			_settings(box, true)
-			_gap(box, 8)
-			_ink(box, "Back to the fire", func() -> void: show_page(_back_to), 52)
+			_settings(box, false)
+			_gap(box, 12)
+			_key(box, "Back", func() -> void: show_page(_back_to))
 		_:
-			_controls(box, true)
+			_controls(box, false)
 			_gap(box, 4)
-			_ink(box, "Back to the fire", func() -> void: show_page(_back_to), 52)
+			_key(box, "Back", func() -> void: show_page(_back_to))
 
 func _gap(box: Control, h: float) -> void:
 	var c := Control.new()
@@ -178,14 +181,8 @@ func _gap(box: Control, h: float) -> void:
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(c)
 
-func _ink(box: Control, t: String, what: Callable, size := 70) -> Button:
-	var b := PropUi.InkButton.new(t, size)
-	b.pressed.connect(what, CONNECT_DEFERRED)
-	box.add_child(b)
-	return b
-
 # ------------------------------------------------------------ the PDA
-const TABS := [["me", "ITEMS"], ["map", "MAP"], ["log", "LOG"], ["system", "SYSTEM"]]
+const TABS := [["me", "ITEMS"], ["tasks", "TASKS"], ["map", "MAP"], ["log", "LOG"], ["system", "SYSTEM"]]
 
 func _screen(root: Control, p: String) -> void:
 	hands.backdrop(root)
@@ -196,14 +193,14 @@ func _screen(root: Control, p: String) -> void:
 	for t in TABS:
 		var b := Button.new()
 		b.text = t[1]
-		b.custom_minimum_size = Vector2(164, 52)
+		b.custom_minimum_size = Vector2(131, 52)
 		b.focus_mode = Control.FOCUS_NONE
 		if t[0] == p or (t[0] == "system" and p in ["settings", "controls"]):
-			b.add_theme_color_override("font_color", PropUi.AMBER)
+			b.add_theme_color_override("font_color", PropUi.BRIGHT)
 		b.pressed.connect(show_page.bind(t[0]), CONNECT_DEFERRED)
 		tabs.add_child(b)
 	var line := ColorRect.new()
-	line.color = Color(PropUi.GREEN, 0.5)
+	line.color = Color(PropUi.GLOW, 0.5)
 	line.position = Vector2(24, 138)
 	line.size = Vector2(672, 2)
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -215,6 +212,10 @@ func _screen(root: Control, p: String) -> void:
 	root.add_child(box)
 	match p:
 		"me": hands.fill_me(box)
+		"tasks": hands.fill_tasks(box, func(id: String) -> void:
+			var jobs = get_tree().current_scene.get("features").get("Jobs")
+			jobs.track(id)
+			show_page.call_deferred("tasks"))
 		"map": hands.fill_map(box)
 		"log": hands.fill_log(box)
 		"system":
@@ -252,7 +253,7 @@ func _settings(box: Control, paper: bool) -> void:
 	_slider(box, paper, "Mouse speed", Settings.mouse, 0.3, 2.5, func(v: float) -> void: Settings.mouse = v)
 
 func _name(box: Control, paper: bool, t: String) -> void:
-	box.add_child(PropUi.label(t, "type" if paper else "mono", 27 if paper else 26, Color(PropUi.INK, 0.7) if paper else Color(PropUi.GREEN, 0.7)))
+	box.add_child(PropUi.label(t, "type" if paper else "mono", 27 if paper else 26, Color(PropUi.INK, 0.7) if paper else Color(PropUi.GLOW, 0.7)))
 
 func _choice(box: Control, paper: bool, name: String, options: Array, now: int, set_it: Callable) -> void:
 	_name(box, paper, name)
@@ -264,7 +265,7 @@ func _choice(box: Control, paper: bool, name: String, options: Array, now: int, 
 		var b: Button = PropUi.InkButton.new(t, 46) if paper else Button.new()
 		b.text = t if paper else ("[%s]" % t if i == now else " %s " % t)
 		if i == now:
-			b.add_theme_color_override("font_color", PropUi.RED if paper else PropUi.AMBER)
+			b.add_theme_color_override("font_color", PropUi.RED if paper else PropUi.BRIGHT)
 			if paper:
 				var ring := Ring.new()
 				ring.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -290,11 +291,11 @@ func _controls(box: Control, paper: bool) -> void:
 	for r in [["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump"], ["Left mouse", "Shoot"], ["Right mouse", "Aim (hold)"], ["R", "Reload"], ["1, 2, 3", "First gun, second gun, knife"], ["Q, wheel", "The other gun"],
 			["E", "Talk, search, trade, cut up"], ["F", "Flashlight"], ["H", "Use a medkit"], ["I", "Backpack: choose your guns"], ["Tab", "PDA: map, log"], ["M", "Map"], ["G", "Throw a bolt"], ["X", "Anti-rad"],["T (hold)", "Pass the time"], ["V", "Voices on or off"], ["F8", "Report a problem"], ["Esc", "Pause"]]:
 		var h := HBoxContainer.new()
-		var k := PropUi.label(r[0], "type" if paper else "mono", 25, PropUi.RED if paper else PropUi.AMBER)
+		var k := PropUi.label(r[0], "type" if paper else "mono", 25, PropUi.RED if paper else PropUi.BRIGHT)
 		k.custom_minimum_size = Vector2(190, 41)
 		k.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		h.add_child(k)
-		h.add_child(PropUi.label(r[1], "hand" if paper else "mono", 34 if paper else 25, PropUi.INK if paper else PropUi.GREEN))
+		h.add_child(PropUi.label(r[1], "hand" if paper else "mono", 34 if paper else 25, PropUi.INK if paper else PropUi.GLOW))
 		box.add_child(h)
 
 ## A pencil ring round the chosen word.
@@ -321,7 +322,7 @@ class Ruler extends Control:
 			queue_redraw()
 			accept_event()
 	func _draw() -> void:
-		var c := PropUi.INK if paper else PropUi.GREEN
+		var c := PropUi.INK if paper else PropUi.GLOW
 		var y := size.y * 0.55
 		draw_line(Vector2(12, y), Vector2(size.x - 12, y), Color(c, 0.7), 2.0, true)
 		for i in 11:
@@ -332,24 +333,4 @@ class Ruler extends Control:
 			draw_line(m + Vector2(-9, -19), m + Vector2(8, 13), PropUi.RED, 4.0, true)
 			draw_line(m + Vector2(9, -18), m + Vector2(-9, 14), PropUi.RED, 4.0, true)
 		else:
-			draw_rect(Rect2(m - Vector2(6, 18), Vector2(12, 30)), PropUi.AMBER)
-
-## A faded rubber stamp.
-class Stamp extends Control:
-	func _init() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		rotation = -0.22
-	func _draw() -> void:
-		var c := Color(0.55, 0.08, 0.06, 0.6)
-		draw_arc(Vector2.ZERO, 92, 0, TAU, 60, c, 5.0, true)
-		draw_arc(Vector2.ZERO, 80, 0, TAU, 60, c, 2.0, true)
-		for i in 3:
-			var a := -PI / 2 + i * TAU / 3.0
-			var pts := PackedVector2Array()
-			for k in 13:
-				pts.append(Vector2.from_angle(a - 0.52 + k * 1.04 / 12.0) * 58.0)
-			for k in 13:
-				pts.append(Vector2.from_angle(a + 0.52 - k * 1.04 / 12.0) * 19.0)
-			draw_colored_polygon(pts, c)
-		draw_circle(Vector2.ZERO, 10, c)
-		draw_string(PropUi.font("stencil"), Vector2(-104, 124), "EXCLUSION ZONE", HORIZONTAL_ALIGNMENT_LEFT, -1, 25, c)
+			draw_rect(Rect2(m - Vector2(6, 18), Vector2(12, 30)), PropUi.BRIGHT)

@@ -20,6 +20,7 @@ var _event_cd := 6.0
 var _space := {"cut": 20500.0, "wet": 0.05, "room": 0.8, "amb": 0.0}
 var _muffle: AudioEffectLowPassFilter
 var _echo: AudioEffectReverb
+var _voice_echo: AudioEffectReverb
 var _track: AudioStreamPlayer
 var _track_state := ""
 var _song := ""
@@ -29,12 +30,15 @@ var _threat := 0.0               # 0...1: how bad things are right now
 var _fighting := false           # the fight music is on (with hysteresis)
 var _calm_t := 0.0               # how long the threat has been low
 var _last_call := -100.0         # when the last distant call was
+var _last_groan := -200.0        # when the wind last groaned in a ruin
 var _breath := 0.0
+var _gun_echo: AudioEffectReverb
+var _duck := 0.0                 # 0..1: a shot of yours has just pushed the rest of the world down
 var _hush := false               # quiet_notify() is emitting: no beep
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for b in ["Ambience", "Room", "World", "UI", "Music"]:
+	for b in ["Ambience", "Room", "World", "Voice", "Gun", "UI", "Music"]:
 		AudioServer.add_bus()
 		AudioServer.set_bus_name(AudioServer.bus_count - 1, b)
 		AudioServer.set_bus_send(AudioServer.bus_count - 1, "Master")
@@ -47,16 +51,41 @@ func _ready() -> void:
 	_echo.wet = 0.05
 	_echo.hipass = 0.12
 	AudioServer.add_bus_effect(AudioServer.get_bus_index("World"), _echo)
+	_voice_echo = AudioEffectReverb.new()       # speech: dry outdoors, a short room tone indoors
+	_voice_echo.dry = 1.0
+	_voice_echo.wet = 0.0
+	_voice_echo.predelay_msec = 12.0
+	_voice_echo.room_size = 0.3
+	_voice_echo.hipass = 0.2
+	AudioServer.add_bus_effect(AudioServer.get_bus_index("Voice"), _voice_echo)
 	var comp := AudioEffectCompressor.new()      # a crowd of mutants shouldn't be a wall of noise
 	comp.threshold = -11.0
 	comp.ratio = 4.0
 	comp.attack_us = 12000.0     # lets the crack of a shot through
 	comp.release_ms = 180.0
 	AudioServer.add_bus_effect(AudioServer.get_bus_index("World"), comp)
+	# your own gun: past the crowd compressor, with weight in the low end and its own echo
+	var gb := AudioServer.get_bus_index("Gun")
+	var eq := AudioEffectEQ6.new()
+	eq.set_band_gain_db(0, 5.0)      # 32 Hz
+	eq.set_band_gain_db(1, 4.0)      # 100 Hz
+	eq.set_band_gain_db(2, 1.0)      # 320 Hz
+	eq.set_band_gain_db(4, 1.5)      # 3.2 kHz: the crack
+	AudioServer.add_bus_effect(gb, eq)
+	_gun_echo = AudioEffectReverb.new()
+	_gun_echo.dry = 1.0
+	_gun_echo.wet = 0.08
+	_gun_echo.hipass = 0.15
+	AudioServer.add_bus_effect(gb, _gun_echo)
 	var lim := AudioEffectHardLimiter.new()
 	lim.ceiling_db = -0.5
 	AudioServer.add_bus_effect(0, lim)
 	get_tree().node_added.connect(_on_node)
+	# the game opens in silence and the menu's wind and music rise slowly out of it
+	AudioServer.set_bus_volume_db(0, -60.0)
+	var rise := create_tween()
+	rise.tween_interval(0.4)
+	rise.tween_method(func(k: float) -> void: AudioServer.set_bus_volume_db(0, linear_to_db(maxf(k * Settings.volume, 0.0001))), 0.0, 1.0, 5.0).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
 	Game.notify.connect(func(_t: String) -> void:
 		if not _hush:
 			ui("pda_beep", -20.0))
@@ -124,6 +153,19 @@ func _flat(name: String, db: float, pitch: float, bus: String) -> AudioStreamPla
 ## A sound you make yourself, or in your head.
 func play(name: String, db := 0.0, spread := 0.06) -> AudioStreamPlayer:
 	return _flat(name, db, randf_range(1.0 - spread, 1.0 + spread), "World")
+
+## Your own shot. `weight` 0 is a pistol, 1 a rifle or shotgun that kicks like a mule:
+## heavier guns get a low boom under them and an echo rolling off the ruins.
+func gun(name: String, db: float, weight := 0.0, shotgun := false) -> void:
+	var w := clampf(weight, 0.0, 1.5)
+	_flat(name, db + 1.0 + w * 1.5, randf_range(0.97, 1.03), "Gun")
+	if w > 0.05:
+		_flat("boom_shotgun" if shotgun else "boom_rifle", db - 9.0 + w * 5.0, randf_range(0.82, 0.92), "Gun")
+	if w > 0.3 and Game.indoors < 0.5:
+		var t := _flat("shot_tail", db - 16.0 + w * 5.0, randf_range(0.9, 1.0), "Gun")
+		if t:
+			t.seek(0.08)          # skip its own distant crack, keep the roll
+	_duck = maxf(_duck, 0.35 + w * 0.45)
 
 func ui(name: String, db := -10.0, spread := 0.04) -> void:
 	_flat(name, db, randf_range(1.0 - spread, 1.0 + spread), "UI")
@@ -311,7 +353,7 @@ func _ambience(delta: float, live: bool) -> void:
 	var h := Game.minutes / 60.0
 	var night := 1.0 if menu else smoothstep(20.2, 21.8, h) + 1.0 - smoothstep(4.2, 5.8, h)
 	var on := 1.0 if live else 0.0
-	var em := 1.0 if Game.emission == 2 else (clampf(Game.emission_t / 75.0, 0.0, 1.0) if Game.emission == 1 else 0.0)
+	var em := 1.0 if Game.emission == 2 else (clampf(Game.emission_t / 75.0, 0.0, 1.0) if Game.emission == 1 else Game.em_vis)
 	var calm := (1.0 - em) * (1.0 - Game.rain * 0.9)
 	var morning := smoothstep(4.6, 6.0, h) * (1.0 - smoothstep(9.0, 12.0, h))
 	var green := 0.45 + 0.55 * Game.forest
@@ -353,7 +395,14 @@ func _rooms(delta: float, live: bool) -> void:
 	_echo.room_size = _space["room"]
 	_echo.damping = lerpf(0.7, 0.35, ins)
 	_echo.predelay_msec = lerpf(140.0, 25.0, ins)
-	_bus("World", -60.0 if mode == "loading" else 0.0)
+	_voice_echo.wet = lerpf(0.0, 0.09, ins)
+	_voice_echo.room_size = lerpf(0.2, 0.42, ins)
+	_duck = move_toward(_duck, 0.0, delta * 2.2)
+	_bus("World", -60.0 if mode == "loading" else -7.0 * _duck)
+	_bus("Ambience", _space["amb"] - 9.0 * _duck)
+	_gun_echo.wet = lerpf(0.08, 0.2, ins)
+	_gun_echo.room_size = lerpf(0.7, 0.4, ins)
+	_gun_echo.damping = lerpf(0.6, 0.3, ins)
 
 ## Distant life, and the noises of empty buildings.
 func _events(delta: float, p: Node3D) -> void:
@@ -371,10 +420,13 @@ func _events(delta: float, p: Node3D) -> void:
 		return
 	_event_cd = randf_range(7.0, 22.0) * (1.6 if Game.rain > 0.3 else 1.0)
 	var what := ""
-	if Game.wind > 0.65 and randf() < 0.4:
+	var now := Time.get_ticks_msec() / 1000.0
+	# the bowed-metal groan of wind in a ruin: rare, or it sounds like constant screaming
+	if Game.wind > 0.65 and randf() < 0.25 and now - _last_groan > 120.0:
 		what = "groan"
+		_last_groan = now
 	elif Game.is_night():
-		what = ["owl", "owl", "wolf", "dog_howl_far", "dogs_far", "growl_deep", "shot_far", "groan", "knock"][randi() % 9]
+		what = ["owl", "owl", "wolf", "dog_howl_far", "dogs_far", "growl_deep", "shot_far", "knock"][randi() % 8]
 	elif Game.rain < 0.3:
 		var set_ := ["crow1", "crow2", "raven", "raven", "creak", "dogs_far", "shot_far"]
 		if Game.forest > 0.3 or h < 10.0:
@@ -383,7 +435,7 @@ func _events(delta: float, p: Node3D) -> void:
 			set_.append_array(["bells_far", "bells_far", "bells_far"])
 		what = set_[randi() % set_.size()]
 	if what != "":
-		var quiet: float = {"shot_far": -6.0, "groan": -16.0, "knock": -8.0, "creak": -8.0, "bells_far": -14.0, "dogs_far": -14.0, "growl_deep": -8.0}.get(what, -6.0)
+		var quiet: float = {"shot_far": -6.0, "groan": -22.0, "knock": -8.0, "creak": -8.0, "bells_far": -14.0, "dogs_far": -14.0, "growl_deep": -8.0}.get(what, -6.0)
 		at(what, far, quiet, 26.0, 0.05)
 
 ## Your own body: heart and breath.
@@ -452,7 +504,7 @@ func _music(delta: float, live: bool, p) -> void:
 			if l.size() > 1:
 				l.erase(_song)
 			if not l.is_empty():
-				_start(l[randi() % l.size()], 2.0 if st == "fight" else (1.2 if pressing else 5.0), pressing)
+				_start(l[randi() % l.size()], 2.0 if st == "fight" else (6.0 if st == "menu" else (1.2 if pressing else 5.0)), pressing)
 
 func _start(n: String, fade: float, loop: bool) -> void:
 	var s := AudioStreamOggVorbis.load_from_file(MUSIC + n + ".ogg")

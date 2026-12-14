@@ -403,8 +403,8 @@ func _notification(what: int) -> void:
 func save_game() -> void:
 	if expedition:
 		return          # the save stays at the outpost, at the dawn before the trip
-	if _testing() and _menu_shots == "" or not started or player.dead or Game.emission != 0:
-		return      # no saving halfway through an emission or a death
+	if _testing() and _menu_shots == "" or not started or player.dead or Game.emission != 0 or game_over:
+		return      # no saving halfway through an emission or a death, nor once the outpost has fallen
 	var d: Dictionary = Game.save_state()
 	var p: Vector3 = player.global_position
 	d["player"] = {"x": p.x, "y": p.y, "z": p.z, "yaw": player.rotation.y, "hp": player.health}
@@ -465,7 +465,7 @@ func _run_menushots() -> void:
 	await _snap(_menu_shots, "menu_controls", 40)
 	menu.show_page("main")
 	await _frames_drawn(5)
-	var ok: bool = await _click(menu.camp.cam, menu.camp.board, "Play")
+	var ok: bool = await _click(menu.camp.cam, menu.camp.board, "> Play")
 	print("[menu] clicking Play works: ", ok)
 	if not ok:
 		_on_play(false)
@@ -477,7 +477,7 @@ func _run_menushots() -> void:
 	player.global_position += Vector3(2, 0, 0)
 	var at: Vector3 = player.global_position
 	await _snap(_menu_shots, "game", 120)
-	for pg in ["system", "me", "map", "log"]:
+	for pg in ["system", "me", "tasks", "map", "log"]:
 		_pause(pg)
 		await _snap(_menu_shots, "pda_" + pg, 60)
 		_resume()
@@ -521,9 +521,9 @@ func _run_menushots() -> void:
 	hud.bag.close()
 	await _frames_drawn(20)
 	var asked: int = kz.asked.size()
-	for b in hands.board.root.find_children("*", "Button", true, false):
+	for b in hud._opts.find_children("*", "Button", true, false):
 		if b.text.begins_with("2."):
-			await _click(hands.cam, hands.board, b.text)
+			await _click_screen(b)
 			break
 	print("[menu] picking a reply works: ", kz.asked.size() > asked)
 	get_tree().quit()
@@ -531,6 +531,23 @@ func _run_menushots() -> void:
 func _frames_drawn(n: int) -> void:
 	for i in n:
 		await get_tree().process_frame
+
+## Click a button on the screen through the real mouse path (testing).
+func _click_screen(b: Control) -> void:
+	var sp: Vector2 = b.get_global_rect().get_center()
+	for k in 3:
+		var e: InputEvent
+		if k == 0:
+			e = InputEventMouseMotion.new()
+		else:
+			e = InputEventMouseButton.new()
+			e.button_index = MOUSE_BUTTON_LEFT
+			e.pressed = k == 1
+		e.position = sp
+		e.global_position = sp
+		Input.parse_input_event(e)
+		await _frames_drawn(4)
+	await _frames_drawn(4)
 
 ## Click a button on a held page through the real mouse path (testing).
 func _click(cam: Camera3D, prop: PropUi, text: String) -> bool:
@@ -555,7 +572,7 @@ func _click(cam: Camera3D, prop: PropUi, text: String) -> bool:
 			Input.parse_input_event(e)
 			await _frames_drawn(4)
 		await _frames_drawn(4)
-		return _starting if text == "Play" else true
+		return _starting if text == "> Play" else true
 	return false
 
 func _loop(name: String, db: float) -> AudioStreamPlayer:
@@ -791,7 +808,7 @@ func _process(delta: float) -> void:
 		info["warn"] = "EMISSION!  GET INSIDE" if player.shelter <= 0 else "UNDER COVER.  WAIT"
 	elif Game.emission == 2:
 		info["warn"] = "EMISSION!  FIND COVER" if player.shelter <= 0 else "UNDER COVER"
-	info["tint"] = 0.06 if Game.emission == 2 else 0.0
+	info["tint"] = 0.06 * Game.em_vis if Game.emission != 1 else 0.0
 	_tick_edge(delta, info)
 	hud.update(player, info)
 	for p in _drifting:
@@ -809,11 +826,6 @@ func _process(delta: float) -> void:
 		_surge = 0.0
 		player.cam.h_offset = 0.0
 		player.cam.v_offset = 0.0
-
-func _input(e: InputEvent) -> void:
-	# clicks on the clipboard during a conversation
-	if hud and hud.dialog_open() and not hud.bag.is_open() and hands.feed(e):
-		get_viewport().set_input_as_handled()
 
 func _unhandled_input(e: InputEvent) -> void:
 	if hud.dialog_open() and e is InputEventKey and e.pressed and not e.echo 			and e.keycode >= KEY_1 and e.keycode <= KEY_9 and not hud.trading():
@@ -837,9 +849,9 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("tts"):
 		Voice.enabled = not Voice.enabled
 		Game.notify.emit("Voices " + ("on" if Voice.enabled else "off (subtitles only)"))
-	elif game_over and e is InputEventKey and e.pressed and e.keycode == KEY_ENTER:
+	elif game_over and e is InputEventKey and e.pressed and e.keycode in [KEY_ENTER, KEY_KP_ENTER]:
 		Game.reset()
-		Game.launch = "new"
+		Game.launch = "continue" if FileAccess.file_exists(menu.SAVE) else "new"
 		get_tree().reload_current_scene()
 
 func _tick_time(delta: float) -> void:
@@ -913,11 +925,14 @@ func _update_sky(delta: float) -> void:
 	var golden := clampf(1.0 - absf(elev - 5.0) / 14.0, 0.0, 1.0) * dayness
 
 	weather.tick(delta, player, dayness)
-	var e := 0.0
+	var want_e := 0.0
 	if Game.emission == 1:
-		e = clampf(Game.emission_t / 75.0, 0.0, 1.0) * 0.7
+		want_e = clampf(Game.emission_t / 75.0, 0.0, 1.0) * 0.7
 	elif Game.emission == 2:
-		e = 1.0
+		want_e = 1.0
+	# up with the storm; after it the sky clears slowly, the way it came
+	Game.em_vis = want_e if want_e >= Game.em_vis or Game.emission == 1 else move_toward(Game.em_vis, want_e, delta / 40.0)
+	var e := Game.em_vis
 
 	var top := Color(0.012, 0.016, 0.03).lerp(Color(0.27, 0.39, 0.55), dayness).lerp(Color(0.3, 0.3, 0.45), golden * 0.6)
 	var hor := Color(0.035, 0.045, 0.07).lerp(Color(0.64, 0.67, 0.70), dayness).lerp(Color(0.95, 0.6, 0.38), golden * 0.75)
@@ -929,7 +944,7 @@ func _update_sky(delta: float) -> void:
 	mood.storm_tick(delta)
 	var pulse: float = mood.pulse
 	var wave: float = mood.wave
-	var warn := clampf(Game.emission_t / 75.0, 0.0, 1.0) if Game.emission == 1 else (1.0 if Game.emission == 2 else 0.0)
+	var warn := clampf(Game.emission_t / 75.0, 0.0, 1.0) if Game.emission == 1 else Game.em_vis
 	top = top.lerp(Color(0.16, 0.035, 0.03), e).lerp(Color(0.28, 0.06, 0.03), warn * 0.2)
 	hor = hor.lerp(Color(0.62, 0.20, 0.08), e)
 	hor = hor * (1.0 + 0.3 * pulse * float(Game.emission == 2)) + Color(0.5, 0.12, 0.04) * wave * 0.5
@@ -1095,8 +1110,24 @@ func damage_base(d: float, who: String) -> void:
 	if Game.base_hp <= 0.0:
 		game_over = true
 		Game.base_hp = 0.0
-		hud.big("THE OUTPOST HAS FALLEN\nPress Enter to start over")
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		_outpost_fallen(who)
+
+## The barricades are down: the game is lost. Say so plainly, and offer the last dawn back.
+func _outpost_fallen(who: String) -> void:
+	Blackbox.note("fallen", {"by": who, "state": Blackbox.state()})
+	player.frozen = true
+	hud.bag.close()
+	var shade := ColorRect.new()
+	shade.color = Color(0, 0, 0, 0)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var under: Node = hud.center.get_parent()
+	under.add_child(shade)
+	under.move_child(shade, hud.center.get_index())
+	create_tween().tween_property(shade, "color:a", 0.82, 2.5)
+	var again := "Enter: go back to the last dawn" if FileAccess.file_exists(menu.SAVE) else "Enter: start a new game"
+	hud.big("THE OUTPOST HAS FALLEN\n\n%s tore through the last barricade.\nWith the walls down, the outpost can't be held: the game is lost.\nRepair the barricades by day and stop mutants at the fence at night.\n\n%s" % [(who.left(1).to_upper() + who.substr(1)) if who != "" else "The mutants", again])
+	Sfx.fight(10.0)
 
 ## A bullet strikes something: what you see and hear there.
 func bullet_hit(hit: Dictionary, dir: Vector3) -> void:
@@ -2160,7 +2191,7 @@ func _run_battle(dir: String) -> void:
 			for i in 7:
 				player.fire_cd = 0.0
 				Game.guns["ak"] = 30
-				player._kick = Vector2.ZERO
+				player._kick = Vector2.ZERO; player._jolt_v = Vector2.ZERO
 				_place_player(b[2], b[1] + Vector3(0, 1.1, 0))
 				player._fire()
 				await get_tree().create_timer(0.12).timeout

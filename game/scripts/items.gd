@@ -12,12 +12,15 @@ const THINGS := {
 	"Soviet medals": [150, "Somebody's whole war."], "anomalous crystal": [600, "Warm to the touch. Don't keep it in your pocket."],
 }
 # what a mutant has that somebody will pay for
+# (only about a third of the dead have anything worth cutting: see CUT_CHANCE, so each part pays more)
 const PARTS := {
-	"dog claw": [45, "Scientists pay by the dozen."], "tushkano carcass": [22, "So small that you take the whole of it."], "husk hand": [95, "The fingers close by themselves."],
-	"snork foot": [125, "All tendon. That's how they jump."], "brute heart": [320, "The size of a bucket. It takes a while to stop."],
-	"mutant eye": [70, "It shrinks from the light."], "mutant gland": [110, "Nobody asks what Kuzmich does with these."],
-	"bloodsucker tentacle": [400, "Still twitches when you touch it."],
+	"dog claw": [72, "Scientists pay by the dozen."], "tushkano carcass": [35, "So small that you take the whole of it."], "husk hand": [150, "The fingers close by themselves."],
+	"snork foot": [200, "All tendon. That's how they jump."], "brute heart": [510, "The size of a bucket. It takes a while to stop."],
+	"mutant eye": [110, "It shrinks from the light."], "mutant gland": [175, "Nobody asks what Kuzmich does with these."],
+	"bloodsucker tentacle": [640, "Still twitches when you touch it."],
 }
+# how likely a dead one is to have a part worth cutting; the rest rot away by themselves
+const CUT_CHANCE := {"dog": 0.3, "tushkano": 0.3, "husk": 0.3, "snork": 0.3, "brute": 1.0, "bloodsucker": 1.0}
 const DROPS := {"dog": "dog claw", "tushkano": "tushkano carcass", "husk": "husk hand", "snork": "snork foot", "brute": "brute heart", "bloodsucker": "bloodsucker tentacle"}
 const UPS := {"mag": ["Long magazine", 250, "Ten more rounds in any Kalashnikov."], "armor": ["Armour plates", 350, "Sewn into your jacket: every blow hurts 15 % less."], "fence": ["Barricade materials", 400, "Kuzmich's men build the outpost's walls higher."],
 	"suit": ["Radiation suit", 1500, "Rubberised, with a sealed hood: you take 70 % less radiation."]}

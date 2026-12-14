@@ -378,7 +378,11 @@ func animate(delta: float) -> void:
 	var c: Array = CLIPS.get("stand+" if armed_now and pose != "aim" else pose, [])
 	if pose == "dead" and not _dead:
 		rotation.y += randf_range(-0.6, 0.6)
-		motion.act(death if death != "" else ["death-a", "death-b", "death-c", "death-d", "death-spin-rm"][randi() % 5], {"hold": true, "in": 0.12, "rate": randf_range(0.9, 1.3)})
+		# only clips that were baked (a missing one plays nothing, and the body stays standing)
+		var falls := ["death-a", "death-b", "death-c", "death-d"].filter(func(c): return motion.has(c))
+		var fall: String = death if death != "" and motion.has(death) else (falls[randi() % falls.size()] if not falls.is_empty() else "")
+		if fall != "":
+			motion.act(fall, {"hold": true, "in": 0.12, "rate": randf_range(0.9, 1.3)})
 		_dead = true
 		if gun:
 			_drop()

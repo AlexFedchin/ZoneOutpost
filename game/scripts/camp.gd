@@ -1,6 +1,6 @@
 extends Node3D
 ## The main menu: a night camp in the forest. Stalkers sit around the fire and
-## a clipboard lies in your lap with the menu written on it.
+## your PDA lies in your lap with the menu on its screen.
 
 var cam: Camera3D
 var board: PropUi
@@ -291,9 +291,9 @@ func _view() -> void:
 	cam.attributes = at
 	add_child(cam)
 	cam.current = true
-	board = PropUi.clipboard()
+	board = PropUi.pda()
 	cam.add_child(board)
-	board.transform = Transform3D(Basis.from_euler(Vector3(-0.16, 0.24, 0.035)), Vector3(-0.318, -0.016, -0.56))
+	board.transform = Transform3D(Basis.from_euler(Vector3(-0.16, 0.24, 0.035)), Vector3(-0.112, -0.004, -0.2))
 	_lamp = OmniLight3D.new()           # the reading lamp at your side
 	_lamp.light_color = Color(1.0, 0.74, 0.42)
 	_lamp.omni_range = 1.1

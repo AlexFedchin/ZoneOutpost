@@ -217,6 +217,11 @@ func _die(by: Node, dir := Vector3.ZERO) -> void:
 		rig.die()
 	tw.tween_interval(5.0)
 	tw.tween_callback(_lie)
+	# only some have anything worth cutting off; the rest rot away before long
+	left = Game.test_mode or randf() < float(Items.CUT_CHANCE.get(kind, 0.3))
+	if not left:
+		_rot(randf_range(45.0, 75.0))
+		return
 	_to_point_at()
 	Game.bodies.append(self)
 	if Game.bodies.size() > 45:          # too many: the oldest one rots away
@@ -278,6 +283,17 @@ func skinned() -> void:
 	var tw := create_tween()          # what is left sinks into the grass
 	tw.tween_interval(20.0)
 	tw.tween_property(body, "position:y", -0.6, 4.0)
+	tw.tween_callback(queue_free)
+
+## Nothing worth taking: it lies a while, then sinks into the grass and is gone.
+func _rot(after: float) -> void:
+	for c in get_children():
+		if c is CollisionShape3D:
+			c.queue_free()
+	collision_layer = 0
+	var tw := create_tween()
+	tw.tween_interval(after)
+	tw.tween_property(body, "position:y", -0.7, 6.0)
 	tw.tween_callback(queue_free)
 
 ## Gone, uncollected.
@@ -418,7 +434,9 @@ func _physics_process(delta: float) -> void:
 			_swing(_wind)
 	elif _guard_at != Vector3.INF and dist_goal < 1.0:
 		velocity = still
-	elif not fleeing and target == null and dist_goal < 4.0:
+	elif not fleeing and target == null and _guard_at != Vector3.INF and dist_goal < 4.0:
+		velocity = still               # a guard idling by its post
+	elif not fleeing and target == null and dist_goal < 4.0 and global_position.distance_to(Game.camp) < 12.0:
 		velocity = still
 		if _attack_cd <= 0.0:
 			_attack_cd = 1.4

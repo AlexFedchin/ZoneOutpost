@@ -565,6 +565,12 @@ Cut and layered by `dev/audio/build.py`.
 | cut_3 | 48_CortandoCarne.wav | Lextao | CC BY | https://freesound.org/people/Lextao/sounds/471761/ |
 | cut_4 | ZombieEatingFlesh.wav | Sclolex | CC0 | https://freesound.org/people/Sclolex/sounds/236331/ |
 | rip | rip_tear FLESH!!!!.wav | aust_paul | CC0 | https://freesound.org/people/aust_paul/sounds/30928/ |
+| Open_Rusty_Metal_Door.m4a | 81120889 | CC BY-NC | https://freesound.org/people/81120889/sounds/547944/ |
+| Drinking from a glass bottle | JakLocke | CC BY | https://freesound.org/people/JakLocke/sounds/261381/ |
+| Glass in the Hole | magnuswaker | CC0 | https://freesound.org/people/magnuswaker/sounds/697735/ |
+| gun lee enfield 303 rifle fire shot loud badass.wav | kyles | CC0 | https://freesound.org/people/kyles/sounds/450851/ |
+| Shotgun 02.wav | Clueless79 | CC0 | https://freesound.org/people/Clueless79/sounds/544676/ |
+| Gunshot, Distant, A.wav | InspectorJ | CC BY | https://freesound.org/people/InspectorJ/sounds/417345/ |
 
 ## Music
 
@@ -602,3 +608,5 @@ Special Elite (Apache 2.0); Caveat, Share Tech Mono, Stardos Stencil and Roboto 
 
 - Cooling tower concrete (tower.gdshader): ambientCG Concrete035 and Concrete044C (CC0), already in game/assets/tex.
 - Blowing leaves (flying_leaves.png, leaf.gdshader): eight leaves cut from ambientCG LeafSet007, LeafSet008, LeafSet021 and LeafSet030 (CC0).
+- Gun grime (viewmodel.gd): ambientCG SurfaceImperfections017 (CC0).
+- Game icon (game/icon.svg): drawn for the game.

@@ -1,11 +1,10 @@
 class_name Hands
 extends CanvasLayer
-## What you hold up to look at: the PDA (the pause menu) and the clipboard (conversations and trade). They are real
-## models in a small world of their own, drawn over the game, so they never
+## What you hold up to look at: the PDA (the pause menu, your tasks, the map). It is a real
+## model in a small world of its own, drawn over the game, so they never
 ## stick into walls.
 
 var pda: PropUi
-var board: PropUi
 var cam: Camera3D
 var _vp: SubViewport
 var _sun: DirectionalLight3D
@@ -47,10 +46,7 @@ func _ready() -> void:
 	add_child(pic)
 	pda = PropUi.pda()
 	_vp.add_child(pda)
-	board = PropUi.clipboard()
-	_vp.add_child(board)
 	pda.transform = _place("pda_low")
-	board.transform = _place("board_low")
 
 func _place(k: String) -> Transform3D:
 	var half := tan(deg_to_rad(cam.fov * 0.5))
@@ -60,23 +56,16 @@ func _place(k: String) -> Transform3D:
 			return Transform3D(Basis.from_euler(Vector3(-0.6, 0.4, 0.2)), Vector3(-wide * 0.62 + 0.04, -0.40, -0.62))
 		"pda_up":
 			return Transform3D(Basis.from_euler(Vector3(-0.03, 0.045, 0.008)), Vector3(0.0, -0.001, -0.188))
-		"board_up":
-			return Transform3D(Basis.from_euler(Vector3(-0.10, -0.12, -0.018)), Vector3(wide * 0.58 - 0.14, -0.008, -0.58))
-	return Transform3D(Basis.from_euler(Vector3(-0.9, -0.3, -0.2)), Vector3(0.16, -0.60, -0.58))
+	return Transform3D()
 
 func raise(what: String) -> void:
 	if what != _up:
 		if what == "pda":
 			Sfx.ui("cloth", -14.0)
 			Sfx.ui("pda_on", -12.0)
-		elif what == "board":
-			Sfx.ui("cloth", -16.0)
-			Sfx.ui("paper_up", -8.0)
 		elif _up == "pda":
 			Sfx.ui("pda_off", -12.0)
 			Sfx.ui("cloth", -16.0)
-		else:
-			Sfx.ui("paper_down", -10.0)
 	_up = what
 
 func up() -> String:
@@ -88,8 +77,6 @@ func _process(delta: float) -> void:
 		_vp.size = Vector2i(want)
 	var k := 1.0 - exp(-delta * 10.0)
 	pda.transform = pda.transform.interpolate_with(_place("pda_up" if _up == "pda" else "pda_low"), k)
-	board.transform = board.transform.interpolate_with(_place("board_up" if _up == "board" else "board_low"), k)
-	board.visible = _up == "board" or board.position.y > -0.5
 	pda.visible = pda.position.y > -0.36
 	# lit like the world outside
 	var day := clampf(sin(clampf((Game.minutes - Game.DAWN) / (Game.DUSK - Game.DAWN), 0.0, 1.0) * PI) * 2.2, 0.0, 1.0)
@@ -101,8 +88,6 @@ func _process(delta: float) -> void:
 func feed(e: InputEvent) -> bool:
 	if _up == "pda":
 		return pda.feed(cam, e)
-	if _up == "board":
-		return board.feed(cam, e)
 	return false
 
 # ------------------------------------------------------------ what the PDA shows
@@ -117,15 +102,52 @@ func fill_me(box: Control) -> void:
 			["BARRICADES", "%d %%" % int(100.0 * Game.base_hp / Game.base_hp_max())], ["KILLS", str(Game.total_kills)]]:
 		_row(box, r[0], r[1])
 	_sep(box)
-	box.add_child(PropUi.label("IN THE BACKPACK (%d RUB)   [I] TO OPEN IT" % Game.loot_value(), "mono", 26, Color(PropUi.GREEN, 0.65)))
+	box.add_child(PropUi.label("IN THE BACKPACK (%d RUB)   [I] TO OPEN IT" % Game.loot_value(), "mono", 26, Color(PropUi.GLOW, 0.65)))
 	if Game.loot.is_empty():
-		box.add_child(PropUi.label("Nothing but dust.", "mono", 28, PropUi.GREEN))
+		box.add_child(PropUi.label("Nothing but dust.", "mono", 28, PropUi.GLOW))
 	for k in Game.loot:
 		_row(box, "%d x %s" % [Game.loot[k], k], "%d RUB" % int(Items.price(k, true) * int(Game.loot[k])))
 	_sep(box)
 	var ups := {"mag": "Long magazine", "armor": "Body armour", "fence": "Barricades"}
 	for k in ups:
 		_row(box, ups[k], "%d / 3" % int(Game.upg[k]))
+
+## Your tasks and their steps. Pick one to follow it on the minimap.
+func fill_tasks(box: Control, track: Callable) -> void:
+	var feats = get_tree().current_scene.get("features")
+	var jobs = feats.get("Jobs") if feats is Dictionary else null
+	if jobs == null or jobs.active.is_empty():
+		box.add_child(PropUi.label("No tasks. Ask the stalkers at the outpost for work.", "mono", 28, PropUi.GLOW, 640))
+		return
+	box.add_child(PropUi.label("CLICK A TASK TO FOLLOW IT ON THE MINIMAP", "mono", 22, Color(PropUi.GLOW, 0.6)))
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(640, 690)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 4)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	var on: Dictionary = jobs.tracked_job()
+	for j in jobs.active:
+		var mine: bool = j == on
+		var b := Button.new()
+		b.text = ("> " if mine else "  ") + str(j["title"]).to_upper() + "  (%s)" % jobs.NAMES.get(str(j["giver"]), "")
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.custom_minimum_size = Vector2(620, 48)
+		b.add_theme_font_size_override("font_size", 28)
+		b.add_theme_color_override("font_color", PropUi.BRIGHT if mine else PropUi.GLOW)
+		b.pressed.connect(track.bind(str(j["id"])), CONNECT_DEFERRED)
+		list.add_child(b)
+		for st in jobs.steps(j):
+			var l := PropUi.label(("   [x] " if st[1] else "   [ ] ") + str(st[0]), "mono", 23, Color(PropUi.GLOW, 0.45 if st[1] else (0.95 if mine else 0.75)), 610)
+			list.add_child(l)
+		if mine:
+			list.add_child(PropUi.label("   TRACKED: ON THE MINIMAP", "mono", 20, Color(PropUi.BRIGHT, 0.8)))
+		var gap := Control.new()
+		gap.custom_minimum_size.y = 12
+		list.add_child(gap)
 
 func _gun_row(i: int) -> Array:
 	var g: String = Game.slots[i]
@@ -135,34 +157,34 @@ func _gun_row(i: int) -> Array:
 
 func _row(box: Control, a: String, b: String) -> void:
 	var h := HBoxContainer.new()
-	var l := PropUi.label(a, "mono", 30, PropUi.GREEN)
+	var l := PropUi.label(a, "mono", 30, PropUi.GLOW)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(l)
-	h.add_child(PropUi.label(b, "mono", 30, PropUi.AMBER))
+	h.add_child(PropUi.label(b, "mono", 30, PropUi.BRIGHT))
 	h.custom_minimum_size.x = 640
 	box.add_child(h)
 
 func _sep(box: Control) -> void:
 	var c := ColorRect.new()
-	c.color = Color(PropUi.GREEN, 0.25)
+	c.color = Color(PropUi.GLOW, 0.25)
 	c.custom_minimum_size = Vector2(640, 2)
 	box.add_child(c)
 
 func fill_log(box: Control) -> void:
 	if Game.events.is_empty():
-		box.add_child(PropUi.label("No entries.", "mono", 28, PropUi.GREEN))
+		box.add_child(PropUi.label("No entries.", "mono", 28, PropUi.GLOW))
 	for k in mini(6, Game.events.size()):
 		var t: String = Game.events[Game.events.size() - 1 - k]
 		var i := t.find(": ")
-		box.add_child(PropUi.label(t.substr(0, i).to_upper(), "mono", 22, Color(PropUi.AMBER, 0.85)))
-		box.add_child(PropUi.label(t.substr(i + 2), "mono", 25, PropUi.GREEN, 640))
+		box.add_child(PropUi.label(t.substr(0, i).to_upper(), "mono", 22, Color(PropUi.BRIGHT, 0.85)))
+		box.add_child(PropUi.label(t.substr(i + 2), "mono", 25, PropUi.GLOW, 640))
 
 func fill_map(box: Control) -> void:
 	var m := MapPage.new()
 	m.custom_minimum_size = Vector2(640, 640)
-	m.map = _map
+	m.map = amber
 	box.add_child(m)
-	box.add_child(PropUi.label("Dots mark the doors you can go in by.", "mono", 22, Color(PropUi.GREEN, 0.6)))
+	box.add_child(PropUi.label("Dots mark the doors you can go in by.", "mono", 22, Color(PropUi.GLOW, 0.6)))
 
 ## Draw the district plan once, from the ground's own mask.
 func make_map(g: Ground) -> void:
@@ -191,17 +213,18 @@ func make_map(g: Ground) -> void:
 	amber = ImageTexture.create_from_image(img)
 
 class Backdrop extends Control:
+	var head := ""           # instead of the day and the time (the main menu)
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.016, 0.034, 0.024))
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.036, 0.022, 0.008))
 		for i in range(0, int(size.y), 47):
-			draw_line(Vector2(0, i), Vector2(size.x, i), Color(0.2, 0.6, 0.35, 0.05), 1.0)
+			draw_line(Vector2(0, i), Vector2(size.x, i), Color(1.0, 0.62, 0.2, 0.05), 1.0)
 		for i in range(0, int(size.x), 47):
-			draw_line(Vector2(i, 0), Vector2(i, size.y), Color(0.2, 0.6, 0.35, 0.05), 1.0)
-		draw_string(PropUi.font("mono"), Vector2(36, 62), "DAY %d   %s" % [Game.day, Game.clock_text()], HORIZONTAL_ALIGNMENT_LEFT, -1, 38, PropUi.GREEN)
+			draw_line(Vector2(i, 0), Vector2(i, size.y), Color(1.0, 0.62, 0.2, 0.05), 1.0)
+		draw_string(PropUi.font("mono"), Vector2(36, 62), head if head != "" else "DAY %d   %s" % [Game.day, Game.clock_text()], HORIZONTAL_ALIGNMENT_LEFT, -1, 38, PropUi.GLOW)
 		for i in 4:
-			draw_rect(Rect2(600 + i * 22, 36, 16, 26), Color(PropUi.GREEN, 0.9 if i < 3 else 0.2))
+			draw_rect(Rect2(600 + i * 22, 36, 16, 26), Color(PropUi.GLOW, 0.9 if i < 3 else 0.2))
 
 class MapPage extends Control:
 	var map: Texture2D
@@ -210,21 +233,21 @@ class MapPage extends Control:
 		return Vector2(p.x + SPAN, p.z + SPAN) / (SPAN * 2.0) * size.x
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, Vector2(size.x, size.x))
-		draw_rect(r, Color(0.02, 0.04, 0.03))
+		draw_rect(r, Color(0.04, 0.025, 0.01))
 		if map:
 			var k := map.get_width() / (Ground.HALF * 2.0)
 			draw_texture_rect_region(map, r, Rect2((Ground.HALF - SPAN) * k, (Ground.HALF - SPAN) * k, SPAN * 2 * k, SPAN * 2 * k))
 		for i in 8:
 			var q := r.size.x * i / 7.0
-			draw_line(Vector2(q, 0), Vector2(q, r.size.y), Color(0.3, 0.8, 0.5, 0.10), 1.0)
-			draw_line(Vector2(0, q), Vector2(r.size.x, q), Color(0.3, 0.8, 0.5, 0.10), 1.0)
+			draw_line(Vector2(q, 0), Vector2(q, r.size.y), Color(1.0, 0.65, 0.25, 0.10), 1.0)
+			draw_line(Vector2(0, q), Vector2(r.size.x, q), Color(1.0, 0.65, 0.25, 0.10), 1.0)
 		for s in Game.shelters:
-			draw_circle(_to(s["door"]), 3.5, Color(0.8, 1.0, 0.85, 0.8))
-		draw_string(PropUi.font("mono"), _to(Game.camp) + Vector2(-44, -16), "OUTPOST", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, PropUi.AMBER)
-		draw_arc(_to(Game.camp), 10, 0, TAU, 20, PropUi.AMBER, 2.5, true)
+			draw_circle(_to(s["door"]), 3.5, Color(PropUi.BRIGHT, 0.8))
+		draw_string(PropUi.font("mono"), _to(Game.camp) + Vector2(-44, -16), "OUTPOST", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, PropUi.BRIGHT)
+		draw_arc(_to(Game.camp), 10, 0, TAU, 20, PropUi.BRIGHT, 2.5, true)
 		for n in Game.npcs:
 			if n.alive:
-				draw_circle(_to(n.global_position), 4.0, PropUi.AMBER)
+				draw_circle(_to(n.global_position), 4.0, PropUi.BRIGHT)
 		var pl = Game.player
 		if pl:
 			var c := _to(pl.global_position).clamp(Vector2(10, 10), r.size - Vector2(10, 10))
