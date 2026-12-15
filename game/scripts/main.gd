@@ -408,7 +408,7 @@ func save_game() -> void:
 	var d: Dictionary = Game.save_state()
 	var p: Vector3 = player.global_position
 	d["player"] = {"x": p.x, "y": p.y, "z": p.z, "yaw": player.rotation.y, "hp": player.health}
-	d["bodies"] = Game.bodies.filter(func(b): return is_instance_valid(b)).map(func(b): return {"kind": b.kind, "x": b.global_position.x, "y": b.global_position.y, "z": b.global_position.z, "yaw": b.rotation.y})
+	d["bodies"] = Game.bodies.filter(func(b): return is_instance_valid(b)).map(func(b): return {"kind": b.kind, "x": b.global_position.x, "y": b.global_position.y, "z": b.global_position.z, "yaw": b.rotation.y, "pose": b.pose})
 	d["crates"] = world.crates.map(func(c): return {"s": c.searched, "c": c.contents})
 	d["npcs"] = Game.npcs.map(func(n): return {"alive": n.alive, "hp": n.hp, "downed": n.downed})
 	var fs := {}
@@ -435,7 +435,7 @@ func _load_game() -> void:
 	player.recheck()
 	for b in d.get("bodies", []):
 		var m := _spawn_monster(b["kind"], Vector3(b["x"], float(b["y"]) - 0.3, b["z"]))
-		m.lie_dead(b["yaw"])
+		m.lie_dead(b["yaw"], b.get("pose", {}))
 	var cs: Array = d.get("crates", [])
 	for i in mini(cs.size(), world.crates.size()):
 		world.crates[i].searched = cs[i]["s"]

@@ -59,6 +59,10 @@ func _ready() -> void:
 			var f: Array = Beast.FALLS[i]
 			l[i]._rear(f[0], {"from": f[1], "rate": f[2], "hold": true, "in": 0.3}); l[i].dead = true
 		await wait(3.0)
+	elif take.begins_with("drop"):   # drop_<kind>: three of them shot dead by a pistol, a rifle and a shotgun
+		await _drop(take.substr(5))
+	elif take.begins_with("run"):    # run_<kind>: the same, charging at you
+		await _drop(take.substr(4), true)
 	elif take == "cost":            # what 20 of them cost the processor
 		for k in ["zarya", "stzombie", "dog"]:
 			var l := []
@@ -95,6 +99,73 @@ func _mutant(k: String) -> void:
 	await wait(0.6)
 	m.hit(9999, null, m.global_position + Vector3(0, 1.0, -0.2), Vector3(0, 0, 1))
 	await wait(2.6)
+
+## Three of a kind in a row, facing a shooter at -Z: shot dead at once with
+## the pistol, the AKM and the pump gun (left to right). Frames go to --out.
+func _drop(k: String, running := false) -> void:
+	var out := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--out="): out = a.substr(6)
+	DirAccess.make_dir_recursive_absolute(out)
+	prey.global_position = Vector3(0, 0, -60)
+	var lead: float = Mon.KINDS[k]["speed"] * 1.4 if running else 0.0
+	Game.camp = Vector3(0, 0, -60)
+	var gap: float = {"brute": 4.2, "bloodsucker": 3.0, "tushkano": 1.6}.get(k, 2.6)
+	var ms := []
+	for i in 3:
+		var m: CharacterBody3D = Mon.new(); m.setup(k); add_child(m)
+		m.global_position = Vector3((i - 1) * gap, 0.0, lead)
+		m.set_physics_process(running)
+		m.target = prey
+		ms.append(m)
+	var s: float = Mon.KINDS[k]["size"] * (0.45 if k in ["dog", "tushkano"] else 1.0)
+	cam.fov = 40
+	cam.position = Vector3(gap * 2.6, 1.6 * s + 0.6, -gap * 1.4) * {"tushkano": 0.6, "dog": 0.7}.get(k, 0.85)
+	cam.look_at(Vector3(0, 0.5 * s, 1.2 * s))
+	await wait(1.4 if running else 1.0)
+	var guns := ["pm", "akm", "pump"]
+	for i in 3:
+		var m: CharacterBody3D = ms[i]
+		if running:
+			m._leap = 9.0
+			print("[drop] moving ", m.velocity.snapped(Vector3.ONE * 0.1))
+		var at: Vector3 = m.global_position + Vector3(0, (0.55 if k in ["dog", "tushkano"] else 1.15) * Mon.KINDS[k]["size"] * (0.5 if k == "tushkano" else 1.0), -0.2)
+		var g: Dictionary = Guns.of(guns[i])
+		var dmg: float = float(g["dmg"]) * g.get("pellets", 1) + 9999.0
+		if m.get_method_argument_count("hit") >= 5:
+			m.callv("hit", [dmg, prey, at, Vector3(0, 0, 1), float(g.get("shove", 20.0))])
+		else:
+			m.hit(dmg, prey, at, Vector3(0, 0, 1))
+	var t := 0.0
+	for when in [0.0, 0.15, 0.35, 0.7, 1.2, 2.5, 5.0]:
+		await wait(when - t)
+		t = when
+		for m in ms:
+			var r: Node3D = m.rig
+			print("[drop] %s %.2fs  hips %s head %s footL %s  at %s" % [k, when, r.joint("hips").snapped(Vector3.ONE * 0.01), r.joint("head").snapped(Vector3.ONE * 0.01), r.joint("footL").snapped(Vector3.ONE * 0.01), m.global_position.snapped(Vector3.ONE * 0.01)])
+		if out != "":
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_jpg(out.path_join("%s%s_%04d.jpg" % ["run_" if running else "", k, int(when * 1000)]), 0.9)
+	# a saved body comes back lying the same; one from an old save falls where it lies
+	var m0: CharacterBody3D = ms[0]
+	if "pose" in m0 and not m0.pose.is_empty():
+		var back: CharacterBody3D = Mon.new(); back.setup(k); add_child(back)
+		back.global_position = m0.global_position
+		back.lie_dead(m0.rotation.y, m0.pose)
+		await wait(0.1)
+		var off := 0.0
+		for j in ["hips", "head", "footL", "handR"]:
+			if m0.rig._rest.has(j): off = maxf(off, back.rig.joint(j).distance_to(m0.rig.joint(j)))
+		print("[drop] %s restored from the save: off by %.3f m" % [k, off])
+		back.queue_free()
+	else:
+		print("[drop] %s never came to rest" % k)
+	if out != "":                  # and from above, to see how they lie
+		cam.position = Vector3(gap * 0.4, gap * 2.2 * s / maxf(s, 0.5) + 1.0, -gap * 0.9) * {"tushkano": 0.6, "dog": 0.75}.get(k, 1.0)
+		cam.look_at(Vector3(0, 0, 0.6 * s))
+		await wait(0.1)
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_jpg(out.path_join("%s%s_top.jpg" % ["run_" if running else "", k]), 0.9)
 
 func _man(body: String, at: Vector3) -> CharacterBody3D:
 	prey.global_position = Vector3(40, 0, 40)

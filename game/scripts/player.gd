@@ -778,13 +778,14 @@ func _fire() -> void:
 		_bullet(from, dv, d, i, hurt_)
 	for m in hurt_:
 		Blackbox.count("hits")
-		m.hit(hurt_[m][0], self, hurt_[m][1], hurt_[m][2])
+		m.hit(hurt_[m][0], self, hurt_[m][1], hurt_[m][2], hurt_[m][3])
 	if not d.get("quiet", false):
 		get_tree().call_group("monster", "hear_shot", global_position)
 
 func _bullet(from: Vector3, dirv: Vector3, d: Dictionary, i: int, hurt_: Dictionary) -> void:
 	var skip: Array[RID] = [get_rid()]
 	var dmg: float = d["dmg"]
+	var shove: float = float(d.get("shove", 20.0)) / float(d.get("pellets", 1))
 	for through in 1 + int(d.get("pierce", 0)):
 		var q := PhysicsRayQueryParameters3D.create(from, from + dirv * 200.0, Game.LAYER_WORLD | Game.LAYER_NPC | Game.LAYER_MONSTER, skip)
 		var hit := get_world_3d().direct_space_state.intersect_ray(q)
@@ -800,10 +801,12 @@ func _bullet(from: Vector3, dirv: Vector3, d: Dictionary, i: int, hurt_: Diction
 		var f := clampf(1.25 - far / 40.0, 0.25, 1.0) if d.has("pellets") else 1.0
 		if hurt_.has(hit.collider):
 			hurt_[hit.collider][0] += dmg * f
+			hurt_[hit.collider][3] += shove * f
 		else:
-			hurt_[hit.collider] = [dmg * f, hit.position, dirv]
+			hurt_[hit.collider] = [dmg * f, hit.position, dirv, shove * f]
 		skip.append(hit.collider.get_rid())
 		dmg *= 0.6
+		shove *= 0.6
 
 # ------------------------------------------------------------ the knife
 func _stab(deep: bool) -> void:
@@ -828,7 +831,7 @@ func _stab(deep: bool) -> void:
 			var hit := get_world_3d().direct_space_state.intersect_ray(q)
 			if hit and hit.collider.is_in_group("monster"):
 				Sfx.at("stab", hit.position, 2.0, 6.0, 0.08)
-				hit.collider.hit(95.0 if deep else 45.0, self, hit.position, dv)
+				hit.collider.hit(95.0 if deep else 45.0, self, hit.position, dv, 30.0 if deep else 15.0)
 				return
 	var w := _ray(1.7, Game.LAYER_WORLD)
 	if w:

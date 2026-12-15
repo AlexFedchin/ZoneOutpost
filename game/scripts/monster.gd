@@ -126,9 +126,12 @@ func _ready() -> void:
 func hear_shot(_at: Vector3) -> void:
 	pass
 
-func hit(amount: float, by: Node, at := Vector3.INF, dir := Vector3.ZERO) -> void:
+## `shove`: how hard the shot pushes, in newton-seconds (guns.gd); if not given, it goes by the damage.
+func hit(amount: float, by: Node, at := Vector3.INF, dir := Vector3.ZERO, shove := -1.0) -> void:
 	if dead:
 		return
+	if shove < 0.0:
+		shove = clampf(amount * 0.8, 0.0, 60.0) if at != Vector3.INF else 0.0
 	_provoke()
 	if by == Game.player or (by and "npc_name" in by):      # an anomaly's sting doesn't unmask it
 		_reveal = 1.5
@@ -173,7 +176,7 @@ func hit(amount: float, by: Node, at := Vector3.INF, dir := Vector3.ZERO) -> voi
 		if head:
 			Blackbox.count("headshots")
 	if hp <= 0.0:
-		_die(by, dir)
+		_die(by, dir, at, shove)
 
 ## This kind's growl, shout, yelp or last breath.
 func _voice(what: String, db: float, size := 9.0) -> void:
@@ -182,7 +185,7 @@ func _voice(what: String, db: float, size := 9.0) -> void:
 		what = "idle"
 	Sfx.at("%s_%s" % [who, what], global_position + Vector3(0, 1.0, 0), db - 5.0, size, 0.1)
 
-func _die(by: Node, dir := Vector3.ZERO) -> void:
+func _die(by: Node, dir := Vector3.ZERO, at := Vector3.INF, shove := 0.0) -> void:
 	dead = true
 	_voice("die", 6.0)
 	if _eyes:
@@ -190,7 +193,6 @@ func _die(by: Node, dir := Vector3.ZERO) -> void:
 		_eyes = null
 	cloak = 0.0
 	_show(0.0)
-	Sfx.at("bodyfall", global_position, 0.0 if kind != "tushkano" else -12.0, 6.0, 0.1, 0.8 if kind == "brute" else 1.0)
 	remove_from_group("monster")
 	Game.monsters.erase(self)
 	collision_layer = 0
@@ -202,21 +204,12 @@ func _die(by: Node, dir := Vector3.ZERO) -> void:
 		Game.npc_kills_tonight += 1
 	Game.killed.emit(self, by == Game.player)
 	Blackbox.note("kill", {"kind": kind, "by": "player" if by == Game.player else (by.npc_name if by and "npc_name" in by else "?"), "dist": int(global_position.distance_to(Game.player.global_position)) if Game.player else 0})
-	# thrown back, and down to the ground if it was in the air
-	var fall := global_position + dir.normalized() * minf(1.2, float(KINDS[kind]["push"]) * 0.22)
-	if fall.y > -1.0 and "world" in get_parent():
-		fall.y = minf(fall.y, get_parent().world.ground.at(fall.x, fall.z) + 0.02) if fall.y < 3.0 else fall.y
-	Fx.now.pool(fall, {"brute": 2.0, "tushkano": 0.6}.get(kind, 1.2))
-	create_tween().tween_property(self, "global_position", fall, 0.3).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
-	var tw := create_tween()
+	# it falls as a body: thrown by the shot, the way it was going
+	if _lunge:
+		_lunge.kill()
 	rig.walk = 0.0
 	rig.look = Vector3.INF
-	if rig is Person:
-		rig.pose = "dead"
-	else:
-		rig.die()
-	tw.tween_interval(5.0)
-	tw.tween_callback(_lie)
+	_drop(velocity * Vector3(1, 0.6, 1), at, dir, shove)
 	# only some have anything worth cutting off; the rest rot away before long
 	left = Game.test_mode or randf() < float(Items.CUT_CHANCE.get(kind, 0.3))
 	if not left:
@@ -229,20 +222,42 @@ func _die(by: Node, dir := Vector3.ZERO) -> void:
 
 # ------------------------------------------------------------ dead
 var left := true                 # there is still something to cut off
+var pose := {}                   # how it lies, once it lies still (Ragdoll.pack)
+var _fallen: Ragdoll
+
+func _drop(moving: Vector3, at: Vector3, dir: Vector3, shove: float) -> void:
+	var floor_y := global_position.y - 3.0
+	if "world" in get_parent() and global_position.y > -1.0:
+		floor_y = get_parent().world.ground.at(global_position.x, global_position.z) - 1.5
+	for c in get_children():          # nothing to bump into while it falls
+		if c is CollisionShape3D:
+			c.disabled = true
+	_fallen = Ragdoll.drop(rig, kind, moving, at, dir, shove, floor_y)
+	_fallen.settled.connect(_landed)
+
+## It lies still: the body is where the parts came to rest, and the pose is kept.
+func _landed() -> void:
+	var t := _fallen.lying()
+	global_transform = t
+	var box := _fallen.extent(t)
+	_fallen._write()                  # the pose, from where it now stands
+	_fallen = null
+	Fx.now.pool(t.origin + Vector3.UP * 0.02, {"brute": 2.0, "tushkano": 0.6}.get(kind, 1.2))
+	_lie()
+	pose = Ragdoll.pack(rig)
+	if is_inside_tree() and collision_layer == Game.LAYER_BODY:
+		_to_point_at(box)
 
 ## Dead and still: it costs nothing more.
 func _lie() -> void:
-	# a rig far from the camera skips frames (or all of them, as one restored from a save
-	# before the camera got here): play the fall to its end before it freezes, or it stands
-	rig.animate(rig._owed + 6.0)
-	rig._owed = 0.0
 	set_physics_process(false)
 	set_process(false)
 	agent.process_mode = Node.PROCESS_MODE_DISABLED
 	rig.process_mode = Node.PROCESS_MODE_DISABLED
 
-## Nothing bumps into it any more, but you can point at it.
-func _to_point_at() -> void:
+## Nothing bumps into it any more, but you can point at it. `box`: what it
+## covers lying (its own space); until then a box round where it stands.
+func _to_point_at(box := AABB()) -> void:
 	for c in get_children():
 		if c is CollisionShape3D:
 			c.queue_free()
@@ -250,8 +265,11 @@ func _to_point_at() -> void:
 	var sh := BoxShape3D.new()
 	var s: float = {"brute": 1.5, "tushkano": 0.6}.get(kind, 1.0)
 	sh.size = Vector3(1.5, 0.8, 1.5) * s
+	cs.position = Vector3(0, 0.35 * s, 0.0)
+	if box.size != Vector3.ZERO:
+		sh.size = Vector3(maxf(box.size.x, 0.5), clampf(box.size.y, 0.4, 0.9), maxf(box.size.z, 0.5))
+		cs.position = Vector3(box.get_center().x, sh.size.y * 0.5, box.get_center().z)
 	cs.shape = sh
-	cs.position = Vector3(0, 0.35 * s, 0.3 * s if rig is Person else 0.0)
 	add_child(cs)
 	collision_layer = Game.LAYER_BODY
 	collision_mask = 0
@@ -260,7 +278,7 @@ func middle() -> Vector3:
 	return global_position + Vector3(0, 0.25, 0)
 
 func prompt() -> String:
-	return ("Cut up " + label) if left else ""
+	return ("Cut up " + label) if left and _fallen == null else ""
 
 func interact(who: Node) -> void:
 	if left and who.has_method("skin"):
@@ -304,8 +322,9 @@ func vanish() -> void:
 	left = false
 	queue_free()
 
-## One that was dead when the game was saved.
-func lie_dead(yaw: float) -> void:
+## One that was dead when the game was saved, lying as it lay (`how`: its
+## pose; a save from before ragdolls has none, and it falls where it stands).
+func lie_dead(yaw: float, how := {}) -> void:
 	dead = true
 	rotation.y = yaw
 	remove_from_group("monster")
@@ -314,14 +333,18 @@ func lie_dead(yaw: float) -> void:
 		_eyes.queue_free()
 		_eyes = null
 	rig.walk = 0.0
-	if rig is Person:
-		rig.pose = "dead"
-	else:
-		rig.die()
-	_to_point_at()
+	collision_layer = Game.LAYER_BODY
+	collision_mask = 0
 	Game.bodies.append(self)
-	await get_tree().create_timer(5.0).timeout
+	if how.is_empty():
+		_to_point_at()
+		_drop(Vector3.ZERO, Vector3.INF, Vector3.ZERO, 0.0)
+		return
+	rig.set_process(false)
+	Ragdoll.unpack(rig, how)
+	pose = how
 	_lie()
+	_to_point_at()
 
 func _pick_target() -> void:
 	var best: Node3D = null
