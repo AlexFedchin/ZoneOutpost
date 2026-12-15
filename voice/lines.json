@@ -325,7 +325,7 @@
 ],
 [
 "kuzmich",
-"Ah, a pleasure! Here are your rubles, my friend."
+"Ah, a pleasure! Here are your credits, my friend."
 ],
 [
 "kuzmich",
@@ -361,30 +361,6 @@
 ],
 [
 "vera",
-"I need four dog claws. Don't ask what for. Bring it and I'll pay."
-],
-[
-"vera",
-"I'm running low: four dog claws. Bring it, and I'll make it worth the walk."
-],
-[
-"vera",
-"Not yet. Still need: four dog claws."
-],
-[
-"vera",
-"I need five dog claws. Don't ask what for. Bring it and I'll pay."
-],
-[
-"vera",
-"I'm running low: five dog claws. Bring it, and I'll make it worth the walk."
-],
-[
-"vera",
-"Not yet. Still need: five dog claws."
-],
-[
-"vera",
 "I need two husk hands. Don't ask what for. Bring it and I'll pay."
 ],
 [
@@ -394,18 +370,6 @@
 [
 "vera",
 "Not yet. Still need: two husk hands."
-],
-[
-"vera",
-"I need three husk hands. Don't ask what for. Bring it and I'll pay."
-],
-[
-"vera",
-"I'm running low: three husk hands. Bring it, and I'll make it worth the walk."
-],
-[
-"vera",
-"Not yet. Still need: three husk hands."
 ],
 [
 "vera",
@@ -421,18 +385,6 @@
 ],
 [
 "vera",
-"I need two mutant glands. Don't ask what for. Bring it and I'll pay."
-],
-[
-"vera",
-"I'm running low: two mutant glands. Bring it, and I'll make it worth the walk."
-],
-[
-"vera",
-"Not yet. Still need: two mutant glands."
-],
-[
-"vera",
 "I need two mutant eyes. Don't ask what for. Bring it and I'll pay."
 ],
 [
@@ -442,30 +394,6 @@
 [
 "vera",
 "Not yet. Still need: two mutant eyes."
-],
-[
-"vera",
-"I need three mutant eyes. Don't ask what for. Bring it and I'll pay."
-],
-[
-"vera",
-"I'm running low: three mutant eyes. Bring it, and I'll make it worth the walk."
-],
-[
-"vera",
-"Not yet. Still need: three mutant eyes."
-],
-[
-"vera",
-"I need four mutant eyes. Don't ask what for. Bring it and I'll pay."
-],
-[
-"vera",
-"I'm running low: four mutant eyes. Bring it, and I'll make it worth the walk."
-],
-[
-"vera",
-"Not yet. Still need: four mutant eyes."
 ],
 [
 "vera",
@@ -502,18 +430,6 @@
 [
 "vera",
 "Not yet. Still need: three tushkano carcasses."
-],
-[
-"vera",
-"I need four tushkano carcasses. Don't ask what for. Bring it and I'll pay."
-],
-[
-"vera",
-"I'm running low: four tushkano carcasses. Bring it, and I'll make it worth the walk."
-],
-[
-"vera",
-"Not yet. Still need: four tushkano carcasses."
 ],
 [
 "kuzmich",
@@ -1146,6 +1062,14 @@
 [
 "belov",
 "Not yet. The road is not ready."
+],
+[
+"newbie",
+"I'm new here. What is this place?"
+],
+[
+"belov",
+"You're the new one. Listen. Every night they come from the south-east, from the plant, and every morning I count who is left. Nobody knows what drives them. The radio has been dead for a week, so we are deaf as well. Today, learn the camp: Kuzmich sells, Vera patches you up, Grisha fixes things. Tonight you hold the fence with us. Live till morning, and I'll have real work for you."
 ],
 [
 "sasha",
