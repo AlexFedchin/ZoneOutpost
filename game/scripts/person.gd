@@ -179,6 +179,7 @@ func _ready() -> void:
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		(mi as MeshInstance3D).visibility_range_end = 220.0
+		mi.layers = 4                  # render layer 3: decals (fx.gd) only paint layer 1
 		if legs_only:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi.layers = 2

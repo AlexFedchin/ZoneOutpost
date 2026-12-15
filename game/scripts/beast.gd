@@ -105,6 +105,7 @@ func _ready() -> void:
 		mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		mi.visibility_range_end = 220.0
 		mi.extra_cull_margin = 1.0
+		mi.layers = 4                  # as people (person.gd): no blood pools or bullet marks painted on
 	_floor = minf(_rest["footL"].y, _rest["footR"].y)
 	var aims := {}
 	for j in AIMS:

@@ -136,6 +136,12 @@ func _drop(k: String, running := false) -> void:
 			m.callv("hit", [dmg, prey, at, Vector3(0, 0, 1), float(g.get("shove", 20.0))])
 		else:
 			m.hit(dmg, prey, at, Vector3(0, 0, 1))
+	if "--clip" in OS.get_cmdline_user_args():      # every other frame for three seconds, to make a clip of
+		for f in 90:
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_jpg(out.path_join("%s%s_c%03d.jpg" % ["run_" if running else "", k, f]), 0.85)
+			await wait(2.0 / 60.0)
+		return
 	var t := 0.0
 	for when in [0.0, 0.15, 0.35, 0.7, 1.2, 2.5, 5.0]:
 		await wait(when - t)
