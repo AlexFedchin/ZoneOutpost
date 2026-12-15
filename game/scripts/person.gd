@@ -99,6 +99,7 @@ var _grip := -1.0            # 1: the rifle is in the hands, 0: slung across the
 var _run := 0.0              # how far it is held as when running
 var _aim := 0.0              # as when shooting
 var _mag := 0.0              # as when reloading
+var _down := 0.0             # 1: the rifle laid on the ground beside them (kneeling at a job)
 var _hands := {}             # side -> how the hand lies at rest (Basis: across the knuckles, palm, fingers)
 var grip_error := 0.0        # how far a hand is from its place on the rifle
 var _kick := 0.0             # recoil
@@ -442,6 +443,7 @@ func animate(delta: float) -> void:
 	_run = lerpf(_run, 1.0 if walk > 2.4 else 0.0, k)
 	_aim = lerpf(_aim, 1.0 if pose == "aim" and not mag else 0.0, k)
 	_mag = lerpf(_mag, 1.0 if mag else 0.0, k)
+	_down = move_toward(_down, 1.0 if pose in LAID else 0.0, delta * 1.6)
 	_kick = maxf(0.0, _kick - delta * 9.0)
 	if gun and test_clip == "":
 		_hold()
@@ -481,6 +483,13 @@ func _hold() -> void:
 		g = Transform3D(Basis.looking_at(yaw * CLEAN_DIR, Vector3.UP), hips * (_rest["hips"] as Vector3) + yaw * CLEAN_AT)
 	if _grip < 0.999:            # slung across the back, muzzle up
 		var slung := chest * _lay(mid + Vector3(-0.13, -0.40, 0.2), Vector3(0.45, 0.89, 0.06), Vector3(-0.89, 0.45, 0))
+		if _down > 0.0:          # bent over at work, it would stick out of the back: put it down by the right knee
+			var hips: Transform3D = _x["hips"]
+			var yaw := Basis(Vector3.UP, hips.basis.get_euler().y)
+			var at: Vector3 = hips * (_rest["hips"] as Vector3) + yaw * LAID_AT
+			at.y = LAID_AT.y
+			var laid := Transform3D(Basis.looking_at(yaw * LAID_DIR, yaw * Vector3.RIGHT), at)
+			slung = slung.interpolate_with(laid, smoothstep(0.0, 1.0, _down))
 		g = slung.interpolate_with(g, smoothstep(0.0, 1.0, _grip))
 	gun.transform = g
 	grip_error = 0.0
@@ -527,6 +536,9 @@ func _hold() -> void:
 		grip_error = maxf(grip_error, ((_x["hand" + s] as Transform3D) * (_rest["hand" + s] as Vector3)).distance_to(goal))
 
 const CLEAN_AT := Vector3(0.18, 0.24, -0.2)      # from the hips, in the body's own turn
+const LAID := ["repair", "kneel"]
+const LAID_AT := Vector3(0.5, 0.035, -0.15)      # beside the hips, on the ground (y is the height above it)
+const LAID_DIR := Vector3(0.12, 0.0, -1.0)
 const CLEAN_DIR := Vector3(-1.0, 0.32, -0.45)
 
 ## How far it is with reloading (0 to 1), or -1.

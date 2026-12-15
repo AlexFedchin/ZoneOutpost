@@ -108,6 +108,9 @@ func _rad() -> void:
 	var sm := ShaderMaterial.new(); sm.shader = load("res://shaders/lens.gdshader"); lens.material = sm; cl.add_child(lens)
 	await wait(2.0)
 	await shot("rad_0")
+	for arg in OS.get_cmdline_user_args():       # --rad=<strength>: one more shot at that strength
+		if arg.begins_with("--rad="):
+			sm.set_shader_parameter("rad", float(arg.substr(6))); await wait(0.5); await shot("rad_" + arg.substr(6))
 	sm.set_shader_parameter("rad", 0.4); await wait(0.5); await shot("rad_half")
 	sm.set_shader_parameter("rad", 1.0); await wait(0.5); await shot("rad_full")
 	sm.set_shader_parameter("rad", 0.3); sm.set_shader_parameter("sick", 1.0); await wait(1.5); await shot("rad_sick")

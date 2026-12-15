@@ -3230,7 +3230,16 @@ var _signs: Array[Node3D] = []
 func _direction_signs() -> void:
 	for i in [1, 3]:
 		var place: Vector3 = POSTS[i]
-		var hinge := _node(ground.on(place, 2.85), 0.0 if i == 1 else -90.0, "Gate sign")
+		var yaw := 0.0 if i == 1 else -90.0
+		# A steel post on the far side from the gateway, with an arm the sign swings from.
+		var mount := _node(ground.on(place, 2.85), yaw, "Gate sign post")
+		cyl(mount, Vector3(0.74, -1.42, 0.19), 0.045, 3.1, m_metal).visibility_range_end = 60
+		cyl(mount, Vector3(0.74, 0.15, 0.19), 0.055, 0.04, m_metal, false)          # the cap
+		box(mount, Vector3(0.08, 0.015, 0.19), Vector3(1.38, 0.035, 0.035), m_metal, false).visibility_range_end = 60
+		box(mount, Vector3(0.57, -0.16, 0.19), Vector3(0.035, 0.48, 0.03), m_metal, false, Vector3(0, 0, 45))   # brace
+		var hinge := _node(ground.on(place, 2.85), yaw, "Gate sign")
+		for x in [-0.42, 0.42]:              # the rings it hangs from
+			box(hinge, Vector3(x, -0.003, 0.19), Vector3(0.02, 0.03, 0.05), m_metal, false).visibility_range_end = 30
 		box(hinge, Vector3(0, -0.19, 0.19), Vector3(1.09, 0.36, 0.025), m_rust, false).visibility_range_end = 48
 		_letter(hinge, Vector3(0, -0.19, 0.21), "СЕВЕР" if i == 1 else "ШОССЕ", 0.19, Color("c5b495"))
 		_signs.append(hinge)

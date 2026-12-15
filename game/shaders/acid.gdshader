@@ -12,7 +12,8 @@ uniform vec2 hit = vec2(0.0);       // where a bolt fell in (world xz)
 uniform float hit_t = 99.0;         // seconds since
 varying vec3 wpos;
 
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// no sin(): it loses its precision on the GPU far from the origin, and the noise turns to blocks
+float hash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float vnoise(vec2 p) {
 	vec2 i = floor(p), f = fract(p);
 	f = f * f * (3.0 - 2.0 * f);

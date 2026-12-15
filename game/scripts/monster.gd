@@ -100,10 +100,12 @@ func _ready() -> void:
 	body.add_child(rig)
 	var cs := CollisionShape3D.new()
 	if kind in ["dog", "tushkano"]:
+		# The whole body, back and raised head included: the dog's hips stand 0.94 m
+		# (0.75 m scaled) and its head reaches 0.7 m forward of the middle.
 		var sh := BoxShape3D.new()
-		sh.size = Vector3(0.6, 0.9, 1.6)
+		sh.size = Vector3(0.6, 1.15, 1.8) if kind == "dog" else Vector3(0.6, 1.1, 1.6)
 		cs.shape = sh
-		cs.position.y = 0.45
+		cs.position.y = 0.06 + sh.size.y * 0.5 * (s if kind != "tushkano" else 0.62)     # just off the ground (it steps over kerbs), as scaled below
 	else:
 		var cap := CapsuleShape3D.new()
 		cap.radius = 0.4

@@ -47,6 +47,19 @@ func _ready() -> void:
 			await _snap(p[0] + "_relaxed")
 			vm.set("relaxed", false)
 			await _steps(90)
+		elif p.size() > 1 and p[1] == "aim":                   # <gun>:aim, down the sights, a red cross on the screen's centre
+			vm.aim = true
+			await _steps(90)
+			await RenderingServer.frame_post_draw
+			var img := get_viewport().get_texture().get_image()
+			var c := img.get_size() / 2
+			for d in range(-40, 41):
+				if absi(d) > 6:
+					img.set_pixel(c.x + d, c.y, Color.RED)
+					img.set_pixel(c.x, c.y + d, Color.RED)
+			img.save_jpg(out.path_join(p[0] + "_aim.jpg"), 0.92)
+			vm.aim = false
+			await _steps(60)
 		elif p.size() > 1 and p[1] == "reload":                # <gun>:reload, a strip through the reload
 			await _reload(p[0])
 		elif p.size() > 1:

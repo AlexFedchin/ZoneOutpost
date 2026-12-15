@@ -18,7 +18,8 @@ uniform float aim = 0.0;            // 0...1 down the sights: the eye on the sig
 uniform vec3 shadows = vec3(0.94, 1.0, 1.04);
 uniform vec3 lights = vec3(1.04, 1.0, 0.94);
 
-float h1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+// no sin(): it loses its precision on the GPU for big pixel numbers, and the grain turns to blocks
+float h1(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 
 // Drops on the glass: each one lands, sits, then creeps down in fits and
 // starts, uneven and heavier at the bottom, leaving a thin wet trail.
@@ -100,15 +101,15 @@ void fragment() {
 	float open = mix(0.75, 0.15, tunnel) - beat * 0.05 * tunnel;
 	c *= mix(vec3(1.0), vec3(0.06, 0.012, 0.01), smoothstep(open, open + 0.42, far) * min(1.0, tunnel * 1.6));
 	float r = h1(floor(SCREEN_UV / px / 1.4) + fract(TIME * 7.0) * 100.0);
-	c += (r - 0.5) * (grain + noise_burst * 0.06 + rad * 0.09) * (1.0 - l * 0.5);
+	c += (r - 0.5) * (grain + noise_burst * 0.06 + rad * 0.16) * (1.0 - l * 0.4);
 	if (rad > 0.001) {
 		// what radiation does to a camera: pixels struck for a frame, a few in a cluster,
 		// and now and then a short bright track where a particle skims across the sensor
-		vec2 pix = SCREEN_UV / px;
+		vec2 pix = SCREEN_UV / px / max(1.0, 1.0 / (px.y * 720.0));     // as on a 720-line sensor: specks stay visible on a big screen
 		vec2 cell = floor(pix / 3.0);
 		float f = floor(TIME * 24.0);
 		float hit = h1(cell + f * 1.37);
-		float speck = step(1.0 - rad * rad * 0.004 - rad * 0.0008, hit);
+		float speck = step(1.0 - rad * rad * 0.006 - rad * 0.0015, hit);
 		vec2 at = (cell + vec2(h1(cell + f), h1(cell - f)) * 0.6 + 0.2) * 3.0;
 		speck *= smoothstep(1.6, 0.4, length(pix - at));
 		vec2 big = floor(pix / 40.0);

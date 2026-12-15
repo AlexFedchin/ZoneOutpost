@@ -12,7 +12,7 @@ const LOOK := {
 	"akm": {"m": "g_akm", "fwd": Vector3.BACK, "len": 0.89, "trig": Vector2(0.368, 0.026), "rear": Vector2(0.54, 0.148), "front": Vector2(0.954, 0.144), "eye": 0.34, "x": 0.0083},
 	"aksu": {"m": "g_aksu", "fwd": Vector3.FORWARD, "len": 0.73, "trig": Vector2(0.46, 0.035), "rear": Vector2(0.548, 0.172), "front": Vector2(0.872, 0.18), "x": 0.009},
 	"lr": {"m": "g_lr", "fwd": Vector3.FORWARD, "len": 0.9, "trig": Vector2(0.438, 0.0), "rear": Vector2(0.562, 0.145), "front": Vector2(0.863, 0.145)},
-	"val": {"m": "g_val", "fwd": Vector3.RIGHT, "len": 0.875, "trig": Vector2(0.415, 0.035), "rear": Vector2(0.688, 0.128), "front": Vector2(0.983, 0.13), "eye": 0.3, "x": 0.009, "skip": ["bullet", "M_internals", "M_springs"]},
+	"val": {"m": "g_val", "fwd": Vector3.RIGHT, "len": 0.875, "trig": Vector2(0.415, 0.012), "rear": Vector2(0.688, 0.128), "front": Vector2(0.983, 0.12), "eye": 0.3, "x": 0.009, "skip": ["bullet", "M_internals", "M_springs"]},
 	"smg": {"m": "g_smg", "fwd": Vector3.LEFT, "len": 0.84, "trig": Vector2(0.407, 0.009), "rear": Vector2(0.474, 0.101), "front": Vector2(0.914, 0.117)},
 	"svd": {"m": "g_svd", "fwd": Vector3.FORWARD, "len": 1.22, "trig": Vector2(0.273, -0.034), "rear": Vector2(0.5, 0.05), "front": Vector2(0.92, 0.05), "x": -0.0095, "off": Vector3(0.03, -0.115, -0.1)},
 	"toz": {"m": "g_toz", "fwd": Vector3.RIGHT, "len": 1.05, "trig": Vector2(0.379, 0.02), "rear": Vector2(0.49, 0.095), "front": Vector2(0.99, 0.099)},
