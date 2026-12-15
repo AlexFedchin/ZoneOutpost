@@ -113,12 +113,61 @@ func fill_me(box: Control) -> void:
 	for k in ups:
 		_row(box, ups[k], "%d / 3" % int(Game.upg[k]))
 
-## Your tasks and their steps. Pick one to follow it on the minimap.
+## The story's missions, always followed, and the story so far.
+func fill_missions(box: Control) -> void:
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(640, 690)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.add_child(scroll)
+	var list := VBoxContainer.new()
+	list.add_theme_constant_override("separation", 4)
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	var ms := Minimap.missions_of(get_tree())
+	if ms.is_empty():
+		list.add_child(PropUi.label("No missions right now.", "mono", 28, PropUi.GLOW, 620))
+	for m in ms:
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 10)
+		var mark := Mark.new()
+		mark.custom_minimum_size = Vector2(22, 36)
+		h.add_child(mark)
+		h.add_child(PropUi.label(str(m.get("title", "")).to_upper(), "mono", 28, PropUi.BRIGHT, 586))
+		list.add_child(h)
+		var now := str(m.get("step", ""))
+		for st in m.get("steps", []):
+			var cur: bool = not st[1] and str(st[0]) == now
+			var c := PropUi.BRIGHT if cur else Color(PropUi.GLOW, 0.45 if st[1] else 0.75)
+			var row := HBoxContainer.new()
+			var pad := Control.new()
+			pad.custom_minimum_size.x = 32
+			row.add_child(pad)
+			row.add_child(PropUi.label(("[x] " if st[1] else "[ ] ") + str(st[0]), "mono", 23, c, 584))
+			list.add_child(row)
+		var gap := Control.new()
+		gap.custom_minimum_size.y = 12
+		list.add_child(gap)
+	var story := Minimap.story_of(get_tree())
+	var past: Array = story.journal() if story and story.has_method("journal") else []
+	if past.is_empty():
+		return
+	_sep(list)
+	list.add_child(PropUi.label("THE STORY SO FAR", "mono", 22, PropUi.BRIGHT))
+	for k in past.size():
+		var e: Array = past[past.size() - 1 - k]
+		var g := Control.new()
+		g.custom_minimum_size.y = 6
+		list.add_child(g)
+		list.add_child(PropUi.label(str(e[0]).to_upper(), "mono", 22, Color(PropUi.BRIGHT, 0.85), 620))
+		list.add_child(PropUi.label(str(e[1]), "mono", 23, PropUi.GLOW, 620))
+
+## Your ordinary tasks and their steps (the story's are missions). Pick one to follow it on the minimap.
 func fill_tasks(box: Control, track: Callable) -> void:
 	var feats = get_tree().current_scene.get("features")
 	var jobs = feats.get("Jobs") if feats is Dictionary else null
-	if jobs == null or jobs.active.is_empty():
-		box.add_child(PropUi.label("No tasks. Ask the stalkers at the outpost for work.", "mono", 28, PropUi.GLOW, 640))
+	var mine_all: Array = jobs.ordinary() if jobs else []
+	if mine_all.is_empty():
+		box.add_child(PropUi.label("No tasks. Ask the stalkers at the outpost for work. Story missions are on the MISSIONS tab.", "mono", 28, PropUi.GLOW, 640))
 		return
 	box.add_child(PropUi.label("CLICK A TASK TO FOLLOW IT ON THE MINIMAP", "mono", 22, Color(PropUi.GLOW, 0.6)))
 	var scroll := ScrollContainer.new()
@@ -130,7 +179,7 @@ func fill_tasks(box: Control, track: Callable) -> void:
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(list)
 	var on: Dictionary = jobs.tracked_job()
-	for j in jobs.active:
+	for j in mine_all:
 		var mine: bool = j == on
 		var b := Button.new()
 		b.text = ("> " if mine else "  ") + str(j["title"]).to_upper() + "  (%s)" % jobs.NAMES.get(str(j["giver"]), "")
@@ -185,7 +234,7 @@ func fill_map(box: Control) -> void:
 	m.custom_minimum_size = Vector2(640, 640)
 	m.map = amber
 	box.add_child(m)
-	box.add_child(PropUi.label("Dots mark the doors you can go in by.", "mono", 22, Color(PropUi.GLOW, 0.6)))
+	box.add_child(PropUi.label("Filled rhombus: a mission. Hollow: the task you follow. Dots: doors you can go in by.", "mono", 22, Color(PropUi.GLOW, 0.6), 640))
 
 ## Draw the district plan once, from the ground's own mask.
 func make_map(g: Ground) -> void:
@@ -227,6 +276,13 @@ class Backdrop extends Control:
 		for i in 4:
 			draw_rect(Rect2(600 + i * 22, 36, 16, 26), Color(PropUi.GLOW, 0.9 if i < 3 else 0.2))
 
+## The mission rhombus, for the PDA's mission headers.
+class Mark extends Control:
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _draw() -> void:
+		Minimap.rhomb(self, size / 2.0, 9.0, PropUi.GLOW)
+
 class MapPage extends Control:
 	var map: Texture2D
 	const SPAN := 140.0      # metres from the middle to the edge of the screen
@@ -249,6 +305,32 @@ class MapPage extends Control:
 		for n in Game.npcs:
 			if n.alive:
 				draw_circle(_to(n.global_position), 4.0, PropUi.BRIGHT)
+		var lo := Vector2(10, 10)
+		var hi := r.size - Vector2(10, 10)
+		var feats = get_tree().current_scene.get("features") if get_tree() and get_tree().current_scene else null
+		var jobs = feats.get("Jobs") if feats is Dictionary else null
+		if jobs and jobs.has_method("markers"):
+			for mk in jobs.markers():
+				if mk["pos"] != Vector3.INF:
+					Minimap.rhomb(self, _to(mk["pos"]).clamp(lo, hi), 9.0, PropUi.GLOW, false)
+		var f := PropUi.font("mono")
+		for m in Minimap.missions_of(get_tree()):
+			var p: Vector3 = m.get("pos", Vector3.INF)
+			if p == Vector3.INF:
+				continue
+			var c := _to(p).clamp(lo, hi)
+			Minimap.rhomb(self, c, 9.0, PropUi.GLOW)
+			var t := str(m.get("title", "")).to_upper()
+			var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
+			var at := Vector2(c.x + 14, c.y + 6)
+			if c.distance_to(_to(Game.camp)) < 60.0:
+				at = Vector2(c.x - w / 2.0, maxf(c.y, _to(Game.camp).y) + 40)       # clear of the OUTPOST label and you
+			if at.x + w > r.size.x - 4:
+				at.x = c.x - 14 - w
+			at.x = maxf(at.x, 4)
+			at.y = clampf(at.y, 18, r.size.y - 4)
+			draw_string_outline(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Color(0, 0, 0, 0.85))
+			draw_string(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, PropUi.BRIGHT)
 		var pl = Game.player
 		if pl:
 			var c := _to(pl.global_position).clamp(Vector2(10, 10), r.size - Vector2(10, 10))

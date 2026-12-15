@@ -38,7 +38,7 @@ var _pickups := {}                         # job id -> Pickup
 var _mobs := {}                            # job id -> the mutants of that hunt
 var _marks := {}                           # job id -> the sensor left in a field
 var _inside := 0.0                         # seconds in the field (measure)
-var tracked := ""                          # the job whose way the minimap shows (chosen on the PDA)
+var tracked := ""                          # the ordinary job whose way the minimap shows (chosen on the PDA); story jobs are missions (story.gd), always shown
 var _t := 0.0
 
 ## Something lying at a job's place that the player takes with E (see crate.gd).
@@ -343,15 +343,100 @@ func is_ready(j: Dictionary) -> bool:
 		"bolts": return j.get("seen", []).size() >= int(j.get("n", 3))
 	return _have(j.get("need", {}))
 
-## Where to go for a job that isn't ready; Vector3.INF if you should go back to the stalker.
-func _target(j: Dictionary) -> Vector3:
+## Where the step you are on leads: {"pos": Vector3 (INF if nowhere), "who": the stalker to talk to, or ""}.
+## A job that is ready leads back to the one who waits for it.
+func target(j: Dictionary) -> Dictionary:
 	if is_ready(j):
-		return Vector3.INF
-	if str(j["kind"]) == "goto":
-		var p: Node = _pickups.get(str(j["id"]))
-		return p.global_position if p and is_instance_valid(p) else Vector3.INF
-	var pl: Dictionary = Game.places.get(str(j.get("place", "")), {})
-	return pl["pos"] if pl.has("pos") and str(j["kind"]) in ["hunt", "measure"] else Vector3.INF
+		return {"pos": _at_npc(str(j["to"])), "who": str(j["to"])}
+	match str(j["kind"]):
+		"goto":
+			var p: Node = _pickups.get(str(j["id"]))
+			return {"pos": p.global_position if p and is_instance_valid(p) else _place_pos(str(j.get("place", "")), Vector3.INF), "who": ""}
+		"hunt", "measure":
+			return {"pos": _place_pos(str(j.get("place", "")), Vector3.INF), "who": ""}
+		"bolts":
+			return {"pos": _nearest_field(), "who": ""}
+	for k in j.get("need", {}):
+		if _count(k) < int(j["need"][k]):
+			return {"pos": source(k, str(j["giver"]) != "kuzmich"), "who": ""}
+	return {"pos": Vector3.INF, "who": ""}
+
+func _at_npc(vid: String) -> Vector3:
+	var n = _npc(vid)
+	return n.global_position if n and is_instance_valid(n) else Vector3.INF
+
+func _me() -> Vector3:
+	return Game.player.global_position if Game.player and is_instance_valid(Game.player) else Game.camp
+
+func _nearest(list: Array) -> Vector3:
+	var best := Vector3.INF
+	var me := _me()
+	for p in list:
+		if best == Vector3.INF or me.distance_squared_to(p) < me.distance_squared_to(best):
+			best = p
+	return best
+
+func _nearest_field() -> Vector3:
+	return _nearest(_places("field_").map(func(k): return Game.places[k]["pos"]))
+
+func _crates() -> Array:
+	var w = main.get("world") if main else null
+	var cs = w.get("crates") if w else null
+	return cs if cs is Array else []
+
+func _holds(c, item: String) -> bool:
+	if not is_instance_valid(c) or c.searched:
+		return false
+	for x in c.contents:
+		if x.get("kind", "") == "item" and x.get("name", "") == item:
+			return true
+	return false
+
+## Where to get this thing: an artifact lying in a field, a dead mutant to cut up (else a lair),
+## Kuzmich for what he sells, a crate that holds it. Vector3.INF if nowhere is known.
+func source(item: String, trader := true) -> Vector3:
+	if item.begins_with("art:"):
+		var an = main.features.get("Anomalies") if main and main.get("features") is Dictionary else null
+		var arts: Array = []
+		if an:
+			for a in an.arts:
+				if is_instance_valid(a) and (item == "art:*" or "art:" + str(a.id) == item):
+					arts.append(a.global_position)
+		return _nearest(arts) if not arts.is_empty() else _nearest_field()
+	if item in Items.DROPS.values() or item in ["mutant gland", "mutant eye"]:
+		var bs: Array = []
+		for b in Game.bodies:
+			if is_instance_valid(b) and b.get("left") != false:
+				bs.append(b.global_position)
+		var near := _nearest(bs)
+		if near != Vector3.INF and near.distance_to(_me()) < 150.0:
+			return near
+		return _nearest(LAIRS.keys().filter(func(k): return Game.places.has(k)).map(func(k): return Game.places[k]["pos"]))
+	if trader and (int(Game.stock.get(item, 0)) > 0 or Items.kind(item) == "ammo"):
+		return _at_npc("kuzmich")
+	return _nearest(_crates().filter(func(c): return _holds(c, item)).map(func(c): return c.global_position))
+
+## A story job asks for things the flats must give: make sure enough unsearched crates hold them,
+## the nearest ones to the camp first (not in the camp itself), so its step always has a place.
+func seed_crates(j: Dictionary) -> void:
+	var cs := _crates().filter(func(c): return is_instance_valid(c) and not c.searched and c.global_position.distance_to(Game.camp) > 15.0)
+	if cs.is_empty():
+		return
+	cs.sort_custom(func(a, b): return a.global_position.distance_squared_to(Game.camp) < b.global_position.distance_squared_to(Game.camp))
+	for k in j.get("need", {}):
+		if not Items.THINGS.has(k):
+			continue
+		var want := int(j["need"][k]) - _count(k)
+		for c in _crates():
+			if _holds(c, k):
+				for x in c.contents:
+					if x.get("kind", "") == "item" and x.get("name", "") == k:
+						want -= 1
+		var i := 0
+		while want > 0:
+			cs[mini(i, cs.size() - 1)].contents.append({"kind": "item", "name": k})
+			want -= 1
+			i += 1
 
 func _progress(j: Dictionary) -> String:
 	if is_ready(j):
@@ -364,15 +449,23 @@ func _progress(j: Dictionary) -> String:
 				return _need_text(j["need"])
 	return ""
 
-## The job the minimap follows: the chosen one, else the first one taken.
+## The ordinary job the minimap follows: the chosen one, else the first one taken.
+## (The story's jobs are missions: story.gd shows all of them, always.)
 func tracked_job() -> Dictionary:
+	var first := {}
 	for j in active:
+		if j.get("story", false):
+			continue
 		if str(j["id"]) == tracked:
 			return j
-	if active.is_empty():
-		return {}
-	tracked = str(active[0]["id"])
-	return active[0]
+		if first.is_empty():
+			first = j
+	if not first.is_empty():
+		tracked = str(first["id"])
+	return first
+
+func ordinary() -> Array:
+	return active.filter(func(j): return not j.get("story", false))
 
 ## Follow this job on the minimap (from the PDA's task page).
 func track(id: String) -> void:
@@ -394,42 +487,41 @@ func steps(j: Dictionary) -> Array:
 		"bolts":
 			out.append(["Throw bolts into %d different anomalies  (%d of %d)" % [int(j.get("n", 3)), j.get("seen", []).size(), int(j.get("n", 3))], is_ready(j)])
 		"goto":
-			out.append(["Find the package at %s" % place, is_ready(j)])
+			out.append([str(j.get("find", "Find the package at %s" % place)), is_ready(j)])
 		_:
 			var need: Dictionary = j.get("need", {})
 			for k in need:
 				var n := int(need[k])
 				var t := "artifacts (any kind)" if k == "art:*" else Items.title(k)
-				out.append(["Get %d x %s  (%d of %d)" % [n, t, mini(_count(k), n), n], _count(k) >= n])
+				out.append(["Get %d x %s  (%d of %d)" % [n, t, mini(_count(k), n), n] + str(j.get("how", {}).get(k, "")), _count(k) >= n])
 			if need.is_empty():
 				out.append([str(j.get("text", j["title"])), is_ready(j)])
-	out.append(["Go back to %s" % NAMES.get(str(j["to"]), str(j["to"])), false])
+	out.append([str(j.get("back", "Go back to %s" % NAMES.get(str(j["to"]), str(j["to"])))), false])
 	return out
 
-## For the minimap: [{"pos": Vector3, "label": String, "story": bool}] of where the tracked job leads.
+## The first step not done yet.
+func current_step(j: Dictionary) -> String:
+	for st in steps(j):
+		if not st[1]:
+			return str(st[0])
+	return ""
+
+## For the minimap: [{"pos": Vector3, "label": String, "who": String}] of where the tracked ordinary job leads.
 func markers() -> Array:
 	var j := tracked_job()
 	if j.is_empty():
 		return []
-	var p := _target(j)
-	if p == Vector3.INF and is_ready(j):          # done: back to the one who waits for it
-		var n = _npc(str(j["to"]))
-		if n and is_instance_valid(n):
-			p = n.global_position
-	if p == Vector3.INF:
+	var t := target(j)
+	if t["pos"] == Vector3.INF:
 		return []
-	return [{"pos": p, "label": str(j["title"]), "story": bool(j.get("story", false))}]
+	return [{"pos": t["pos"], "label": str(j["title"]), "who": t["who"]}]
 
-## The small amber line under the minimap: the tracked job and the step you are on.
+## The tracked ordinary job and the step you are on, for the corner of the screen.
 func task_line() -> String:
 	var j := tracked_job()
 	if j.is_empty():
 		return ""
-	var step := ""
-	for st in steps(j):
-		if not st[1]:
-			step = st[0]
-			break
+	var step := current_step(j)
 	return str(j["title"]) + ("\n" + step if step != "" else "")
 
 func _sync() -> void:
@@ -494,8 +586,11 @@ func accept(j: Dictionary) -> void:
 	match str(j["kind"]):
 		"measure": Items.give("q:sensor", 1)
 		"goto": _spawn_pickup(j)
-	Game.notify.emit("New task: " + str(j["title"]))
-	if active.size() == 1 or j.get("story", false) or not active.any(func(a: Dictionary) -> bool: return str(a["id"]) == tracked):
+		"fetch":
+			if j.get("story", false):
+				seed_crates(j)
+	Game.notify.emit(("New mission: " if j.get("story", false) else "New task: ") + str(j["title"]))
+	if not j.get("story", false) and not active.any(func(a: Dictionary) -> bool: return str(a["id"]) == tracked and not a.get("story", false)):
 		tracked = str(j["id"])
 	Game.log_event("Newbie took a job from %s: %s." % [NAMES[j["giver"]], j["title"]])
 	_sync()
@@ -724,6 +819,8 @@ func load_state(d: Dictionary) -> void:
 			_spawn_pickup(j)
 		if str(j["kind"]) == "measure" and j.get("measured", false) and Game.places.has(j["place"]):
 			_leave_sensor(j)
+		if str(j["kind"]) == "fetch" and j.get("story", false):
+			seed_crates.call_deferred(j)
 		j["spawned"] = false
 	_sync()
 
@@ -846,6 +943,14 @@ func selftest() -> void:
 	_check("save and load keep %s offers and active jobs" % str(before), [offers.size(), active.size()] == before)
 	_check("the pickup is back after loading", _pickups.has(j3["id"]))
 	_check("the minimap has a marker and a line", markers().size() == 1 and task_line() != "")
+	# a story job is a mission: never the tracked ordinary job
+	var sj := add_offer({"giver": "belov", "to": "grisha", "kind": "fetch", "title": "Story test", "text": "", "need": {"old radio": 1}}, true)
+	accept(sj)
+	_check("a story job is not the tracked ordinary job", tracked_job() != sj and not ordinary().has(sj))
+	var tg := target(sj)
+	print("[test]   story fetch leads to ", tg)
+	_check("a story fetch has a place to go (a crate)", tg["pos"] != Vector3.INF or _crates().is_empty())
+	active.erase(sj)
 	print("[test]   line: ", task_line())
 
 func _find(list: Array, ask: String) -> Dictionary:

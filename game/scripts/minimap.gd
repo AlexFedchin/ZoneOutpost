@@ -11,6 +11,36 @@ var map: Texture2D               # of the whole place (hands.gd)
 var _span := FAR
 var _rim := PackedVector2Array()
 var _c := Vector2(R + 6, R + 6)
+var list_end := 0.0              # how far down the mission list reaches, from the top of this (hud.gd puts the notices under it)
+
+## The story feature (story.gd), or null (the trip to the plant has none).
+static func story_of(tree: SceneTree) -> Node:
+	var sc := tree.current_scene if tree else null
+	var feats = sc.get("features") if sc else null
+	return feats.get("Story") if feats is Dictionary else null
+
+## The missions there are now (story.gd missions(); on the trip, the expedition's own).
+## [{"id", "title", "steps": [[text, done]], "step", "pos": Vector3, "who": String}]
+static func missions_of(tree: SceneTree) -> Array:
+	var st := story_of(tree)
+	if st:
+		return st.missions()
+	var sc := tree.current_scene if tree else null
+	var w = sc.get("world") if sc else null
+	if w and w.has_method("missions"):
+		return w.missions()
+	return []
+
+## A rhombus, the missions' mark: filled for a mission, hollow for an ordinary job.
+static func rhomb(ci: CanvasItem, at: Vector2, r: float, c: Color, filled := true) -> void:
+	var d := PackedVector2Array([at + Vector2(0, -r), at + Vector2(r * 0.8, 0), at + Vector2(0, r), at + Vector2(-r * 0.8, 0)])
+	var ring := d.duplicate()
+	ring.append(d[0])
+	ci.draw_polyline(ring, Color(0, 0, 0, 0.6 * c.a), 4.0, true)
+	if filled:
+		ci.draw_colored_polygon(d, c)
+	else:
+		ci.draw_polyline(ring, c, 2.0, true)
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -82,16 +112,21 @@ func _draw() -> void:
 	draw_colored_polygon(PackedVector2Array([camp + Vector2(0, -7), camp + Vector2(6, 5), camp + Vector2(-6, 5)]), Color(PropUi.AMBER, 0.7 if away else 1.0))
 	var feats = get_tree().current_scene.get("features")
 	var jobs = feats.get("Jobs") if feats is Dictionary else null
-	if jobs and not under:                  # where the active jobs lead: hollow diamonds
-		for mk in jobs.markers():
-			var p: Vector3 = mk["pos"]
+	var ms := missions_of(get_tree())
+	if not under:                           # where they lead: the tracked task hollow, the missions filled
+		var pts: Array = []
+		if jobs:
+			for mk in jobs.markers():
+				pts.append([mk["pos"], false])
+		for m in ms:
+			if m["pos"] != Vector3.INF:
+				pts.append([m["pos"], true])
+		for e in pts:
+			var p: Vector3 = e[0]
 			var q: Vector2 = to.call(p.x, p.z)
 			var far := q.length() > R - 9.0
 			q = q.limit_length(R - 9.0)
-			var dia := PackedVector2Array([q + Vector2(0, -7), q + Vector2(6, 0), q + Vector2(0, 7), q + Vector2(-6, 0), q + Vector2(0, -7)])
-			var c := Color(1.0, 0.93, 0.70) if mk["story"] else TONE
-			draw_colored_polygon(dia.slice(0, 4), Color(0, 0, 0, 0.55))
-			draw_polyline(dia, Color(c, 0.6 if far else 1.0), 2.2, true)
+			rhomb(self, q, 7.5, Color(TONE, 0.6 if far else 1.0), e[1])
 	for n in Game.npcs:
 		if n.alive and (n.global_position.y < -2.0) == under:
 			var q: Vector2 = to.call(n.global_position.x, n.global_position.z)
@@ -132,21 +167,36 @@ func _draw() -> void:
 	var at := Vector2(-f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x * 0.5, R + 38.0)
 	draw_string_outline(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, 9, Color(0, 0, 0, 0.85))
 	draw_string(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, TONE)
-	# the tracked job (chosen on the PDA) and the step you are on
-	var task: String = jobs.task_line() if jobs else ""
-	if task != "":
-		var tf := PropUi.font("type")
-		var parts := task.split("\n")
-		var tat := Vector2(8.0 - global_position.x - _c.x, R + 66.0)       # left aligned, 8 px inside the screen
-		for i in parts.size():
-			var fs := 20 if i == 0 else 17
-			var lines := 2
-			var cut := parts[i]
-			var txt := cut
-			while cut.length() > 3 and tf.get_multiline_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, 330.0, fs).y > tf.get_height(fs) * lines + 1.0:
-				cut = cut.substr(0, cut.length() - 2).strip_edges()
-				txt = cut + "..."
-			var hgt := tf.get_multiline_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, 330.0, fs).y
-			draw_multiline_string_outline(tf, tat, txt, HORIZONTAL_ALIGNMENT_LEFT, 330.0, fs, lines, 6, Color(0, 0, 0, 0.85))
-			draw_multiline_string(tf, tat, txt, HORIZONTAL_ALIGNMENT_LEFT, 330.0, fs, lines, Color(TONE, 0.9 if i == 0 else 0.7))
-			tat.y += hgt + 2.0
+	# the missions, then the tracked task: a rhombus, the title, the step under it. Small, orange,
+	# no backing, so that several fit without getting in the way.
+	var rows: Array = []
+	for m in ms:
+		rows.append([str(m["title"]), str(m["step"]), true])
+	var tj: Dictionary = jobs.tracked_job() if jobs else {}
+	if not tj.is_empty():
+		rows.append([str(tj["title"]), jobs.current_step(tj), false])
+	var tf := PropUi.font("type")
+	var x0 := 8.0 - global_position.x - _c.x                # 8 px inside the screen
+	var y := R + 62.0
+	const W := 340.0
+	for r in rows.slice(0, 6):
+		y += 15.0
+		rhomb(self, Vector2(x0 + 6.0, y - 5.0), 5.5, Color(TONE, 0.95 if r[2] else 0.8), r[2])
+		var head := _fit(tf, str(r[0]), 16, W)
+		draw_string_outline(tf, Vector2(x0 + 18.0, y), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color(0, 0, 0, 0.8))
+		draw_string(tf, Vector2(x0 + 18.0, y), head, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(TONE, 0.95))
+		if r[1] != "":
+			y += 16.0
+			var st := _fit(tf, str(r[1]), 14, W)
+			draw_string_outline(tf, Vector2(x0 + 18.0, y), st, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 4, Color(0, 0, 0, 0.75))
+			draw_string(tf, Vector2(x0 + 18.0, y), st, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(TONE, 0.72))
+		y += 6.0
+	list_end = _c.y + y
+
+## Cut a line to fit the width, with "...".
+func _fit(f: Font, t: String, fs: int, w: float) -> String:
+	if f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= w:
+		return t
+	while t.length() > 3 and f.get_string_size(t + "...", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w:
+		t = t.substr(0, t.length() - 1)
+	return t.strip_edges() + "..."

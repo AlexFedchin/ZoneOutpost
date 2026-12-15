@@ -1261,6 +1261,27 @@ func _pda_build() -> void:
 	pda.add_child(screen)
 	_pda_spot = _spot(at + Vector3(0, 0.25, 0), 0.5, _pda_prompt, _take_pda)
 
+## The way to the Heart as a mission, for the HUD and the minimap (Minimap.missions_of).
+func missions() -> Array:
+	if _state in ["quiet", "greed"]:
+		return []
+	var steps: Array = []
+	for i in CHECKPOINTS.size() - 1:                 # (the last one is the plant's gate)
+		steps.append(["Get through %s" % CP_NAMES[i], _reached > i])
+	steps.append(["Reach the cooling tower", _arrived])
+	steps.append(["Find the Heart: use the dampener on it, or take it", false])
+	var pos := _heart_pos if _arrived else (CHECKPOINTS[_reached] if _reached < CHECKPOINTS.size() else TOWER)
+	var step := ""
+	for st in steps:
+		if not st[1]:
+			step = st[0]
+			break
+	var out: Array = [{"id": "heart", "title": "End it", "steps": steps, "step": step, "pos": pos, "who": ""}]
+	if _arrived and not _pda_taken and is_instance_valid(_pda_spot):
+		var s := "Find Sasha, and his PDA"
+		out.append({"id": "sasha", "title": "Sasha", "steps": [[s, false]], "step": s, "pos": _pda_spot.global_position, "who": ""})
+	return out
+
 func heart_prompt() -> String:
 	var a := str(_story_d.get("heart_use", "use the dampener")) if int(Game.loot.get("q:dampener", 0)) > 0 else str(_story_d.get("heart_none", "no dampener"))
 	return "%s  ·  %s" % [a, str(_story_d.get("heart_take", "hold E: take the Heart"))]

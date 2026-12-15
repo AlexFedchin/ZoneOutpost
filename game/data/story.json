@@ -21,6 +21,8 @@
   "belov_wait": "Not yet. The road is not ready.",
   "belov_not_ready": "You're not ready. First you need the dampener, and a night to survive.",
   "no_way": "The way isn't ready yet",
+  "arrival_ask": "I'm new here. What is this place?",
+  "arrival": "You're the new one. Listen. Every night they come from the south-east, from the plant, and every morning I count who is left. Nobody knows what drives them. The radio has been dead for a week, so we are deaf as well. Today, learn the camp: Kuzmich sells, Vera patches you up, Grisha fixes things. Tonight you hold the fence with us. Live till morning, and I'll have real work for you.",
   "jobs": {
     "radio": {
       "giver": "belov", "to": "grisha", "kind": "fetch", "pay": 200,
@@ -28,28 +30,37 @@
       "title": "Wake the radio",
       "text": "The radio is dead. We are deaf out here, and deaf men die. Find an old radio and two scrap copper and take them to Grisha. He can fix it.",
       "remind": "Grisha is waiting for an old radio and two scrap copper. Kuzmich may have a radio. Or the flats around the square.",
-      "done": "Give me ten minutes. Hear that? It's alive. Tonight it might even catch something."
+      "done": "Give me ten minutes. Hear that? It's alive. Tonight it might even catch something.",
+      "offer_step": "Talk to Belov: he has work for you",
+      "back": "Take the radio and the copper to Grisha"
     },
     "heli": {
       "giver": "vera", "kind": "goto", "place": "heli_note", "item": "q:notebook", "pay": 400,
       "title": "The crash in the forest",
       "text": "A year ago my brother flew into the plant, and his helicopter came down in the western forest. I never went to look. You will. Bring back whatever he wrote.",
       "remind": "The helicopter is in the western forest, by the dirt track. Look at the pilot. Sasha wrote everything down.",
-      "done": "That is his handwriting. [sigh] The last pages are about a lab under the school. Thank you. Go, I need a minute."
+      "done": "That is his handwriting. [sigh] The last pages are about a lab under the school. Thank you. Go, I need a minute.",
+      "offer_step": "Talk to Vera: she knew the voice",
+      "find": "Search the dead pilot at the crash",
+      "back": "Bring Sasha's notebook to Vera"
     },
     "bolts": {
       "giver": "tolik", "kind": "bolts", "n": 3, "pay": 300,
       "title": "Learn the bolts",
       "text": "Bolts. Metal. You throw. The Zone shows you where it bites. Three places. Different. Press G.",
       "remind": "Three different places that bite. Throw a bolt into each. G.",
-      "done": "Good. Now you live longer."
+      "done": "Good. Now you live longer.",
+      "offer_step": "Talk to Tolik: he wants to show you something"
     },
     "lab": {
       "giver": "vera", "kind": "goto", "place": "lab_notes", "item": "q:notes", "pay": 600,
       "title": "Sasha's lab",
       "text": "Sasha had a lab under the school. His notes are down there. Husks sleep in the corridor and the floor bites. Take a light.",
       "remind": "The stair is in the school, ground floor. Husks in the corridor, an anomaly in the floor. His notes are on the desk.",
-      "done": "A dampener. And the Heart. So that's what calls them. Show these to Grisha. He can build it."
+      "done": "A dampener. And the Heart. So that's what calls them. Show these to Grisha. He can build it.",
+      "offer_step": "Talk to Vera about the notebook",
+      "find": "Find Sasha's notes in the lab under the school",
+      "back": "Bring the notes to Vera"
     },
     "dampener": {
       "giver": "grisha", "kind": "fetch", "pay": 0,
@@ -57,7 +68,10 @@
       "title": "The dampener",
       "text": "I can build it from Sasha's drawings. Three artifacts, any kind, and two mutant glands. It will cost a fortune and it will be worth it.",
       "remind": "Three artifacts of any kind and two mutant glands. The fields are full of artifacts, if you don't mind being cooked.",
-      "done": "Good. Good! Now go away. Come back tomorrow morning, not before. Do not touch it."
+      "done": "Good. Good! Now go away. Come back tomorrow morning, not before. Do not touch it.",
+      "offer_step": "Show Sasha's notes to Grisha",
+      "how": {"art:*": "  - anomaly fields", "mutant gland": "  - cut up mutants"},
+      "back": "Take the parts to Grisha"
     },
     "collect": {
       "giver": "grisha", "kind": "fetch", "pay": 0, "items": {"q:dampener": 1},
@@ -65,9 +79,28 @@
       "title": "Collect the dampener",
       "text": "It's ready. Come and take it.",
       "remind": "It's ready. Come and take it.",
-      "done": "There. Careful, it hums. Tonight the Heart will feel it and send everything it has. Hold the fence."
+      "done": "There. Careful, it hums. Tonight the Heart will feel it and send everything it has. Hold the fence.",
+      "offer_step": "Talk to Grisha: the dampener is ready",
+      "back": "Take the dampener from Grisha"
     }
   },
+  "missions": {
+    "arrival": "Arrival", "report": "Report to Major Belov", "first_night": "Hold the fence through the first night",
+    "signal": "The signal", "listen": "Be by the radio in the camp after 20:00",
+    "lab_wait": "Vera needs a day. See her tomorrow",
+    "building": "Come back to Grisha tomorrow morning",
+    "siege": "The siege", "siege_ready": "Get ready for tonight: the Heart is coming", "siege_hold": "Hold the outpost until dawn",
+    "go": "To the plant", "go_step": "Tell Belov you are ready to go to the plant"
+  },
+  "journal": [
+    {"when": "start", "title": "Arrival", "text": "The outpost holds a square on the edge of Pripyat, thirty years after. Every night the mutants come from the south-east, from the plant, and every morning Major Belov counts who is left. Nobody knows what drives them. The radio has been dead for a week: the outpost is deaf."},
+    {"when": "radio_fixed", "title": "The radio", "text": "Grisha brought the radio back to life. Belov wants someone by it in the evenings, in case it catches something."},
+    {"when": "radio_played", "title": "The signal", "text": "At night the radio caught a broken voice: \"...Orlov... Unit Five... the heart is calling them... don't come...\" Vera knew it at once. It is her brother, Sasha."},
+    {"when": "ch2", "title": "The notebook", "text": "A year ago Sasha Orlov led a group into the plant to find out what drives the mutants. Their helicopter came down in the western forest. His notebook was on the dead pilot, and its last pages are about a lab he kept under the school."},
+    {"when": "ch3", "title": "The Heart", "text": "Sasha's notes name the thing that calls the mutants every night: the Heart, an artifact in the unfinished cooling tower of Unit 5. A dampener can kill it. Grisha can build one from three artifacts and two mutant glands. Kuzmich sells a radiation suit now."},
+    {"when": "collected", "title": "The dampener", "text": "The dampener hums in the bag. The Heart can feel it: the next night it will send everything it has against the outpost."},
+    {"when": "go_ready", "title": "The siege", "text": "The outpost held. Belov says the road to the plant is open. Go, and end it."}
+  ],
   "ordinary": {
     "belov.hunt": [
       {"title": "Clear {place}", "text": "{Mob} are nesting at {place}. Put them down. Come back when it's done."},

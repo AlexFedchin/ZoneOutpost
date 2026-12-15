@@ -10,7 +10,7 @@ signal quit_game
 
 var SAVE := "user://save.json"      # tests use another file
 
-var page := ""            # "", "loading", "main", "confirm", "settings", "controls", "me", "tasks", "map", "log", "system"
+var page := ""            # "", "loading", "main", "confirm", "settings", "controls", "me", "missions", "tasks", "map", "log", "system"
 var camp: Node3D          # the campfire scene, while the main menu is up
 var hands: Hands          # the player's PDA and clipboard, while the game runs
 var _back_to := "main"
@@ -182,7 +182,7 @@ func _gap(box: Control, h: float) -> void:
 	box.add_child(c)
 
 # ------------------------------------------------------------ the PDA
-const TABS := [["me", "ITEMS"], ["tasks", "TASKS"], ["map", "MAP"], ["log", "LOG"], ["system", "SYSTEM"]]
+const TABS := [["me", "ITEMS"], ["missions", "MISSIONS"], ["tasks", "TASKS"], ["map", "MAP"], ["log", "LOG"], ["system", "SYSTEM"]]
 
 func _screen(root: Control, p: String) -> void:
 	hands.backdrop(root)
@@ -193,7 +193,8 @@ func _screen(root: Control, p: String) -> void:
 	for t in TABS:
 		var b := Button.new()
 		b.text = t[1]
-		b.custom_minimum_size = Vector2(131, 52)
+		b.custom_minimum_size = Vector2(108, 52)
+		b.add_theme_font_size_override("font_size", 24)
 		b.focus_mode = Control.FOCUS_NONE
 		if t[0] == p or (t[0] == "system" and p in ["settings", "controls"]):
 			b.add_theme_color_override("font_color", PropUi.BRIGHT)
@@ -212,6 +213,7 @@ func _screen(root: Control, p: String) -> void:
 	root.add_child(box)
 	match p:
 		"me": hands.fill_me(box)
+		"missions": hands.fill_missions(box)
 		"tasks": hands.fill_tasks(box, func(id: String) -> void:
 			var jobs = get_tree().current_scene.get("features").get("Jobs")
 			jobs.track(id)

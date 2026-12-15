@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Zone Outpost: story missions, always tracked</title>
+<meta name="claude:search" content="Before and after pictures of the game Zone Outpost: the story's steps become missions that are always shown in a small orange list with rhombus bullets in the corner of the screen, on the minimap and on the PDA map, a rhombus next to the name of the stalker you must talk to, and a new Missions tab on the PDA with the story so far. Drag the sliders to compare.">
+<link rel="stylesheet" href="kit.css"></head><body><main>
+<h1>Zone Outpost: story missions, always tracked</h1>
+<p>The story can no longer stall on a notice you missed. Every story step is now a <b>mission</b>, and every mission is always in view: in the corner of the screen, on the minimap, on the PDA map and on a new <b>MISSIONS</b> tab. The story also starts more slowly now. The Story and Jobs self-tests pass, with a check at every step from day 1 to Belov's last question that each mission has a step and a point on the map.</p>
+<p>These pictures come from a stand-in camp scene (<code>res://dev/missions.tscn</code>). It runs the real jobs and story code, but uses grey stand-ins for the stalkers and a made-up map, because the laptop can't render the full city in reasonable time. Drag a slider: left is before, right is now.</p>
+
+<h2>The corner of the screen</h2>
+<p>Before, the corner showed one tracked task in large letters, and the notices covered it. Now each mission gets one small line: an orange rhombus, its title, and the step you're on underneath. Several fit at once. Your tracked ordinary job comes last, with a hollow rhombus. The notices now start below the list.</p>
+<figure class="compare"><img src="corner_before.jpg" alt="Before: the corner"><img src="corner_after.jpg" alt="Now: the corner"><figcaption>The evening after the radio: Tolik's bolts lesson, Vera's crash site and a task from Kuzmich</figcaption></figure>
+
+<h2>Every step has a place on the map</h2>
+<p>Each mission's step leads somewhere, and the minimap and the PDA map show it as a filled rhombus with the mission's name:</p>
+<ul>
+<li><b>Talk to someone</b> (a job on offer, or one to hand in): that stalker, wherever they are.</li>
+<li><b>Find something</b>: the pickup at the crash or in the lab.</li>
+<li><b>Bring things</b>: the nearest artifact lying in a field, a dead mutant to cut up for glands (or a lair), Kuzmich for what he sells, or a crate in the flats that holds it. Taking the radio job puts the old radio and copper into the nearest unsearched crates outside the camp, so the job can always be done and always has a place.</li>
+<li><b>Wait</b>: the radio for the evening message, Vera while she reads the notebook, Grisha while he builds the dampener, the camp for the siege.</li>
+</ul>
+<figure class="compare"><img src="map_before.jpg" alt="Before: PDA map"><img src="map_after.jpg" alt="Now: PDA map"><figcaption>The PDA map. Filled rhombuses are missions; a hollow one is the task you follow.</figcaption></figure>
+
+<h2>Who wants a word</h2>
+<p>When you look at a stalker up close, a rhombus next to their name shows that a mission wants you to talk to them. A hollow rhombus means your tracked task is to report back to them.</p>
+<figure class="shot"><img src="name.jpg" alt="A rhombus next to Tolik's name"><figcaption>Tolik has the bolts lesson waiting</figcaption></figure>
+
+<h2>The MISSIONS tab and the story so far</h2>
+<p>The PDA has a new tab between ITEMS and TASKS. It lists every mission with all its steps, ticked off as you go. Below that is <b>the story so far</b>: one short entry for each part you have reached, newest first, so the story behind the nights stays clear. TASKS now holds only the ordinary jobs.</p>
+<figure class="compare"><img src="tasks_before.jpg" alt="Before: TASKS tab"><img src="missions_after.jpg" alt="Now: MISSIONS tab"><figcaption>Left: the old TASKS tab, the only list there was. Right: the new MISSIONS tab.</figcaption></figure>
+<figure class="shot"><img src="dampener_pda.jpg" alt="MISSIONS tab while gathering parts for the dampener"><figcaption>Later: the dampener, with its parts counted and where to find them</figcaption></figure>
+
+<h2>A slower start</h2>
+<ul>
+<li><b>Day 1</b> has no story job. The only mission is <i>Arrival</i>: report to Belov, then hold the fence through the first night. Belov has a new line for you ("I'm new here. What is this place?"): he explains the nightly attacks from the plant, the dead radio and who does what in the camp.</li>
+<li><b>The first dawn:</b> Belov gives you the radio job.</li>
+<li><b>The evening message</b> now plays only when you are within 40 m of the radio, from 20:00 until dawn. If you miss it, the mission waits for the next evening.</li>
+<li><b>After the notebook,</b> Vera takes a day: she offers the lab job at the next morning's dawn, not the same night.</li>
+<li>From there on, the pace is the same as before: the artifacts and glands for the dampener, a night while Grisha builds it, the siege, then Belov.</li>
+</ul>
+<figure class="shot"><img src="arrival.jpg" alt="Day 1 corner and Belov's name tag"><figcaption>Day 1: the Arrival mission, with a rhombus next to Belov's name</figcaption></figure>
+<figure class="shot"><img src="arrival_pda.jpg" alt="Day 1 MISSIONS tab"><figcaption>Day 1 on the MISSIONS tab: the story so far starts with the outpost itself</figcaption></figure>
+
+<h2>The trip to the plant</h2>
+<p>On the trip, the corner and minimap show <i>End it</i>, one checkpoint at a time, then the Heart. Once you reach the tower, Sasha and his PDA get a mission too. The trip itself wasn't run on the laptop.</p>
+
+<h2>Left for the home PC (in TODO.md)</h2>
+<ul>
+<li>Record Belov's new briefing and Newbie's question with <code>voice/bake_vo.py</code>, which needs the GPU. Until then they are spoken live, or shown as text.</li>
+<li>Play the start of a new game in the full city: check the pace, the readability of the list over the real minimap, the crate the radio job marks, the 40 m around the radio, and the trip's mission.</li>
+</ul>
+</main><script src="kit.js"></script></body></html>

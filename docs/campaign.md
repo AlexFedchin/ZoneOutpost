@@ -52,15 +52,17 @@ A year ago Vera's brother, the lab assistant Sasha Orlov, led a group into the p
 what drives the mutants. Their helicopter went down. Since then every night the mutants have
 come from the south-east, from the plant, and nobody knows why.
 
-1. **Arrival (day 1).** Belov: the radio is dead and the outpost is deaf. Job: bring an
-   `old radio` and 2 `scrap copper` to Grisha, who fixes it. `story.chapter` 0 -> 1.
-2. **The signal (evening after the radio is fixed, 20:00).** The radio plays a looped,
+1. **Arrival (day 1).** No story job yet: report to Belov ("I'm new here..."), learn the camp,
+   hold the first night. **At the first dawn** Belov: the radio is dead and the outpost is deaf. Job: bring an
+   `old radio` and 2 `scrap copper` to Grisha, who fixes it (the nearest crates outside the camp
+   are given them). `story.chapter` 0 -> 1.
+2. **The signal (evening after the radio is fixed, from 20:00, within 40 m of the radio).** The radio plays a looped,
    broken message: Sasha's voice, "...Orlov... Unit Five... the heart is calling them...
    don't come...". Vera knows the voice. Jobs open:
    - Vera: find the helicopter crash in the western forest (`heli`) and bring back whatever is
      there: Sasha's notebook (`q:notebook`), on the dead pilot.
    - Tolik: "Learn the bolts": throw bolts into 3 different anomalies (tutorial). Reward: 300.
-3. **The notebook (chapter 2).** It points to Sasha's basement lab under the school (`lab`),
+3. **The notebook (chapter 2).** Vera takes a day: the lab job comes at the next day's dawn. It points to Sasha's basement lab under the school (`lab`),
    guarded by a husk lair and an electro anomaly in the corridor. In the lab: his notes
    (`q:notes`): the Heart, an artifact in the unfinished cooling tower of Unit 5, calls the
    mutants; a dampener can kill it. Grisha can build one from 3 artifacts (any kinds) and
@@ -78,6 +80,14 @@ come from the south-east, from the plant, and nobody knows why.
 6. **End titles** (`titles.gd`): black screen, the epilogue for the ending, one line for each
    of the five stalkers (alive or dead), the numbers (days, kills, artifacts, jobs), then the
    credits from `CREDITS.md`, then the main menu. The save is kept at the dawn before the trip.
+
+**Missions.** Every step of the story is a mission (`story.gd missions()`, on the trip
+`expedition.gd missions()`): `{"id", "title", "steps", "step", "pos", "who"}`, worked out from the
+flags and the story's jobs, never from a one-off notice. They are always shown: a small orange list
+with a rhombus per mission in the top left corner (`minimap.gd`), filled rhombuses on the minimap and
+the PDA map, a rhombus by the name of a stalker a mission wants you to talk to (`hud.gd`), and the
+PDA's MISSIONS tab with the story so far (`journal` in `data/story.json`). Ordinary jobs stay on the
+TASKS tab; the tracked one shows as a hollow rhombus.
 
 Chapter gates are in `Game.story` (a Dictionary owned by `story.gd`); `story.chapter` is
 an int 0..5.

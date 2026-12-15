@@ -50,12 +50,12 @@ The laptop renders with software Vulkan (llvmpipe), so these were checked only o
 - **Trolleybus wires** (`_trolley_wires`): walk the main street. Check the new poles against the curbs and lamp posts, the snapped spans at x -96..-58 and 72..100, and the wires at a distance (aliasing).
 - **Leaves and wall feet** (`litter` in `ground.gdshader` and `ground.gd`): check the drifts along every block and under the yard birches in the full city, at dusk and in rain.
 
-## Story mission tracking (asked 15 December 2026, not started)
+## Story mission tracking, 15 December 2026 (done on the laptop; to check on the home PC)
 
-- **Always tracked:** every main story mission goes into a new Missions tab in the PDA, onto the map and into the top left corner of the game screen. It must not depend on a one-off notice (now "Vera wants a word with you" shows once, and the story stalls if missed).
-- **HUD:** smaller than the current in-game task UI. Only orange letters with a rhombus as the bullet point, so that several missions can be tracked at once without getting irritating.
-- **Every step has a map point,** including "talk to someone" steps (also a job that is offered but not yet accepted, and handing one in).
-- **Talk targets:** when the player is close to that person and looking at them, show a mission rhombus next to their name.
-- **Pacing:** the story should progress, but slowly. Don't push it from day 0.
+Every story step is now a mission (`missions()` in `story.gd`): always in the top left corner (orange, a rhombus per mission), on the minimap and the PDA map, and in the PDA's new MISSIONS tab with "the story so far". The self-tests (`--featuretest=Story`, `--featuretest=Jobs`) pass; the HUD and PDA were captured only in the stand-in scene `res://dev/missions.tscn`.
 
-Where to start: `story.gd` (chapters, `_offer`), `jobs.gd` (`offers`/`active`, `tracked`, the minimap points near line 409), `minimap.gd`, `hud.gd`.
+- **Record the new lines.** Belov's arrival briefing and Newbie's question ("I'm new here. What is this place?", `arrival_ask`/`arrival` in `data/story.json`) have no recording yet, so they are spoken live or shown as text. On Windows: `python voice/bake_vo.py list`, then `record` and `pick` (VoxCPM2 and Whisper need the GPU machine).
+- **Play the start of a new game** in the full city: day 1 has only the arrival mission (report to Belov, hold the first night); Belov's radio job comes at the first dawn. Check that the pace feels right and the corner list stays readable over the real minimap, in daylight and at night.
+- **The radio job's crates.** Taking a story job that needs things from the flats (the radio job) now puts them into the nearest unsearched crates outside the camp, so the mission has a point on the map. Check in the real city that the marked crate is reachable and that it leads to a flat near the square.
+- **The radio message** now plays only when you are within 40 m of the radio between 20:00 and dawn (`LISTEN_R` in `story.gd`). Check that standing at either gate during the first waves counts.
+- **The trip to the plant** has its own mission ("End it", checkpoint by checkpoint, then the Heart and Sasha's PDA: `missions()` in `expedition.gd`). Not run: check it on the trip.

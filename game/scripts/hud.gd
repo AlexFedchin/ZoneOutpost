@@ -35,6 +35,16 @@ var _who_lab: Label
 var _root: Control
 var dose: Label              # the radiation dose
 var det: Label               # what the detector shows
+var mark: Mark               # a mission's rhombus by the name of the one you must talk to
+
+## The rhombus by a name: filled when a mission wants this person, hollow for the tracked task.
+class Mark extends Control:
+	var filled := true
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		size = Vector2(22, 22)
+	func _draw() -> void:
+		Minimap.rhomb(self, size * 0.5, 9.0, GunMark.TONE, filled)
 
 ## Embossed plastic tape, the kind they labelled everything with.
 class Tape extends PanelContainer:
@@ -145,6 +155,9 @@ void fragment() {
 	root.add_child(name_tape)
 	role_tape = Tape.new(16).amber(Holo.TONE)
 	root.add_child(role_tape)
+	mark = Mark.new()
+	mark.visible = false
+	root.add_child(mark)
 
 	warn = _label(root, "", 25, HORIZONTAL_ALIGNMENT_CENTER)
 	_place(warn, 0.5, 0.0, -500, 104, 1000, 40)
@@ -262,6 +275,17 @@ func update(p, info: Dictionary) -> void:
 			role_tape.position = name_tape.position + Vector2(16, name_tape.size.y + 1)
 			name_tape.modulate.a = k
 			role_tape.modulate.a = k
+			var want := _wanted(_who)
+			mark.visible = want != 0
+			if mark.visible:
+				if mark.filled != (want == 2):
+					mark.filled = want == 2
+					mark.queue_redraw()
+				mark.position = name_tape.position + Vector2(name_tape.size.x + 6.0, (name_tape.size.y - mark.size.y) * 0.5)
+				mark.modulate.a = k
+	if not name_tape.visible:
+		mark.visible = false
+	notes.position.y = maxf(296.0, minimap.position.y + minimap.list_end + 12.0)
 	var want := dialog_open() and not bag.is_open()
 	if want != _holo_on:
 		_holo_on = want
@@ -284,6 +308,21 @@ func update(p, info: Dictionary) -> void:
 		c.modulate.a = clampf(life - age, 0.0, 1.0)
 		if age > life:
 			c.queue_free()
+
+## 2 if a mission wants you to talk to this person, 1 if the tracked task is to go back to them, else 0.
+func _wanted(n) -> int:
+	if not is_instance_valid(n) or not ("voice_id" in n):
+		return 0
+	var st := Minimap.story_of(get_tree())
+	if st and st.talk_targets().has(n.voice_id):
+		return 2
+	var feats = get_tree().current_scene.get("features")
+	var jobs = feats.get("Jobs") if feats is Dictionary else null
+	if jobs:
+		for mk in jobs.markers():
+			if mk.get("who", "") == n.voice_id:
+				return 1
+	return 0
 
 func note(t: String) -> void:
 	var l := Tape.new(17)
