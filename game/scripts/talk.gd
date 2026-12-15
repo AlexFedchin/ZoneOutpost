@@ -1,7 +1,7 @@
 extends RefCounted
 ## Builds the prompts that make the stalkers react to what the player does.
 
-const SETTING := """Setting: an abandoned Soviet city inside the Exclusion Zone, years after the disaster. Five stalkers hold a small fenced outpost in the old city square, around a campfire. Mutants come out every night and attack the outpost. Some days an emission (a deadly psychic-radiation storm) sweeps the city and everyone must hide inside a building or die. Money is rubles. Mutant kills pay a bounty.
+const SETTING := """Setting: an abandoned Soviet city inside the Exclusion Zone, years after the disaster. Five stalkers hold a small fenced outpost in the old city square, around a campfire. Mutants come out every night and attack the outpost. Some days an emission (a deadly psychic-radiation storm) sweeps the city and everyone must hide inside a building or die. Money is credits, written K (say "credits"). Mutant kills pay a bounty.
 The player is a newcomer stalker the others call "Newbie". They cut parts off dead mutants, loot the empty buildings around the square, and barter it all with Kuzmich for guns and ammunition."""
 
 static func system_for(npc) -> String:
@@ -17,7 +17,7 @@ static func system_for(npc) -> String:
 %s
 
 Right now: day %d, %s (%s), %s.
-Newbie: health %d/100, carries %d rubles, %d rounds of ammo, loot: %s. Mutants killed by Newbie: %d in total, %d tonight.
+Newbie: health %d/100, carries %d credits, %d rounds of ammo, loot: %s. Mutants killed by Newbie: %d in total, %d tonight.
 Outpost barricades: %d%%. Stalkers still alive: %s.
 The story so far: %s
 Newbie's open tasks: %s.

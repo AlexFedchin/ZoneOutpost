@@ -49,7 +49,7 @@
       {
         "id": "buy",
         "ask": "What kind of junk do you buy?",
-        "say": "Copper, radios, filters, old medals. And if you find a glowing crystal, bring it straight to me. Six hundred rubles, no questions asked."
+        "say": "Copper, radios, filters, old medals. And if you find a glowing crystal, bring it straight to me. Six hundred credits, no questions asked."
       },
       {
         "id": "upgrades",

@@ -139,12 +139,12 @@ func _lap(root: Control, p: String) -> void:
 	var line := ColorRect.new()
 	line.color = Color(PropUi.GLOW, 0.5)
 	line.position = Vector2(24, 96)
-	line.size = Vector2(672, 2)
+	line.size = Vector2(root.size.x - 48, 2)
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(line)
 	var box := VBoxContainer.new()
 	box.position = Vector2(40, 118)
-	box.size = Vector2(640, 790)
+	box.size = Vector2(root.size.x - 80, BOTTOM - 118)
 	box.add_theme_constant_override("separation", 6)
 	root.add_child(box)
 	match p:
@@ -175,6 +175,20 @@ func _lap(root: Control, p: String) -> void:
 			_gap(box, 4)
 			_key(box, "Back", func() -> void: show_page(_back_to))
 
+## Side by side columns filling the box: the list of their VBoxes.
+func _cols(box: Control, n: int, gap := 40.0) -> Array:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", int(gap))
+	box.add_child(h)
+	var out := []
+	for i in n:
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 6)
+		v.custom_minimum_size.x = (box.size.x - gap * (n - 1)) / n
+		h.add_child(v)
+		out.append(v)
+	return out
+
 func _gap(box: Control, h: float) -> void:
 	var c := Control.new()
 	c.custom_minimum_size.y = h
@@ -183,17 +197,18 @@ func _gap(box: Control, h: float) -> void:
 
 # ------------------------------------------------------------ the PDA
 const TABS := [["me", "ITEMS"], ["missions", "MISSIONS"], ["map", "MAP"], ["log", "LOG"], ["system", "SYSTEM"]]
+const BOTTOM := 650.0      # the PDA's pages end here: the model's strips and frame are below
 
 func _screen(root: Control, p: String) -> void:
 	hands.backdrop(root)
 	var tabs := HBoxContainer.new()
 	tabs.position = Vector2(24, 84)
-	tabs.add_theme_constant_override("separation", 4)
+	tabs.add_theme_constant_override("separation", 6)
 	root.add_child(tabs)
 	for t in TABS:
 		var b := Button.new()
 		b.text = t[1]
-		b.custom_minimum_size = Vector2(131, 52)
+		b.custom_minimum_size = Vector2((root.size.x - 48 - 6 * (TABS.size() - 1)) / TABS.size(), 52)
 		b.add_theme_font_size_override("font_size", 24)
 		b.focus_mode = Control.FOCUS_NONE
 		if t[0] == p or (t[0] == "system" and p in ["settings", "controls"]):
@@ -203,12 +218,12 @@ func _screen(root: Control, p: String) -> void:
 	var line := ColorRect.new()
 	line.color = Color(PropUi.GLOW, 0.5)
 	line.position = Vector2(24, 138)
-	line.size = Vector2(672, 2)
+	line.size = Vector2(root.size.x - 48, 2)
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(line)
 	var box := VBoxContainer.new()
-	box.position = Vector2(40, 160)
-	box.size = Vector2(640, 740)
+	box.position = Vector2(40, 158)
+	box.size = Vector2(root.size.x - 80, BOTTOM - 158)
 	box.add_theme_constant_override("separation", 6)
 	root.add_child(box)
 	match p:
@@ -245,12 +260,18 @@ func _key(box: Control, t: String, what: Callable) -> Button:
 	return b
 
 # ------------------------------------------------------------ shared pages
+## On the clipboard one column; on the PDA the choices on the left, the effects and sliders on the right.
 func _settings(box: Control, paper: bool) -> void:
+	var right := box
+	if not paper:
+		var cols := _cols(box, 2)
+		box = cols[0]
+		right = cols[1]
 	_choice(box, paper, "Graphics", Settings.PRESETS, Settings.graphics, func(i: int) -> void: Settings.graphics = i)
 	_choice(box, paper, "Screen", ["Window", "Full screen"], 1 if Settings.fullscreen else 0, func(i: int) -> void: Settings.fullscreen = i == 1)
 	_choice(box, paper, "Improvised lines", ["Text only", "Voiced"], 1 if Settings.voices else 0, func(i: int) -> void: Settings.voices = i == 1)
 	var effects := HBoxContainer.new()
-	box.add_child(effects)
+	right.add_child(effects)
 	for key in ["vignette", "distortion", "motion", "head_bob"]:
 		var toggle := CheckButton.new()
 		toggle.text = "Head bob" if key == "head_bob" else key.capitalize()
@@ -262,9 +283,9 @@ func _settings(box: Control, paper: bool) -> void:
 			Settings.set(key, on)
 			Settings.apply_and_save())
 		effects.add_child(toggle)
-	_slider(box, paper, "Volume", Settings.volume, 0.0, 1.0, func(v: float) -> void: Settings.volume = v)
-	_slider(box, paper, "Music", Settings.music, 0.0, 1.0, func(v: float) -> void: Settings.music = v)
-	_slider(box, paper, "Mouse speed", Settings.mouse, 0.3, 2.5, func(v: float) -> void: Settings.mouse = v)
+	_slider(right, paper, "Volume", Settings.volume, 0.0, 1.0, func(v: float) -> void: Settings.volume = v)
+	_slider(right, paper, "Music", Settings.music, 0.0, 1.0, func(v: float) -> void: Settings.music = v)
+	_slider(right, paper, "Mouse speed", Settings.mouse, 0.3, 2.5, func(v: float) -> void: Settings.mouse = v)
 
 func _name(box: Control, paper: bool, t: String) -> void:
 	box.add_child(PropUi.label(t, "type" if paper else "mono", 27 if paper else 26, Color(PropUi.INK, 0.7) if paper else Color(PropUi.GLOW, 0.7)))
@@ -295,22 +316,32 @@ func _slider(box: Control, paper: bool, name: String, now: float, lo: float, hi:
 	var s := Ruler.new()
 	s.paper = paper
 	s.value = inverse_lerp(lo, hi, now)
-	s.custom_minimum_size = Vector2(560, 52)
+	s.custom_minimum_size = Vector2(560 if paper else 0.0, 52)     # on the PDA as wide as the column
 	s.changed.connect(func(v: float) -> void:
 		set_it.call(lerpf(lo, hi, v))
 		Settings.apply_and_save())
 	box.add_child(s)
 
+## On the clipboard one column; on the PDA two.
 func _controls(box: Control, paper: bool) -> void:
-	for r in [["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump"], ["Left mouse", "Shoot"], ["Right mouse", "Aim (hold)"], ["R", "Reload"], ["1, 2, 3, 4", "Main gun, second gun, pistol, knife"], ["Q, wheel", "The next gun"],
-			["E", "Talk, search, trade, cut up"], ["F", "Flashlight"], ["H", "Heal: medkit or food (pick in the backpack)"], ["I", "Backpack: choose your guns"], ["Tab", "PDA: map, log"], ["M", "Map"], ["G", "Throw a bolt"], ["X", "Anti-rad or vodka (pick in the backpack)"],["T (hold)", "Pass the time"], ["V", "Voices on or off"], ["F8", "Report a problem"], ["Esc", "Pause"]]:
+	var cols := [box] if paper else _cols(box, 2)
+	if not paper:
+		for c in cols:
+			c.add_theme_constant_override("separation", 2)      # 20 rows above the PDA's bottom edge
+	var rows :=  [["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump"], ["Left mouse", "Shoot"], ["Right mouse", "Aim (hold)"], ["R", "Reload"], ["1, 2, 3, 4", "Main gun, second gun, pistol, knife"], ["Q, wheel", "The next gun"],
+			["E", "Talk, search, trade, cut up"], ["F", "Flashlight"], ["H", "Heal: medkit or food (pick in the backpack)"], ["I", "Backpack: choose your guns"], ["Tab", "PDA: map, log"], ["M", "Map"], ["G", "Throw a bolt"], ["X", "Anti-rad or vodka (pick in the backpack)"],["T (hold)", "Pass the time"], ["V", "Voices on or off"], ["F8", "Report a problem"], ["Esc", "Pause"]]
+	for i in rows.size():
+		var r: Array = rows[i]
+		var col: Control = cols[i * cols.size() / rows.size()]
 		var h := HBoxContainer.new()
 		var k := PropUi.label(r[0], "type" if paper else "mono", 25, PropUi.RED if paper else PropUi.BRIGHT)
-		k.custom_minimum_size = Vector2(190, 41)
+		k.custom_minimum_size = Vector2(190, 41) if paper else Vector2(170, 32)
 		k.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		if not paper:
+			k.size_flags_vertical = Control.SIZE_SHRINK_BEGIN     # beside a wrapped line, at its top
 		h.add_child(k)
-		h.add_child(PropUi.label(r[1], "hand" if paper else "mono", 34 if paper else 25, PropUi.INK if paper else PropUi.GLOW))
-		box.add_child(h)
+		h.add_child(PropUi.label(r[1], "hand" if paper else "mono", 34 if paper else 25, PropUi.INK if paper else PropUi.GLOW, 0.0 if paper else col.custom_minimum_size.x - 180))
+		col.add_child(h)
 
 ## A pencil ring round the chosen word.
 class Ring extends Control:

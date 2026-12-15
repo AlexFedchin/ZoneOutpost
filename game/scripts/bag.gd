@@ -2,7 +2,7 @@ class_name Bag
 extends CanvasLayer
 ## The whole screen: your backpack (I), trading with Kuzmich, or the stash in the
 ## bunker. Trading is barter: put things on the table from both sides, and
-## whoever's pile is worth less adds the difference in rubles. The stash is two
+## whoever's pile is worth less adds the difference in credits (K). The stash is two
 ## columns, yours and the locker's, and things just change sides.
 
 signal closed
@@ -98,7 +98,10 @@ func _panel(title: String, wide := 1.0, kg := false) -> Array:
 		var gap := Control.new()
 		gap.custom_minimum_size.x = 18
 		h.add_child(gap)
+	var badge := Credit.new(26)            # (hidden where this shows kilograms: the stash)
+	h.add_child(badge)
 	var r := PropUi.label("", "mono", 25, PropUi.AMBER)
+	r.set_meta("badge", badge)
 	h.add_child(r)
 	var line := ColorRect.new()
 	line.color = Color(METAL, 0.35)
@@ -357,18 +360,19 @@ func _fill() -> void:
 			c.n = d[id]
 			c.key = key
 			l.add_child(c)
-	_labels["money"].text = "%d RUB" % Game.money
+	_labels["money"].text = Credit.text(Game.money)
 	_weigh()
 	if trading:
 		var g := Items.worth(give, true)
 		var t := Items.worth(take, false)
-		_labels["his money"].text = "%d RUB" % Game.trader_money
+		_labels["his money"].text = Credit.text(Game.trader_money)
+		_labels["his money"].get_meta("badge").visible = true
 		_labels["give"].text = "%d" % g
 		_labels["take"].text = "%d" % t
-		_labels["Selling"].text = "+%d RUB" % g
-		_labels["Buying"].text = "−%d RUB" % t
-		_labels["Change"].text = "%+d RUB" % (g - t)
-		_labels["Remaining"].text = "%d RUB" % (Game.money + g - t)
+		_labels["Selling"].text = "+" + Credit.text(g)
+		_labels["Buying"].text = "−" + Credit.text(t)
+		_labels["Change"].text = "%+d %s" % [g - t, Credit.SIGN]
+		_labels["Remaining"].text = Credit.text(Game.money + g - t)
 		_labels["Remaining"].add_theme_color_override("font_color", BAD if Game.money + g < t else PropUi.AMBER)
 		var b: Label = _labels["balance"]
 		var why := _why_not()
@@ -379,9 +383,9 @@ func _fill() -> void:
 		elif give.is_empty() and take.is_empty():
 			b.text = "Nothing on the table yet"
 		elif t > g:
-			b.text = "You pay %d RUB" % (t - g)
+			b.text = "You pay " + Credit.text(t - g)
 		elif g > t:
-			b.text = "Kuzmich pays %d RUB" % (g - t)
+			b.text = "Kuzmich pays " + Credit.text(g - t)
 		else:
 			b.text = "An even trade"
 	elif stashing:
@@ -389,6 +393,7 @@ func _fill() -> void:
 		for id in Game.stash:
 			kg += Items.weight(id) * int(Game.stash[id])
 		_labels["his money"].text = "%.1f kg" % kg
+		_labels["his money"].get_meta("badge").visible = false
 	else:
 		for c in _labels["slots"].get_children():
 			if c is SlotBox or c is PickBox:
@@ -422,7 +427,7 @@ func _why_not() -> String:
 		return "Too heavy to carry"
 	var diff := Items.worth(take, false) - Items.worth(give, true)
 	if diff > Game.money:
-		return "You are %d RUB short" % (diff - Game.money)
+		return "You are %s short" % Credit.text(diff - Game.money)
 	if -diff > Game.trader_money:
 		return "Kuzmich can't pay that much"
 	return ""
@@ -602,7 +607,7 @@ func point(id: String) -> void:
 			pr.append("Kuzmich gives %d" % int(Items.price(id, true) * lot))
 		if trading and Items.kind(id) != "quest":
 			pr.append("Kuzmich asks %d" % ceili(Items.price(id, false) * lot))
-		var txt := "  /  ".join(pr) + (" RUB for %d" % lot if lot > 1 else " RUB") if not pr.is_empty() else "Not for sale"
+		var txt := "  /  ".join(pr) + (" %s for %d" % [Credit.SIGN, lot] if lot > 1 else " " + Credit.SIGN) if not pr.is_empty() else "Not for sale"
 		if kg > 0.0:
 			txt += "    %.2f kg" % kg
 		v.add_child(PropUi.label(txt, "mono", 20, PropUi.AMBER))

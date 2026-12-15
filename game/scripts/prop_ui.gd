@@ -44,13 +44,17 @@ static func clipboard() -> PropUi:
 	p._build("clipboard", Transform3D(Basis(Vector3(0, 0, -1), Vector3(-1, 0, 0), Vector3(0, 1, 0)), Vector3(0.01, 0.0135, -0.0154)), 0.316 / 0.5055)
 	return p
 
+## The horizontal PDA (assets/m/pda_h.glb, by b4_cobra): about 19 cm long, the screen 15 x 8.6 cm.
+## On the model the screen faces +X at x = 1.714, its right side towards -Z; it is 14.24 x 8.16 units.
+const PDA_PX := Vector2i(1280, 734)
+
 static func pda() -> PropUi:
 	var p := PropUi.new()
 	p.kind = "pda"
-	var k := 0.082
-	p.size_m = Vector2(0.976, 1.276) * k
-	p.px = Vector2i(720, 940)
-	p._build("pda", Transform3D(Basis(), Vector3(0, 1.113, 0.093)), k)
+	var k := 0.0105
+	p.size_m = Vector2(14.236, 8.162) * k
+	p.px = PDA_PX
+	p._build("pda_h", Transform3D(Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0)), Vector3(1.714, 0.2516, 0.3684)), k)
 	return p
 
 func _build(model: String, page: Transform3D, k: float) -> void:
@@ -112,7 +116,7 @@ void fragment() {
 	vec3 b = vec3(0.0);
 	for (int i = -2; i <= 2; i++) b += texture(page, u + vec2(float(i) * 0.004, 0.0)).rgb + texture(page, u + vec2(0.0, float(i) * 0.003)).rgb;
 	c += b * 0.035;
-	c *= 0.93 + 0.07 * sin(u.y * 940.0 * 1.57);
+	c *= 0.93 + 0.07 * sin(u.y * 734.0 * 1.57);
 	float v = smoothstep(0.0, 0.05, u.x) * smoothstep(1.0, 0.95, u.x) * smoothstep(0.0, 0.04, u.y) * smoothstep(1.0, 0.96, u.y);
 	c *= 0.45 + 0.55 * v;
 	c += vec3(0.06, 0.05, 0.04) * smoothstep(0.25, 0.0, abs(u.x * 0.8 + u.y - 0.55) ) * 0.6;   // dusty glass

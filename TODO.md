@@ -54,8 +54,16 @@ The laptop renders with software Vulkan (llvmpipe), so these were checked only o
 
 Every story step is now a mission (`missions()` in `story.gd`): always in the top left corner (orange, a rhombus per mission), on the minimap and the PDA map, and in the PDA's new MISSIONS tab with "the story so far". The self-tests (`--featuretest=Story`, `--featuretest=Jobs`) pass; the HUD and PDA were captured only in the stand-in scene `res://dev/missions.tscn`.
 
-- **Record the new lines.** Belov's arrival briefing and Newbie's question ("I'm new here. What is this place?", `arrival_ask`/`arrival` in `data/story.json`) have no recording yet, so they are spoken live or shown as text. On Windows: `python voice/bake_vo.py list`, then `record` and `pick` (VoxCPM2 and Whisper need the GPU machine).
+- **Record the new lines.** Belov's arrival briefing and Newbie's question ("I'm new here. What is this place?", `arrival_ask`/`arrival` in `data/story.json`) have no recording yet, so they are spoken live or shown as text. The money is now credits (K), so two of Kuzmich's lines changed and need recording again: "Ah, a pleasure! Here are your credits, my friend." (`story.json`, `done`) and "...Six hundred credits, no questions asked." (`dialogue.json`). On Windows: `python voice/bake_vo.py list`, then `record` and `pick` (VoxCPM2 and Whisper need the GPU machine).
 - **Play the start of a new game** in the full city: day 1 has only the arrival mission (report to Belov, hold the first night); Belov's radio job comes at the first dawn. Check that the pace feels right and the corner list stays readable over the real minimap, in daylight and at night.
 - **The radio job's crates.** Taking a story job that needs things from the flats (the radio job) now puts them into the nearest unsearched crates outside the camp, so the mission has a point on the map. Check in the real city that the marked crate is reachable and that it leads to a flat near the square.
 - **The radio message** now plays only when you are within 40 m of the radio between 20:00 and dawn (`LISTEN_R` in `story.gd`). Check that standing at either gate during the first waves counts.
 - **The trip to the plant** has its own mission ("End it", checkpoint by checkpoint, then the Heart and Sasha's PDA: `missions()` in `expedition.gd`). Not run: check it on the trip.
+
+## The horizontal PDA, 15 December 2026
+
+The PDA is now the horizontal model (`pda_h`, `PropUi.pda()`), with every page laid out for its 1280 x 734 screen, the carried weight and your credits in the two strips under the screen. On the laptop it was checked in `res://dev/missions.tscn` and one main-menu shot only.
+
+- **Look at it on the GPU machine**: in play (Tab, M), at 16:9 and at a narrow window (the distance in `Hands._place("pda_up")` is worked out from the screen's aspect), and by the campfire (`board.transform` in `camp.gd`): it must not hide the stalkers and must be readable.
+- **Clicking** on the PDA: the missions' side quests, the map's buttons, wheel zoom and dragging, the settings sliders. Only drawing was checked.
+

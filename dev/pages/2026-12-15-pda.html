@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Zone Outpost: the horizontal PDA, one Missions tab, a zoomable map and credits</title>
+<meta name="claude:search" content="Before and after pictures of the game Zone Outpost: the PDA replaced by a horizontal model with every page laid out in landscape, the carried weight and money in the strips under the screen, side quests merged into the Missions tab, a map that zooms and pans, and the money changed from rubles to credits (K) with a hexagon badge. Drag the sliders to compare.">
+<link rel="stylesheet" href="kit.css"></head><body><main>
+<h1>Zone Outpost: the horizontal PDA, one Missions tab, a zoomable map and credits</h1>
+<p>Everything you asked for is in. Drag a slider: left is before, right is now. The Story and Jobs self-tests still pass. The in-game pages come from the stand-in camp scene (grey stalkers, a made-up map), and the campfire shot from the real main menu.</p>
+
+<h2>The new PDA, and one Missions tab</h2>
+<p>The PDA is now the horizontal <a href="https://sketchfab.com/3d-models/stalker-pda-693ca6a776e04b5c80b3ff83f20663c6">stalker_pda by b4_cobra</a> (CC BY, credited). Every page is laid out again for its wide 1280 x 734 screen. You hold it in both hands, as close as fits the screen, whatever the window shape.</p>
+<p>The TASKS tab is gone. MISSIONS now has two columns: on the left, <b>MAIN STORY</b> (filled rhombus, always followed) and then <b>SIDE QUESTS</b> (hollow rhombus; click one to follow it on the minimap); on the right, <b>THE STORY SO FAR</b>. Ordinary jobs are called side quests everywhere now ("New side quest: ...").</p>
+<figure class="compare"><img src="missions_before.jpg" alt="Before: the old PDA, Missions tab"><img src="missions_after.jpg" alt="Now: the horizontal PDA, Missions tab"><figcaption>The Missions tab: the old PDA, then the new one with side quests merged in</figcaption></figure>
+
+<h2>Weight and money under the screen</h2>
+<p>The two narrow strips under the glass now show your carried weight on the left, with marks where you slow down (30 kg) and become too heavy to run (45 kg); the bar turns red past that. Your credits are on the right. They are on every in-game page. On the campfire menu they stay empty, because no game is loaded yet.</p>
+<figure class="shot"><img src="strips.jpg" alt="The weight bar and the money in the strips"><figcaption>6.1 of 60 kg, and 200 credits</figcaption></figure>
+
+<h2>The map zooms and moves</h2>
+<p>The mouse wheel zooms in and out where you point, from the whole district down to about 20 m across. Drag to move it, or use the arrow keys. Buttons on the right: <b>[ + ] [ − ]</b>, <b>ME</b> (centre on you), <b>OUTPOST</b>, <b>ALL</b>. A scale bar shows 50 m, or 20 m close up. The grid stays fixed to the ground. Close in, the stalkers' names show. The view is kept while you play.</p>
+<figure class="compare"><img src="map_before.jpg" alt="Before: the fixed map"><img src="map_after.jpg" alt="Now: the zoomable map"><figcaption>The map page</figcaption></figure>
+<figure class="shot"><img src="map_zoom.jpg" alt="Zoomed in on you"><figcaption>Zoomed in on you (ME, then + three times)</figcaption></figure>
+<figure class="shot"><img src="map_pan.jpg" alt="Dragged to the east"><figcaption>Then dragged to the east</figcaption></figure>
+
+<h2>The other pages</h2>
+<figure class="shot"><img src="items.jpg" alt="Items page in two columns"><figcaption>ITEMS in two columns: your guns and kit on the left, money and the backpack on the right</figcaption></figure>
+<figure class="shot"><img src="settings.jpg" alt="Settings page"><figcaption>Settings and Controls are in two columns too</figcaption></figure>
+
+<h2>By the campfire</h2>
+<p>The main menu is on the same PDA, held low in your lap so all five stalkers stay in view.</p>
+<figure class="compare"><img src="camp_before.jpg" alt="Before: the old PDA by the fire"><img src="camp_after.jpg" alt="Now: the horizontal PDA by the fire"><figcaption>The main menu. The "before" shot is from the camp scene alone, so its screen is blank.</figcaption></figure>
+
+<h2>Credits instead of rubles</h2>
+<p>Money is now <b>credits</b>, written <b>K</b> ("1840 K"). Wherever there is room, a small amber hexagon with a K cut into it, like a stamped coupon, stands beside the sum: the backpack, the trade, the PDA. Notices, prices, crates, the log and the stalkers' improvised speech all say credits now.</p>
+<figure class="shot"><img src="trade.jpg" alt="Trading with Kuzmich in credits"><figcaption>Trading with Kuzmich</figcaption></figure>
+
+<h2>Left for the home PC (in TODO.md)</h2>
+<ul>
+<li>Two of Kuzmich's recorded lines said "rubles" and now say "credits". They need recording again with <code>voice/bake_vo.py</code>, along with Belov's new briefing. Until then they are spoken live, or shown as text.</li>
+<li>Look at the PDA on the GPU machine: in play, in a narrow window, and by the campfire. Try clicking on it: side quests, the map's wheel and dragging, the sliders. On the laptop only the drawing could be checked, not real mouse input.</li>
+</ul>
+</main><script src="kit.js"></script></body></html>

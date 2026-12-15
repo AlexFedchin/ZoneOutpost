@@ -156,7 +156,7 @@
   "done": {
     "belov": ["Good work. Here's your pay.", "Done and done. Your pay."],
     "vera": ["Thank you. Here, take this.", "Good. That's your pay."],
-    "kuzmich": ["Ah, a pleasure! Here are your rubles, my friend.", "Excellent! A man of his word. Take your money."],
+    "kuzmich": ["Ah, a pleasure! Here are your credits, my friend.", "Excellent! A man of his word. Take your money."],
     "grisha": ["You did it! Here, your cut.", "Great, great. Take your money."],
     "tolik": ["Good. Take.", "Mm. Pay."]
   },

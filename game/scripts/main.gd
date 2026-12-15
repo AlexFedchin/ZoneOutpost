@@ -767,7 +767,7 @@ func _spawn_npcs() -> void:
 	var specs := [
 		["Major Belov", "the outpost's commander, a former army officer in his fifties. Dry, stern and practical, hates wasted ammo, secretly cares about every one of his people. Gives short orders.",
 			WorldScript.CAMP + Vector3(2.6, 0, -2.8), posts[0], "belov", false, "degtyarov", "guard", "Commander"],
-		["Kuzmich", "the outpost's trader, an old, greedy but funny haggler who keeps his shop in the concrete bunker under the yard and never goes up at night. Calls everyone 'my friend', always thinks in rubles, buys any junk.",
+		["Kuzmich", "the outpost's trader, an old, greedy but funny haggler who keeps his shop in the concrete bunker under the yard and never goes up at night. Calls everyone 'my friend', always thinks in credits, buys any junk.",
 			WorldScript.TRADER, Vector3.ZERO, "kuzmich", true, "sttrader", "counter", "Trader"],
 		["Grisha 'Lantern'", "a young, talkative stalker, nervous at night, loves rumours and stories about the Zone, looks up to anyone brave.",
 			WorldScript.CAMP + Vector3(-3.2, 0, 2.3), posts[1], "grisha", false, "csky", "warm", "Stalker"],
@@ -1199,7 +1199,7 @@ func _tick_barks(delta: float) -> void:
 			var n = _nearest_npc(pp, 30.0, true)
 			if n:
 				_bark_cd = 12.0
-				Talk.bark(n, "Newbie just walked back into the outpost from a trip into the city, carrying %s (loot worth about %d rubles)" % [Game.loot_text(), Game.loot_value()],
+				Talk.bark(n, "Newbie just walked back into the outpost from a trip into the city, carrying %s (loot worth about %d credits)" % [Game.loot_text(), Game.loot_value()],
 					"Back in one piece? Show Kuzmich what you dragged in.")
 	elif not inside and _was_inside:
 		_loot_on_leave = Game.loot_value()
@@ -1379,7 +1379,7 @@ func _on_player_died() -> void:
 	player.respawn(WorldScript.BUNKER + Vector3(0, 0.3, 0))
 	player.rotation.y = PI * 0.5      # facing the shop
 	hud.big("")
-	Game.notify.emit("The others dragged you to the bunker. Kuzmich took %d RUB for the bandages." % lost)
+	Game.notify.emit("The others dragged you to the bunker. Kuzmich took %s for the bandages." % Credit.text(lost))
 	var v = _npc("Vera")
 	if v and v.alive:
 		Talk.bark(v, "Newbie just woke up in the bunker after being knocked out; you patched them up", "Welcome back. Try not to do that again.")

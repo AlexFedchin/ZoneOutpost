@@ -114,7 +114,7 @@ static func about(id: String) -> String:
 static func lot(id: String) -> int:
 	return AMMO[rest(id)][0] if kind(id) == "ammo" else 1
 
-## What one is worth, in rubles. `mine`: what Kuzmich gives for it.
+## What one is worth, in credits (K). `mine`: what Kuzmich gives for it.
 static func price(id: String, mine: bool) -> float:
 	match kind(id):
 		"gun": return float(Guns.of(rest(id))["price"]) * (0.45 if mine else 1.0)

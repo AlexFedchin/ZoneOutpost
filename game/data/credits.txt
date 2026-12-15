@@ -80,6 +80,7 @@ GP-5 Gask Mask Kit - Kane Griffiths - CC Attribution
 Grass pack (lowpoly, game-ready) - LOLIPOP - CC Attribution
 Gun Rack - Javier_Fernandez - CC Attribution
 Gym Props. Mat and push-up equipment - draakon_4d - CC Attribution
+Heap of rubble Куча щебня - Mike - CC Attribution
 Hermetic protective door / LastLine game - Vladislav Horiainov - CC Attribution
 Industrial Toolbox - LuddePudde - CC Attribution
 Ivy - Daniel Gryningstjerna - CC Attribution
@@ -186,7 +187,6 @@ Russian school desk - Neerofler - CC Attribution
 Rusted Czech Hedgehog - Kane Griffiths - CC Attribution
 Rusted Generator - Sousinho - CC Attribution
 Rusty fence near Pripyat - grs - CC Attribution
-Rusty House Satellite Dish - TomasKiniulis - CC Attribution
 Rusty Industrial Wardrobe - Nikoleta.Zhecheva - CC Attribution
 Rusty Kerosene Lamp - Sanket Pushkar - CC Attribution
 S.T.A.L.K.E.R PDA - kogu20083 - CC Attribution
@@ -224,6 +224,8 @@ Soviet Vintage Kitchen Cabinet (PBR Lowpoly) - Vitalii.Sandula - CC Attribution
 Stalker - 3dmodelsst - CC Attribution
 Stalker Gray - AleXey..Evdokimov - CC Attribution
 Stalker Viktor - AleXey..Evdokimov - CC Attribution
+Stalker's Journal - Guy in a Poncho - CC Attribution
+stalker_pda - b4_cobra - CC Attribution
 Stechkin Automatic pistol - Tuuttipingu - CC Attribution
 Stool USSR (табуретка СССР) - VVMGames - CC Attribution
 Stop Bus USSR - gloomDelusion - CC Attribution

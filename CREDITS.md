@@ -82,6 +82,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Grass pack (lowpoly, game-ready) | LOLIPOP | CC Attribution | https://sketchfab.com/3d-models/grass-pack-lowpoly-game-ready-422f42f618d342c6958b02613dc57403 |
 | Gun Rack | Javier_Fernandez | CC Attribution | https://sketchfab.com/3d-models/gun-rack-394e6e2958e04c3bbc8bc7c305e48f4c |
 | Gym Props. Mat and push-up equipment | draakon_4d | CC Attribution | https://sketchfab.com/3d-models/gym-props-mat-and-push-up-equipment-4bd89c4f43374912b9421b2b127108b4 |
+| Heap of rubble Куча щебня | Mike | CC Attribution | https://sketchfab.com/3d-models/heap-of-rubble-602a2925df8747f59467083f713adac0 |
 | Hermetic protective door / LastLine game | Vladislav Horiainov | CC Attribution | https://sketchfab.com/3d-models/hermetic-protective-door-lastline-game-95f6f7d8904f4a719eabff7d38e022ee |
 | Industrial Toolbox | LuddePudde | CC Attribution | https://sketchfab.com/3d-models/industrial-toolbox-5037b5bea4bf4bd7bf53d581d478bd90 |
 | Ivy | Daniel Gryningstjerna | CC Attribution | https://sketchfab.com/3d-models/ivy-d8991bd2a8c84e96b15a721a833bd4c3 |
@@ -188,7 +189,6 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Rusted Czech Hedgehog | Kane Griffiths | CC Attribution | https://sketchfab.com/3d-models/rusted-czech-hedgehog-cfa712e8851a4881989ea890bfc6910e |
 | Rusted Generator | Sousinho | CC Attribution | https://sketchfab.com/3d-models/rusted-generator-4cb081e6c3b3401b82a856a0b4c05e2c |
 | Rusty fence near Pripyat | grs | CC Attribution | https://sketchfab.com/3d-models/rusty-fence-near-pripyat-14d60380bb5d40fdaa0e3e75a626c46f |
-| Rusty House Satellite Dish | TomasKiniulis | CC Attribution | https://sketchfab.com/3d-models/rusty-house-satellite-dish-929f056abe02416da19d7b1aa805d235 |
 | Rusty Industrial Wardrobe | Nikoleta.Zhecheva | CC Attribution | https://sketchfab.com/3d-models/rusty-industrial-wardrobe-4543aa4f542c46c3945c22568423cade |
 | Rusty Kerosene Lamp | Sanket Pushkar | CC Attribution | https://sketchfab.com/3d-models/rusty-kerosene-lamp-9b2f494cd0b542b49df065559d3c5be9 |
 | S.T.A.L.K.E.R PDA | kogu20083 | CC Attribution | https://sketchfab.com/3d-models/stalker-pda-1cff27a8222340fb83228e02ac4b6c6d |
@@ -226,6 +226,8 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Stalker | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/stalker-dee96dabf19d4d008600e26f86387cd9 |
 | Stalker Gray | AleXey..Evdokimov | CC Attribution | https://sketchfab.com/3d-models/stalker-gray-93d010216dad4f67b98f7078ce3bc1bd |
 | Stalker Viktor | AleXey..Evdokimov | CC Attribution | https://sketchfab.com/3d-models/stalker-viktor-2776cd34d07540b8929334915cc27c6c |
+| Stalker's Journal | Guy in a Poncho | CC Attribution | https://sketchfab.com/3d-models/stalkers-journal-f2b8fa6d38d546d9acf9fe6d4037a57a |
+| stalker_pda | b4_cobra | CC Attribution | https://sketchfab.com/3d-models/stalker-pda-693ca6a776e04b5c80b3ff83f20663c6 |
 | Stechkin Automatic pistol | Tuuttipingu | CC Attribution | https://sketchfab.com/3d-models/stechkin-automatic-pistol-cf1a6e7cbec74b86b5e6afb0c75a6e6f |
 | Stool USSR (табуретка СССР) | VVMGames | CC Attribution | https://sketchfab.com/3d-models/stool-ussr-9cc06f257c5a4031b618000aa91e342b |
 | Stop Bus USSR | gloomDelusion | CC Attribution | https://sketchfab.com/3d-models/stop-bus-ussr-807007d34e1244c4a9abbe5f002840e1 |

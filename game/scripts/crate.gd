@@ -81,7 +81,7 @@ func interact(_player) -> void:
 				got.append("a medkit")
 			"money":
 				Game.money += int(c["n"])
-				got.append("%d rubles" % c["n"])
+				got.append("%d credits" % c["n"])
 			"item":
 				var nm: String = c["name"]
 				if Bag.room(nm, 1) < 1:

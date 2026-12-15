@@ -106,6 +106,7 @@ stump e5317637f57d48b6ba0668cc7c074498
 panel12 cb7064bec48845fea62a830b2c692fb1
 panelblock 54501c691e25441ca2894f3c15227a1b
 pda 1cff27a8222340fb83228e02ac4b6c6d
+pda_h 693ca6a776e04b5c80b3ff83f20663c6   # the horizontal S.T.A.L.K.E.R.-style PDA (replaces "pda" in hand and by the fire)
 journal f2b8fa6d38d546d9acf9fe6d4037a57a
 clipboard 7acd0bdc343b409f9cd6085bf4b9fadf
 campfire 1f6834effb514d4c8a0fd34accb88251

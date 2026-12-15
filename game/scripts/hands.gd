@@ -53,9 +53,10 @@ func _place(k: String) -> Transform3D:
 	var wide := half * float(_vp.size.x) / float(_vp.size.y)
 	match k:
 		"pda_low":
-			return Transform3D(Basis.from_euler(Vector3(-0.6, 0.4, 0.2)), Vector3(-wide * 0.62 + 0.04, -0.40, -0.62))
-		"pda_up":
-			return Transform3D(Basis.from_euler(Vector3(-0.03, 0.045, 0.008)), Vector3(0.0, -0.001, -0.188))
+			return Transform3D(Basis.from_euler(Vector3(-0.7, 0.35, 0.15)), Vector3(-wide * 0.62 + 0.08, -0.42, -0.62))
+		"pda_up":           # held up in both hands, as close as fits the screen with a margin
+			var d := maxf(0.122 / (2.0 * half), 0.215 / (2.0 * wide))
+			return Transform3D(Basis.from_euler(Vector3(-0.03, 0.03, 0.006)), Vector3(0.006, -0.004, -d))
 	return Transform3D()
 
 func raise(what: String) -> void:
@@ -96,42 +97,70 @@ func backdrop(root: Control) -> void:
 	b.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(b)
 
+## Two columns: left your guns, the kit and the upgrades; right the money, the outpost and the backpack.
 func fill_me(box: Control) -> void:
-	var p = Game.player
+	var cols := _columns(box, 2)
+	var left: Control = cols[0]
+	var right: Control = cols[1]
 	for r in [_gun_row(0), _gun_row(1), _gun_row(2), ["H  " + Items.title(Game.heal_pick).to_upper(), str(Items.count(Game.heal_pick))],
-			["X  " + Items.title(Game.rad_pick).to_upper(), str(Items.count(Game.rad_pick))], ["MONEY", "%d RUB" % Game.money],
-			["BARRICADES", "%d %%" % int(100.0 * Game.base_hp / Game.base_hp_max())], ["KILLS", str(Game.total_kills)]]:
-		_row(box, r[0], r[1])
-	_sep(box)
-	box.add_child(PropUi.label("IN THE BACKPACK (%d RUB)   [I] TO OPEN IT" % Game.loot_value(), "mono", 26, Color(PropUi.GLOW, 0.65)))
-	if Game.loot.is_empty():
-		box.add_child(PropUi.label("Nothing but dust.", "mono", 28, PropUi.GLOW))
-	for k in Game.loot:
-		_row(box, "%d x %s" % [Game.loot[k], k], "%d RUB" % int(Items.price(k, true) * int(Game.loot[k])))
-	_sep(box)
+			["X  " + Items.title(Game.rad_pick).to_upper(), str(Items.count(Game.rad_pick))]]:
+		_row(left, r[0], r[1])
+	_sep(left)
 	var ups := {"mag": "Long magazine", "armor": "Body armour", "fence": "Barricades"}
 	for k in ups:
-		_row(box, ups[k], "%d / 3" % int(Game.upg[k]))
+		_row(left, ups[k], "%d / 3" % int(Game.upg[k]))
+	for r in [["MONEY", Credit.text(Game.money)], ["BARRICADES", "%d %%" % int(100.0 * Game.base_hp / Game.base_hp_max())], ["KILLS", str(Game.total_kills)]]:
+		_row(right, r[0], r[1])
+	_sep(right)
+	right.add_child(PropUi.label("IN THE BACKPACK (%s)   [I] TO OPEN IT" % Credit.text(Game.loot_value()), "mono", 26, Color(PropUi.GLOW, 0.65)))
+	var scroll := _scroll(right)
+	if Game.loot.is_empty():
+		scroll.add_child(PropUi.label("Nothing but dust.", "mono", 28, PropUi.GLOW))
+	for k in Game.loot:
+		_row(scroll, "%d x %s" % [Game.loot[k], k], Credit.text(int(Items.price(k, true) * int(Game.loot[k]))))
 
-## One page for all your work: the main story's missions (always followed), the side quests
-## (pick one to follow it on the minimap), and the story so far.
-func fill_missions(box: Control, track: Callable) -> void:
+## Side by side columns filling the box: the list of their VBoxes.
+func _columns(box: Control, n: int, gap := 40.0) -> Array:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", int(gap))
+	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_child(h)
+	var out := []
+	for i in n:
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 6)
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		v.custom_minimum_size.x = (box.size.x - gap * (n - 1)) / n
+		h.add_child(v)
+		out.append(v)
+	return out
+
+## A scrolling list filling the rest of a column: the VBox to put things in.
+func _scroll(col: Control) -> VBoxContainer:
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(640, 730)
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	box.add_child(scroll)
+	col.add_child(scroll)
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 4)
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(list)
+	return list
+
+## One page for all your work: left the main story's missions (always followed) and the side
+## quests (pick one to follow it on the minimap), right the story so far.
+func fill_missions(box: Control, track: Callable) -> void:
+	var cols := _columns(box, 2)
+	var list := _scroll(cols[0])
+	var w: float = cols[0].custom_minimum_size.x - 24      # room for the scroll bar
 	# the main story
 	_section(list, "MAIN STORY", "always followed", true)
 	var ms := Minimap.missions_of(get_tree())
 	if ms.is_empty():
-		list.add_child(PropUi.label("Nothing right now.", "mono", 25, Color(PropUi.GLOW, 0.75), 620))
+		list.add_child(PropUi.label("Nothing right now.", "mono", 25, Color(PropUi.GLOW, 0.75), w))
 	for m in ms:
-		list.add_child(PropUi.label(str(m.get("title", "")).to_upper(), "mono", 27, PropUi.BRIGHT, 600))
-		_steps(list, m.get("steps", []), str(m.get("step", "")), true)
+		list.add_child(PropUi.label(str(m.get("title", "")).to_upper(), "mono", 27, PropUi.BRIGHT, w))
+		_steps(list, m.get("steps", []), str(m.get("step", "")), true, w)
 		_gap(list, 8)
 	# the side quests
 	_gap(list, 6)
@@ -140,7 +169,7 @@ func fill_missions(box: Control, track: Callable) -> void:
 	var jobs = feats.get("Jobs") if feats is Dictionary else null
 	var side: Array = jobs.ordinary() if jobs else []
 	if side.is_empty():
-		list.add_child(PropUi.label("None. Ask the stalkers at the outpost for work.", "mono", 25, Color(PropUi.GLOW, 0.75), 620))
+		list.add_child(PropUi.label("None. Ask the stalkers at the outpost for work.", "mono", 25, Color(PropUi.GLOW, 0.75), w))
 	var on: Dictionary = jobs.tracked_job() if jobs else {}
 	for j in side:
 		var mine: bool = j == on
@@ -148,28 +177,28 @@ func fill_missions(box: Control, track: Callable) -> void:
 		b.text = ("> " if mine else "  ") + str(j["title"]).to_upper() + "  (%s)" % jobs.NAMES.get(str(j["giver"]), "")
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.custom_minimum_size = Vector2(620, 44)
+		b.custom_minimum_size = Vector2(w, 44)
 		b.add_theme_font_size_override("font_size", 25)
 		b.add_theme_color_override("font_color", PropUi.BRIGHT if mine else PropUi.GLOW)
 		b.pressed.connect(track.bind(str(j["id"])), CONNECT_DEFERRED)
 		list.add_child(b)
 		var st: Array = jobs.steps(j)
-		_steps(list, st, jobs.current_step(j), mine)
+		_steps(list, st, jobs.current_step(j), mine, w)
 		if mine:
 			list.add_child(PropUi.label("      FOLLOWED: ON THE MINIMAP", "mono", 19, Color(PropUi.BRIGHT, 0.8)))
 		_gap(list, 6)
 	# the story so far
+	var past_list := _scroll(cols[1])
+	_section(past_list, "THE STORY SO FAR", "", true)
 	var story := Minimap.story_of(get_tree())
 	var past: Array = story.journal() if story and story.has_method("journal") else []
 	if past.is_empty():
-		return
-	_gap(list, 6)
-	_section(list, "THE STORY SO FAR", "", true)
+		past_list.add_child(PropUi.label("Nothing yet.", "mono", 25, Color(PropUi.GLOW, 0.75), w))
 	for k in past.size():
 		var e: Array = past[past.size() - 1 - k]
-		_gap(list, 4)
-		list.add_child(PropUi.label(str(e[0]).to_upper(), "mono", 22, Color(PropUi.BRIGHT, 0.85), 620))
-		list.add_child(PropUi.label(str(e[1]), "mono", 23, PropUi.GLOW, 620))
+		_gap(past_list, 4)
+		past_list.add_child(PropUi.label(str(e[0]).to_upper(), "mono", 22, Color(PropUi.BRIGHT, 0.85), w))
+		past_list.add_child(PropUi.label(str(e[1]), "mono", 23, PropUi.GLOW, w))
 
 ## A section's head: a rhombus (filled for the story, hollow for side quests), the name, a dim note, a rule.
 func _section(list: Control, t: String, note: String, filled: bool) -> void:
@@ -187,12 +216,12 @@ func _section(list: Control, t: String, note: String, filled: bool) -> void:
 	list.add_child(h)
 	var c := ColorRect.new()
 	c.color = Color(PropUi.GLOW, 0.4)
-	c.custom_minimum_size = Vector2(620, 2)
+	c.custom_minimum_size.y = 2           # as wide as the list
 	list.add_child(c)
 	_gap(list, 4)
 
 ## [x] / [ ] steps, indented; the one you are on is bright.
-func _steps(list: Control, steps: Array, now: String, lit: bool) -> void:
+func _steps(list: Control, steps: Array, now: String, lit: bool, w: float) -> void:
 	for st in steps:
 		var cur: bool = not st[1] and str(st[0]) == now
 		var c := PropUi.BRIGHT if cur and lit else Color(PropUi.GLOW, 0.45 if st[1] else (0.9 if cur else 0.7))
@@ -200,7 +229,7 @@ func _steps(list: Control, steps: Array, now: String, lit: bool) -> void:
 		var pad := Control.new()
 		pad.custom_minimum_size.x = 32
 		row.add_child(pad)
-		row.add_child(PropUi.label(("[x] " if st[1] else "[ ] ") + str(st[0]), "mono", 23, c, 584))
+		row.add_child(PropUi.label(("[x] " if st[1] else "[ ] ") + str(st[0]), "mono", 23, c, w - 36))
 		list.add_child(row)
 
 func _gap(list: Control, h: float) -> void:
@@ -221,41 +250,62 @@ func _row(box: Control, a: String, b: String) -> void:
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(l)
 	h.add_child(PropUi.label(b, "mono", 30, PropUi.BRIGHT))
-	h.custom_minimum_size.x = 640
 	box.add_child(h)
 
 func _sep(box: Control) -> void:
 	var c := ColorRect.new()
 	c.color = Color(PropUi.GLOW, 0.25)
-	c.custom_minimum_size = Vector2(640, 2)
+	c.custom_minimum_size.y = 2
 	box.add_child(c)
 
+## The newest entries first, the time on the left; it scrolls when there are more than fit.
 func fill_log(box: Control) -> void:
+	var list := _scroll(box)
+	list.add_theme_constant_override("separation", 8)
 	if Game.events.is_empty():
-		box.add_child(PropUi.label("No entries.", "mono", 28, PropUi.GLOW))
-	for k in mini(6, Game.events.size()):
+		list.add_child(PropUi.label("No entries.", "mono", 28, PropUi.GLOW))
+	for k in mini(40, Game.events.size()):
 		var t: String = Game.events[Game.events.size() - 1 - k]
 		var i := t.find(": ")
-		box.add_child(PropUi.label(t.substr(0, i).to_upper(), "mono", 22, Color(PropUi.BRIGHT, 0.85)))
-		box.add_child(PropUi.label(t.substr(i + 2), "mono", 25, PropUi.GLOW, 640))
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 16)
+		var when := PropUi.label(t.substr(0, i).to_upper(), "mono", 22, Color(PropUi.BRIGHT, 0.85))
+		when.custom_minimum_size = Vector2(200, 34)
+		when.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		when.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		h.add_child(when)
+		h.add_child(PropUi.label(t.substr(i + 2), "mono", 25, PropUi.GLOW, box.size.x - 240))
+		list.add_child(h)
 
+## The map big on the left; its keys and the legend in a column on the right.
 func fill_map(box: Control) -> void:
-	var m := MapPage.new()
-	m.custom_minimum_size = Vector2(640, 610)
-	m.map = amber
-	box.add_child(m)
 	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 8)
+	h.add_theme_constant_override("separation", 24)
+	h.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	box.add_child(h)
-	for k in [["+", func() -> void: m.zoom_by(1.5)], ["-", func() -> void: m.zoom_by(1.0 / 1.5)], ["ME", m.on_me], ["OUTPOST", m.on_camp], ["ALL", m.show_all]]:
+	var side := 260.0
+	var m := MapPage.new()
+	m.custom_minimum_size = Vector2(box.size.x - side - 24, box.size.y)
+	m.map = amber
+	h.add_child(m)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 8)
+	col.custom_minimum_size.x = side
+	h.add_child(col)
+	var zoom := HBoxContainer.new()
+	zoom.add_theme_constant_override("separation", 8)
+	col.add_child(zoom)
+	for k in [["+  ZOOM", func() -> void: m.zoom_by(1.5)], ["-", func() -> void: m.zoom_by(1.0 / 1.5)], ["ME", m.on_me], ["OUTPOST", m.on_camp], ["ALL", m.show_all]]:
 		var b := Button.new()
-		b.text = k[0]
-		b.custom_minimum_size = Vector2(64 if k[0].length() < 3 else 120, 46)
-		b.add_theme_font_size_override("font_size", 24)
+		var small: bool = k[0].length() < 2 or k[0].begins_with("+")
+		b.text = "[ + ]" if k[0].begins_with("+") else ("[ - ]" if k[0] == "-" else k[0])
+		b.custom_minimum_size = Vector2((side - 8) / 2.0 if small else side, 52)
+		b.add_theme_font_size_override("font_size", 34 if small else 24)
 		b.focus_mode = Control.FOCUS_NONE
 		b.pressed.connect(k[1])
-		h.add_child(b)
-	box.add_child(PropUi.label("Wheel: zoom. Drag or arrows: move. Filled rhombus: a mission, hollow: the side quest you follow, dots: doors.", "mono", 19, Color(PropUi.GLOW, 0.6), 640))
+		(zoom if small else col).add_child(b)
+	_gap(col, 8)
+	col.add_child(PropUi.label("Wheel: zoom. Drag or arrows: move.\n\nFilled rhombus: a mission.\nHollow: the side quest you follow.\nDots: doors.", "mono", 19, Color(PropUi.GLOW, 0.6), side))
 	m.grab_focus.call_deferred()
 
 ## Draw the district plan once, from the ground's own mask.
@@ -284,10 +334,20 @@ func make_map(g: Ground) -> void:
 			img.set_pixel(x, z, Color(v * 1.25, v * 0.78, v * 0.26))
 	amber = ImageTexture.create_from_image(img)
 
+## The PDA's page under everything: the grid, the day and time (or a title), the battery, and in
+## the two framed strips of the model under the glass the weight you carry and your money.
 class Backdrop extends Control:
 	var head := ""           # instead of the day and the time (the main menu)
+	const WEIGHT := Rect2(18, 678, 954, 36)       # the model's strips, in page pixels
+	const MONEY := Rect2(998, 678, 258, 36)
+	var _t := 0.0
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _process(delta: float) -> void:          # the clock, the weight and the money now and then
+		_t += delta
+		if _t > 1.0:
+			_t = 0.0
+			queue_redraw()
 	func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.036, 0.022, 0.008))
 		for i in range(0, int(size.y), 47):
@@ -296,7 +356,30 @@ class Backdrop extends Control:
 			draw_line(Vector2(i, 0), Vector2(i, size.y), Color(1.0, 0.62, 0.2, 0.05), 1.0)
 		draw_string(PropUi.font("mono"), Vector2(36, 62), head if head != "" else "DAY %d   %s" % [Game.day, Game.clock_text()], HORIZONTAL_ALIGNMENT_LEFT, -1, 38, PropUi.GLOW)
 		for i in 4:
-			draw_rect(Rect2(600 + i * 22, 36, 16, 26), Color(PropUi.GLOW, 0.9 if i < 3 else 0.2))
+			draw_rect(Rect2(size.x - 118 + i * 22, 36, 16, 26), Color(PropUi.GLOW, 0.9 if i < 3 else 0.2))
+		if head == "":            # (by the campfire no game is loaded yet: nothing to weigh or count)
+			_strips()
+
+	func _strips() -> void:
+		var f := PropUi.font("mono")
+		var y := WEIGHT.get_center().y
+		draw_string(f, Vector2(WEIGHT.position.x + 12, y + 6), "WEIGHT", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(PropUi.GLOW, 0.6))
+		var kg := Items.carried()
+		var txt := "%.1f / %d kg" % [kg, int(Items.CARRY_MAX)]
+		var tw := 150.0
+		draw_string(f, Vector2(WEIGHT.end.x - 12 - tw, y + 6), txt, HORIZONTAL_ALIGNMENT_RIGHT, tw, 18, PropUi.BRIGHT)
+		var bar := Rect2(WEIGHT.position.x + 100, y - 7, WEIGHT.size.x - 100 - tw - 28, 14)
+		draw_rect(bar, Color(PropUi.GLOW, 0.12))
+		var fill := bar
+		fill.size.x *= clampf(kg / Items.CARRY_MAX, 0.0, 1.0)
+		draw_rect(fill, GunMark.HOT if kg > Items.CARRY_SLOW else PropUi.GLOW)
+		draw_rect(bar, Color(PropUi.GLOW, 0.5), false, 1.0)
+		for t in [Items.CARRY_EASY, Items.CARRY_SLOW]:
+			var x: float = bar.position.x + bar.size.x * t / Items.CARRY_MAX
+			draw_line(Vector2(x, bar.position.y - 4), Vector2(x, bar.end.y + 4), Color(PropUi.BRIGHT, 0.8), 2.0)
+		y = MONEY.get_center().y
+		Credit.badge(self, Vector2(MONEY.position.x + 22, y), 11.0, PropUi.GLOW)
+		draw_string(f, Vector2(MONEY.position.x + 44, y + 8), str(Game.money), HORIZONTAL_ALIGNMENT_RIGHT, MONEY.size.x - 56, 22, PropUi.BRIGHT)
 
 ## The rhombus of the PDA's section heads: filled for the story, hollow for side quests.
 class Mark extends Control:

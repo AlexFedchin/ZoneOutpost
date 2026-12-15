@@ -2462,5 +2462,13 @@
   "licence": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/tree-roots-961841eefc0c4896a42648cc8d480482",
   "faces": 5200
+ },
+ "pda_h": {
+  "uid": "693ca6a776e04b5c80b3ff83f20663c6",
+  "title": "stalker_pda",
+  "author": "b4_cobra",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/stalker-pda-693ca6a776e04b5c80b3ff83f20663c6",
+  "faces": 7686
  }
 }

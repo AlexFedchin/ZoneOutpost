@@ -293,7 +293,7 @@ func _view() -> void:
 	cam.current = true
 	board = PropUi.pda()
 	cam.add_child(board)
-	board.transform = Transform3D(Basis.from_euler(Vector3(-0.16, 0.24, 0.035)), Vector3(-0.112, -0.004, -0.2))
+	board.transform = Transform3D(Basis.from_euler(Vector3(-0.38, 0.24, 0.04)), Vector3(-0.112, -0.056, -0.25))     # in your lap, held in both hands
 	_lamp = OmniLight3D.new()           # the reading lamp at your side
 	_lamp.light_color = Color(1.0, 0.74, 0.42)
 	_lamp.omni_range = 1.1

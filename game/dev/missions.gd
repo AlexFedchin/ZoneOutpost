@@ -3,7 +3,8 @@ extends Node3D
 ## stalkers, the real jobs.gd and story.gd, a made-up map.
 ##   python dev/hidden.py engine:res://dev/missions.tscn --out=<folder> [--state=lab_wait]
 ## or on Linux: xvfb-run engine/Godot_*linux* --audio-driver Dummy --path game res://dev/missions.tscn -- --out=<folder>
-## Shots: hud.jpg (the corner and a name tag), pda_missions.jpg, pda_tasks.jpg, pda_map.jpg.
+## Shots: hud.jpg (the corner and a name tag), pda_missions.jpg, pda_map*.jpg, pda_<tab>.jpg,
+## and lap_<page>.jpg (the main menu's pages drawn on the same PDA).
 
 class Stub extends Node3D:
 	var weapon := "ak"
@@ -149,6 +150,15 @@ func _ready() -> void:
 			await _frames(10)
 			await _snap("pda_map_pan")
 			m.show_all()
+	for p in ["me", "log", "system", "settings", "controls"]:
+		menu.show_page(p)
+		await _frames(30)
+		await _snap("pda_" + p)
+	for p in ["main", "confirm", "settings", "controls"]:      # the main menu's pages, on the same PDA
+		hands.pda.clear()
+		menu._lap(hands.pda.root, p)
+		await _frames(30)
+		await _snap("lap_" + p)
 	get_tree().quit()
 
 ## Where the story stands in the pictures.

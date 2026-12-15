@@ -76,7 +76,7 @@ func _ready() -> void:
 	await _frames(5)
 	bag.point("medkit")
 	await _snap("deal")
-	assert(bag._labels["Remaining"].text == "%d RUB" % (Game.money + Items.worth(bag.give, true) - Items.worth(bag.take, false)))
+	assert(bag._labels["Remaining"].text == Credit.text(Game.money + Items.worth(bag.give, true) - Items.worth(bag.take, false)))
 	print("[ui] projected trade balance OK")
 	bag.close()
 	await _frames(3)
