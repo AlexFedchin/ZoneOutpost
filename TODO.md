@@ -49,3 +49,13 @@ The laptop renders with software Vulkan (llvmpipe), so these were checked only o
 - **Balconies** (`_balconies` in `world.gd`): look at the dressed balconies of Blocks 6, 8, 10, 14, 16 and 18 and the Khrushchyovka in the full city. Check that nothing floats or clips, and check the wood cladding's colour at dusk.
 - **Trolleybus wires** (`_trolley_wires`): walk the main street. Check the new poles against the curbs and lamp posts, the snapped spans at x -96..-58 and 72..100, and the wires at a distance (aliasing).
 - **Leaves and wall feet** (`litter` in `ground.gdshader` and `ground.gd`): check the drifts along every block and under the yard birches in the full city, at dusk and in rain.
+
+## Story mission tracking (asked 15 December 2026, not started)
+
+- **Always tracked:** every main story mission goes into a new Missions tab in the PDA, onto the map and into the top left corner of the game screen. It must not depend on a one-off notice (now "Vera wants a word with you" shows once, and the story stalls if missed).
+- **HUD:** smaller than the current in-game task UI. Only orange letters with a rhombus as the bullet point, so that several missions can be tracked at once without getting irritating.
+- **Every step has a map point,** including "talk to someone" steps (also a job that is offered but not yet accepted, and handing one in).
+- **Talk targets:** when the player is close to that person and looking at them, show a mission rhombus next to their name.
+- **Pacing:** the story should progress, but slowly. Don't push it from day 0.
+
+Where to start: `story.gd` (chapters, `_offer`), `jobs.gd` (`offers`/`active`, `tracked`, the minimap points near line 409), `minimap.gd`, `hud.gd`.
