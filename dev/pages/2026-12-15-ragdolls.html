@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Zone Outpost: mutants fall as bodies with weight</title>
+<meta name="claude:search" content="Before and after pictures of the game Zone Outpost: the dog, tushkano, snork, husk, brute and bloodsucker no longer play canned death animations; they fall as physical bodies. Each gun pushes differently, heavy mutants are harder to move, and a mutant shot mid-charge keeps its momentum. Drag the sliders to compare and watch short clips.">
+<link rel="stylesheet" href="kit.css"></head><body><main>
+<h1>Zone Outpost: mutants fall as bodies with weight</h1>
+<p>The death animations are gone for all six mutants: the dog, the tushkano, the snork, the husk, the brute and the bloodsucker. Each one now falls as a physical body. Drag a slider: left is before, right is now. The pictures come from a test scene rendered on this laptop's CPU (no GPU), on flat asphalt. Every shot shows three of one kind of mutant in a row, killed at the same moment from the same side: the far one by a Makarov pistol, the middle one by an AKM, the nearest to the camera by a pump shotgun. "Before" is the old canned death, the same for every gun, a fixed little slide back.</p>
+
+<h2>The gun decides how it falls</h2>
+<p>Every gun now has its own push. A 75 kg husk reacts like this:</p>
+<table>
+<tr><th>Gun</th><th>Push</th><th>What it does to a husk</th></tr>
+<tr><td>Makarov, APS</td><td>about 14</td><td>Barely moves (0.2 m/s): it just crumples where it stands</td></tr>
+<tr><td>PPSh, AKS-74U, AK-74, LR-300</td><td>14 to 22</td><td>A nudge</td></tr>
+<tr><td>TT</td><td>18</td><td>A nudge</td></tr>
+<tr><td>Nagant</td><td>24</td><td>A nudge</td></tr>
+<tr><td>AS Val, AKM</td><td>30 to 32</td><td>A solid shove: it tips back</td></tr>
+<tr><td>SVD, Mosin</td><td>90 to 110</td><td>Knocked off its feet</td></tr>
+<tr><td>Saiga, pump, TOZ, sawn-off</td><td>150 to 190</td><td>Thrown back about a metre onto its back</td></tr>
+</table>
+<p>A shotgun's push falls off with distance and counts only the pellets that actually hit. The knife pushes too: a slash 15, a stab 30. A body can never be thrown faster than 4 m/s, so nothing flies like a cartoon.</p>
+<figure class="compare"><img src="husk_fall_before.jpg" alt="Before: three husks sliding back the same way"><img src="husk_fall_after.jpg" alt="Now: three husks falling differently, the shotgun one thrown furthest"><figcaption>Three husks standing still, 0.35 s after the shot</figcaption></figure>
+<figure class="shot"><img src="clip_husk.webp" alt="A clip: three husks shot at once and falling"><figcaption>The same three husks as a clip</figcaption></figure>
+
+<h2>Weight</h2>
+<p>Each mutant has a real mass: tushkano 9 kg, dog 35, snork 65, husk 75, bloodsucker 120, brute 240. The same shotgun that throws a husk back only tips a brute over.</p>
+<p>Corpses get slightly stronger gravity, so they drop rather than float. They do not bounce, the ground grips them, and their joints drag a little so limbs do not flop like rubber. Joints bend only the way real ones do: knees and elbows never go backwards. For a split second the legs stay stiff, so a body topples like a felled man instead of folding onto its knees. Tails flop.</p>
+<figure class="compare"><img src="brute_before.jpg" alt="Before: three brutes in their canned death"><img src="brute_after.jpg" alt="Now: three brutes falling heavily, only tipping over"><figcaption>Three brutes standing still, 1.2 s after the shot</figcaption></figure>
+<figure class="shot"><img src="clip_brute.webp" alt="A clip: three brutes shot at once and toppling"><figcaption>The brutes as a clip: heavy, slow to go over</figcaption></figure>
+<figure class="compare"><img src="bloodsucker_before.jpg" alt="Before: three bloodsuckers in their canned death"><img src="bloodsucker_after.jpg" alt="Now: three bloodsuckers lying where they fell"><figcaption>Three bloodsuckers standing still, 1.2 s after the shot</figcaption></figure>
+<figure class="compare"><img src="husk_lie_before.jpg" alt="Before: husks lying in a row, seen from above"><img src="husk_lie_after.jpg" alt="Now: husks lying in different poses, seen from above"><figcaption>Husks seen from above after they lie still</figcaption></figure>
+
+<h2>Shot in the middle of a charge</h2>
+<p>A mutant charging at you keeps its momentum when it dies. Dogs tumble and roll forward, husks pitch onto their faces, and a shotgun blast cancels part of the charge. In these shots all three run at the shooter at full speed.</p>
+<figure class="compare"><img src="husk_run_before.jpg" alt="Before: charging husks stopping in their canned death"><img src="husk_run_after.jpg" alt="Now: charging husks pitching forward onto their faces"><figcaption>Three charging husks, 0.35 s after the shot</figcaption></figure>
+<figure class="shot"><img src="clip_run_husk.webp" alt="A clip: charging husks shot and falling forward"><figcaption>The charging husks as a clip</figcaption></figure>
+<figure class="compare"><img src="dog_run_before.jpg" alt="Before: charging dogs in their canned death"><img src="dog_run_after.jpg" alt="Now: charging dogs tumbling forward"><figcaption>Three charging dogs, 0.35 s after the shot</figcaption></figure>
+<figure class="shot"><img src="clip_run_dog.webp" alt="A clip: charging dogs shot and rolling forward"><figcaption>The charging dogs as a clip</figcaption></figure>
+<figure class="compare"><img src="snork_run_before.jpg" alt="Before: charging snorks in their canned death"><img src="snork_run_after.jpg" alt="Now: charging snorks carried forward by their speed"><figcaption>Three charging snorks, 0.35 s after the shot</figcaption></figure>
+<figure class="shot"><img src="clip_run_snork.webp" alt="A clip: charging snorks shot and falling"><figcaption>The charging snorks as a clip</figcaption></figure>
+<figure class="compare"><img src="tushkano_run_before.jpg" alt="Before: charging tushkanos in their canned death"><img src="tushkano_run_after.jpg" alt="Now: charging tushkanos tossed forward, light as they are"><figcaption>Three charging tushkanos, 1.2 s after the shot</figcaption></figure>
+
+<h2>Once it lands</h2>
+<p>When everything has stopped moving (usually 1 to 3 seconds, never more than 7) the physics is removed and the pose is frozen. Walking over a body never moves it, and it costs nothing more. The thud of a body falling now plays when the torso hits the ground, and the blood pool spreads from where the body ends up. You can still cut it up once it has landed.</p>
+<p>A saved game brings the bodies back lying exactly as they fell (checked to 1 mm). Bodies from older saves just slump where they lie.</p>
+
+<h2>Also fixed: red bodies</h2>
+<p>Blood pools and bullet marks used to paint the bodies themselves bright red. The code meant to keep them off people but did not. Now they only mark the ground and the walls. This applies to stalkers too.</p>
+
+<h2>To check in the real game</h2>
+<p>I couldn't run the full game here: this laptop has no GPU, and the terrain plugin has no Linux build. Please check a night fight on Windows: bodies on slopes, against fences and barbed wire, and a big wave dying at once.</p>
+</main><script src="kit.js"></script></body></html>
