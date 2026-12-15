@@ -135,10 +135,20 @@ func _ready() -> void:
 		_pl.cam.look_at(_look.global_position + Vector3(0.4, 1.5, 0))
 	await _frames(40)
 	await _snap("hud")
-	for p in ["missions", "tasks", "map"]:
+	for p in ["missions", "map"]:
 		menu.show_page(p)
 		await _frames(50)
 		await _snap("pda_" + p)
+	for m in hands.pda.root.find_children("*", "", true, false):     # zoomed in on you, then moved east
+		if m is Hands.MapPage:
+			m.on_me()
+			m.zoom_by(3.0)
+			await _frames(10)
+			await _snap("pda_map_zoom")
+			m.pan(Vector2(-200, 60))
+			await _frames(10)
+			await _snap("pda_map_pan")
+			m.show_all()
 	get_tree().quit()
 
 ## Where the story stands in the pictures.

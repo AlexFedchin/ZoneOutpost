@@ -113,91 +113,101 @@ func fill_me(box: Control) -> void:
 	for k in ups:
 		_row(box, ups[k], "%d / 3" % int(Game.upg[k]))
 
-## The story's missions, always followed, and the story so far.
-func fill_missions(box: Control) -> void:
+## One page for all your work: the main story's missions (always followed), the side quests
+## (pick one to follow it on the minimap), and the story so far.
+func fill_missions(box: Control, track: Callable) -> void:
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(640, 690)
+	scroll.custom_minimum_size = Vector2(640, 730)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	box.add_child(scroll)
 	var list := VBoxContainer.new()
 	list.add_theme_constant_override("separation", 4)
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(list)
+	# the main story
+	_section(list, "MAIN STORY", "always followed", true)
 	var ms := Minimap.missions_of(get_tree())
 	if ms.is_empty():
-		list.add_child(PropUi.label("No missions right now.", "mono", 28, PropUi.GLOW, 620))
+		list.add_child(PropUi.label("Nothing right now.", "mono", 25, Color(PropUi.GLOW, 0.75), 620))
 	for m in ms:
-		var h := HBoxContainer.new()
-		h.add_theme_constant_override("separation", 10)
-		var mark := Mark.new()
-		mark.custom_minimum_size = Vector2(22, 36)
-		h.add_child(mark)
-		h.add_child(PropUi.label(str(m.get("title", "")).to_upper(), "mono", 28, PropUi.BRIGHT, 586))
-		list.add_child(h)
-		var now := str(m.get("step", ""))
-		for st in m.get("steps", []):
-			var cur: bool = not st[1] and str(st[0]) == now
-			var c := PropUi.BRIGHT if cur else Color(PropUi.GLOW, 0.45 if st[1] else 0.75)
-			var row := HBoxContainer.new()
-			var pad := Control.new()
-			pad.custom_minimum_size.x = 32
-			row.add_child(pad)
-			row.add_child(PropUi.label(("[x] " if st[1] else "[ ] ") + str(st[0]), "mono", 23, c, 584))
-			list.add_child(row)
-		var gap := Control.new()
-		gap.custom_minimum_size.y = 12
-		list.add_child(gap)
-	var story := Minimap.story_of(get_tree())
-	var past: Array = story.journal() if story and story.has_method("journal") else []
-	if past.is_empty():
-		return
-	_sep(list)
-	list.add_child(PropUi.label("THE STORY SO FAR", "mono", 22, PropUi.BRIGHT))
-	for k in past.size():
-		var e: Array = past[past.size() - 1 - k]
-		var g := Control.new()
-		g.custom_minimum_size.y = 6
-		list.add_child(g)
-		list.add_child(PropUi.label(str(e[0]).to_upper(), "mono", 22, Color(PropUi.BRIGHT, 0.85), 620))
-		list.add_child(PropUi.label(str(e[1]), "mono", 23, PropUi.GLOW, 620))
-
-## Your ordinary tasks and their steps (the story's are missions). Pick one to follow it on the minimap.
-func fill_tasks(box: Control, track: Callable) -> void:
+		list.add_child(PropUi.label(str(m.get("title", "")).to_upper(), "mono", 27, PropUi.BRIGHT, 600))
+		_steps(list, m.get("steps", []), str(m.get("step", "")), true)
+		_gap(list, 8)
+	# the side quests
+	_gap(list, 6)
+	_section(list, "SIDE QUESTS", "click one to follow it", false)
 	var feats = get_tree().current_scene.get("features")
 	var jobs = feats.get("Jobs") if feats is Dictionary else null
-	var mine_all: Array = jobs.ordinary() if jobs else []
-	if mine_all.is_empty():
-		box.add_child(PropUi.label("No tasks. Ask the stalkers at the outpost for work. Story missions are on the MISSIONS tab.", "mono", 28, PropUi.GLOW, 640))
-		return
-	box.add_child(PropUi.label("CLICK A TASK TO FOLLOW IT ON THE MINIMAP", "mono", 22, Color(PropUi.GLOW, 0.6)))
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(640, 690)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	box.add_child(scroll)
-	var list := VBoxContainer.new()
-	list.add_theme_constant_override("separation", 4)
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(list)
-	var on: Dictionary = jobs.tracked_job()
-	for j in mine_all:
+	var side: Array = jobs.ordinary() if jobs else []
+	if side.is_empty():
+		list.add_child(PropUi.label("None. Ask the stalkers at the outpost for work.", "mono", 25, Color(PropUi.GLOW, 0.75), 620))
+	var on: Dictionary = jobs.tracked_job() if jobs else {}
+	for j in side:
 		var mine: bool = j == on
 		var b := Button.new()
 		b.text = ("> " if mine else "  ") + str(j["title"]).to_upper() + "  (%s)" % jobs.NAMES.get(str(j["giver"]), "")
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.custom_minimum_size = Vector2(620, 48)
-		b.add_theme_font_size_override("font_size", 28)
+		b.custom_minimum_size = Vector2(620, 44)
+		b.add_theme_font_size_override("font_size", 25)
 		b.add_theme_color_override("font_color", PropUi.BRIGHT if mine else PropUi.GLOW)
 		b.pressed.connect(track.bind(str(j["id"])), CONNECT_DEFERRED)
 		list.add_child(b)
-		for st in jobs.steps(j):
-			var l := PropUi.label(("   [x] " if st[1] else "   [ ] ") + str(st[0]), "mono", 23, Color(PropUi.GLOW, 0.45 if st[1] else (0.95 if mine else 0.75)), 610)
-			list.add_child(l)
+		var st: Array = jobs.steps(j)
+		_steps(list, st, jobs.current_step(j), mine)
 		if mine:
-			list.add_child(PropUi.label("   TRACKED: ON THE MINIMAP", "mono", 20, Color(PropUi.BRIGHT, 0.8)))
-		var gap := Control.new()
-		gap.custom_minimum_size.y = 12
-		list.add_child(gap)
+			list.add_child(PropUi.label("      FOLLOWED: ON THE MINIMAP", "mono", 19, Color(PropUi.BRIGHT, 0.8)))
+		_gap(list, 6)
+	# the story so far
+	var story := Minimap.story_of(get_tree())
+	var past: Array = story.journal() if story and story.has_method("journal") else []
+	if past.is_empty():
+		return
+	_gap(list, 6)
+	_section(list, "THE STORY SO FAR", "", true)
+	for k in past.size():
+		var e: Array = past[past.size() - 1 - k]
+		_gap(list, 4)
+		list.add_child(PropUi.label(str(e[0]).to_upper(), "mono", 22, Color(PropUi.BRIGHT, 0.85), 620))
+		list.add_child(PropUi.label(str(e[1]), "mono", 23, PropUi.GLOW, 620))
+
+## A section's head: a rhombus (filled for the story, hollow for side quests), the name, a dim note, a rule.
+func _section(list: Control, t: String, note: String, filled: bool) -> void:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	var mark := Mark.new()
+	mark.filled = filled
+	mark.custom_minimum_size = Vector2(22, 36)
+	h.add_child(mark)
+	h.add_child(PropUi.label(t, "mono", 30, PropUi.BRIGHT))
+	if note != "":
+		var n := PropUi.label(note, "mono", 20, Color(PropUi.GLOW, 0.55))
+		n.size_flags_vertical = Control.SIZE_SHRINK_END
+		h.add_child(n)
+	list.add_child(h)
+	var c := ColorRect.new()
+	c.color = Color(PropUi.GLOW, 0.4)
+	c.custom_minimum_size = Vector2(620, 2)
+	list.add_child(c)
+	_gap(list, 4)
+
+## [x] / [ ] steps, indented; the one you are on is bright.
+func _steps(list: Control, steps: Array, now: String, lit: bool) -> void:
+	for st in steps:
+		var cur: bool = not st[1] and str(st[0]) == now
+		var c := PropUi.BRIGHT if cur and lit else Color(PropUi.GLOW, 0.45 if st[1] else (0.9 if cur else 0.7))
+		var row := HBoxContainer.new()
+		var pad := Control.new()
+		pad.custom_minimum_size.x = 32
+		row.add_child(pad)
+		row.add_child(PropUi.label(("[x] " if st[1] else "[ ] ") + str(st[0]), "mono", 23, c, 584))
+		list.add_child(row)
+
+func _gap(list: Control, h: float) -> void:
+	var g := Control.new()
+	g.custom_minimum_size.y = h
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	list.add_child(g)
 
 func _gun_row(i: int) -> Array:
 	var g: String = Game.slots[i]
@@ -231,10 +241,22 @@ func fill_log(box: Control) -> void:
 
 func fill_map(box: Control) -> void:
 	var m := MapPage.new()
-	m.custom_minimum_size = Vector2(640, 640)
+	m.custom_minimum_size = Vector2(640, 610)
 	m.map = amber
 	box.add_child(m)
-	box.add_child(PropUi.label("Filled rhombus: a mission. Hollow: the task you follow. Dots: doors you can go in by.", "mono", 22, Color(PropUi.GLOW, 0.6), 640))
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	box.add_child(h)
+	for k in [["+", func() -> void: m.zoom_by(1.5)], ["-", func() -> void: m.zoom_by(1.0 / 1.5)], ["ME", m.on_me], ["OUTPOST", m.on_camp], ["ALL", m.show_all]]:
+		var b := Button.new()
+		b.text = k[0]
+		b.custom_minimum_size = Vector2(64 if k[0].length() < 3 else 120, 46)
+		b.add_theme_font_size_override("font_size", 24)
+		b.focus_mode = Control.FOCUS_NONE
+		b.pressed.connect(k[1])
+		h.add_child(b)
+	box.add_child(PropUi.label("Wheel: zoom. Drag or arrows: move. Filled rhombus: a mission, hollow: the side quest you follow, dots: doors.", "mono", 19, Color(PropUi.GLOW, 0.6), 640))
+	m.grab_focus.call_deferred()
 
 ## Draw the district plan once, from the ground's own mask.
 func make_map(g: Ground) -> void:
@@ -276,44 +298,146 @@ class Backdrop extends Control:
 		for i in 4:
 			draw_rect(Rect2(600 + i * 22, 36, 16, 26), Color(PropUi.GLOW, 0.9 if i < 3 else 0.2))
 
-## The mission rhombus, for the PDA's mission headers.
+## The rhombus of the PDA's section heads: filled for the story, hollow for side quests.
 class Mark extends Control:
+	var filled := true
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func _draw() -> void:
-		Minimap.rhomb(self, size / 2.0, 9.0, PropUi.GLOW)
+		Minimap.rhomb(self, size / 2.0, 9.0, PropUi.GLOW, filled)
 
+## The district plan on the PDA. Wheel zooms where you point, drag or the arrow keys move it.
+## The view is kept until the game is closed.
 class MapPage extends Control:
 	var map: Texture2D
-	const SPAN := 140.0      # metres from the middle to the edge of the screen
+	const FAR := float(Ground.HALF)     # metres from the middle to the side, all of it
+	const CLOSE := 22.0                # and zoomed right in
+	static var span := 140.0           # metres from the middle to the left and right edges
+	static var mid := Vector2.ZERO     # the world x, z in the middle
+	var _drag := false
+
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_STOP
+		focus_mode = Control.FOCUS_ALL
+		clip_contents = true
+
+	func _k() -> float:                 # pixels a metre
+		return size.x / (span * 2.0)
+
 	func _to(p: Vector3) -> Vector2:
-		return Vector2(p.x + SPAN, p.z + SPAN) / (SPAN * 2.0) * size.x
+		return (Vector2(p.x, p.z) - mid) * _k() + size * 0.5
+
+	func _from(q: Vector2) -> Vector2:
+		return (q - size * 0.5) / _k() + mid
+
+	func _keep() -> void:
+		span = clampf(span, CLOSE, FAR)
+		var half := Vector2(span, span * size.y / maxf(size.x, 1.0))
+		var room := (Vector2.ONE * FAR - half).max(Vector2.ZERO)
+		mid = mid.clamp(-room, room)
+		queue_redraw()
+
+	## Zoom in (k > 1) or out, keeping the point under `at` (pixels) where it is.
+	func zoom_by(k: float, at := Vector2.INF) -> void:
+		if at == Vector2.INF:
+			at = size * 0.5
+		var w := _from(at)
+		span /= k
+		span = clampf(span, CLOSE, FAR)
+		mid = w - (at - size * 0.5) / _k()
+		_keep()
+
+	func pan(px: Vector2) -> void:
+		mid -= px / _k()
+		_keep()
+
+	func on_me() -> void:
+		var pl = Game.player
+		if pl:
+			mid = Vector2(pl.global_position.x, pl.global_position.z)
+			_keep()
+
+	func on_camp() -> void:
+		mid = Vector2(Game.camp.x, Game.camp.z)
+		_keep()
+
+	func show_all() -> void:
+		span = FAR
+		mid = Vector2.ZERO
+		_keep()
+
+	func _ready() -> void:
+		_keep.call_deferred()
+
+	func _gui_input(e: InputEvent) -> void:
+		if e is InputEventMouseButton:
+			match e.button_index:
+				MOUSE_BUTTON_WHEEL_UP:
+					if e.pressed: zoom_by(1.2, e.position)
+				MOUSE_BUTTON_WHEEL_DOWN:
+					if e.pressed: zoom_by(1.0 / 1.2, e.position)
+				MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE:
+					_drag = e.pressed
+					if e.pressed:
+						grab_focus()
+			accept_event()
+		elif e is InputEventMouseMotion and _drag and e.button_mask != 0:
+			pan(e.relative)
+			accept_event()
+		elif e is InputEventKey and e.pressed:
+			var d: Vector2 = {KEY_LEFT: Vector2(1, 0), KEY_RIGHT: Vector2(-1, 0), KEY_UP: Vector2(0, 1), KEY_DOWN: Vector2(0, -1)}.get(e.keycode, Vector2.ZERO)
+			if d != Vector2.ZERO:
+				pan(d * size.x * 0.12)
+				accept_event()
+
 	func _draw() -> void:
-		var r := Rect2(Vector2.ZERO, Vector2(size.x, size.x))
+		var r := Rect2(Vector2.ZERO, size)
+		var k := _k()
 		draw_rect(r, Color(0.04, 0.025, 0.01))
 		if map:
-			var k := map.get_width() / (Ground.HALF * 2.0)
-			draw_texture_rect_region(map, r, Rect2((Ground.HALF - SPAN) * k, (Ground.HALF - SPAN) * k, SPAN * 2 * k, SPAN * 2 * k))
-		for i in 8:
-			var q := r.size.x * i / 7.0
-			draw_line(Vector2(q, 0), Vector2(q, r.size.y), Color(1.0, 0.65, 0.25, 0.10), 1.0)
-			draw_line(Vector2(0, q), Vector2(r.size.x, q), Color(1.0, 0.65, 0.25, 0.10), 1.0)
+			var tk := map.get_width() / (Ground.HALF * 2.0)
+			var a := _from(Vector2.ZERO)
+			var b := _from(size)
+			draw_texture_rect_region(map, r, Rect2((a + Vector2.ONE * Ground.HALF) * tk, (b - a) * tk))
+		# a grid every 50 m (every 20 m close up), fixed to the ground
+		var step := 20.0 if span < 60.0 else 50.0
+		var a0 := _from(Vector2.ZERO)
+		var b0 := _from(size)
+		var x := ceilf(a0.x / step) * step
+		while x <= b0.x:
+			var q := _to(Vector3(x, 0, 0)).x
+			draw_line(Vector2(q, 0), Vector2(q, size.y), Color(1.0, 0.65, 0.25, 0.10), 1.0)
+			x += step
+		var z := ceilf(a0.y / step) * step
+		while z <= b0.y:
+			var q := _to(Vector3(0, 0, z)).y
+			draw_line(Vector2(0, q), Vector2(size.x, q), Color(1.0, 0.65, 0.25, 0.10), 1.0)
+			z += step
+		var f := PropUi.font("mono")
 		for s in Game.shelters:
-			draw_circle(_to(s["door"]), 3.5, Color(PropUi.BRIGHT, 0.8))
-		draw_string(PropUi.font("mono"), _to(Game.camp) + Vector2(-44, -16), "OUTPOST", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, PropUi.BRIGHT)
-		draw_arc(_to(Game.camp), 10, 0, TAU, 20, PropUi.BRIGHT, 2.5, true)
+			var d := _to(s["door"])
+			if r.has_point(d):
+				draw_circle(d, clampf(2.0 + k * 1.5, 2.5, 6.0), Color(PropUi.BRIGHT, 0.8))
+		var cp := _to(Game.camp)
+		draw_string_outline(f, cp + Vector2(-44, -16), "OUTPOST", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 5, Color(0, 0, 0, 0.8))
+		draw_string(f, cp + Vector2(-44, -16), "OUTPOST", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, PropUi.BRIGHT)
+		draw_arc(cp, 10, 0, TAU, 20, PropUi.BRIGHT, 2.5, true)
 		for n in Game.npcs:
 			if n.alive:
-				draw_circle(_to(n.global_position), 4.0, PropUi.BRIGHT)
+				var q := _to(n.global_position)
+				if r.has_point(q):
+					draw_circle(q, 4.0, PropUi.BRIGHT)
+					if span < 45.0 and "npc_name" in n:       # close up: who is who
+						draw_string_outline(f, q + Vector2(7, -5), str(n.npc_name), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(0, 0, 0, 0.8))
+						draw_string(f, q + Vector2(7, -5), str(n.npc_name), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(PropUi.BRIGHT, 0.85))
 		var lo := Vector2(10, 10)
-		var hi := r.size - Vector2(10, 10)
+		var hi := size - Vector2(10, 10)
 		var feats = get_tree().current_scene.get("features") if get_tree() and get_tree().current_scene else null
 		var jobs = feats.get("Jobs") if feats is Dictionary else null
 		if jobs and jobs.has_method("markers"):
 			for mk in jobs.markers():
 				if mk["pos"] != Vector3.INF:
 					Minimap.rhomb(self, _to(mk["pos"]).clamp(lo, hi), 9.0, PropUi.GLOW, false)
-		var f := PropUi.font("mono")
 		for m in Minimap.missions_of(get_tree()):
 			var p: Vector3 = m.get("pos", Vector3.INF)
 			if p == Vector3.INF:
@@ -323,16 +447,24 @@ class MapPage extends Control:
 			var t := str(m.get("title", "")).to_upper()
 			var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
 			var at := Vector2(c.x + 14, c.y + 6)
-			if c.distance_to(_to(Game.camp)) < 60.0:
-				at = Vector2(c.x - w / 2.0, maxf(c.y, _to(Game.camp).y) + 40)       # clear of the OUTPOST label and you
-			if at.x + w > r.size.x - 4:
+			if c.distance_to(cp) < 60.0:
+				at = Vector2(c.x - w / 2.0, maxf(c.y, cp.y) + 40)       # clear of the OUTPOST label and you
+			if at.x + w > size.x - 4:
 				at.x = c.x - 14 - w
 			at.x = maxf(at.x, 4)
-			at.y = clampf(at.y, 18, r.size.y - 4)
+			at.y = clampf(at.y, 18, size.y - 4)
 			draw_string_outline(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Color(0, 0, 0, 0.85))
 			draw_string(f, at, t, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, PropUi.BRIGHT)
 		var pl = Game.player
 		if pl:
-			var c := _to(pl.global_position).clamp(Vector2(10, 10), r.size - Vector2(10, 10))
-			var a: float = -pl.rotation.y - PI / 2
-			draw_colored_polygon(PackedVector2Array([c + Vector2.from_angle(a) * 17.0, c + Vector2.from_angle(a + 2.5) * 12.0, c + Vector2.from_angle(a - 2.5) * 12.0]), Color(1, 0.35, 0.25))
+			var c := _to(pl.global_position).clamp(lo, hi)
+			var ang: float = -pl.rotation.y - PI / 2
+			draw_colored_polygon(PackedVector2Array([c + Vector2.from_angle(ang) * 17.0, c + Vector2.from_angle(ang + 2.5) * 12.0, c + Vector2.from_angle(ang - 2.5) * 12.0]), Color(1, 0.35, 0.25))
+		# the scale
+		var bar := step * k
+		var y := size.y - 14.0
+		draw_line(Vector2(14, y), Vector2(14 + bar, y), PropUi.BRIGHT, 2.0)
+		for e in [14.0, 14.0 + bar]:
+			draw_line(Vector2(e, y - 5), Vector2(e, y + 3), PropUi.BRIGHT, 2.0)
+		draw_string_outline(f, Vector2(20 + bar, y + 6), "%d m" % int(step), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 4, Color(0, 0, 0, 0.8))
+		draw_string(f, Vector2(20 + bar, y + 6), "%d m" % int(step), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, PropUi.BRIGHT)

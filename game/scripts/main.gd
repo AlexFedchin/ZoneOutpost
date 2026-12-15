@@ -477,7 +477,7 @@ func _run_menushots() -> void:
 	player.global_position += Vector3(2, 0, 0)
 	var at: Vector3 = player.global_position
 	await _snap(_menu_shots, "game", 120)
-	for pg in ["system", "me", "tasks", "map", "log"]:
+	for pg in ["system", "me", "missions", "map", "log"]:
 		_pause(pg)
 		await _snap(_menu_shots, "pda_" + pg, 60)
 		_resume()

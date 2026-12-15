@@ -472,7 +472,7 @@ func track(id: String) -> void:
 	tracked = id
 	var j := tracked_job()
 	if not j.is_empty():
-		Sfx.quiet_notify("Tracking: " + str(j["title"]))
+		Sfx.quiet_notify("Following: " + str(j["title"]))
 
 ## The steps of a job for the PDA: [[text, done], ...]. The last one is always going back.
 func steps(j: Dictionary) -> Array:
@@ -589,7 +589,7 @@ func accept(j: Dictionary) -> void:
 		"fetch":
 			if j.get("story", false):
 				seed_crates(j)
-	Game.notify.emit(("New mission: " if j.get("story", false) else "New task: ") + str(j["title"]))
+	Game.notify.emit(("New mission: " if j.get("story", false) else "New side quest: ") + str(j["title"]))
 	if not j.get("story", false) and not active.any(func(a: Dictionary) -> bool: return str(a["id"]) == tracked and not a.get("story", false)):
 		tracked = str(j["id"])
 	Game.log_event("Newbie took a job from %s: %s." % [NAMES[j["giver"]], j["title"]])
