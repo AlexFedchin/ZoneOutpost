@@ -16,6 +16,7 @@ uniform float room_w = 3.0;
 uniform float floor_h = 2.95;
 uniform float floor_y = 0.0;
 uniform float room_d = 4.5;
+uniform float rooms_from = -100.0;   // no rooms below this height (the ground floor: through open porches and lobbies they looked stretched)
 varying vec3 wpos;
 varying vec3 tpos;
 varying vec3 tw;
@@ -45,7 +46,7 @@ void fragment() {
 	vec3 nm = tri(normal_tex).rgb;
 	bool room = false;
 	vec3 rc = vec3(0.0);
-	if (rooms && abs(lnrm.z) > 0.9 && lnrm.z * lpos.z > 0.0) {
+	if (rooms && abs(lnrm.z) > 0.9 && lnrm.z * lpos.z > 0.0 && lpos.y > rooms_from) {
 		room = true;
 		vec3 cam = (to_local * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
 		rc = room_color(lpos, lnrm, cam, room_w, floor_h, floor_y, room_d, noise_tex);

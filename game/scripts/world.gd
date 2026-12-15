@@ -364,7 +364,7 @@ func building(pos: Vector3, w: float, d: float, h: float, rot_y: float, wall: Ma
 	if skin > 0.0 or look == "tower16":         # a dim room behind every open window hole (windows.gdshader)
 		var fs: Dictionary = FACADES[look]
 		var fl_h: float = float(fs["floor"]) * float(fs["s"]) if fs.has("s") else h / 12.0
-		rooms = {"to_local": b.global_transform.affine_inverse(), "floor_h": fl_h,
+		rooms = {"to_local": b.global_transform.affine_inverse(), "floor_h": fl_h, "rooms_from": ih - 0.05,
 			"floor_y": (float(fs["base"]) - float(fs.get("ground", 0.0))) * float(fs["s"]) - 0.25 - fl_h * 3.0 if fs.has("s") else 0.3}
 	var cw := Kit.cut_wall(label, wall, rooms)      # the walls windows are cut through while you are inside
 	_stand_back(box(b, Vector3(0, ih / 2, -d / 2 + t / 2), Vector3(w, ih, t), cw), Vector3(skin, 0, skin), Vector3.BACK)
@@ -374,6 +374,11 @@ func building(pos: Vector3, w: float, d: float, h: float, rot_y: float, wall: Ma
 		for ch in b.get_children():
 			if ch is MeshInstance3D and ch.mesh is BoxMesh and absf(absf(ch.position.x) - (w / 2 - t / 2)) < 0.01 and ch.position.y < ih:
 				ch.visible = false
+		# but only where the side wings stand (|z| < 6.7, see _tower): beyond them the flats showed through
+		var reach := d / 2 - t - 6.7
+		for sx in [-1.0, 1.0]:
+			for sz in [-1.0, 1.0]:
+				box(b, Vector3(sx * (w / 2 - t / 2), ih / 2, sz * (6.7 + reach / 2)), Vector3(t, ih, reach), cw, false)
 	# front wall, split around each entrance
 	var ds: Array = doors.duplicate()
 	ds.sort()
@@ -420,7 +425,7 @@ func building(pos: Vector3, w: float, d: float, h: float, rot_y: float, wall: Ma
 			_thresholds.append(b.transform * Transform3D(Basis(), Vector3(dx, 0, d * 0.5)))
 	if dressed and (label.begins_with("Block ") or look == "tower16"):
 		for i in ds.size():
-			_entrance(b, label, d / 2.0, ds[i], i, look == "tower16")
+			_entrance(b, label, d / 2.0, ds[i], i, look == "tower16", look)
 	if windows and not dressed:
 		_windows(b, w, d, h, ih, h > 12.0)
 
@@ -637,7 +642,9 @@ func _overhang_faces(mi: MeshInstance3D, clip: Vector4, w: float, d: float, door
 						maxf(absf(a.z), maxf(absf(bb.z), absf(c.z))), n.length() * 0.5])
 		if m.y < 0.15 or m.y > 3.0 or m.x < clip.x or m.x > clip.y:
 			continue
-		if absf(m.z) < d / 2.0 + 0.15 and absf(m.x) < w / 2.0 + 0.15:
+		var hx := w / 2.0 + 0.15
+		var hz := d / 2.0 + 0.15
+		if absf(a.x) < hx and absf(bb.x) < hx and absf(c.x) < hx and absf(a.z) < hz and absf(bb.z) < hz and absf(c.z) < hz:
 			continue
 		# The facade shader cuts door openings out of the model. Split
 		# protruding triangles at the jambs too, or the porch blocks the navmesh.
@@ -657,7 +664,23 @@ func _overhang_faces(mi: MeshInstance3D, clip: Vector4, w: float, d: float, door
 						if poly.size() < 3:
 							break
 				faces = kept
-		out.append_array(faces)
+		# Only the part outside the box: a big triangle reaching in made invisible walls in the flats (Tower 2).
+		out.append_array(_outside_box(faces, hx, hz))
+
+## The pieces of the triangles `faces` outside the box |x| < hx, |z| < hz (any height).
+static func _outside_box(faces: PackedVector3Array, hx: float, hz: float) -> PackedVector3Array:
+	var kept := PackedVector3Array()
+	var planes := [Plane(Vector3.RIGHT, hx), Plane(Vector3.LEFT, hx), Plane(Vector3.BACK, hz), Plane(Vector3.FORWARD, hz)]
+	for j in range(0, faces.size(), 3):
+		var poly := faces.slice(j, j + 3)
+		for plane in planes:
+			var piece := Geometry3D.clip_polygon(poly, -plane)       # beyond this side of the box
+			for k in range(2, piece.size()):
+				kept.append_array(PackedVector3Array([piece[0], piece[k - 1], piece[k]]))
+			poly = Geometry3D.clip_polygon(poly, plane)
+			if poly.size() < 3:
+				break
+	return kept
 
 ## What people kept on their balconies: [model, size, axis, yaw] ("skis" are two painted boards).
 const BALCONY_JUNK := [["bicycle", 1.7, "x", 0.0], ["tirestack", 0.9, "y", 0.0], ["drawers", 1.15, "x", -90.0], ["cardboard", 0.8, "x", 0.0],
@@ -1425,8 +1448,9 @@ func _bunker() -> void:
 	for z in [1.06, 2.94]:
 		box(b, Vector3(-14, -1.05, z), Vector3(7.2, 0.05, 0.05), rail, false, Vector3(0, 0, rad_to_deg(atan2(4.0, 6.0))))
 	# ---- the room
-	box(b, Vector3(-22, -4.15, 2), Vector3(10.6, 0.3, 8.6), m_floor)
-	box(b, Vector3(-22, -1.15, 2), Vector3(10.6, 0.3, 8.6), m_concrete)
+	# (they stop inside the east wall: their ends in its face flickered over the stair opening)
+	box(b, Vector3(-22.075, -4.15, 2), Vector3(10.45, 0.3, 8.6), m_floor)
+	box(b, Vector3(-22.075, -1.15, 2), Vector3(10.45, 0.3, 8.6), m_concrete)
 	box(b, Vector3(-27.15, -2.65, 2), Vector3(0.3, 3.0, 8.6), wall)
 	for z in [-2.15, 6.15]:                     # with a doorway at x = -22.4
 		box(b, Vector3(-25.3, -2.65, z), Vector3(4.0, 3.0, 0.3), wall)
@@ -1444,7 +1468,7 @@ func _bunker() -> void:
 	interiors.bunker(b, Rect2(-27, -2, 10, 8), north, south, Vector2(-17, 2))
 	for z in [-0.55, 4.55]:                      # (short of the stair walls: no face shared with them)
 		box(b, Vector3(-16.85, -2.65, z), Vector3(0.3, 3.0, 2.9), wall)
-	box(b, Vector3(-16.85, -0.59, 2), Vector3(0.3, 1.38, 2.0), wall)       # its underside inside the ceiling: no shared face to flicker
+	box(b, Vector3(-16.85, -0.605, 2), Vector3(0.3, 1.41, 2.0), wall)       # its underside just below the ceiling's: no shared face to flicker
 	box(b, Vector3(-17.0, 0.2, 2), Vector3(0.3, 0.75, 3.0), wall)
 	for x in [-19.5, -24.5]:                                                     # beams
 		box(b, Vector3(x, -1.42, 2), Vector3(0.35, 0.28, 8.0), m_concrete, false)
@@ -3062,7 +3086,9 @@ func _letter(parent: Node3D, at: Vector3, words: String, height: float, ink: Col
 	parent.add_child(text)
 	return text
 
-func _entrance(b: Node3D, label: String, front: float, x: float, index: int, tower: bool) -> void:
+const PLATE_OUT := {"khrush2": 1.62, "panelapt": 1.62, "panelka": 0.3}        # how far out of the box the wall over the door is (the front of the vestibule, or the wall itself)
+
+func _entrance(b: Node3D, label: String, front: float, x: float, index: int, tower: bool, look := "") -> void:
 	var number := label.get_slice(" ", 1)
 	if tower:
 		number = "17" if label.begins_with("Tower 2") else "5"
@@ -3084,7 +3110,9 @@ func _entrance(b: Node3D, label: String, front: float, x: float, index: int, tow
 		var side := 1.0 if steel else -1.0
 		var hinge := Vector3(x + 1.24 * side, 0.04, front - 0.46)
 		Kit.add(leaf, b.transform * Transform3D(Basis(Vector3.UP, -side * 1.56), hinge))
-	var plate := Vector3(x, 2.745, front + 1.62)
+	# Over the door, on the wall or the vestibule's front (out at the canopy's edge it hung in the air).
+	# Towers: the canopy hides the wall over the door, so beside it on the brick wall, by the number.
+	var plate := Vector3(x - 2.05, 2.3, front + 0.16) if tower else Vector3(x, 2.745, front + PLATE_OUT.get(look, 0.05))
 	box(b, plate, Vector3(1.38, 0.32, 0.055), patina(enamel), false).visibility_range_end = 70
 	_letter(b, plate + Vector3.BACK * 0.033, "ДОМ %s  •  ПОД. %d" % [number, index + 1], 0.16, Color("c4bea7"), false, 1.26)
 
@@ -3111,8 +3139,8 @@ func _shop_signs(xf: Transform3D) -> void:
 		var goods := "Тушёнка  %d\nВодка  %d" % [ceili(Items.price("canned food", false)), ceili(Items.price("vodka", false))]
 		var meds := "Аптечка  %d\nАнтирад  %d" % [ceili(Items.price("medkit", false)), ceili(Items.price("anti-rad", false))]
 		_letter(wall, here + Vector3.BACK * 0.04, goods if i < 0 else meds, 0.166, Color("ded6ba"), true, 0.76)
-	# Keep the boxed goods on the middle shelf visible.
-	for row in [["stwater", 0.24, 0.39, 6], ["conserve", 0.10, 1.385, 8], ["condmilk", 0.085, 1.705, 5]]:
+	# Goods standing on the shelf's boards (the model's are at 0.72, 1.24 and 1.68 m, a cupboard below); the ammo boxes have the 0.72 one.
+	for row in [["conserve", 0.10, 1.247, 8], ["condmilk", 0.085, 1.687, 5]]:
 		for i in row[3]:
 			var at := Vector3(-3.04 + i * 0.124, row[2], -2.01)
 			put(row[0], _o(row[1], "y", {"range": 16.0, "shadow": false}), xf * at, 21.0 * i, false)
