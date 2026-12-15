@@ -55,13 +55,17 @@ const JOBS := [
 	["clean", "fire", C, 3.0],
 	["rest", "fire", C, 2.0],
 	["repair", Vector3(6.2, 0, -8.9), Vector3(6.2, 0, -10), 2.0],          # the weapon crate by the north gate
-	["repair", Vector3(12.7, 0, -9.3), Vector3(13.8, 0, -9.5), 1.5],       # the other crate
-	["repair", Vector3(12.6, 0, -6.6), Vector3(13.6, 0, -7.6), 1.5],       # the gas bottles
-	["repair", Vector3(-3, 0, -13.2), Vector3(-3, 0, -15), 1.5],           # the barricade at the north gate
-	["repair", Vector3(33.7, 0, -3), Vector3(35.5, 0, -3), 1.0],           # and at the east one
+	["pick", Vector3(12.35, 0, -9.25), Vector3(13.8, 0, -9.5), 1.5],         # the other crate
+	["use", Vector3(12.6, 0, -6.6), Vector3(13.6, 0, -7.6), 1.5],          # the gas bottles
+	["hammer", Vector3(-3, 0, -13.2), Vector3(-3, 0, -15), 1.5],           # the barricade at the north gate
+	["hammer", Vector3(33.7, 0, -3), Vector3(35.5, 0, -3), 1.0],           # and at the east one
 	["kneel", Vector3(1.3, 0, 9.6), Vector3(0, 0, 9), 1.5],                # the crates and barrels by the fire
 	["kneel", Vector3(-4.6, 0, 6.8), Vector3(-5.5, 0, 6), 1.0],            # the weapon crate by the bunker
 	["lean", Vector3(12.45, 0, 5.4), Vector3(14.5, 0, 5.4), 2.0],          # the radio table: listening in
+	["use", Vector3(12.45, 0, 4.4), Vector3(13.5, 0, 4.9), 1.0],           # tuning the radio
+	["pushup", Vector3(0.5, 0, 17.0), C, 1.0],                             # by the tents
+	["crouch", Vector3(-2.5, 0, 17.5), C, 1.0],                            # a breather
+	["chop", Vector3(4.6, 0, 24.9), Vector3(5.0, 0, 26.2), 1.0],           # at the firewood
 	["watch", Vector3(3, 0, -13.4), Vector3(3, 0, -22), 1.5],              # looking out of the north gate
 	["watch", Vector3(34, 0, 3), Vector3(42, 0, 3), 1.0],                  # and the east one
 	["chat", "mate", Vector3.ZERO, 2.0],

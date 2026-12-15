@@ -6,6 +6,7 @@ extends Node
 ##   "mist": 0..1     "flare": n (lit)     "man": "player" | "tolik"     "bolts": true (set the anomaly off)
 ##   "mobs": [["husk", [x, y, z], yaw, cloak]]     "torch": true     "hud": true     "seconds": extra wait
 ##   "clip": seconds  saves <name>/0001.jpg ... (start Godot with engine:--fixed-fps engine:30)
+##   "jobs": [[npc, job, spot]]  puts a stalker at a camp job (JOBS in npc.gd, by index; spot: ring place, or who to chat with)
 ##   "titles": "quiet" | "greed"     "heart": "greed"
 var main: Node
 var anchor := Vector3.ZERO

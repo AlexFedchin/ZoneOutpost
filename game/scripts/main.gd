@@ -2695,6 +2695,23 @@ func _run_views() -> void:
 				q.rotation.y = PI
 				q.model.pose = "stand"
 				q.model.walk = 0.0
+		if v.has("jobs"):                  # [[who, job, spot]]: that stalker at that job of the camp's (npc.gd JOBS), the spot of the ring or 0
+			for e in v["jobs"]:
+				var q = Game.npcs[int(e[0])]
+				var j := int(e[1])
+				q._end_job()
+				q._job = j
+				q._taken[j] = q
+				q._job_at = q.JOBS[j][1] if not q.JOBS[j][1] is String else (q.C + q.RING[int(e[2]) if e.size() > 2 else 0] if q.JOBS[j][1] == "fire" else q.home)
+				q._job_face = q.JOBS[j][2] if not q.JOBS[j][1] is String else q.C
+				if q._where(j) == "mate":          # the spot is then the index of the one to chat with
+					q._mate = Game.npcs[int(e[2]) if e.size() > 2 else 1]
+					q._job_at = q._mate.global_position + Vector3(1.3, 0, 0)
+					q._job_face = q._mate.global_position
+				q._job_at = world.ground.on(q._job_at)
+				q._job_t = 9999.0
+				q._at_job = true
+				q.global_position = q._job_at
 		env.fog_enabled = not top
 		env.volumetric_fog_enabled = not top
 		cam.projection = Camera3D.PROJECTION_ORTHOGONAL if top else Camera3D.PROJECTION_PERSPECTIVE
@@ -2714,6 +2731,9 @@ func _run_views() -> void:
 		await st.settle(v, _shots_dir)
 		if not v.has("titles"):
 			await _snap(_shots_dir, str(v["name"]), 0)
+		for e in v.get("jobs", []):
+			var q = Game.npcs[int(e[0])]
+			print("[jobs] %s %s job %d at %s wants %s pose %s walk %.2f yaw %.0f" % [v["name"], q.npc_name, q._job, q.global_position.snapped(Vector3.ONE * 0.01), q._job_at.snapped(Vector3.ONE * 0.01), q.model.pose, q.model.walk, rad_to_deg(q.rotation.y)])
 		st.done(v)
 		var vp := get_viewport().get_viewport_rid()
 		RenderingServer.viewport_set_measure_render_time(vp, true)

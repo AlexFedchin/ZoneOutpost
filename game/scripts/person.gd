@@ -59,6 +59,12 @@ const CLIPS := {
 	"clean": ["sit-ground-idle", []],
 	"repair": ["fixing-kneeling", []],             # down on one knee, hands at work
 	"kneel": ["kneel", []],                        # going through a crate
+	"hammer": ["hammering", []],                   # nailing up a barricade
+	"pick": ["pickup-table", []],                  # lifting things off a crate
+	"use": ["interact", []],                       # working a valve, a switch, the radio
+	"pushup": ["pushup", []],                      # keeping fit by the tents
+	"crouch": ["crouch-idle", []],                 # a breather, squatting
+	"chop": ["chop-wood", []],                     # at the woodpile
 	"rest": ["sit-ground-idle", []],               # sitting by the fire, eating now and then
 	"chat": [["idle-talking", "idle-listening", "idle-talking", "idle-subtle"], []],
 	"lean": ["idle-rail", []],                     # elbows on the radio table
@@ -536,7 +542,7 @@ func _hold() -> void:
 		grip_error = maxf(grip_error, ((_x["hand" + s] as Transform3D) * (_rest["hand" + s] as Vector3)).distance_to(goal))
 
 const CLEAN_AT := Vector3(0.18, 0.24, -0.2)      # from the hips, in the body's own turn
-const LAID := ["repair", "kneel"]
+const LAID := ["repair", "kneel", "pushup"]
 const LAID_AT := Vector3(0.5, 0.035, -0.15)      # beside the hips, on the ground (y is the height above it)
 const LAID_DIR := Vector3(0.12, 0.0, -1.0)
 const CLEAN_DIR := Vector3(-1.0, 0.32, -0.45)

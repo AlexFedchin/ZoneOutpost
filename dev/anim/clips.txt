@@ -90,3 +90,10 @@ fox hound:hhound_death1
 human fixing-kneeling loop
 human kneel loop
 human laytoidle
+human hammering loop
+human pickup-table loop
+human crouch-idle loop
+human pushup loop
+human chop-wood loop
+human interact loop
+human sitting-writing loop

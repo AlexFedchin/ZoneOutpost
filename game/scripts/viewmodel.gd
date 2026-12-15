@@ -151,7 +151,8 @@ func _ready() -> void:
 	pm.color_ramp = gt
 	_wisp.process_material = pm
 	_wisp.draw_pass_1 = QuadMesh.new()
-	_wisp.material_override = Fx.now._mat(Fx.now._soft())
+	if Fx.now:   # dev scenes (hands.tscn) have no Fx
+		_wisp.material_override = Fx.now._mat(Fx.now._soft())
 	muzzle.add_child(_wisp)
 	_haze = MeshInstance3D.new()
 	var hq := QuadMesh.new()
