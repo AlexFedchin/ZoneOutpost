@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Zone Outpost: 16 reports from 14 Dec evening fixed</title>
+<meta name="claude:search" content="A report with before and after pictures of the game Zone Outpost, a dark survival game: fixes from the player's in-game reports, including hovering signs, a rifle floating over a stalker's back, rifle sights, dog hit boxes, radiation screen noise, an acid pool, invisible walls and stretched rooms in apartment towers. Drag the sliders to compare.">
+<link rel="stylesheet" href="kit.css"></head><body><main>
+<h1>Zone Outpost: 16 reports from 14 Dec evening fixed</h1>
+<p>All 16 F8 reports from the evening session on 14 December, and the two from that morning they repeated (radiation noise, bunker flicker). Drag a slider: left is before, right is after. Where there is no slider, the first picture is your report and the second is how it looks now.</p>
+<p>The other 18 reports in the archive were fixed on 14 December but never marked, because the <code>--fix</code> command in TODO.md had the wrong dates on the 13 Dec reports. TODO.md now has the right command for all of them.</p>
+<p>Everything here was checked on single buildings and test scenes with software rendering. The laptop can't run the whole city. TODO.md lists what to look at on the home PC.</p>
+
+<h2>Signs hanging in the air</h2>
+<p><b>Gate signs</b> (СЕВЕР, ШОССЕ): they hung at a guard's spot with nothing holding them. Each now has a steel post, an arm with a brace, and two rings the sign swings from in the wind.</p>
+<figure class="shot"><img src="gate_rep.jpg" alt="Report: the СЕВЕР sign floating beside a pole"><figcaption>Your report: the north gate sign</figcaption></figure>
+<figure class="shot"><img src="gate_n.jpg" alt="The north gate sign on its own post"><figcaption>Now: north gate</figcaption></figure>
+<figure class="shot"><img src="gate_e.jpg" alt="The east gate sign on its own post"><figcaption>Now: east gate (ШОССЕ)</figcaption></figure>
+<p><b>Stairwell plates</b> (ДОМ 6 • ПОД. 2): every plate hung 1.6 m out from the wall. That spot is right for the khrush2 and panelapt blocks, where it lands on the front of the porch, but on the panelka blocks (Block 6, 14, 16, 18, the Khrushchyovka) it was in mid-air. Panelka plates are now on the wall over the door. On the towers the porch roof hides the wall over the door, so the plate is beside the door on the brick wall, next to the big number.</p>
+<figure class="shot"><img src="plate_rep.jpg" alt="Report: the stairwell plate floating under a porch"><figcaption>Your report: Block 6</figcaption></figure>
+<figure class="compare"><img src="panelka_before.jpg" alt="Before: the plate hanging in front of the porch"><img src="panelka_after.jpg" alt="After: the plate on the wall over the door"><figcaption>A panelka entrance</figcaption></figure>
+<figure class="shot"><img src="plate_close.jpg" alt="The plate on the wall over the panelka door"><figcaption>Now: under the panelka porch</figcaption></figure>
+<figure class="shot"><img src="tower_plate.jpg" alt="The tower's plate on the brick wall beside the door"><figcaption>Now: Tower 2, beside the door</figcaption></figure>
+
+<h2>Belov's rifle over his back</h2>
+<p>When a stalker kneels to work at a crate, his chest leans far forward, and the rifle slung on his back tipped with it until it stuck out flat behind him. Now someone kneeling at a job (repairing, going through a crate) puts the rifle on the ground by his right knee, and slings it again when he gets up.</p>
+<figure class="shot"><img src="belov_rep.jpg" alt="Report: Belov kneeling with a rifle floating over his back"><figcaption>Your report</figcaption></figure>
+<figure class="compare"><img src="belov_before.jpg" alt="Before: kneeling stalkers with rifles sticking out of their backs"><img src="belov_after.jpg" alt="After: the rifles on the ground beside them"><figcaption>Every stalker kneeling at a job</figcaption></figure>
+
+<h2>AS Val sights and the left hand</h2>
+<p>The front sight point was set 1 cm higher than the real post, so the post sat under the aim point. The left hand's grip point was also set too high, so the fingers came up beside the sights. Both points are re-measured. Now the post is on the aim point and the fingers stay below the receiver.</p>
+<figure class="shot"><img src="val_rep.jpg" alt="Report: aiming the Val, the post low and a big thumb on the left"><figcaption>Your report</figcaption></figure>
+<figure class="compare"><img src="val_before.jpg" alt="Before: the post below the red cross, fingertips beside the sight"><img src="val_after.jpg" alt="After: the post on the red cross, the fingers lower"><figcaption>Aiming, close up (the red cross is the screen's centre)</figcaption></figure>
+
+<h2>Dogs you shoot straight through</h2>
+<p>The dog's hit box was too low and too short: its hips stand 0.75 m high, and a shot at its back or its head passed over the box. The box now covers the whole body, 0.92 m tall and 1.44 m long. The tushkano's box is taller too.</p>
+
+<h2>Radiation you can see</h2>
+<p>The noise only grew strong at 3 rad/s, so at the 0.9/s you stood in it was barely there. It now starts at 0.05 rad/s and is full at 1.5 rad/s, with more specks and particle tracks. The usual 0.1–0.2 rad/s in the city gives only a faint grain. The Geiger counter already clicked, faster as it gets hotter.</p>
+<figure class="compare"><img src="rad_before.jpg" alt="Before: at 0.9 rad/s, a clean picture"><img src="rad_after.jpg" alt="After: at 0.9 rad/s, grain and specks"><figcaption>Standing at 0.9 rad/s</figcaption></figure>
+
+<h2>Square blocks in the acid pool</h2>
+<p>The pool's scum and salt are drawn from noise that used <code>sin()</code> of the world position. On a real graphics card, <code>sin()</code> of a large number loses its precision, and this pool is 130 m from the map's middle, so the noise turned into squares. The acid, burner and camera-lens shaders now use a hash without <code>sin()</code>. The laptop's software renderer doesn't show the fault, so please look at this pool again.</p>
+<figure class="shot"><img src="acid_rep.jpg" alt="Report: square white patches in the acid pool"><figcaption>Your report</figcaption></figure>
+
+<h2>Tower 2: invisible walls</h2>
+<p>A facade model only collides where it sticks out of the building, such as porches and balconies. The test looked only at each triangle's middle, so a big triangle centred just outside the building but reaching deep inside it became a knee-high wall across the ground-floor flat and the stairwell. Now only the part of each triangle that is really outside the building collides. Rays cast from the reported spots now hit only real walls.</p>
+<figure class="shot"><img src="wall_rep.jpg" alt="Report: the stairwell with an invisible wall"><figcaption>Your report</figcaption></figure>
+<figure class="shot"><img src="t2stairs.jpg" alt="The same stairwell, free to walk"><figcaption>Now: the same spot</figcaption></figure>
+<p><b>A flat seen from outside:</b> on the towers the plain side walls were hidden along the whole depth, but the model's side wings cover only the middle. Past the wings you looked straight into a flat. The walls now show there.</p>
+<figure class="shot"><img src="corner_rep.jpg" alt="Report: a flat seen from outside Tower 2"><figcaption>Your report</figcaption></figure>
+<figure class="compare"><img src="t2corner_before.jpg" alt="Before: the flat open to the street"><img src="t2corner_after.jpg" alt="After: a wall"><figcaption>Tower 2, the front left corner</figcaption></figure>
+
+<h2>Stretched rooms outside</h2>
+<p>Behind every window hole a facade draws a dim fake room on the plain wall behind it. Where the model's ground floor is open (the back lobbies of both towers, the back of Block 4), the whole storey-high wall showed as one huge stretched room. There are no fake rooms on the ground floor now: you see a bricked-up wall.</p>
+<figure class="shot"><img src="rooms_rep.jpg" alt="Report: a stretched fake room behind the tower"><figcaption>Your report</figcaption></figure>
+<figure class="compare"><img src="t1close_before.jpg" alt="Before: a stretched room behind the tower's open ground floor"><img src="t1close_after.jpg" alt="After: a plain wall"><figcaption>Tower, the back lobby, where you stood</figcaption></figure>
+<figure class="compare"><img src="t1back_before.jpg" alt="Before: the tower from behind"><img src="t1back_after.jpg" alt="After: the tower from behind"><figcaption>Tower, from behind</figcaption></figure>
+<figure class="compare"><img src="b4back_before.jpg" alt="Before: Block 4's back"><img src="b4back_after.jpg" alt="After: Block 4's back"><figcaption>Block 4, the back</figcaption></figure>
+
+<h2>The Palace of Culture is gone</h2>
+<p>The building east of the highway was a 52 m backdrop: one rough collision box that didn't match it, textures reduced a lot to save memory, and nothing inside. As you asked, I removed it rather than half-fix it, and the forest grows on its lot now. Making it a real place would need an interior, proper collision, sharper textures, loot and a reason to go there. That idea is in TODO.md.</p>
+<figure class="shot"><img src="palace_rep.jpg" alt="Report: the Palace of Culture"><figcaption>Your report</figcaption></figure>
+
+<h2>In the bunker</h2>
+<p><b>Hovering cans:</b> the cans and condensed milk were placed at heights that didn't match the shelf's boards. They now stand on them (the shelf's boards are at 0.72, 1.24 and 1.68 m). The water bottles were inside the closed cupboard at the bottom, so they're gone.</p>
+<figure class="shot"><img src="cans_rep.jpg" alt="Report: cans hovering over the shelf"><figcaption>Your report</figcaption></figure>
+<figure class="shot"><img src="cans.jpg" alt="Cans standing on the board"><figcaption>Now</figcaption></figure>
+<p><b>The flickering band</b> over the stair opening: the room's ceiling slab ended in the same plane as the wall over the opening, so their faces fought for the same pixels. Both the ceiling and floor slabs now stop inside the wall.</p>
+<figure class="shot"><img src="bunker_rep.jpg" alt="Report: a bright flickering band over the stair opening"><figcaption>Your report</figcaption></figure>
+<figure class="shot"><img src="bunker.jpg" alt="The wall over the opening, plain"><figcaption>Now</figcaption></figure>
+
+<h2>Checks</h2>
+<p>The headless self-test passes: every place, shelter and camp job is reachable, and the camp works through the day. The two Block 3 kitchens it can't reach were unreachable before too, and are in TODO.md. New test scene: <code>res://dev/lots.tscn</code> builds one building and renders the reported spots. With <code>--probe</code> it casts rays there and prints what they hit, which found the invisible walls. <code>dev/hands.tscn --do=val:aim</code> shows any gun aimed, with the screen's centre marked.</p>
+</main><script src="kit.js"></script></body></html>
