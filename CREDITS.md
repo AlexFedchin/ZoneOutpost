@@ -172,7 +172,6 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Pripyat chainlink fence | Nicolai Kilstrup | CC Attribution | https://sketchfab.com/3d-models/pripyat-chainlink-fence-35adb2f2461c4d30bc94e803bb50de50 |
 | Pripyat ferris wheel | Ya | CC Attribution | https://sketchfab.com/3d-models/pripyat-ferris-wheel-8e2be4f8958246aea77c868b42bdde6b |
 | Pripyat light poles | Nicolai Kilstrup | CC Attribution | https://sketchfab.com/3d-models/pripyat-light-poles-7166d53851a54d2fb2bdbf2695694e10 |
-| Pripyat Palace of Culture, "Energetik" | AndrewDW | CC Attribution | https://sketchfab.com/3d-models/pripyat-palace-of-culture-energetik-e2647265ab4949cfaef2d021e24cec23 |
 | Pripyat sign | MLGprogect | CC Attribution | https://sketchfab.com/3d-models/pripyat-sign-eef10a9395084d1683c00b02acefd878 |
 | PSX Low Poly Old Wooden Village Bench | Rakalyse | CC Attribution | https://sketchfab.com/3d-models/psx-low-poly-old-wooden-village-bench-162b888103154d5ebbba57797f29aa19 |
 | radiation_sign | b4_cobra | CC Attribution | https://sketchfab.com/3d-models/radiation-sign-8196a304a204428c8506fcc3b99437a7 |

@@ -1960,9 +1960,6 @@ func _road() -> void:
 		car(p, rng.randf_range(-30, 30) + 180.0 * float(rng.randi() % 2))
 	for z in [-20.0, -16.0, -12.0]:
 		put("jersey", _o(2.4, "z", {"moss": 0.9}), Vector3(ROAD_X + rng.randf_range(-4, 4), 0, z), rng.randf_range(-30, 30))
-	var hall := Vector3(146, -0.7, -36)
-	if put("energetik", _o(52.0, "x", {"dirt": 0.35, "sat": 0.7, "bright": 0.8, "range": 1000.0}), hall, -90.0, false) != Vector3.ZERO:
-		_solid(hall + Vector3(0, 6, 0), Vector3(36, 14, 46))
 	put("pripyatsign", _o(11.0, "z"), Vector3(ROAD_X - 13, 0, -100), 0.0)
 	for z in [[-460.0, -171.0], [171.0, 460.0]]:      # the highway beyond the map
 		box(self, Vector3(ROAD_X, -0.1, (z[0] + z[1]) / 2.0), Vector3(13, 0.04, z[1] - z[0]), Game.mat("Asphalt026C", 4.7), false)
@@ -2189,8 +2186,7 @@ func _seg(a: Vector3, b: Vector3, t: float) -> Transform3D:
 func _distant() -> void:
 	# keep the forest off the power-line corridor, the heating main and the far plain
 	_blocked.append(Rect2(-700, 136, 1400, 30))        # power-line corridor (south)
-	_blocked.append(Rect2(ROAD_X + 4, 24, 600, 12))
-	_blocked.append(Rect2(ROAD_X + 6, -66, 54, 60))     # the palace of culture           # heating main heading east
+	_blocked.append(Rect2(ROAD_X + 4, 24, 600, 12))     # heating main heading east
 	# boggy clearings that open sight-lines to the NPP (south-east) and Pripyat (north)
 	for i in 7:
 		var t := i / 6.0
