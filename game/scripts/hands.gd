@@ -2,14 +2,26 @@ class_name Hands
 extends CanvasLayer
 ## What you hold up to look at: the PDA (the pause menu, your tasks, the map). It is a real
 ## model in a small world of its own, drawn over the game, so they never
-## stick into walls.
+## stick into walls. You lift it in your left hand (the rifleman's arms, posed once
+## from the rifle's idle grip), and the game behind it goes soft.
 
 var pda: PropUi
 var cam: Camera3D
+var arm: Node3D                  # your left arm, a child of the PDA: it holds the left end
 var _vp: SubViewport
 var _sun: DirectionalLight3D
 var _env: Environment
 var _up := ""
+var lift := 0.0                  # 0 put away, 1 held up to read
+var _blur: ColorRect
+const UP_S := 0.42               # lifting it takes this long
+const DOWN_S := 0.32             # and putting it away this long
+# How the left hand holds it, in the PDA's space (x right, y up, z out of the screen): which way
+# the fingers point from the wrist, which way the palm faces, where the middle of the palm is.
+var grip_f := Vector3(0.15, 1.0, -0.55)
+var grip_n := Vector3(1.0, 0.0, 0.6)
+var grip_at := Vector3(-0.135, -0.02, -0.03)
+const ARM_K := 0.75              # the rifleman's arms are drawn big for the gun view
 var _map: Texture2D
 var amber: Texture2D         # the same, for the corner of the screen
 
@@ -38,6 +50,14 @@ func _ready() -> void:
 	cam.fov = 38.0
 	cam.near = 0.02
 	_vp.add_child(cam)
+	_blur = ColorRect.new()          # under the PDA: everything drawn before this layer, the HUD too, goes soft
+	_blur.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_blur.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sm := ShaderMaterial.new()
+	sm.shader = load("res://shaders/blur.gdshader")
+	_blur.material = sm
+	_blur.visible = false
+	add_child(_blur)
 	var pic := TextureRect.new()
 	pic.set_anchors_preset(Control.PRESET_FULL_RECT)
 	pic.texture = _vp.get_texture()
@@ -46,18 +66,69 @@ func _ready() -> void:
 	add_child(pic)
 	pda = PropUi.pda()
 	_vp.add_child(pda)
-	pda.transform = _place("pda_low")
+	_make_arm()
+	_pose(0.0)
 
-func _place(k: String) -> Transform3D:
+## The rifleman's arms, standing still in the rifle's idle; only the left one is shown.
+func _make_arm() -> void:
+	var src: Node3D = (load("res://assets/m/fpsak.glb") as PackedScene).instantiate()
+	arm = Node3D.new()
+	arm.add_child(src)
+	pda.add_child(arm)
+	var sk: Skeleton3D = src.find_children("*", "Skeleton3D", true, false)[0]
+	var ap: AnimationPlayer = src.find_children("*", "AnimationPlayer", true, false)[0]
+	ap.play("Rig|AK_Idle")
+	ap.seek(0.35, true)
+	ap.pause()
+	ap.active = false
+	for i in sk.get_bone_count():
+		var n := sk.get_bone_name(i)
+		if n.begins_with("Arm_R_") or n.begins_with("IK_Hand_Cntrl_R_"):     # the right arm folds away to nothing
+			sk.set_bone_pose_scale(i, Vector3.ONE * 0.001)
+	for mi in src.find_children("*", "MeshInstance3D", true, false):
+		var g := mi as MeshInstance3D
+		g.visible = g.get_aabb().size.x > 0.5          # the arms, not the rifle
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		g.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		g.extra_cull_margin = 2.0
+	# stood up as the gun view stands it (ViewModel._stand): its forward -Z, its up +Y
+	var up := Transform3D(Basis(Vector3(-1, 0, 0), Vector3(0, 0, 1), Vector3(0, 1, 0)), Vector3.ZERO)
+	src.transform = up * (src.global_transform.affine_inverse() * sk.global_transform).affine_inverse()
+	# the left hand's own frame: x from the index knuckle to the little one, y from the wrist
+	# to the knuckles, z out of the palm; at the middle of the palm
+	var w := up * sk.get_bone_global_pose(sk.find_bone("Hand_L_016")).origin
+	var i1 := up * sk.get_bone_global_pose(sk.find_bone("Bone_L.005_018")).origin
+	var i4 := up * sk.get_bone_global_pose(sk.find_bone("Bone_L.017_030")).origin
+	var k := (i1 + i4) * 0.5
+	var x := (i4 - i1).normalized()
+	var y := (k - w).slide(x).normalized()
+	_palm = Transform3D(Basis(x, y, x.cross(y)), w.lerp(k, 0.5))
+	_hold()
+
+var _palm := Transform3D()       # the left hand's frame, in the stood-up arms' space
+
+func _hold() -> void:
+	var n := grip_n.normalized()
+	var y := grip_f.slide(n).normalized()
+	var want := Transform3D(Basis(y.cross(n), y, n), grip_at)
+	arm.transform = want * Transform3D(Basis.from_scale(Vector3.ONE * ARM_K), Vector3.ZERO) * _palm.affine_inverse()
+
+## Held up: as close as fits the screen with a margin, a little right of the middle for the hand.
+func _place_up() -> Transform3D:
 	var half := tan(deg_to_rad(cam.fov * 0.5))
 	var wide := half * float(_vp.size.x) / float(_vp.size.y)
-	match k:
-		"pda_low":
-			return Transform3D(Basis.from_euler(Vector3(-0.7, 0.35, 0.15)), Vector3(-wide * 0.62 + 0.08, -0.42, -0.62))
-		"pda_up":           # held up in both hands, as close as fits the screen with a margin
-			var d := maxf(0.122 / (2.0 * half), 0.215 / (2.0 * wide))
-			return Transform3D(Basis.from_euler(Vector3(-0.03, 0.03, 0.006)), Vector3(0.006, -0.004, -d))
-	return Transform3D()
+	var d := maxf(0.14 / (2.0 * half), 0.28 / (2.0 * wide))
+	return Transform3D(Basis.from_euler(Vector3(-0.03, 0.06, 0.02)), Vector3(0.024 * d / 0.25, -0.004, -d))
+
+## Lifting it: from low at your left hip, the screen to the sky, up and round to your face.
+func _pose(k: float) -> void:
+	var up := _place_up()
+	var e := 1.0 - pow(1.0 - k, 3.0)          # quick off the hip, slowing as it comes to your eyes (and back the same way)
+	var low := Transform3D(Basis.from_euler(Vector3(-1.05, 0.45, 0.35)), up.origin + Vector3(-0.17, -0.3, 0.06))
+	var b := low.basis.get_rotation_quaternion().slerp(up.basis.get_rotation_quaternion(), e)
+	var o := low.origin.lerp(up.origin, e) + Vector3(-0.03, 0.0, 0.02) * sin(e * PI)      # a slight arc, out and in
+	pda.transform = Transform3D(Basis(b), o)
+	pda.visible = k > 0.001
 
 func raise(what: String) -> void:
 	if what != _up:
@@ -76,9 +147,12 @@ func _process(delta: float) -> void:
 	var want := get_viewport().get_visible_rect().size
 	if Vector2(_vp.size) != want and want.x > 64:
 		_vp.size = Vector2i(want)
-	var k := 1.0 - exp(-delta * 10.0)
-	pda.transform = pda.transform.interpolate_with(_place("pda_up" if _up == "pda" else "pda_low"), k)
-	pda.visible = pda.position.y > -0.36
+	var was := lift
+	lift = move_toward(lift, 1.0 if _up == "pda" else 0.0, delta / (UP_S if _up == "pda" else DOWN_S))
+	if lift != was or lift > 0.0:
+		_pose(lift)
+	_blur.visible = lift > 0.0
+	(_blur.material as ShaderMaterial).set_shader_parameter("amount", smoothstep(0.0, 1.0, lift))
 	# lit like the world outside
 	var day := clampf(sin(clampf((Game.minutes - Game.DAWN) / (Game.DUSK - Game.DAWN), 0.0, 1.0) * PI) * 2.2, 0.0, 1.0)
 	_sun.light_energy = lerpf(0.35, 0.85, day)

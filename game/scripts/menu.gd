@@ -1,6 +1,6 @@
 extends CanvasLayer
-## Menus as things you hold: the main menu is on the PDA in your lap by the
-## campfire (camp.gd), the pause menu and your notes are on the PDA in your hand (hands.gd).
+## Menus as things you hold: the main menu is on the PDA on the ammo crates by the
+## campfire (camp.gd), the pause menu and your notes are on the PDA in your left hand (hands.gd).
 ## Also the loading screen. Saves live in user://.
 
 signal play(continued: bool)

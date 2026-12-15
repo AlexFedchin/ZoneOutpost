@@ -1,6 +1,6 @@
 extends Node3D
 ## The main menu: a night camp in the forest. Stalkers sit around the fire and
-## your PDA lies in your lap with the menu on its screen.
+## your PDA stands on a stack of ammo crates beside you, its screen to you, with the menu on it.
 
 var cam: Camera3D
 var board: PropUi
@@ -11,6 +11,11 @@ var _t := 0.0
 var _rng := RandomNumberGenerator.new()
 var _bump := FastNoiseLite.new()
 const FIRE := Vector3(1.25, 0, -2.6)
+# where the PDA stands, as your eyes see it when they are still: left of the middle, a little low,
+# leaning back against an ammo can
+const PDA_AT := Vector3(-0.12, -0.065, -0.33)
+const PDA_TURN := Vector3(-0.3, 0.26, 0.015)
+var _pda_tf := Transform3D()
 
 func _ready() -> void:
 	_rng.seed = 41
@@ -165,12 +170,39 @@ func _camp() -> void:
 		_put("cans", _o(0.13, "y" if c[0] == "Can_01" else "x", {"pick": c[0]}), f.x + c[1], f.z + c[2], _rng.randf() * 360.0)
 	_put("sticks", _o(0.8, "x", {"moss": 0.3}), f.x - 0.95, f.z - 1.0, 70.0)
 	_put("canister", _o(0.47, "y"), f.x + 3.1, f.z - 2.2, 30.0)
+	_pda_stand()
 	var l := OmniLight3D.new()
 	l.light_color = Color(1.0, 0.72, 0.38)
 	l.light_energy = 0.8
 	l.omni_range = 3.2
 	l.position = _on(f.x + 1.5, f.z - 1.92, 0.42)
 	add_child(l)
+
+## Your eyes when they are still (the camera sways about this, see _move).
+func _eye() -> Transform3D:
+	return Transform3D(Basis(), _on(0.05, 1.15) + Vector3(0, 1.08, 0)).looking_at(Vector3(0.25, 0.93, FIRE.z - 1.0))
+
+## Three long ammo crates stacked at your side, off to the left; the PDA stands on the top one
+## near its right end, leaning back against an ammo can.
+func _pda_stand() -> void:
+	var e := _eye()
+	_pda_tf = e * Transform3D(Basis.from_euler(PDA_TURN), PDA_AT)
+	var foot := _pda_tf * Vector3(0, -0.062, -0.012)            # the middle of its bottom edge
+	var back := (-e.basis.z).slide(Vector3.UP).normalized()     # away from you
+	var left := Vector3.UP.cross(back)
+	var yaw := rad_to_deg(atan2(back.x, back.z)) + 180.0         # the crates' long side to you
+	var g := _y(foot.x, foot.z)
+	var hh := (foot.y - g) / 3.0                                 # three of them, as high as its foot
+	for i in 3:
+		var crate := Kit.item("ammocrate", _o(hh, "y", {"dirt": 0.5, "moss": 0.08}))
+		if not crate["ok"]:
+			return
+		var sz: Vector3 = crate["size"]
+		var c := foot + left * (sz.x * 0.5 - 0.1 - 0.03 * i) + back * (sz.z * 0.5 - 0.07 + 0.02 * (i % 2))
+		Kit.place(crate, Vector3(c.x, g + hh * i - 0.004 * i, c.z), yaw + [3.0, -4.0, 1.5][i])
+	var can := Kit.item("ammobox", _o(0.17, "x", {"dirt": 0.4}))     # lying across behind it, lower than its top
+	if can["ok"]:
+		Kit.place(can, Vector3(foot.x, foot.y - 0.012, foot.z) + back * (0.04 + can["size"].x * 0.5), yaw + 90.0)
 
 func _person(kind: String, pose: String, x: float, z: float, face := FIRE, up := 0.0) -> Person:
 	var p := Person.make(kind, pose, false)
@@ -280,7 +312,7 @@ func _forest() -> void:
 
 func _view() -> void:
 	cam = Camera3D.new()
-	cam.fov = 53.0
+	cam.fov = 48.0
 	cam.near = 0.03
 	cam.far = 400.0
 	var at := CameraAttributesPractical.new()
@@ -292,8 +324,8 @@ func _view() -> void:
 	add_child(cam)
 	cam.current = true
 	board = PropUi.pda()
-	cam.add_child(board)
-	board.transform = Transform3D(Basis.from_euler(Vector3(-0.38, 0.24, 0.04)), Vector3(-0.112, -0.056, -0.25))     # in your lap, held in both hands
+	add_child(board)
+	board.transform = _pda_tf
 	_lamp = OmniLight3D.new()           # the reading lamp at your side
 	_lamp.light_color = Color(1.0, 0.74, 0.42)
 	_lamp.omni_range = 1.1
@@ -304,7 +336,8 @@ func _view() -> void:
 
 func _move(delta: float) -> void:
 	_t += delta
-	var b := Vector3(sin(_t * 0.21) * 0.025, sin(_t * 0.9) * 0.006 + sin(_t * 0.17) * 0.012, sin(_t * 0.13) * 0.02)
+	# a slow sway, small: the PDA on the crates is near, and would swim
+	var b := Vector3(sin(_t * 0.21) * 0.008, sin(_t * 0.9) * 0.002 + sin(_t * 0.17) * 0.004, sin(_t * 0.13) * 0.006)
 	cam.position = _on(0.05, 1.15) + Vector3(0, 1.08, 0) + b
 	cam.look_at(Vector3(0.25 + sin(_t * 0.11) * 0.03, 0.93, FIRE.z - 1.0))
 	_lamp.light_energy = 0.36 + sin(_t * 9.0) * 0.008 + sin(_t * 2.3) * 0.015
