@@ -15,6 +15,8 @@ var frozen := false          # true while a dialogue/trade panel is open
 var cinema := false          # the intro (intro.gd) has you: it walks you with `drive`, aims and fires
 var drive := Vector3.ZERO    # (cinema) which way to walk, world space, as metres per second
 var drive_aim := false       # (cinema) down the sights
+var drive_low := false       # (cinema) the gun carried low, muzzle at the ground
+var eye_h := 1.65            # (cinema) how high your eyes are: lower when you're down on the ground
 var reloading := 0.0
 var fire_cd := 0.0
 var recoil := 0.0
@@ -617,7 +619,7 @@ func _physics_process(delta: float) -> void:
 	if eating > 0.0:
 		eating -= delta
 		health = minf(100.0, health + float(Items.HEALS["canned food"]) * minf(delta, eating + delta) / EAT_TIME)
-	gun.relaxed = lowered()
+	gun.relaxed = lowered() or (cinema and drive_low)
 	if reloading > 0.0:
 		reloading -= delta
 		if reloading <= 0.0:
@@ -964,7 +966,7 @@ func _head(delta: float) -> void:
 		_dip_v = 0.0
 	head = head.lerp(to, clampf(dt * 30.0, 0.0, 1.0))
 	if skinning == null and not (_settle and _settle.is_running()):
-		cam.position = Vector3(head.x, 1.65 + head.y, 0.0)
+		cam.position = Vector3(head.x, (eye_h if cinema else 1.65) + head.y, 0.0)
 
 ## A boot print where the foot came down: in mud and soft earth, and on asphalt when wet.
 ## Not indoors, and not on what stands on the ground (a board, a kerb, a car).

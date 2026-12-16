@@ -35,6 +35,7 @@ const L_PACK := "Dogs... a whole pack. From the highway."
 const L_WELCOME := "Welcome to the outpost, newbie."
 const NPP := Vector3(560, 40, 450)
 const GATE := Vector3(38.5, 0, 0)
+const VERA_AT := Vector3(6.9, 0, 9.6)          # by the fire, clear of the benches (npc.gd RING[3])
 const SKIP_HOLD := 0.9
 const WorldScript := preload("res://scripts/world.gd")
 
@@ -253,13 +254,14 @@ func _end() -> void:
 	player.cinema = false
 	player.drive = Vector3.ZERO
 	player.drive_aim = false
-	player.cam.position.y = 1.65
+	player.eye_h = 1.65
 	player.cam.attributes = null
 	player.cam.rotation = Vector3.ZERO
 	player.global_position = WorldScript.CAMP + Vector3(-1, 0.2, 7)
 	player.rotation.y = 0.0
 	player.velocity = Vector3.ZERO
 	player.health = 100.0
+	player.drive_low = false
 	player.visible = true
 	player.process_mode = Node.PROCESS_MODE_INHERIT
 	Game.guns["ak"] = Guns.mag("ak")
@@ -288,7 +290,7 @@ func _s_radio() -> void:
 
 ## 2. The plant at dawn, beyond the forest and the power line.
 func _s_plant() -> void:
-	_fog = 0.45
+	_fog = 0.28          # clear enough to read the plant, not so clear its towers glow
 	_letterbox(1.0, 0.1)
 	_fade_black(0.0, 3.5)
 	_caption_show("CHERNOBYL EXCLUSION ZONE", 2.5, 6.5)
@@ -297,7 +299,7 @@ func _s_plant() -> void:
 	_cam_fn = func(t: float) -> void:
 		# high over the misty forest and the power line, drifting towards the plant
 		var k := t / 11.0
-		var from := Vector3(94.0, 43.0, 98.0).lerp(Vector3(106.0, 39.0, 116.0), k)
+		var from := Vector3(94.0, 47.0, 98.0).lerp(Vector3(106.0, 44.0, 116.0), k)
 		_put(from, Vector3(505.0, 58.0, 615.0), 0.0012)
 		_lens_set(42.0, 8.0, 650.0)
 	await _hold(11.0)
@@ -471,11 +473,11 @@ func _s_run() -> void:
 	newbie.walk = 6.0
 	var d2: Beast = dogs[1]
 	var d3: Beast = dogs[2]
-	_place(d2, Vector3(69.8, 0, 51.5), 0.0)
-	_place(d3, Vector3(68.4, 0, 55.0), 0.0)
+	_place(d2, Vector3(69.8, 0, 47.5), 0.0)
+	_place(d3, Vector3(68.4, 0, 50.0), 0.0)
 	_go(newbie, [Vector3(69.2, 0, 43.0), Vector3(69.0, 0, 6.0), Vector3(66.5, 0, 1.0)], 6.0, {"steps": "step_concrete", "db": -6.0, "run": true})
-	_go(d2, [Vector3(69.8, 0, 51.5), Vector3(69.5, 0, 6.0), Vector3(66.5, 0, 1.5)], 6.1)
-	_go(d3, [Vector3(68.4, 0, 55.0), Vector3(68.8, 0, 6.0), Vector3(66.5, 0, 1.5)], 6.0)
+	_go(d2, [Vector3(69.8, 0, 47.5), Vector3(69.5, 0, 6.0), Vector3(66.5, 0, 1.5)], 6.05)
+	_go(d3, [Vector3(68.4, 0, 50.0), Vector3(68.8, 0, 6.0), Vector3(66.5, 0, 1.5)], 6.0)
 	_at(1.2, func() -> void: Sfx.at("dog_attack", d2.global_position + Vector3(0, 0.6, 0), 4.0, 14.0))
 	_at(3.4, func() -> void: Sfx.at("dog_idle", d3.global_position + Vector3(0, 0.6, 0), 3.0, 14.0))
 	_at(0.7, func() -> void: _say("newbie", newbie, L_HELP))
@@ -512,7 +514,7 @@ func _s_leap() -> void:
 		_unmove(d2)
 		air[0] = d2.global_position
 		air[1] = newbie.global_position + Vector3(1.3, 0, 0.1)
-		d2.act("jump", {"from": 0.32, "to": 1.9, "rate": 1.45, "in": 0.1, "flat": true})
+		d2.act("wolf:Gallop_Jump", {"from": 0.3, "to": 0.65, "rate": 0.3, "in": 0.06, "flat": true, "hold": true})      # forelegs reaching for him (the fox jump is a hop on the spot: it hung upright)
 		Sfx.at("dog_attack", d2.global_position + Vector3(0, 0.6, 0), 6.0, 14.0)
 		_leap(d2, air[0], air[1], 0.62, 1.4))
 	_at(1.05, func() -> void: _slow(0.12, 0.25))
@@ -539,7 +541,7 @@ func _s_leap() -> void:
 		var k := _k(t, 0.5, 1.7)
 		var from := n + Vector3(-2.4 + 0.5 * k, 1.3 + 0.1 * k, 1.7 + 0.35 * k)    # stays off his shoulder: he holds the left of the frame
 		var flying: bool = t > 0.8 and t < 1.6
-		var look: Vector3 = d2.global_position + Vector3(0, 0.45, 0) if flying else n + Vector3(3.0, 1.1, 0.2)
+		var look: Vector3 = d2.global_position + Vector3(0, 0.85, 0) if flying else n + Vector3(3.0, 1.1, 0.2)      # the dog low enough in the frame to keep its head
 		if not flying and t >= 1.6:
 			look = n + Vector3(2.0, 0.6, 0.4)
 		_put(from, look, 0.01 if t < 1.0 or t > 1.45 else 0.002)
@@ -592,13 +594,14 @@ func _s_after() -> void:
 	_movers.clear()
 	newbie.visible = false
 	_fp(true, Vector3(57.4, 0, 0.5), -PI * 0.5)
-	player.cam.position.y = 0.85
+	player.eye_h = 0.85
 	player.drive_aim = false
 	var b: Person = people["belov"]
 	_show(b, Vector3(38.8, 0, 1.2), -PI * 0.5)
 	b.pose = "stand"
 	b.look = Vector3.INF
-	_at(1.6, func() -> void: _go(b, [Vector3(38.8, 0, 1.2), Vector3(54.6, 0, 0.7)], 1.55, {"steps": "step_concrete", "db": -10.0}))
+	_at(0.6, func() -> void: _go(b, [Vector3(38.8, 0, 1.2), Vector3(55.2, 0, 0.7)], 1.6, {"steps": "step_concrete", "db": -10.0}))
+	_at(2.6, func() -> void: player.drive_low = true)
 	_at(0.2, func() -> void: _fade_loop("cs_breath_run", -22.0, 6.0))
 	_at(3.0, func() -> void: _fade_loop("cs_tinnitus", -60.0, 5.0))
 	_at(5.2, func() -> void: _play2("cs_gate", -16.0))
@@ -622,13 +625,13 @@ func _s_after() -> void:
 ## 13. On his feet: "What is this place?" Belov's answer, cut to what he talks about.
 func _s_talk() -> void:
 	var b: Person = people["belov"]
-	_unmove(b)
-	b.walk = 0.0
+	if b.global_position.distance_to(Vector3(55.2, 0, 0.7)) > 0.4:
+		_go(b, [b.global_position, Vector3(55.2, 0, 0.7)], 1.3, {"steps": "step_concrete", "db": -10.0})
 	b.look = player.cam.global_position
 	b.talking = true
 	# he gets up and asks
 	_cam_fn = func(t: float) -> void:
-		player.cam.position.y = lerpf(0.85, 1.65, _k(t, 0.0, 1.4))
+		player.eye_h = lerpf(0.85, 1.65, _k(t, 0.0, 1.4))
 		_fp_look(_yaw_to(b.global_position), lerpf(-0.02, 0.03, _k(t, 0.0, 1.4)))
 		fp_lens.dof_blur_far_distance = 8.0
 	_at(0.2, func() -> void: _fade_loop("cs_breath_run", -60.0, 2.0))
@@ -638,6 +641,9 @@ func _s_talk() -> void:
 	await _wait_say("newbie", player, "I'm new here. What is this place?")
 	await _hold(st + 0.5)
 	# Belov, and over his words, the outpost
+	_unmove(b)
+	b.walk = 0.0
+	b.global_position = world.ground.on(Vector3(55.2, 0, 0.7))
 	_fp(false)
 	_show(newbie, player.global_position, player.rotation.y)
 	newbie.pose = "stand"
@@ -647,9 +653,9 @@ func _s_talk() -> void:
 	var marks := _marks(BELOV_HELLO, dur)
 	var t0 := st
 	# the rest of the camp, at their places
-	_show(people["vera"], Vector3(8.6, 0, 14.4), PI * 0.8, "clean")
-	_show(people["grisha"], Vector3(14.6, 0, 6.6), PI * 0.75, "use")
-	_show(people["tolik"], Vector3(2.0, 0, -16.6), PI, "watch")
+	_show(people["vera"], VERA_AT, atan2(-(WorldScript.CAMP.x - VERA_AT.x), -(WorldScript.CAMP.z - VERA_AT.z)), "clean")
+	_show(people["grisha"], Vector3(12.45, 0, 4.4), atan2(-1.05, -0.5), "use")
+	_show(people["tolik"], Vector3(3.0, 0, -13.4), 0.0, "watch")
 	_show(people["kuzmich"], Vector3(-7.3, 0, 3.1), -PI * 0.5, "stand")
 	people["kuzmich"].armed = false
 	var vera: Person = people["vera"]
@@ -682,35 +688,43 @@ func _s_talk() -> void:
 				_put(nh + side * 0.45 + Vector3(0, 0.05, 0) + (nh - bh).normalized() * 0.6, bh, 0.003)
 				_lens_set(85.0, 2.0, _fd(bh))
 			1:             # the plant on the skyline, long lens, high over the district
-				_fog = 0.32
+				_fog = 0.28
 				_put(Vector3(96.0, 42.0, 101.0) + Vector3(lt * 0.25, -lt * 0.05, lt * 0.3), Vector3(505, 58, 615), 0.0012)
 				_lens_set(110.0, 8.0, 650.0)
 			2:             # the yard in the mist, from the gate
 				_fog = 1.0
 				_put(world.ground.on(Vector3(35.5 - lt * 0.12, 0, 0.8), 2.0), Vector3(6, 1.2, 12), 0.002)
 				_lens_set(32.0, 4.0, 30.0)
-			3:             # the dead radio, Grisha behind it
+			3:             # the dead radio, Grisha behind it: from his side of the table, above the grass
 				var r: Vector3 = Game.places["radio"]["pos"] if Game.places.has("radio") else Vector3(13.5, 1.0, 5.5)
-				_put(r + Vector3(-1.1, 0.35, -0.75), r + Vector3(0, 0.05, 0), 0.002)
-				_lens_set(60.0, 1.8, _fd(r))
+				var away := r - grisha.global_position
+				away.y = 0.0
+				away = away.normalized()
+				var side := away.cross(Vector3.UP)
+				_put(r + away * 1.4 + side * (0.4 + lt * 0.03) + Vector3(0, 1.1, 0), r + Vector3(0, 0.25, 0) - away * 0.7, 0.002)      # down over the table
+				_lens_set(40.0, 2.2, _fd(r))
 			4:             # Kuzmich at his door
 				var kh := kuz.global_position + Vector3(0, 1.55, 0)
 				_put(kh + Vector3(2.6, -0.1, -0.9), kh, 0.003)
 				_lens_set(70.0, 2.0, _fd(kh))
 			5:             # Vera by the fire with her rifle
 				# seated at the fire: from in front of her, a little to her right
-				var vh := vera.global_position + Vector3(0, 1.0, 0)
+				var vh := vera.global_position + Vector3(0, 0.5, 0)       # bent over the rifle: her head is low
 				var vf := -vera.global_basis.z
 				var vr := vera.global_basis.x
-				_put(vh + vf * 2.1 + vr * 0.8 + Vector3(0, 0.2, 0), vh + Vector3(0, -0.1, 0), 0.003)
-				_lens_set(70.0, 2.0, _fd(vh))
+				_put(vh + vf * 2.4 + vr * 0.8 + Vector3(0, 0.55, 0), vh + Vector3(0, -0.05, 0), 0.003)      # across the fire, a little down at her
+				_lens_set(60.0, 2.0, _fd(vh))
 			6:             # Grisha at the radio
 				var gh := grisha.global_position + Vector3(0, 1.45, 0)
-				_put(gh + Vector3(-2.2, 0.0, -1.6), gh, 0.003)
-				_lens_set(60.0, 2.0, _fd(gh))
+				var gf := -grisha.global_basis.z
+				var gr := grisha.global_basis.x
+				_put(gh + gf * 2.0 - gr * 0.8 + Vector3(0, 0.25, 0), gh, 0.003)      # in front of him, over his work
+				_lens_set(50.0, 2.0, _fd(gh))
 			8:             # Tolik at the north fence, looking out
 				var th := tolik.global_position + Vector3(0, 1.75, 0)
-				_put(th + Vector3(2.4, -0.15, 2.8), th, 0.003)
+				var tf := -tolik.global_basis.z
+				var tr := tolik.global_basis.x
+				_put(th + tf * 2.4 + tr * 1.0 + Vector3(0, -0.1, 0), th + Vector3(0, -0.15, 0), 0.003)      # from the gate: the mask, the camp behind him
 				_lens_set(60.0, 2.2, _fd(th))
 	await _hold(t0 + dur + 0.6)
 
@@ -722,7 +736,7 @@ func _s_title() -> void:
 	b.talking = false
 	# everyone at the fire now; the newbie walks in
 	_show(tolik, Vector3(3.6, 0, 8.6), atan2(1.0, 5.4), "stand")    # turned to the newbie, who comes from the gate side
-	_show(people["vera"], Vector3(8.6, 0, 14.4), PI * 0.8, "clean")
+	_show(people["vera"], VERA_AT, atan2(-(WorldScript.CAMP.x - VERA_AT.x), -(WorldScript.CAMP.z - VERA_AT.z)), "clean")
 	_show(people["grisha"], Vector3(3.2, 0, 13.6), -PI * 0.6, "stand")
 	_show(b, Vector3(9.2, 0, 9.4), PI * 0.25, "guard")
 	_show(newbie, Vector3(2.6, 0, 3.2), PI)
@@ -750,8 +764,10 @@ func _s_title() -> void:
 	_cam_fn = func(t: float) -> void:
 		var k := _k(t - t0, 0.0, 9.5)
 		var k2 := _k(t - t0, 7.5, 18.0)
-		var from := Vector3(1.0, 1.5, 0.5).lerp(Vector3(-24.0, 30.0, -30.0), k).lerp(Vector3(-27.0, 33.0, -33.0), k2)
-		var look := Vector3(6.0, 1.2, 12.0).lerp(Vector3(170.0, 12.0, 150.0), _k(t - t0, 1.0, 10.0))
+		# high enough at the end that the plant on the skyline clears the roofs of the flats
+		var from := Vector3(1.0, 1.5, 0.5).lerp(Vector3(-24.0, 44.0, -30.0), k).lerp(Vector3(-27.0, 50.0, -33.0), k2)
+		var look := Vector3(6.0, 1.2, 12.0).lerp(Vector3(170.0, 22.0, 150.0), _k(t - t0, 1.0, 10.0))
+		_fog = lerpf(1.0, 0.32, k)          # the air clears as we rise: the plant on the skyline behind the title
 		_put(from, look, 0.0015)
 		_lens_set(lerpf(28.0, 24.0, k), lerpf(2.8, 8.0, k), lerpf(8.0, 300.0, k))
 	await _hold(t0 + 19.0)
@@ -787,10 +803,11 @@ func _fp(on: bool, at := Vector3.INF, yaw := 0.0) -> void:
 		if at != Vector3.INF:
 			player.global_position = world.ground.on(at, 0.05)
 			player.velocity = Vector3.ZERO
+			player.drive = Vector3.ZERO          # a walk left over from an earlier shot would carry you off
 			player.rotation.y = yaw
 			player.cam.rotation = Vector3.ZERO
 		player.cam.attributes = fp_lens
-		player.cam.position.y = 1.65
+		player.eye_h = 1.65
 		player.cam.current = true
 	else:
 		player.drive = Vector3.ZERO
@@ -983,7 +1000,8 @@ func _slow(to: float, sec: float) -> void:
 ## Say a recorded line (Voice.recorded) from this person (or over the radio, or in your own head
 ## when `from` is the player or null). Shows the subtitle and returns how long it lasts.
 func _say(voice: String, from: Node3D, text: String, radio := false) -> float:
-	var path := Voice.recorded(voice, text) if Voice.enabled else ""
+	# a test film (sound off) still times each line by its recording
+	var path := Voice.recorded(voice, text) if Voice.enabled or capture != "" else ""
 	var dur := 1.4 + text.length() * 0.065
 	if path != "":
 		var s := AudioStreamOggVorbis.load_from_file(path)
@@ -1202,6 +1220,11 @@ func _make_ui() -> void:
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ui.add_child(b)
 		_bars.append(b)
+	_black = ColorRect.new()
+	_black.color = Color(0, 0, 0, 1)
+	_black.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_black.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(_black)      # under the words: the radio in the dark opening is read too
 	var font: Font = load("res://assets/fonts/RobotoCondensed.ttf")
 	_sub = Label.new()
 	_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1229,9 +1252,11 @@ func _make_ui() -> void:
 	fv.spacing_glyph = 9
 	lc.font = fv
 	lc.font_size = 22
-	lc.font_color = Color(0.85, 0.83, 0.78)
-	lc.shadow_color = Color(0, 0, 0, 0.6)
-	lc.shadow_size = 6
+	lc.font_color = Color(0.95, 0.93, 0.88)
+	lc.outline_size = 4
+	lc.outline_color = Color(0, 0, 0, 0.55)
+	lc.shadow_color = Color(0, 0, 0, 0.5)
+	lc.shadow_size = 10
 	_caption.label_settings = lc
 	_caption.modulate.a = 0.0
 	ui.add_child(_caption)
@@ -1243,11 +1268,6 @@ func _make_ui() -> void:
 	_hint.label_settings = lh
 	_hint.modulate.a = 0.0
 	ui.add_child(_hint)
-	_black = ColorRect.new()
-	_black.color = Color(0, 0, 0, 1)
-	_black.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_black.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	ui.add_child(_black)
 	_title = Control.new()
 	_title.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1285,7 +1305,8 @@ func _tick_ui(real: float) -> void:
 	_sub_who.position = Vector2((vs.x - w) * 0.5, top)
 	_sub.size = Vector2(w, lh)
 	_sub.position = Vector2((vs.x - w) * 0.5, top + wh - float(fs) * 0.1)
-	_caption.size = Vector2(vs.x, 40)
+	_caption.label_settings.font_size = maxi(14, roundi(vs.y * 0.03))
+	_caption.size = Vector2(vs.x, vs.y * 0.05)
 	_caption.position = Vector2(0, vs.y * 0.70)
 	_hint.position = Vector2(vs.x - 190.0, vs.y - 30.0)
 
@@ -1371,8 +1392,10 @@ func _title_slam() -> void:
 	sv.spacing_glyph = int(vs.y * 0.011)
 	var ss := LabelSettings.new()
 	ss.font = sv
-	ss.font_size = int(vs.y * 0.024)
-	ss.font_color = Color(0.82, 0.8, 0.75)
+	ss.font_size = int(vs.y * 0.028)
+	ss.font_color = Color(0.92, 0.9, 0.85)
+	ss.shadow_color = Color(0, 0, 0, 0.6)
+	ss.shadow_size = 6
 	sub.label_settings = ss
 	sub.text = "HOLD THE FENCE.  LIVE TILL MORNING."
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

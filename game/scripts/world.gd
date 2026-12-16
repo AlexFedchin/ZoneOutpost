@@ -1986,6 +1986,10 @@ func _litter() -> void:
 
 var _dumps: Array[Vector2] = []      # trampled: little grass
 
+## Where the camp sits and stands every day: round the fire (out past the benches), and at the radio table.
+func _trodden(p: Vector2) -> bool:
+	return p.distance_to(Vector2(CAMP.x, CAMP.z)) < 4.8 + sin(p.y * 2.3) * 0.4 or p.distance_to(Vector2(12.8, 4.9)) < 2.0
+
 func _trampled(p: Vector2) -> bool:
 	for d in _dumps:
 		if absf(d.x - p.x) < 3.0 and absf(d.y - p.y) < 3.0 and d.distance_to(p) < 2.6 + sin(p.x * 3.1) * 0.4:
@@ -2207,8 +2211,12 @@ func _grass(leaf: Dictionary) -> void:
 					tall -= 0.25
 				it = high[rng.randi() % high.size()] if rng.randf() < tall else (weeds[rng.randi() % weeds.size()] if r < 0.07 else low[rng.randi() % low.size()])
 			if it["ok"]:
+				# (drawn even where it's left out, so the rest of the world keeps its layout)
+				var tf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.6)), Vector3(px, ground.at(px, pz) - 0.03, pz))
+				if r > 0.12 and _trodden(Vector2(px, pz)):
+					continue
 				count += 1
-				Kit.add(it, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.6)), Vector3(px, ground.at(px, pz) - 0.03, pz)))
+				Kit.add(it, tf)
 		z += 0.45
 	# on asphalt and pavements plants come up in clumps, each in its own patch of soil
 	for k in 5200:

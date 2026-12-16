@@ -1,14 +1,18 @@
 extends Node3D
 ## Strips of frames of clips on our models:
 ## python dev/hidden.py engine:res://dev/anim.tscn --out=<folder> --do=bandit:rifle-idle,stzombie:zombie-run
+## --times=0.6,0.7,... : these moments of the clip (seconds, up to six) instead of six across it
 func _ready() -> void:
 	var out := ""
 	var what := PackedStringArray()
 	var yaw := 0.7
+	var times := PackedFloat64Array()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="): out = a.substr(6)
 		if a.begins_with("--do="): what = a.substr(5).split(",")
 		if a.begins_with("--yaw="): yaw = float(a.substr(6))
+		if a.begins_with("--times="):
+			for x in a.substr(8).split(","): times.append(float(x))
 	DirAccess.make_dir_recursive_absolute(out)
 	get_window().size = Vector2i(1600, 400)
 	var we := WorldEnvironment.new(); var e := Environment.new()
@@ -33,7 +37,7 @@ func _ready() -> void:
 			p._t = 0.0
 			p.animate(0.0)
 			p._t = 0.0
-			p.animate(p.motion.length(c) * (i + 0.02) / 6.0)
+			p.animate(times[i] if i < times.size() else p.motion.length(c) * (i + 0.02) / 6.0)
 			cast.append(p)
 		for f in 10: await get_tree().process_frame
 		get_viewport().get_texture().get_image().save_jpg(out.path_join("%s_%s.jpg" % [k, c.replace(":", "_")]), 0.9)

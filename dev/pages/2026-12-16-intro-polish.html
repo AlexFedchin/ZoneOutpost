@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Zone Outpost: the opening film, voiced and polished</title>
+<meta name="claude:search" content="Zone Outpost report: the opening cutscene's ten new voice lines recorded, and an art-director pass over every shot with before/after frames.">
+<link rel="stylesheet" href="kit.css"></head><body><main>
+<h1>Zone Outpost: the opening film, voiced and polished</h1>
+<p>The film's ten missing lines are recorded now, so every line in it is spoken. I then watched the whole film frame by frame, about 320 frames per pass over four passes, as an art director would, and fixed everything that looked broken or fake. Each pair below is the same moment of the film: drag the slider to compare.</p>
+
+<h2>Voices</h2>
+<p>The ten new lines were recorded with VoxCPM2, four takes each in the speaker's own voice. Whisper chose the take closest to the script, and all ten matched it word for word. They play from <code>game/assets/vo/</code>:</p>
+<table>
+<thead><tr><th>Who</th><th>Line</th><th>Length</th></tr></thead>
+<tbody>
+<tr><td>Newbie</td><td>Easy... Just a dog. Just a dog.</td><td>3.2 s</td></tr>
+<tr><td>Newbie</td><td>Get back! Get back!</td><td>1.2 s</td></tr>
+<tr><td>Newbie</td><td>Empty... no, no, no!</td><td>3.4 s</td></tr>
+<tr><td>Newbie</td><td>Open the gate! Help!</td><td>2.0 s</td></tr>
+<tr><td>Vera</td><td>Get down, kid!</td><td>1.0 s</td></tr>
+<tr><td>Grisha</td><td>Mind the kid! Don't hit the kid!</td><td>2.0 s</td></tr>
+<tr><td>Belov</td><td>Cease fire! Cease fire.</td><td>2.7 s</td></tr>
+<tr><td>Vera</td><td>He's breathing. Lucky boy.</td><td>1.9 s</td></tr>
+<tr><td>Newbie</td><td>Dogs... a whole pack. From the highway.</td><td>5.0 s</td></tr>
+<tr><td>Grisha</td><td>Welcome to the outpost, newbie.</td><td>1.5 s</td></tr>
+</tbody></table>
+<p>Test films now time each line by its real recording, so what I checked matches what you'll see.</p>
+
+<h2>Broken: fixed</h2>
+
+<h3>The radio in the dark had no subtitles</h3>
+<p>The black screen was drawn over the subtitles, so the story's first words ("the heart... it is calling them...") never appeared. The subtitles now sit above it.</p>
+<figure class="compare"><img src="1216_intro_radio_before.jpg" alt="Before: a black screen with no text"><img src="1216_intro_radio_after.jpg" alt="Now: the radio line in blue under the black"><figcaption>The opening radio voice.</figcaption></figure>
+
+<h3>The dog's leap: it hung in the air</h3>
+<p>The film's main moment. The fox "jump" clip is a hop on the spot: the dog reared up, then nose-dived, and in slow motion it looked like a sack hanging upright, its head cut off by the top bar. It now plays the wolf's <b>gallop jump</b> (newly baked for the dog), holding the part where the forelegs reach out and the jaws open. The camera keeps its head in the frame.</p>
+<figure class="compare"><img src="1216_intro_leap_before.jpg" alt="Before: the dog hangs belly-on, head out of the frame"><img src="1216_intro_leap_after.jpg" alt="Now: the dog flies at him, jaws open, forelegs reaching"><figcaption>Slow motion, a moment before Vera's shot.</figcaption></figure>
+
+<h3>Belov walked up, then the newbie drifted away</h3>
+<p>Two bugs. Belov stopped where the cut found him, about 7 m off. Worse, the newbie's body kept sliding backwards at a walking pace: the walk from the turn shot was never cleared. So "What is this place?" went to a small figure far down the street, with a rifle pointed at him. Now Belov walks right up, the newbie stays put, the rifle is lowered (a new <code>drive_low</code>), and after the attack you really are low on the ground, looking up (a new <code>eye_h</code>; before, the game reset the camera to standing height every frame).</p>
+<figure class="compare"><img src="1216_intro_belov_before.jpg" alt="Before: Belov far away, the rifle pointed at him"><img src="1216_intro_belov_after.jpg" alt="Now: Belov close, the rifle down"><figcaption>"Dogs... a whole pack."</figcaption></figure>
+
+<h3>Vera was sitting inside a bench</h3>
+<p>Her place in the film put her through a bench and into waist-high weeds, so only the top of her head showed. Vera, Grisha and Tolik now stand where the camp's own jobs put them (<code>npc.gd</code>): Vera cleaning her rifle by the fire, Grisha at the radio table, Tolik at the north gate looking out. Vera is filmed across the fire.</p>
+<p>The grass around the campfire and in front of the radio table is now <b>trampled</b>, in the game too: that's where the camp sits and stands every day.</p>
+<figure class="compare"><img src="1216_intro_vera_before.jpg" alt="Before: a bench crossing Vera's chest, the top of her head in weeds"><img src="1216_intro_vera_after.jpg" alt="Now: Vera sitting by the fire, cleaning her rifle"><figcaption>"Vera patches you up."</figcaption></figure>
+
+<h2>Weak: improved</h2>
+
+<h3>The plant</h3>
+<p>The first picture of the film was a beige fog with a faint cardboard shape in it, and the caption was small grey text on beige. The air now clears enough to read the reactor, the vent stack and the cooling towers. Clearer still and the towers glow: the model is drawn 2.2 times brighter so it shows through the game's fog. The caption is bigger and brighter, and the camera is higher, so less of the pylon's tip pokes into the bottom of the frame.</p>
+<figure class="compare"><img src="1216_intro_plant_before.jpg" alt="Before: the plant almost lost in fog"><img src="1216_intro_plant_after.jpg" alt="Now: the reactor and towers readable at dawn"><figcaption>"Chernobyl Exclusion Zone".</figcaption></figure>
+
+<h3>The chase</h3>
+<p>The two dogs were 9 m behind him. They're now on his heels.</p>
+<figure class="compare"><img src="1216_intro_run_before.jpg" alt="Before: dogs far behind the running newbie"><img src="1216_intro_run_after.jpg" alt="Now: a dog a few metres behind him"><figcaption>"Open the gate! Help!"</figcaption></figure>
+
+<h3>Belov's cutaways</h3>
+<p>The radio was a black slab with grass stalks through it, and Tolik was filmed from inside the camp, his back to us. Every cutaway is now framed from the person's own facing, above the weeds. Tolik is filmed from the gate: his mask, and the lit hut behind him.</p>
+<figure class="compare"><img src="1216_intro_set_before.jpg" alt="Before: a dark box filling the frame, grass through it"><img src="1216_intro_set_after.jpg" alt="Now: Grisha beside the radio table, seen from above"><figcaption>"The radio has been dead for a week."</figcaption></figure>
+<figure class="compare"><img src="1216_intro_tolik_before.jpg" alt="Before: Tolik's back, a black post across the frame"><img src="1216_intro_tolik_after.jpg" alt="Now: Tolik in his gas mask, the camp behind him"><figcaption>"Live till morning."</figcaption></figure>
+
+<h3>The crane to the title</h3>
+<p>It was meant to rise to the plant, but it ended low among the flats, in haze. Now it rises above the roofs as the air clears, and the title lands over the district with the plant on the skyline. The tagline is a little larger.</p>
+<figure class="compare"><img src="1216_intro_crane_before.jpg" alt="Before: hazy blocks of flats"><img src="1216_intro_crane_after.jpg" alt="Now: over the roofs, the plant on the horizon"><figcaption>The last second before the title.</figcaption></figure>
+<figure class="shot"><img src="1216_intro_title.jpg" alt="The title over the district"><figcaption>The title, as it lands now.</figcaption></figure>
+
+<h2>Already good</h2>
+<p>These worked from the start and I left them alone: the boots shot out of the mist, the pack finding him (low lens, grass in the foreground), the first-person turn and shooting, Kuzmich at his door, and Tolik's "Zone is alive" by the fire.</p>
+<figure class="shot"><img src="1216_intro_boots.jpg" alt="The newbie walking out of the mist past wrecked cars"><figcaption>The newbie comes out of the mist.</figcaption></figure>
+<figure class="shot"><img src="1216_intro_pack.jpg" alt="Blind dogs coming out of the fog"><figcaption>The pack finds him.</figcaption></figure>
+
+<h2>Left as they are: your call</h2>
+<ul>
+<li><b>Blood</b> in the slow-motion kill reads as round black pellets under the film's colour grade. It's the game's own blood effect, so changing it would change every fight.</li>
+<li>The <b>newbie wears the bandit model</b> (black balaclava). At a glance he reads as a bandit, not a newcomer.</li>
+<li><b>At the gate</b> the four stalkers stand in a loose line in the open, not behind cover, and the newbie isn't in that shot when Grisha shouts "Mind the kid!".</li>
+<li>The <b>cooling towers</b> are plain shapes up close. They hold up only through haze.</li>
+<li>I can't hear anything here. The <b>music levels and the voices' delivery</b> (does "Get back!" sound panicked?) still need one listen with sound. Start a new game; holding Space skips.</li>
+</ul>
+
+<h2>Checked</h2>
+<ul>
+<li>Four full test films (about 320 frames each), plus single-shot films for the leap and the talk.</li>
+<li>The self-test passes. The trampled grass doesn't shift the rest of the world's random layout.</li>
+<li>The clip viewer (<code>dev/anim.tscn</code>) gained <code>--times=</code>, to show chosen moments of a clip.</li>
+</ul>
+</main><script src="kit.js"></script></body></html>

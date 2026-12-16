@@ -82,6 +82,7 @@ human clapping
 human cheer-one-arms
 fox wolf:Attack
 fox wolf:Death
+fox wolf:Gallop_Jump still
 fox wolf:Idle_HitReact_Left
 fox wolf:Idle_HitReact_Right
 fox infernal:Attack(2)
