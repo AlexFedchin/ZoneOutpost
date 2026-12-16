@@ -1898,6 +1898,7 @@ func _list_lines(file: String) -> void:
 	for f in features.values():
 		if f.has_method("spoken"):
 			out.append_array(f.spoken())
+	out.append_array(load("res://scripts/intro.gd").spoken())      # the opening film
 	var fa := FileAccess.open(file, FileAccess.WRITE)
 	fa.store_string(JSON.stringify(out, " "))
 	fa.close()

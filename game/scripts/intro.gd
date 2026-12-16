@@ -22,6 +22,17 @@ signal tick
 const SHOTS := ["radio", "plant", "boots", "road", "profile", "lane", "pack", "turn", "run", "leap", "gate", "after", "talk", "title"]
 const WHO := {"belov": "Major Belov", "vera": "Vera", "tolik": "Tolik", "grisha": "Grisha", "kuzmich": "Kuzmich", "newbie": "Newbie", "sasha": "Radio"}
 const BELOV_HELLO := "You're the new one. Listen. Every night they come from the south-east, from the plant, and every morning I count who is left. Nobody knows what drives them. The radio has been dead for a week, so we are deaf as well. Today, learn the camp: Kuzmich sells, Vera patches you up, Grisha fixes things. Tonight you hold the fence with us. Live till morning, and I'll have real work for you."
+# Lines written for the film. Until they are recorded (voice/bake_vo.py) they show as subtitles only.
+const L_EASY := "Easy... Just a dog. Just a dog."
+const L_BACK := "Get back! Get back!"
+const L_EMPTY := "Empty... no, no, no!"
+const L_HELP := "Open the gate! Help!"
+const L_DOWN := "Get down, kid!"
+const L_KID := "Mind the kid! Don't hit the kid!"
+const L_CEASE := "Cease fire! Cease fire."
+const L_ALIVE := "He's breathing. Lucky boy."
+const L_PACK := "Dogs... a whole pack. From the highway."
+const L_WELCOME := "Welcome to the outpost, newbie."
 const NPP := Vector3(560, 40, 450)
 const GATE := Vector3(38.5, 0, 0)
 const SKIP_HOLD := 0.9
@@ -99,6 +110,10 @@ func _ready() -> void:
 func play() -> void:
 	_setup()
 	var on := from_shot == ""
+	if from_shot not in ["", "radio", "plant"]:
+		# started part way in (a test film): the picture and the bars are already up by then
+		_black.color.a = 0.0
+		_bar = 1.0
 	for s in SHOTS:
 		if s == from_shot:
 			on = true
@@ -309,6 +324,7 @@ func _s_road() -> void:
 	_fy = 0.0
 	_fpp = -0.08
 	_at(2.4, func() -> void: Sfx.at("dog_howl", Vector3(150, 6, 88), 4.0, 40.0))
+	_at(4.4, func() -> void: _say("newbie", player, L_EASY))
 	_cam_fn = func(t: float) -> void:
 		# walk north, stop to listen, then turn west into the street
 		var p := player.global_position
@@ -423,7 +439,9 @@ func _s_turn() -> void:
 	_at(3.0, func() -> void: _kill(lead, lead.global_position + Vector3(0, 0.5, 0), Vector3(0, 0.1, 1), Vector3(0, 1.0, 5.0)))
 	for i in 3:
 		_at(3.9 + i * 0.11, func() -> void: _fp_shot(d2.global_position + Vector3(randf_range(-0.6, 0.6), 0.3, 1.5)))
+	_at(1.6, func() -> void: _say("newbie", player, L_BACK))
 	_at(4.6, func() -> void: _play2("dry_fire", -4.0))
+	_at(4.8, func() -> void: _say("newbie", player, L_EMPTY))
 	_at(4.8, func() -> void: player.drive_aim = false)
 	_cam_fn = func(t: float) -> void:
 		var want_yaw := 0.0
@@ -460,6 +478,8 @@ func _s_run() -> void:
 	_go(d3, [Vector3(68.4, 0, 55.0), Vector3(68.8, 0, 6.0), Vector3(66.5, 0, 1.5)], 6.0)
 	_at(1.2, func() -> void: Sfx.at("dog_attack", d2.global_position + Vector3(0, 0.6, 0), 4.0, 14.0))
 	_at(3.4, func() -> void: Sfx.at("dog_idle", d3.global_position + Vector3(0, 0.6, 0), 3.0, 14.0))
+	_at(0.7, func() -> void: _say("newbie", newbie, L_HELP))
+	_at(3.9, func() -> void: _say("vera", null, L_DOWN))
 	_cam_fn = func(t: float) -> void:
 		var n := newbie.global_position
 		var from := n + Vector3(2.4, 0.0, -6.0 + t * 0.15)
@@ -517,7 +537,7 @@ func _s_leap() -> void:
 		# over his shoulder, swinging round on the asphalt as the dog flies at him
 		var n := newbie.global_position
 		var k := _k(t, 0.5, 1.7)
-		var from := n + Vector3(-2.4 + 0.4 * k, 1.3 + 0.15 * k, lerpf(1.7, -1.4, k))
+		var from := n + Vector3(-2.4 + 0.5 * k, 1.3 + 0.1 * k, 1.7 + 0.35 * k)    # stays off his shoulder: he holds the left of the frame
 		var flying: bool = t > 0.8 and t < 1.6
 		var look: Vector3 = d2.global_position + Vector3(0, 0.45, 0) if flying else n + Vector3(3.0, 1.1, 0.2)
 		if not flying and t >= 1.6:
@@ -551,7 +571,9 @@ func _s_gate() -> void:
 		_at(2.05 + i * 0.12, func() -> void: _npc_shot(people["tolik"], d3.global_position + Vector3(0, 0.5, 0)))
 	_at(2.3, func() -> void: _kill(d3, d3.global_position + Vector3(0, 0.5, 0), Vector3(1, 0.15, 0), Vector3(-5.0, 0.6, 0)))
 	_at(3.2, func() -> void: _say("tolik", people["tolik"], "Dead."))
-	_at(4.6, func() -> void: _say("vera", people["vera"], "Got one."))
+	_at(1.75, func() -> void: _say("grisha", people["grisha"], L_KID))
+	_at(4.2, func() -> void: _say("vera", people["vera"], "Got one."))
+	_at(5.4, func() -> void: _say("belov", people["belov"], L_CEASE))
 	_at(5.6, func() -> void:
 		for k in ["vera", "tolik", "belov", "grisha"]:
 			people[k].pose = "stand"
@@ -580,6 +602,7 @@ func _s_after() -> void:
 	_at(0.2, func() -> void: _fade_loop("cs_breath_run", -22.0, 6.0))
 	_at(3.0, func() -> void: _fade_loop("cs_tinnitus", -60.0, 5.0))
 	_at(5.2, func() -> void: _play2("cs_gate", -16.0))
+	_at(6.4, func() -> void: _say("vera", null, L_ALIVE))
 	var dead_at := _body_at(dogs[1], Vector3(59.5, 0, 0.8))
 	_fy = _yaw_to(dead_at) + 0.5
 	_fpp = -0.5
@@ -610,6 +633,8 @@ func _s_talk() -> void:
 		fp_lens.dof_blur_far_distance = 8.0
 	_at(0.2, func() -> void: _fade_loop("cs_breath_run", -60.0, 2.0))
 	await _hold(1.4)
+	await _wait_say("newbie", player, L_PACK)
+	await _hold(st + 0.3)
 	await _wait_say("newbie", player, "I'm new here. What is this place?")
 	await _hold(st + 0.5)
 	# Belov, and over his words, the outpost
@@ -714,6 +739,7 @@ func _s_title() -> void:
 	tolik.look = Vector3.INF
 	_go(newbie, [newbie.global_position, Vector3(4.6, 0, 9.0)], 1.3, {"steps": "step_gravel", "db": -14.0})
 	var t0 := st
+	_at(t0 + 0.6, func() -> void: _say("grisha", people["grisha"], L_WELCOME))
 	# the crane: from the fire up over the yard, the district and the plant beyond
 	_play2("cs_swell", -10.0, 0.0, 0.0, 4.5)
 	_at(t0 + 5.0, func() -> void: _play2("cs_riser", -10.0))
@@ -1413,3 +1439,11 @@ func _shake_cam(sec: float) -> void:
 ## Eased 0..1 as t goes from a to b.
 static func _k(t: float, a: float, b: float) -> float:
 	return smoothstep(0.0, 1.0, clampf((t - a) / maxf(b - a, 0.001), 0.0, 1.0))
+
+## Every line the film speaks, as [voice, text], for the voice list (main.gd --voicelines).
+static func spoken() -> Array:
+	return [["sasha", "...krrk... this is... Orlov..."], ["sasha", "...the heart... it is calling them... every night..."],
+		["newbie", L_EASY], ["newbie", L_BACK], ["newbie", L_EMPTY], ["newbie", L_HELP], ["vera", L_DOWN],
+		["belov", "Contact! From the east!"], ["grisha", L_KID], ["tolik", "Dead."], ["vera", "Got one."], ["belov", L_CEASE],
+		["vera", L_ALIVE], ["belov", "Newbie. Report."], ["newbie", L_PACK], ["newbie", "I'm new here. What is this place?"],
+		["belov", BELOV_HELLO], ["tolik", "Zone is alive. It watches you. Respect it, and it lets you live."], ["grisha", L_WELCOME]]
