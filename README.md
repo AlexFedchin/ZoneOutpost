@@ -39,6 +39,11 @@ The only time display is the clock: 24 in-game hours take 16 real minutes.
 
 **Run it from VS Code:** press **F5** (or **Ctrl+Shift+B**). The first start prepares models and textures, which takes about a minute. `Play.cmd` does the same thing outside VS Code.
 
+**The opening film:** a new game starts with a film of about two and a half minutes, played by the game itself (`intro.gd`). It shows the newbie walking in from the highway at dawn, a dog pack on the east lane, the outpost's guns at the east gate, and Belov's welcome. Then comes the title. Hold **Space**, **Enter** or **Esc** to skip it. You can turn it off with "Opening film" in the settings.
+- Every line in it is a recorded game line.
+- The camera is a physical one: each shot has a real focal length, aperture and focus distance, so the depth of field is what that lens would give.
+- To film it for a check: `--intro=<folder>` with `--fixed-fps 20`. Add `--intro-from=<shot>` and `--intro-to=<shot>` to film only part of it.
+
 **Saving:** the game saves when you pause, at dawn, and when you quit. It doesn't save during an emission.
 
 **Graphics settings** (main menu or pause menu): Low, Medium, High, Ultra. High is the default.

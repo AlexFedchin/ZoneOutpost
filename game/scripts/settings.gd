@@ -13,6 +13,7 @@ var fullscreen := false
 var volume := 1.0
 var music := 0.8
 var mouse := 1.0
+var intro := true             # the opening film on a new game (intro.gd)
 var voices := false           # live voices: off, they do not fit next to the game on an 8 GB card
 
 func _ready() -> void:
@@ -26,6 +27,7 @@ func _ready() -> void:
 		music = c.get_value("s", "music", music)
 		mouse = c.get_value("s", "mouse", mouse)
 		voices = c.get_value("s", "voices", voices)
+		intro = c.get_value("s", "intro", intro)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--graphics="):
 			graphics = int(a.substr(11))
@@ -39,7 +41,7 @@ func _ready() -> void:
 func apply_and_save() -> void:
 	apply()
 	var c := ConfigFile.new()
-	for k in ["graphics", "fullscreen", "volume", "music", "mouse", "voices", "vignette", "distortion", "motion", "head_bob"]:
+	for k in ["graphics", "fullscreen", "volume", "music", "mouse", "voices", "intro", "vignette", "distortion", "motion", "head_bob"]:
 		c.set_value("s", k, get(k))
 	c.save(FILE)
 

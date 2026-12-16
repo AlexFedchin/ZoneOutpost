@@ -12,6 +12,9 @@ var health := 100.0
 var shelter := 0
 var safe := 0                # inside the bunker: friendly ground, the gun stays down
 var frozen := false          # true while a dialogue/trade panel is open
+var cinema := false          # the intro (intro.gd) has you: it walks you with `drive`, aims and fires
+var drive := Vector3.ZERO    # (cinema) which way to walk, world space, as metres per second
+var drive_aim := false       # (cinema) down the sights
 var reloading := 0.0
 var fire_cd := 0.0
 var recoil := 0.0
@@ -493,6 +496,14 @@ func _out_of_ammo() -> void:
 		Game.notify.emit("Nothing left to fire. The knife!")
 		take("knife")
 
+## The intro pulls the trigger (intro.gd): a shot as your own, with a full magazine.
+func fire_now() -> void:
+	fire_cd = 0.0
+	reloading = 0.0
+	if rounds() <= 0:
+		Game.guns[weapon] = rounds_max()
+	_fire()
+
 ## Recoil turns the view.
 func _process(delta: float) -> void:
 	_since += delta
@@ -621,12 +632,17 @@ func _physics_process(delta: float) -> void:
 			Sfx.play(g()["cycle"][0], g()["cycle"][2])
 			gun.work(0.45 if weapon != "mosin" else 0.95)
 	gun.aim = Input.is_action_pressed("aim") and not frozen and not healing and not lowered() and weapon != "knife" and not (weapon == "mosin" and fire_cd > 0.1)
+	if cinema:
+		gun.aim = drive_aim
 	# no running with the gun at your eye. While you reload it is not there
 	var aiming := reloading <= 0.0 and gun.aim
 	var sprint := Input.is_action_pressed("sprint") and input.y < 0.0 and not aiming and not heavy
 	var speed := SPRINT if sprint else (AIM_WALK if aiming else WALK)
 	speed *= 1.0 - 0.4 * clampf((_kg - Items.CARRY_EASY) / (Items.CARRY_SLOW - Items.CARRY_EASY), 0.0, 1.0)
 	var dir := (transform.basis * Vector3(input.x, 0, input.y)).normalized()
+	if cinema:
+		dir = Vector3(drive.x, 0, drive.z).normalized()
+		speed = drive.length()
 	var accel := 10.0 if is_on_floor() else 2.0
 	if _climb > 0.0:
 		_climbing(delta)
@@ -666,7 +682,7 @@ func _physics_process(delta: float) -> void:
 		gun.visible = not through
 	var lv := transform.basis.inverse() * velocity
 	legs.heading = atan2(-lv.x, -lv.z) if moving > 0.15 else 0.0
-	legs.visible = cam.rotation.x < -0.35 and not frozen and skinning == null      # only worth drawing when you look down
+	legs.visible = cam.rotation.x < -0.35 and (not frozen or cinema) and skinning == null      # only worth drawing when you look down
 	_shake = lerpf(_shake, 0.0, clampf(delta * 14.0, 0.0, 1.0))
 	var shake := _shake if Settings.motion else 0.0
 	_head(delta)
@@ -942,7 +958,7 @@ func _head(delta: float) -> void:
 	_breath += dt * TAU / lerpf(4.2, 2.0, _puff)
 	y += sin(_breath) * (0.0022 + 0.0045 * _puff) * lerpf(1.0, 0.35, gun.ads) * (1.0 - 0.7 * _bob_amt)
 	var to := Vector3(x, y + _dip, roll)
-	if not Settings.head_bob or frozen:
+	if not Settings.head_bob or (frozen and not cinema):
 		to = Vector3.ZERO
 		_dip = 0.0
 		_dip_v = 0.0

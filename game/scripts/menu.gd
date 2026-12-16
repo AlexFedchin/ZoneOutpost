@@ -270,6 +270,7 @@ func _settings(box: Control, paper: bool) -> void:
 	_choice(box, paper, "Graphics", Settings.PRESETS, Settings.graphics, func(i: int) -> void: Settings.graphics = i)
 	_choice(box, paper, "Screen", ["Window", "Full screen"], 1 if Settings.fullscreen else 0, func(i: int) -> void: Settings.fullscreen = i == 1)
 	_choice(box, paper, "Improvised lines", ["Text only", "Voiced"], 1 if Settings.voices else 0, func(i: int) -> void: Settings.voices = i == 1)
+	_choice(box, paper, "Opening film", ["Off", "On"], 1 if Settings.intro else 0, func(i: int) -> void: Settings.intro = i == 1)
 	var effects := HBoxContainer.new()
 	right.add_child(effects)
 	for key in ["vignette", "distortion", "motion", "head_bob"]:

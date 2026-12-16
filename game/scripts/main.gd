@@ -54,6 +54,8 @@ var _views_file := ""
 var _prewarmed := false
 var _moon_shadows := true          # (the perf test switches them off)
 var _featuretest := ""
+var intro_on := false          # the opening cutscene has the world (intro.gd)
+var _intro_args := {}
 
 ## The campaign's systems (docs/campaign.md): each is created if its script exists.
 const FEATURES := ["anomalies", "jobs", "story", "defences", "stash", "radio", "titles"]
@@ -115,6 +117,11 @@ func _read_args() -> void:
 			_trip = true
 		if a.begins_with("--voicelines="):
 			_shots_dir = "lines:" + a.substr(13)
+		if a.begins_with("--intro="):          # film the opening (with engine:--fixed-fps), see intro.gd
+			_shots_dir = "intro:" + a.substr(8)
+		for k in ["--intro-from=", "--intro-to=", "--intro-every="]:
+			if a.begins_with(k):
+				_intro_args[k] = a.substr(k.length())
 		if a.begins_with("--featuretest="):
 			_featuretest = a.substr(14)
 			_shots_dir = "featuretest"
@@ -223,6 +230,8 @@ func _start() -> void:
 		_run_dialogtest()
 	elif _shots_dir == "perftest":
 		_run_perftest()
+	elif _shots_dir.begins_with("intro:"):
+		_film_intro(_shots_dir.substr(6))
 	elif _shots_dir.begins_with("lines:"):
 		_list_lines(_shots_dir.substr(6))
 	elif _shots_dir.begins_with("sound:"):
@@ -353,7 +362,39 @@ func _on_play(continued: bool) -> void:
 	Game.reset()
 	await _start()
 	await _warm_up()
-	await menu.fade(func() -> void: _begin(continued), 0.5, 1.2)
+	var intro: Node = null
+	if not continued and not expedition and Settings.intro:
+		intro = await _intro()
+	await menu.fade(func() -> void:
+		if intro:
+			intro.queue_free()
+		_begin(continued), 0.5, 1.2)
+
+## The opening cutscene (intro.gd), on a new game. Returns once it has handed back, on black.
+func _intro(capture := "") -> Node:
+	var it: Node = load("res://scripts/intro.gd").new()
+	it.main = self
+	it.capture = capture
+	it.from_shot = _intro_args.get("--intro-from=", "")
+	it.to_shot = _intro_args.get("--intro-to=", "")
+	it.every = int(_intro_args.get("--intro-every=", "6"))
+	add_child(it)
+	menu.show_page("")
+	await it.play()
+	if not it._over:
+		await it.finished
+	return it
+
+## Film the opening into a folder (tests): a frame every few, then quit.
+func _film_intro(dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	while not nav_ready:
+		await get_tree().process_frame
+	for i in 20:
+		await get_tree().process_frame
+	await _intro(dir)
+	print("[intro] filmed")
+	get_tree().quit()
 
 func _begin(continued: bool) -> void:
 	if expedition:
@@ -802,7 +843,7 @@ func _spawn_npcs() -> void:
 
 # ------------------------------------------------------------------ main loop
 func _process(delta: float) -> void:
-	if not started and not _testing():
+	if (not started and not _testing()) or intro_on:
 		_update_sky(delta)
 		return
 	_tick_time(delta)

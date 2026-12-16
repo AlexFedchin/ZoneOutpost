@@ -582,6 +582,19 @@ Cut and layered by `dev/audio/build.py`.
 | Shotgun 02.wav | Clueless79 | CC0 | https://freesound.org/people/Clueless79/sounds/544676/ |
 | Gunshot, Distant, A.wav | InspectorJ | CC BY | https://freesound.org/people/InspectorJ/sounds/417345/ |
 
+The opening film (`intro.gd`, the `cs_*` sounds):
+
+| Sound | Author | Licence | Link |
+|---|---|---|---|
+| Braam | unfa | CC0 | https://freesound.org/people/unfa/sounds/647712/ |
+| Riser Quick 2 | original_sound | CC BY | https://freesound.org/people/original_sound/sounds/376576/ |
+| rise5.wav | soneproject | CC0 | https://freesound.org/people/soneproject/sounds/334525/ |
+| Heavy Whoosh | SoundBiterSFX | CC0 | https://freesound.org/people/SoundBiterSFX/sounds/730959/ |
+| gate big rusty metal door garage open heavy creak rattle.flac | kyles | CC0 | https://freesound.org/people/kyles/sounds/637583/ |
+| Heavy Breathing Loop - Male Running & Sprinting Sound Effect | TommasoMotteran | CC BY | https://freesound.org/people/TommasoMotteran/sounds/883071/ |
+| tinnitus.wav | tnturner | CC0 | https://freesound.org/people/tnturner/sounds/377205/ |
+| Apocalyptic Cinematic Brass Braam Impact | brktkrgll | CC0 | https://freesound.org/people/brktkrgll/sounds/856173/ |
+
 ## Music
 
 | Piece | Author | Licence | Link |
@@ -611,6 +624,9 @@ Cut and layered by `dev/audio/build.py`.
 | A weird trip in A.wav | aceinet | CC0 | https://freesound.org/people/aceinet/sounds/416447/ |
 | 04 Территория ненависти - The Territory of Hatred | Ariu Kara (Nenormalizm Records) | CC BY-NC-SA 3.0 | https://archive.org/details/Ariu_Kara |
 | 10 Оно живое - Is It Alive | Ariu Kara (Nenormalizm Records) | CC BY-NC-SA 3.0 | https://archive.org/details/Ariu_Kara |
+| Tension Rising Cinematic Drone by Mantice (opening film) | bassimat | CC0 | https://freesound.org/people/bassimat/sounds/854836/ |
+| flange C for you.wav (opening film) | aceinet | CC0 | https://freesound.org/people/aceinet/sounds/425612/ |
+| Dark Cinematic Intro 01 (opening film) | Michael-DB | CC BY | https://freesound.org/people/Michael-DB/sounds/454819/ |
 
 ## Fonts
 
