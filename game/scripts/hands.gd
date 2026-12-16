@@ -141,7 +141,8 @@ func show_art(model: Node3D, col: Color) -> void:
 	_art = Node3D.new()
 	_art.add_child(model.duplicate())
 	_art.scale = Vector3.ONE * (0.05 / 0.28)            # (the PDA, 28 cm, fills the view this close)
-	_art.position = Vector3(-0.1, 0.0, 0.02)            # in the fingers (the hand holds the PDA's left end)
+	var n := grip_n.normalized()                         # held in the hand's own frame: out of the palm, then up to the fingertips
+	_art.position = grip_at + n * 0.045 + grip_f.slide(n).normalized() * 0.04
 	var l := OmniLight3D.new()
 	l.light_color = col
 	l.light_energy = 0.8

@@ -49,8 +49,14 @@ func _ready() -> void:
 			n += 1
 		get_tree().quit()
 		return
-	hands.raise("pda")
-	if only == "up":
+	if only == "art":                # a found artifact in the hand (a 0.28 m ball as it lies in the world)
+		var ball := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.14; sm.height = 0.28; ball.mesh = sm
+		ball.material_override = Game.flat(Color(0.9, 0.5, 0.2), 0.0, 0.0) if Game.has_method("flat") else null
+		hands.show_art(ball, Color(1, 0.6, 0.3))
+		hands._art_t = 100.0
+	else:
+		hands.raise("pda")
+	if only == "up" or only == "art":
 		await _steps(60)
 		await _snap("up")
 		var c0 := hands.cam.transform
