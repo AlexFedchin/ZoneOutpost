@@ -349,7 +349,7 @@ Asphalt025C, Asphalt026C, Asphalt031, Bricks060, Bricks070, Concrete032, Concret
 
 ### MotionPulse BlackBox (Video Copilot)
 
-Trailer drones, hits and booms in the opening film (the beat under the chase, the impacts, the shell shock): MotionPulse BlackBox by [Video Copilot](https://www.videocopilot.net) (royalty-free, the user's licence).
+Trailer drones, pulses, risers, hits and booms in the opening film (the beat, the sub drone and the throb under the chase, the risers into the leap and the shot, the impacts, the shell shock; cut by dev/audio/intro_score.py): MotionPulse BlackBox by [Video Copilot](https://www.videocopilot.net) (royalty-free, the user's licence).
 
 ### Sonniss GDC 2026 Game Audio Bundle
 
@@ -670,7 +670,7 @@ The opening film (`intro.gd`, the `cs_*` sounds):
 
 ## Fonts
 
-Special Elite (Apache 2.0); Marck Script, Russo One, Caveat, Share Tech Mono, Stardos Stencil and Roboto Condensed (SIL Open Font License): [Google Fonts](https://fonts.google.com).
+Special Elite (Apache 2.0); Marck Script, Russo One, Caveat, Share Tech Mono, Stardos Stencil, Big Shoulders Display (the title) and Roboto Condensed (SIL Open Font License): [Google Fonts](https://fonts.google.com).
 
 - Cooling tower concrete (tower.gdshader): ambientCG Concrete035 and Concrete044C (CC0), already in game/assets/tex.
 - Blowing leaves (flying_leaves.png, leaf.gdshader): eight leaves cut from ambientCG LeafSet007, LeafSet008, LeafSet021 and LeafSet030 (CC0).

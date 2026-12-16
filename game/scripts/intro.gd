@@ -478,6 +478,10 @@ func _s_pack() -> void:
 	_at(4.6, func() -> void: _dog_say(d2, "cs_dog_growl", -1.0))
 	_at(0.5, func() -> void: _loop("heartbeat_fast", -40.0, "World"); _fade_loop("heartbeat_fast", -16.0, 5.0))
 	_fade_track("intro_drone", 0.0, 5.0)          # the drone swells under the dogs
+	# a heavy sub drone comes up under everything, and stays till the shot over his face
+	_music("intro_bed", -40.0)
+	_fade_track("intro_bed", -12.0, 6.0)
+	_at(1.1, func() -> void: _play2("bb_drone_hit", -10.0))
 	_fade_track("intro_beat", -9.0, 4.0)
 	_at(2.45, func() -> void: _play2("bb_hit_hard", -8.0))          # lands as the lead dog barks
 	var eye: Vector3 = world.ground.on(Vector3(78.5, 0, 101.2), 0.42)      # low on the street he came down
@@ -507,6 +511,8 @@ func _s_turn() -> void:
 	_at(0.6, func() -> void:
 		# the drums come in under the drone
 		_music("intro_pulse", -4.0)
+		_music("intro_throb", -9.0)          # a deep pulse on the drums' own beat
+		_fade_track("intro_bed", -8.0, 1.0)
 		_fade_track("intro_beat", -6.0, 1.0)
 		_play2("impact_deep", -6.0))
 	_at(0.5, func() -> void:
@@ -522,6 +528,7 @@ func _s_turn() -> void:
 		_at(1.65 + i * 0.1, _fp_fire)
 	for i in 4:
 		_at(2.35 + i * 0.1, _fp_fire)
+	_at(2.8, func() -> void: _play2("bb_boom", -8.0))
 	_at(2.8, func() -> void:
 		if not lead.dead:
 			_kill(lead, lead.global_position + Vector3(0, 0.5, 0), Vector3(0, 0.1, -1), Vector3(0, 1.0, -5.0)))
@@ -579,6 +586,9 @@ func _s_run() -> void:
 	_fp(false)
 	_fade_loop("cs_breath_scared", -60.0, 0.4)
 	_loop("cs_breath_run", -12.0, "World")
+	_fade_track("intro_throb", -5.0, 2.0)
+	_fade_track("intro_bed", -6.0, 3.0)
+	_at(2.35, func() -> void: _play2("bb_riser_dark", -6.0))          # its peak lands on the leap
 	_show(newbie, Vector3(69.2, 0, 43.0), 0.0, "flee")
 	var d2: Beast = dogs[1]
 	var d3: Beast = dogs[2]
@@ -660,6 +670,7 @@ func _s_leap() -> void:
 		_fade_track("intro_pulse", -4.0, 0.3)
 		_fade_track("intro_beat", -6.0, 0.3)
 		_play2("bb_sub_impact", -4.0)
+		_play2("bb_boom", -6.0)
 		_play2("cs_dog_hit", 2.0)
 		_play2("cs_gasp", -2.0)
 		_play2("cs_dog_fight", 0.0)
@@ -755,6 +766,7 @@ func _s_down() -> void:
 	d2.motion.stop_act()
 	_place(d2, DOWN_AT, PI * 0.5)
 	_struggle(d2, 0.05, 2.6)
+	_at(0.15, func() -> void: _music("intro_screech", -10.0))          # 5 s to its peak: Vera's shot
 	_at(0.4, func() -> void: d2.act("bite"))
 	_at(1.3, func() -> void: d2.act("infernal:Attack(2)", {"rate": 1.4}))
 	_at(2.0, func() -> void: d2.act("bite"))
@@ -1167,7 +1179,11 @@ func _s_title() -> void:
 	_fade_track("intro_theme", -6.0, 6.0)
 	_at(t0 + 8.2, func() -> void: _title_slam())
 	_at(t0 + 8.2, func() -> void: _play2("cs_braam", -2.0); _play2("impact_deep", 0.0); _play2("em_boom", -10.0))
-	_at(t0 + 15.0, func() -> void: _fade_black(1.0, 3.5); _fade_track("intro_theme", -60.0, 4.0); _fade_loop("cs_wind_night", -60.0, 4.0))
+	_at(t0 + 15.0, func() -> void:
+		_fade_black(1.0, 3.5)
+		create_tween().tween_property(_title, "modulate:a", 0.0, 3.0).set_trans(Tween.TRANS_SINE)          # the title goes with the picture
+		_fade_track("intro_theme", -60.0, 4.0)
+		_fade_loop("cs_wind_night", -60.0, 4.0))
 	_cam_fn = func(t: float) -> void:
 		var k := _k(t - t0, 0.0, 9.5)
 		var k2 := _k(t - t0, 7.5, 18.0)
@@ -2029,84 +2045,58 @@ func _caption_show(text: String, at: float, until: float) -> void:
 
 # ------------------------------------------------------------------ the title
 
-# The letters, drawn into their own picture first, then made into old stencilled steel: a bevel lit
-# from the side (the light moves), a dark extruded side under them, chipped and rubbed paint with rust
-# where it is gone, ragged eaten edges and scratches. No shadow on the sky.
+# The letters, drawn into their own picture first, then lit like a film title: a cold white face, a
+# faint grain in it, a soft bloom round it, a band of light that crosses once. On the slam they burn
+# in from a slit along their middle with the colours split apart, and settle clean.
 const TITLE_SHADER := """
 shader_type canvas_item;
 uniform sampler2D letters : filter_linear;
 uniform vec2 px = vec2(0.001, 0.003);   // one pixel, in UV
 uniform float light_x = -0.8;
-uniform float shown = 1.0;
+uniform float shown = 1.0;              // the slit opening: 0 shut, 1 all of it
+uniform float split = 0.0;              // how far the colours are pulled apart
+uniform float seed = 0.0;
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float noise(vec2 p) {
-	vec2 i = floor(p), f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
-}
-float fbm(vec2 p) {
-	float v = 0.0, a = 0.5;
-	for (int i = 0; i < 5; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; }
-	return v;
-}
 float A(vec2 uv) { return texture(letters, uv).a; }
 void fragment() {
 	vec2 uv = UV;
-	vec2 q = uv * vec2(px.y / px.x, 1.0) * 5.0;      // square noise across the wide picture
-	// how deep inside a letter this is (1 deep inside, about 0.5 at the edge)
-	float ring = 0.0;
-	for (int i = 0; i < 8; i++) {
-		float an = float(i) * 0.785;
-		ring += A(uv + vec2(cos(an), sin(an)) * px * 7.0);
+	// the colours apart on the slam, and a jitter along the lines as it settles
+	float jit = (hash(vec2(floor(uv.y / px.y / 3.0), seed)) - 0.5) * split * 0.6;
+	vec2 o = vec2(px.x * 14.0 * split, 0.0);
+	float ar = A(uv + o + vec2(jit * px.x * 20.0, 0.0));
+	float ag = A(uv + vec2(jit * px.x * 10.0, 0.0));
+	float ab = A(uv - o);
+	float a = max(ar, max(ag, ab));
+	// the bloom: the letters blurred wide
+	float glow = 0.0;
+	for (int i = 0; i < 12; i++) {
+		float an = float(i) * 0.5236;
+		glow += A(uv + vec2(cos(an), sin(an)) * px * 9.0) + A(uv + vec2(cos(an), sin(an)) * px * 22.0) * 0.6;
 	}
-	float inside = ring / 8.0;
-	float a = A(uv);
-	// eaten edges and holes where the paint and the metal are gone
-	float wear = fbm(q * 3.0);
-	a *= smoothstep(0.38, 0.62, inside + 0.5 - wear * 0.55);
-	float holes = smoothstep(0.66, 0.7, fbm(q * 6.0 + 3.1)) * smoothstep(0.75, 0.95, inside);
-	a *= 1.0 - holes;
-	// the face: a bevel lit from the side
-	float gx = A(uv + vec2(px.x * 3.0, 0.0)) - A(uv - vec2(px.x * 3.0, 0.0));
-	float gy = A(uv + vec2(0.0, px.y * 3.0)) - A(uv - vec2(0.0, px.y * 3.0));
-	vec3 n = normalize(vec3(-gx, -gy, 0.55));
-	vec3 L = normalize(vec3(light_x, -0.6, 0.75));
-	float lit = clamp(dot(n, L), 0.0, 1.0);
-	float spec = pow(clamp(dot(reflect(-L, n), vec3(0.0, 0.0, 1.0)), 0.0, 1.0), 12.0);
-	// old off-white paint, rubbed through to rusty steel
-	vec3 paint = vec3(0.78, 0.74, 0.64) * (0.72 + 0.4 * fbm(q * 14.0));
-	vec3 rust = mix(vec3(0.22, 0.1, 0.05), vec3(0.5, 0.24, 0.09), fbm(q * 22.0));
-	float bare = smoothstep(0.52, 0.74, fbm(q * 4.0 + 7.0) + (1.0 - inside) * 0.35);
-	vec3 col = mix(paint, rust, bare);
-	col *= 0.38 + 0.85 * lit;
-	col += vec3(1.0, 0.92, 0.8) * spec * (1.0 - bare) * 0.35;
-	col *= 0.82 + 0.18 * noise(q * 90.0);
-	col *= 1.0 - 0.35 * smoothstep(0.55, 0.9, fbm(q * 2.0 + 11.0));      // grime
-	float scratch = smoothstep(0.93, 1.0, noise(vec2(q.x * 1.5 + q.y * 9.0, q.y * 60.0)));
-	col = mix(col, vec3(0.86, 0.82, 0.74), scratch * 0.35 * (1.0 - bare));
-	// the side of the letters, down and to the right, dark steel
-	float side = 0.0;
-	for (int i = 1; i <= 4; i++) {
-		side = max(side, A(uv - vec2(px.x * float(i) * 0.7, px.y * float(i) * 1.1)));
-	}
-	side *= smoothstep(0.3, 0.6, inside + 0.55 - wear * 0.5);
-	vec3 sidec = mix(vec3(0.03, 0.025, 0.02), vec3(0.12, 0.07, 0.04), fbm(q * 8.0));
-	// no shadow behind: the letters stand on their own
-	float sa = side * (1.0 - a);
-	vec4 o = vec4(0.0);
-	o = mix(o, vec4(sidec, 1.0), sa);
-	o = mix(o, vec4(col, 1.0), a);
-	o.a *= shown;
-	COLOR = o;
+	glow /= 19.2;
+	// the face: cold white, brighter at the top, a fine grain, the light crossing it
+	vec3 face = mix(vec3(0.78, 0.81, 0.86), vec3(0.97, 0.97, 0.98), smoothstep(0.75, 0.3, uv.y));
+	face *= 0.94 + 0.06 * hash(uv / px + seed);
+	float band = exp(-pow((uv.x - (light_x * 0.5 + 0.5)) * 5.0, 2.0));
+	face += vec3(1.0, 0.95, 0.88) * band * 0.25;
+	vec3 col = vec3(ar, ag, ab) * face;
+	// the slit: open from the middle line out
+	float slit = smoothstep(0.0, 0.02, shown * 0.5 - abs(uv.y - 0.5) + (hash(vec2(uv.x * 40.0, seed)) - 0.5) * 0.01);
+	vec4 o2 = vec4(vec3(0.72, 0.8, 0.92) * 0.6, glow * 0.28 * (1.0 - a));
+	o2 = mix(o2, vec4(col / max(a, 0.001), 1.0), a);
+	o2.a *= slit * min(1.0, shown * 3.0);
+	COLOR = o2;
 }
 """
+const TITLE_FONT := "res://assets/fonts/BigShouldersDisplay.ttf"          # Big Shoulders Display (OFL)
+const TITLE_WEIGHT := 780
 
 func _title_slam() -> void:
 	var vs := get_viewport().get_visible_rect().size
 	_title.visible = true
 	for c in _title.get_children():
 		c.queue_free()
-	_flash(0.8, 0.9)
+	_flash(0.6, 0.7)
 	# the words into a picture of their own, then that picture through the shader
 	var size := Vector2i(int(vs.x), int(vs.y * 0.34))
 	var sv := SubViewport.new()
@@ -2114,11 +2104,12 @@ func _title_slam() -> void:
 	sv.size = size
 	sv.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var fv := FontVariation.new()
-	fv.base_font = load("res://assets/fonts/StardosStencil-Bold.ttf")
-	fv.spacing_glyph = int(vs.y * 0.012)
+	fv.base_font = load(TITLE_FONT)
+	fv.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): TITLE_WEIGHT}
+	fv.spacing_glyph = int(vs.y * 0.034)
 	var ls := LabelSettings.new()
 	ls.font = fv
-	ls.font_size = int(vs.y * 0.165)
+	ls.font_size = int(vs.y * 0.2)
 	ls.font_color = Color.WHITE
 	var l := Label.new()
 	l.text = "ZONE OUTPOST"
@@ -2131,7 +2122,7 @@ func _title_slam() -> void:
 	var t := TextureRect.new()
 	t.texture = sv.get_texture()
 	t.size = Vector2(size)
-	t.position = Vector2(0, vs.y * 0.31)
+	t.position = Vector2(0, vs.y * 0.3)
 	t.pivot_offset = t.size * 0.5
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mat := ShaderMaterial.new()
@@ -2148,11 +2139,20 @@ func _title_slam() -> void:
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title.add_child(shade)
 	_title.add_child(t)
+	# a thin rule under the words, drawn out from the middle
+	var rule := ColorRect.new()
+	rule.color = Color(0.85, 0.87, 0.9, 0.7)
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var rw := vs.x * 0.46
+	var ry := vs.y * 0.3 + size.y * 0.5 + vs.y * 0.12
+	rule.size = Vector2(0, maxf(1.0, vs.y * 0.0018))
+	rule.position = Vector2(vs.x * 0.5, ry)
+	_title.add_child(rule)
 	var dust := CPUParticles2D.new()
 	dust.position = Vector2(vs.x * 0.5, vs.y * 0.5)
 	dust.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
 	dust.emission_rect_extents = Vector2(vs.x * 0.55, vs.y * 0.34)    # inside the picture, not over the bars
-	dust.amount = 120
+	dust.amount = 90
 	dust.lifetime = 6.0
 	dust.preprocess = 6.0
 	dust.direction = Vector2(1, -0.3)
@@ -2161,24 +2161,30 @@ func _title_slam() -> void:
 	dust.initial_velocity_max = 30.0
 	dust.gravity = Vector2(0, -4)
 	dust.scale_amount_min = 1.0
-	dust.scale_amount_max = 3.0
-	dust.color = Color(0.85, 0.8, 0.72, 0.25)
+	dust.scale_amount_max = 2.5
+	dust.color = Color(0.85, 0.82, 0.78, 0.2)
 	_title.add_child(dust)
-	# the slam, then a slow push in; the light crosses the letters
-	t.scale = Vector2.ONE * 1.18
+	# the slam: in from the slit, the colours split and pulling together, then a slow push in; the light crosses once
+	t.scale = Vector2.ONE * 1.12
 	mat.set_shader_parameter("shown", 0.0)
+	mat.set_shader_parameter("split", 1.0)
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(t, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	tw.tween_method(func(v: float) -> void: mat.set_shader_parameter("shown", v), 0.0, 1.0, 0.08)
-	tw.tween_property(shade, "color:a", 0.2, 0.6)
-	tw.chain().tween_property(t, "scale", Vector2.ONE * 1.05, 7.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_method(func(v: float) -> void: mat.set_shader_parameter("shown", v), 0.0, 1.0, 0.16).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	tw.tween_method(func(v: float) -> void: mat.set_shader_parameter("split", v), 1.0, 0.0, 0.9).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	tw.tween_method(func(v: float) -> void: mat.set_shader_parameter("seed", v), 0.0, 40.0, 0.9)
+	tw.tween_property(shade, "color:a", 0.25, 0.6)
+	tw.tween_property(rule, "size:x", rw, 1.4).set_delay(0.25).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	tw.tween_property(rule, "position:x", vs.x * 0.5 - rw * 0.5, 1.4).set_delay(0.25).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	tw.chain().tween_property(t, "scale", Vector2.ONE * 1.04, 7.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	var tl := create_tween()
-	tl.tween_method(func(v: float) -> void: mat.set_shader_parameter("light_x", v), -1.3, 1.1, 7.5).set_trans(Tween.TRANS_SINE)
+	tl.tween_interval(0.6)
+	tl.tween_method(func(v: float) -> void: mat.set_shader_parameter("light_x", v), -1.4, 1.4, 5.5).set_trans(Tween.TRANS_SINE)
 	# a floodlight that doesn't quite want to come on
 	var fl := create_tween()
 	fl.tween_interval(0.12)
 	for i in 4:
-		fl.tween_property(t, "modulate", Color(0.55, 0.55, 0.55), 0.04)
+		fl.tween_property(t, "modulate", Color(0.5, 0.5, 0.5), 0.04)
 		fl.tween_property(t, "modulate", Color.WHITE, 0.05 + randf() * 0.07)
 	_shake_cam(0.9)
 
