@@ -2,7 +2,7 @@
 #   loop   repeats        loco   a walk or run: repeats, speed measured from the planted foot
 #   still  keep it on the spot
 #   home   (source:clip only) end where it began, not a leap further on
-# "source:clip" comes from another animal (OTHERS in bake.py): wolf, infernal, hound.
+# "source:clip" comes from another animal (OTHERS in bake.py): wolf, infernal, hound; mx: Mixamo clips (tools/anim/mixamo, for humans).
 human rifle-idle loop
 human rifle-walk loco
 human rifle-run loco
@@ -98,3 +98,7 @@ human pushup loop
 human chop-wood loop
 human interact loop
 human sitting-writing loop
+human mx:rifle_walk loco
+human mx:rifle_run loco
+human mx:fire_walk loco
+human mx:fire_spot loop

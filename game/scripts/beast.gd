@@ -5,9 +5,11 @@ extends Node3D
 
 # model, its bones ($ = l/r, % = L/R), length of the body from hips to head in metres
 const KINDS := {
-	# dog.glb is zombiedog.glb with the skeleton from dev/anim/rig_dog.py ("zombiedog" in CREDITS)
-	"dog": {"file": "dog", "reach": 1.02, "bones": {"hips": "hips", "spine": "spine", "chest": "chest", "neck": "neck", "head": "head", "tail1": "tail1", "tail2": "tail2", "tail3": "tail3",
-		"arm%": "arm%", "fore%": "fore%", "hand%": "hand%", "paw%": "paw%", "thigh%": "thigh%", "shin%": "shin%", "hock%": "hock%", "foot%": "foot%"},
+	# "Dog Mutant" (ricoshet415, mutdog.glb): its own skeleton, three bones a leg and no tail.
+	# (The old zombie dog, dog.glb from dev/anim/rig_dog.py, is no longer used.)
+	"dog": {"file": "mutdog", "reach": 1.02, "bones": {"hips": "Hips", "spine": "Spine1", "chest": "Spine2", "neck": "Bone023", "head": "Bone025",
+		"armL": "Bone030", "foreL": "Bone031", "pawL": "Bone032", "armR": "Bone020", "foreR": "Bone021", "pawR": "Bone022",
+		"thighL": "Bone016", "shinL": "Bone017", "footL": "Bone018", "thighR": "Bedro", "shinR": "Bone011", "footR": "Bone012"},
 		"idle": "idle-alert", "gaits": ["walk", "trot", "run"]},
 	"tushkano": {"file": "tushkano", "reach": 0.42, "bones": {"hips": "bip01_pelvis", "spine": "bip01_spine", "chest": "bip01_spine1", "neck": "bip01_neck", "head": "bip01_head", "tail1": "bip01_tail", "tail2": "bip01_tail1", "tail3": "bip01_tail2",
 		"arm%": "bip01_$_upperarm", "fore%": "bip01_$_forearm", "hand%": "bip01_$_hand", "thigh%": "bip01_$_thigh", "shin%": "bip01_$_calf", "hock%": "bip01_$_horselink", "foot%": "bip01_$_foot"},

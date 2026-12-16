@@ -17,6 +17,8 @@ var drive := Vector3.ZERO    # (cinema) which way to walk, world space, as metre
 var drive_aim := false       # (cinema) down the sights
 var drive_low := false       # (cinema) the gun carried low, muzzle at the ground
 var eye_h := 1.65            # (cinema) how high your eyes are: lower when you're down on the ground
+var cine_bob := 1.0          # (cinema) how much the head moves with each step
+var cine_head := Vector3.ZERO      # (cinema) the head's own lean: x, y in metres, z a roll in radians
 var reloading := 0.0
 var fire_cd := 0.0
 var recoil := 0.0
@@ -688,7 +690,7 @@ func _physics_process(delta: float) -> void:
 	_shake = lerpf(_shake, 0.0, clampf(delta * 14.0, 0.0, 1.0))
 	var shake := _shake if Settings.motion else 0.0
 	_head(delta)
-	cam.rotation.z = sin(Time.get_ticks_msec() * 0.07) * shake * (0.012 + 0.008 * gun.ads) + gun.knife_lean() + head.z
+	cam.rotation.z = sin(Time.get_ticks_msec() * 0.07) * shake * (0.012 + 0.008 * gun.ads) + gun.knife_lean() + head.z + (cine_head.z if cinema else 0.0)
 	cam.fov = lerpf(75.0, float(g().get("fov", 75.0)), smoothstep(0.0, 1.0, gun.ads)) + shake * 0.9 * (1.0 - 0.6 * gun.ads) + (rush * 5.0 if Settings.motion else 0.0)
 
 	if not frozen and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -951,7 +953,7 @@ func _head(delta: float) -> void:
 	var k := smoothstep(WALK, SPRINT, v)
 	var ph := clampf(_stride / (2.35 if run else 1.75), 0.0, 1.0)
 	var calm := lerpf(1.0, 0.2, gun.ads)
-	var amt := _bob_amt * calm
+	var amt := _bob_amt * calm * (cine_bob if cinema else 1.0)
 	var side := sin(PI * ph) * (1.0 if _foot else -1.0)
 	var y := -0.5 * lerpf(HEAD_WALK[0], HEAD_RUN[0], k) * cos(TAU * ph) * amt
 	var x := lerpf(HEAD_WALK[1], HEAD_RUN[1], k) * side * amt
@@ -966,7 +968,7 @@ func _head(delta: float) -> void:
 		_dip_v = 0.0
 	head = head.lerp(to, clampf(dt * 30.0, 0.0, 1.0))
 	if skinning == null and not (_settle and _settle.is_running()):
-		cam.position = Vector3(head.x, (eye_h if cinema else 1.65) + head.y, 0.0)
+		cam.position = Vector3(head.x, (eye_h if cinema else 1.65) + head.y, 0.0) + (Vector3(cine_head.x, cine_head.y, 0.0) if cinema else Vector3.ZERO)
 
 ## A boot print where the foot came down: in mud and soft earth, and on asphalt when wet.
 ## Not indoors, and not on what stands on the ground (a board, a kerb, a car).

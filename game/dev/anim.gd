@@ -29,7 +29,7 @@ func _ready() -> void:
 		var c := w.substr(k.length() + 1)
 		var cast := []
 		for i in 6:
-			var p: Node3D = Beast.make(k) if k in ["dog", "tushkano", "snork"] else Person.make(k, "stand", k not in ["stzombie", "snork", "brute"])
+			var p: Node3D = Beast.make(k) if k in Beast.KINDS else Person.make(k, "stand", k not in ["stzombie", "snork", "brute"])
 			p.position = Vector3(4.1 - i * 1.64, 0, 0); p.rotation.y = yaw
 			p.set_process(false)
 			add_child(p)

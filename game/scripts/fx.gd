@@ -7,6 +7,7 @@ extends Node3D
 static var now: Fx
 const MARKS := 170
 const SPEED := 260.0               # of a tracer, m/s: slow enough to see
+var wet_blood: StandardMaterial3D      # the blood's own material: the opening film turns its glow up at night
 var _pools := {}
 var _turn := {}
 var _marks: Array[Decal] = []
@@ -38,6 +39,7 @@ func _ready() -> void:
 	wet.roughness = 0.25
 	wet.emission_enabled = true          # so that it shows at night
 	wet.emission = Color(0.032, 0.001, 0.0)
+	wet_blood = wet
 	var stone := _mat(null)
 	var spark := StandardMaterial3D.new()
 	spark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED

@@ -41,6 +41,7 @@ var _gaits: Array = []
 var _speed := 0.0
 var _fed := false
 var _act := {}                 # the one-off playing over everything
+var _fresh := false
 
 static func load_set(kind: String) -> Dictionary:
 	if _sets.has(kind):
@@ -182,6 +183,11 @@ func stop_act() -> void:
 func blend_now() -> void:
 	_switch = true
 
+## A cut in a film: the next frame starts clean, with nothing carried over from before.
+func cut() -> void:
+	_fresh = true
+	_glide = 0.0
+
 # --------------------------------------------------------- doing it
 func _home() -> Vector3:
 	return Vector3((_rest["hips"] as Vector3).x, height, (_rest["hips"] as Vector3).z)
@@ -266,7 +272,8 @@ static func _quat(v: Vector3) -> Quaternion:
 	return Quaternion(v / a, a) if a > 0.00001 else Quaternion.IDENTITY
 
 func step(dt: float) -> void:
-	var first := x.is_empty()
+	var first := x.is_empty() or _fresh
+	_fresh = false
 	var n := _cur.size()
 	_move(dt)
 	if _switch and not first:

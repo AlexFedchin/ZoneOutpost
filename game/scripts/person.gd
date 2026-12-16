@@ -19,6 +19,7 @@ const MODELS := {
 	"ecolog": ["res://assets/m/ecolog.glb", "xr", 1.74],
 	"lesnik": ["res://assets/m/lesnik.glb", "xr", 1.80],
 	"bandit": ["res://assets/m/bandit.glb", "xr", 1.80],
+	"shram": ["res://assets/m/shram.glb", "xr", 1.80],
 	"zarya": ["res://assets/m/zarya.glb", "xr", 1.81],
 	"mercst": ["res://assets/m/mercst.glb", "xr", 1.82],
 	"dolg": ["res://assets/m/dolg.glb", "xr", 1.84],
@@ -39,7 +40,7 @@ const RIGS := {
 	"brute": ["Pelvis", "Spine1", "Spine3", "Neck1", "Head", "Arm1.%", "Arm2.%", "Hand.%", "Leg1.%", "Leg2.%", "Leg3.%", "Foot1.%"],
 	"ozk": ["spine1", "spine2", "spine3", "neck", "head", "arm2.%", "arm3.%", "wrist.%", "leg1.%", "leg2.%", "leg3.%", "leg4.%"],
 }
-const HOLDING := ["stand", "aim", "guard"]      # poses with the rifle in both hands; in others it hangs on the back
+const HOLDING := ["stand", "aim", "guard", "wary", "flee", "advance"]      # poses with the rifle in both hands; in others it hangs on the back
 const ANKLE := 0.10
 const ORDER := ["hips", "spine", "chest", "neck", "head", "armL", "armR", "foreL", "foreR", "handL", "handR", "thighL", "thighR", "shinL", "shinR", "footL", "footR", "toeL", "toeR"]
 const UPPER := ["spine", "chest", "neck", "head", "armL", "armR", "foreL", "foreR", "handL", "handR"]
@@ -73,6 +74,10 @@ const CLIPS := {
 	"chat": [["idle-talking", "idle-listening", "idle-talking", "idle-subtle"], []],
 	"lean": ["idle-rail", []],                     # elbows on the radio table
 	"watch": [["idle-listening", "idle-foldarms", "idle-subtle"], []],      # looking out over the fence
+	# the opening film (intro.gd): Mixamo walks (dev/anim/clips.txt, "mx:")
+	"wary": [["idle-listening", "idle-subtle"], ["mx:rifle_walk", "mx:rifle_run"]],      # rifle across the chest, walking carefully
+	"flee": [["idle-subtle"], ["mx:rifle_walk", "mx:rifle_run"]],                         # running for it
+	"advance": ["rifle-idle", ["mx:fire_walk", "mx:rifle_walk"]],                         # walking forward, firing from the shoulder
 }
 # recorded gestures for the poses worked out by hand
 const GESTURES := {"sit": ["sitting-talking", "head-nod", "reject"], "drink": ["head-nod", "yes"], "guitar": ["head-nod"], "recline": ["yes", "head-nod"], "warm": ["idle-talking", "head-nod", "clapping"], "hands": ["head-nod"]}
@@ -80,6 +85,7 @@ const GESTURES := {"sit": ["sitting-talking", "head-nod", "reject"], "drink": ["
 var kind := ""
 var pose := "stand"
 var legs_only := false       # your own body, seen from inside the head
+var headless := false        # all of you but the head (the opening film looks out of it)
 var armed := true            # carries a rifle
 var walk := 0.0              # metres per second
 var look := Vector3.INF      # world point to look at, or INF
@@ -396,7 +402,7 @@ func animate(delta: float) -> void:
 	_t += delta
 	motion.twist = {}
 	var armed_now := armed and (pose in HOLDING or pose == "clean")
-	var c: Array = CLIPS.get("stand+" if armed_now and pose in HOLDING and pose != "aim" else pose, [])
+	var c: Array = CLIPS.get("stand+" if armed_now and pose in ["stand", "guard"] else pose, [])
 	if pose == "dead" and not _dead:
 		rotation.y += randf_range(-0.6, 0.6)
 		# only clips that were baked (a missing one plays nothing, and the body stays standing)
@@ -451,7 +457,7 @@ func animate(delta: float) -> void:
 	var w := 1.0 if armed_now else 0.0
 	_grip = w if _grip < 0.0 or delta <= 0.0 else move_toward(_grip, w, delta * 2.2)
 	_run = lerpf(_run, 1.0 if walk > 2.4 else 0.0, k)
-	_aim = lerpf(_aim, 1.0 if pose == "aim" and not mag else 0.0, k)
+	_aim = lerpf(_aim, 1.0 if pose in ["aim", "advance"] and not mag else 0.0, k)
 	_mag = lerpf(_mag, 1.0 if mag else 0.0, k)
 	_down = move_toward(_down, 1.0 if pose in LAID else 0.0, delta * 1.6)
 	_kick = maxf(0.0, _kick - delta * 9.0)
@@ -722,6 +728,18 @@ func _by_hand(delta: float) -> void:
 			hand = {"L": Vector3(-0.1, 0.70, 0.52), "R": Vector3(0.1, 0.70, 0.52)}
 			elbow = {"L": Vector3(-1, 0.3, 0.1), "R": Vector3(1, 0.3, 0.1)}
 			gaze *= 0.5
+		"propped":                     # knocked down: sitting on the ground, leaning back on both hands, legs out, panting
+			var pant := sin(t * 5.2)
+			hip = Vector3(0, 0.13, 0.02)
+			hip_rot = Vector3(-0.38, 0, sway * 0.03)
+			spine = Vector3(0.16 + pant * 0.03, 0, 0)
+			foot = {"L": Vector3(-0.17, ANKLE, -0.92), "R": Vector3(0.2, ANKLE, -0.78)}
+			knee = {"L": Vector3(-0.15, 1, -0.1), "R": Vector3(0.2, 1, -0.3)}
+			foot_pitch = {"L": -1.0, "R": -0.7}
+			hand = {"L": Vector3(-0.36, 0.04, 0.12), "R": Vector3(0.38, 0.04, 0.08)}      # flat on the ground beside the hips
+			elbow = {"L": Vector3(-0.5, 0.0, 1), "R": Vector3(0.5, 0.0, 1)}
+			head.x = -0.25
+			gaze *= 0.2
 		"sleep":                       # on the back, hands on the belly
 			hip = Vector3(0, 0.16, 0)
 			hip_rot = Vector3(-1.5, 0, 0)
@@ -782,6 +800,11 @@ func _finish() -> void:
 		var at := (_x["spine"] as Transform3D) * (_rest["chest"] as Vector3)
 		var gone := Transform3D(Basis.from_scale(Vector3.ONE * 0.001), _back * (at + Vector3(0, 0.06, 0.04)))
 		for j in ["chest", "neck", "head", "armL", "armR", "foreL", "foreR", "handL", "handR"]:
+			skel.set_bone_global_pose(_id[j], gone)
+	if headless:                   # the neck and head fold into the top of the neck
+		var at := (_x["neck"] as Transform3D) * (_rest["neck"] as Vector3)
+		var gone := Transform3D(Basis.from_scale(Vector3.ONE * 0.001), _back * at)
+		for j in ["neck", "head"]:
 			skel.set_bone_global_pose(_id[j], gone)
 	if gun:
 		gun.visible = not pose in ["recline", "sleep", "ground"]

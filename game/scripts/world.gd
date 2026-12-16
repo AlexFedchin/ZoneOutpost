@@ -2289,14 +2289,85 @@ func _npp(c: Vector3) -> void:
 	if it["ok"]:
 		Kit.add(it, Transform3D(n.transform.basis, c + Vector3(0, -4, 0)))
 	# unfinished cooling towers of units 5 and 6
-	var conc := Game.flat(Color(0.66, 0.66, 0.64), 0.95)
-	for x in [330.0, 450.0]:
-		cyl(n, Vector3(x, 45, -170), 58.0, 90.0, conc, false, 44.0)
-		cyl(n, Vector3(x, 112, -170), 44.0, 44.0, conc, false, 48.0)
+	# (hyperboloid shells, stained concrete, their tops left ragged where the building stopped)
+	_cooling_tower(n, Vector3(330, 0, -170), 150.0, 62.0, 0.0)
+	_cooling_tower(n, Vector3(450, 0, -170), 150.0, 62.0, 0.42)
 	# cranes over the unfinished units
 	for x in [300.0, 380.0]:
 		_steel.append(_seg(n.transform * Vector3(x, 0, -110), n.transform * Vector3(x, 110, -110), 2.0))
 		_steel.append(_seg(n.transform * Vector3(x - 15, 108, -110), n.transform * Vector3(x + 55, 108, -110), 1.4))
+
+## A cooling tower: a hyperboloid shell (wide at the foot, narrowest about three quarters up, flared
+## at the lip), in stained concrete with rain streaks down it. `cut` is how much of the top is missing,
+## ragged and uneven, as at the unfinished units 5 and 6.
+func _cooling_tower(parent: Node3D, at: Vector3, h: float, r: float, cut: float) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var seg := 64
+	var rings := 28
+	var waist := 0.76
+	var radius := func(k: float) -> float:
+		# a hyperbola: r(k) = waist radius * sqrt(1 + ((k - waist) / a)^2)
+		var rw := r * 0.58
+		var a := waist / sqrt(pow(r / rw, 2.0) - 1.0)
+		return rw * sqrt(1.0 + pow((k - waist) / a, 2.0))
+	var top_k := func(i: int) -> float:
+		if cut <= 0.0:
+			return 1.0
+		var ang := float(i) / seg * TAU
+		var ragged := 0.5 + 0.3 * sin(ang * 3.0 + 1.3) + 0.2 * sin(ang * 11.0 + 0.4) + 0.12 * sin(ang * 23.0)
+		return 1.0 - cut * (0.65 + 0.35 * ragged)
+	for side in 2:            # outside, then the inside facing in
+		for i in seg:
+			for j in rings:
+				var quad := []
+				for c in [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]:
+					var top: float = top_k.call(c[0] % seg)
+					var k: float = float(c[1]) / rings * top
+					var ang := float(c[0]) / seg * TAU
+					var rr: float = radius.call(k) * (1.0 if side == 0 else 0.985)
+					var p := at + Vector3(cos(ang) * rr, k * h, sin(ang) * rr)
+					# darker at the foot and in streaks under the lip where the rain runs
+					var streak := 0.5 + 0.5 * sin(ang * 37.0) * sin(ang * 13.0 + 2.0)
+					var shade := lerpf(0.55, 1.0, smoothstep(0.0, 0.35, k)) * lerpf(1.0, 0.72, streak * smoothstep(0.4, 1.0, k))
+					if side == 1:
+						shade *= 0.5
+					quad.append([p, Color(shade, shade, shade * 0.97), Vector2(ang * r / 8.0, k * h / 8.0)])
+				var order := [0, 1, 2, 0, 2, 3] if side == 0 else [0, 2, 1, 0, 3, 2]
+				for o in order:
+					st.set_color(quad[o][1])
+					st.set_uv(quad[o][2])
+					st.add_vertex(quad[o][0])
+	st.generate_normals()
+	st.generate_tangents()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var m: StandardMaterial3D = Game.mat("Concrete035", 8.0, Color(0.78, 0.76, 0.72)).duplicate()
+	m.uv1_triplanar = false
+	m.vertex_color_use_as_albedo = true
+	mi.material_override = m
+	mi.visibility_range_end = 4000.0
+	parent.add_child(mi)
+	# red obstruction lamps round the rim: what you see of the plant at night
+	var lamp := StandardMaterial3D.new()
+	lamp.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lamp.albedo_color = Color(1.0, 0.12, 0.06)
+	lamp.emission_enabled = true
+	lamp.emission = Color(1.0, 0.1, 0.04)
+	lamp.emission_energy_multiplier = 6.0
+	var bulb := SphereMesh.new()
+	bulb.radius = 1.1
+	bulb.height = 2.2
+	for i in 4:
+		var ang := (float(i) / 4.0 + 0.125) * TAU
+		var k: float = top_k.call(int(float(i) / 4.0 * seg + seg / 8.0) % seg)
+		var b := MeshInstance3D.new()
+		b.mesh = bulb
+		b.material_override = lamp
+		b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		b.visibility_range_end = 4000.0
+		b.position = at + Vector3(cos(ang) * float(radius.call(k)), k * h + 1.0, sin(ang) * float(radius.call(k)))
+		parent.add_child(b)
 
 func _pripyat(c: Vector3) -> void:
 	var mats := [m_wall, m_wall2, m_wall3]

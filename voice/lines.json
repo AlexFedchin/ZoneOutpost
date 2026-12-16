@@ -1068,10 +1068,6 @@
 "I'm new here. What is this place?"
 ],
 [
-"belov",
-"You're the new one. Listen. Every night they come from the south-east, from the plant, and every morning I count who is left. Nobody knows what drives them. The radio has been dead for a week, so we are deaf as well. Today, learn the camp: Kuzmich sells, Vera patches you up, Grisha fixes things. Tonight you hold the fence with us. Live till morning, and I'll have real work for you."
-],
-[
 "sasha",
 "...krrk... this is... Orlov..."
 ],
@@ -2221,10 +2217,6 @@
 ],
 [
 "newbie",
-"Empty... no, no, no!"
-],
-[
-"newbie",
 "Open the gate! Help!"
 ],
 [
@@ -2258,5 +2250,17 @@
 [
 "grisha",
 "Welcome to the outpost, newbie."
+],
+[
+"newbie",
+"Fuck!"
+],
+[
+"newbie",
+"Get off me! Get off!"
+],
+[
+"belov",
+"You're the new one. Listen. Every night they come from the south-east, from the plant, and every morning I count who is left. Nobody knows what drives them. The radio has been dead for a week, so we are deaf as well. Tonight, you rest. In the morning, learn the camp: Kuzmich sells, Vera patches you up, Grisha fixes things. Tomorrow night you hold the fence with us. Live till morning, and I'll have real work for you."
 ]
 ]

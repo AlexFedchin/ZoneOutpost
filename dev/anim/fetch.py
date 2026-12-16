@@ -27,6 +27,13 @@ for n, uid in (("hound", "9ba667a2ee204895a8d7108b183d992e"), ("infernal", "ac1e
     if not (SRC / f"{n}.glb").exists():
         info = json.loads(get(f"https://api.sketchfab.com/v3/models/{uid}/download", Authorization="Token " + os.environ["SKETCHFAB_TOKEN"]))
         (SRC / f"{n}.glb").write_bytes(get(info["glb"]["url"]))
+# Mixamo clips (tools/anim/mixamo/<name>.fbx, from the user) to src/mx_<name>.glb with fbx2gltf (npm, in tools/gltf)
+FBX2 = HERE.parent.parent / "tools/gltf/node_modules/fbx2gltf/bin/Windows_NT/FBX2glTF.exe"
+for f in sorted((OUT / "mixamo").glob("*.fbx")):
+    if not (SRC / f"mx_{f.stem}.glb").exists():
+        if not FBX2.exists():
+            subprocess.run("npm install fbx2gltf", cwd=FBX2.parents[4], shell=True, check=True)
+        subprocess.run([str(FBX2), "--binary", "--input", str(f), "--output", str(SRC / f"mx_{f.stem}")], check=True)
 for k in ("human", "fox", "src"):
     subprocess.run(["node", str(HERE / "dump.mjs"), str(OUT / k), str(OUT / (k + ".json"))], check=True)
 subprocess.run([sys.executable, str(HERE / "bake.py")], check=True)

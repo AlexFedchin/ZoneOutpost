@@ -2502,5 +2502,21 @@
   "licence": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/monolith-exo-e33f3f8166e84b1c9a944161bbe796c3",
   "faces": 8860
+ },
+ "shram": {
+  "uid": "d20542ae14a340839a7663d307463532",
+  "title": "SHRAM FROM STALKER",
+  "author": "3dmodelsst",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/shram-from-stalker-d20542ae14a340839a7663d307463532",
+  "faces": 5403
+ },
+ "mutdog": {
+  "uid": "98c80ff03c5a41fca76b96f0924b6367",
+  "title": "Dog Mutant",
+  "author": "VitaliK",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/dog-mutant-98c80ff03c5a41fca76b96f0924b6367",
+  "faces": 120900
  }
 }

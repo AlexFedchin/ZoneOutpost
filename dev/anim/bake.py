@@ -37,6 +37,13 @@ OTHERS = {     # rest: the clip whose first frame counts as standing still
     "hound": {"rest": "hhound_idle1", "bones": animal({"hips": "Joint 00_1|Joint 00_1|Joint 10_11", "spine": "Joint 10_11|Joint 10_11|Joint 12_13", "chest": "Joint 12_13", "neck": "Joint 17_18|Joint 17_18|Joint 18_19", "head": "Joint 18_19",
         "tail1": "Joint 24_25|Joint 24_25|Joint 25_26", "tail2": "Joint 25_26|Joint 25_26|Joint 26_27", "tail3": "Joint 26_27"})},
 }
+# Mixamo clips (converted by fetch.py, one GLB each: "mx_<name>"), for our human joints. No idle clip: the bind pose is the rest.
+def mixamo(d):
+    return {k.replace("%", s): [x.replace("%", {"L": "Left", "R": "Right"}[s]) for x in v.split("|")] for k, v in d.items() for s in ("LR" if "%" in k else "L")}
+OTHERS["mx"] = {"rest": None, "single": True, "bones": mixamo({"hips": "mixamorig:Hips|mixamorig:Hips|mixamorig:Spine", "spine": "mixamorig:Spine|mixamorig:Spine|mixamorig:Spine2", "chest": "mixamorig:Spine2",
+    "neck": "mixamorig:Neck|mixamorig:Neck|mixamorig:Head", "head": "mixamorig:Head",
+    "arm%": "mixamorig:%Arm|mixamorig:%Arm|mixamorig:%ForeArm", "fore%": "mixamorig:%ForeArm|mixamorig:%ForeArm|mixamorig:%Hand", "hand%": "mixamorig:%Hand|mixamorig:%ForeArm|mixamorig:%Hand",
+    "thigh%": "mixamorig:%UpLeg|mixamorig:%UpLeg|mixamorig:%Leg", "shin%": "mixamorig:%Leg|mixamorig:%Leg|mixamorig:%Foot", "foot%": "mixamorig:%Foot|mixamorig:%Foot|mixamorig:%ToeBase", "toe%": "mixamorig:%ToeBase"})}
 def limb(src, s, **k):
     for j, v in k.items():
         OTHERS[src]["bones"][j + s] = v.split("|")
@@ -52,6 +59,9 @@ for s, n in (("L", (14, 15, 16, 1, 2, 3, 4)), ("R", (21, 22, 23, 5, 6, 7, 8))):
 POINTS = {"hips": ("hips", "spine"), "spine": ("spine", "chest"), "neck": ("neck", "head"), "tail1": ("tail1", "tail2"), "tail2": ("tail2", "tail3"), "tail3": ("tail2", "tail3"),
     **{a + s: (a + s, b + s) for s in "LR" for a, b in (("arm", "fore"), ("fore", "hand"), ("hand", "paw"), ("thigh", "shin"), ("shin", "hock"), ("hock", "foot"))}}
 
+HUMAN_POINTS = {"hips": ("hips", "spine"), "spine": ("spine", "chest"), "neck": ("neck", "head"),
+    **{a + s: (a + s, b + s) for s in "LR" for a, b in (("arm", "fore"), ("fore", "hand"), ("thigh", "shin"), ("shin", "foot"), ("foot", "toe"))}, **{"hand" + s: ("fore" + s, "hand" + s) for s in "LR"}}
+
 def between(a, b):          # the shortest turn from a to b
     a, b = a / np.linalg.norm(a), b / np.linalg.norm(b)
     v, c = np.cross(a, b), a @ b
@@ -60,27 +70,28 @@ def between(a, b):          # the shortest turn from a to b
 
 def posed(s, an, t):
     pose = [[nd["t"], nd["r"], nd["s"]] for nd in s["nodes"]]
-    for ch in an["ch"]:
+    for ch in (an["ch"] if an else []):
         k = {"translation": 0, "rotation": 1, "scale": 2}.get(ch["p"])
         if k is not None:
             pose[ch["n"]][k] = sample(ch, t)
     return globals_at(s["nodes"], pose)
 
-def other(s, spec, name, names, rest):
+def other(s, spec, name, names, rest, points=POINTS):
     """Every frame of another animal's clip: turns and places of our joints."""
     nid = {n["name"]: i for i, n in enumerate(s["nodes"])}
     clip = lambda c: next(a for a in s["anims"] if a["name"] == c)
-    G0 = posed(s, clip(spec["rest"]), 0); an = clip(name); B = spec["bones"]
+    G0 = posed(s, clip(spec["rest"]) if spec["rest"] else None, 0); B = spec["bones"]
+    an = s["anims"][0] if spec.get("single") else clip(name)
     at = lambda G, b: FLIP @ G[nid[b]][:3,3]
     R0 = {j: FLIP @ rot(G0[nid[v[0]]]) for j, v in B.items()}
     fix = {}
     for j, v in B.items():
         fix[j] = np.eye(3)
-        if len(v) == 3 and j in POINTS:
-            a, b = POINTS[j]
+        if len(v) == 3 and j in points:
+            a, b = points[j]
             fix[j] = between(rest[b] - rest[a], at(G0, v[2]) - at(G0, v[1]))
     dur = max(max(ch["t"]) for ch in an["ch"]); n = max(2, round(dur * FPS) + 1)
-    out = []
+    out = []; h0 = at(G0, B["hips"][0])
     for f in range(n):
         G = posed(s, an, dur * f / (n - 1)); D = {}
         for j in names:
@@ -88,7 +99,8 @@ def other(s, spec, name, names, rest):
             if j in ("chest", "head"):       # no direction of its own: keep the next one's alignment
                 k = "spine" if j == "chest" else "neck"
                 D[j] = D[j] @ fix[k]
-        h0 = at(G0, B["hips"][0]); out.append((D, (at(G, B["hips"][0]) - h0) / h0[1]))
+        P = {k: at(G, B[k][0]) / h0[1] for k in ("footL", "footR", "hips") if k in B}     # in hip heights
+        out.append((D, (at(G, B["hips"][0]) - h0) / h0[1], P))
     return dur, out
 
 FLIP = np.diag([-1.0, 1.0, -1.0])     # the source faces +Z
@@ -134,6 +146,17 @@ def rot(m):
     u, _, v = np.linalg.svd(m[:3,:3])
     return u @ v
 
+def loco(F, P, n, dur, feet, height):
+    """Start with the left leg furthest forward; speed from the planted foot, in hip heights per second."""
+    z = np.array([p["footL"][2] - p["hips"][2] for p in P[:-1]])
+    k = int(np.argmin(z)); F[:-1] = np.roll(F[:-1], -k, 0); F[-1] = F[0]
+    v = []
+    for ft in feet:
+        y = np.array([p[ft][1] for p in P]); zz = np.array([p[ft][2] for p in P])
+        dz = np.diff(zz) * (n - 1) / dur
+        v += [d for d, a in zip(dz, (y[1:] + y[:-1]) / 2) if a < y.min() + 0.18 * (y.max() - y.min()) + 1e-4]
+    return F, round(float(np.median(v)) / height, 3)
+
 def bake(kind):
     src = json.loads((ROOT / f"tools/anim/{kind}.json").read_text("utf8"))
     J = SETS[kind]; names = list(J); idx = {n: i for i, n in enumerate(names)}
@@ -153,9 +176,9 @@ def bake(kind):
     for c, flags in want.items():
         if ":" in c:
             w, name = c.split(":", 1)
-            dur, fr = other(more[w], OTHERS[w], name, names, rest)
+            dur, fr = other(more["mx_" + name] if w == "mx" else more[w], OTHERS[w], name, names, rest, HUMAN_POINTS if w == "mx" else POINTS)
             n = len(fr); F = np.zeros((n, len(names) * 4 + 3))
-            for f, (D, hip) in enumerate(fr):
+            for f, (D, hip, _) in enumerate(fr):
                 for m in names:
                     p = J[m][1]
                     if D[m] is None:
@@ -165,7 +188,9 @@ def bake(kind):
                 F[f, -3:] = hip
             if "home" in flags:              # end where it began
                 F[:, -3:] -= np.linspace(0, 1, n)[:, None] * (F[-1, -3:] - F[0, -3:])
-            info = {"n": n, "dur": dur, "loop": "loop" in flags, "at": at}
+            info = {"n": n, "dur": dur, "loop": "loop" in flags or "loco" in flags, "at": at}
+            if "loco" in flags:
+                F, info["speed"] = loco(F, [p for _, _, p in fr], n, dur, ["footL", "footR"], 1.0)
             at += n; clips[c] = info; frames.append(F); print(kind, c, n)
             continue
         s = src[c]; nodes = s["nodes"]; nid = {n["name"]: i for i, n in enumerate(nodes)}; an = s["anims"][0]
@@ -193,16 +218,8 @@ def bake(kind):
         info = {"n": n, "dur": dur, "loop": "loop" in flags or "loco" in flags}
         if "still" in flags:                 # keep it on the spot
             F[:, -3] -= F[:, -3].mean(); F[:, -1] -= F[:, -1].mean()
-        if "loco" in flags:                  # start with the left leg furthest forward; speed from the planted foot
-            feet = ["footL", "footR"] + (["handL", "handR"] if kind == "fox" else [])
-            z = np.array([p["footL"][2] - p["hips"][2] for p in P[:-1]])
-            k = int(np.argmin(z)); F[:-1] = np.roll(F[:-1], -k, 0); F[-1] = F[0]
-            v = []
-            for ft in feet:
-                y = np.array([p[ft][1] for p in P]); zz = np.array([p[ft][2] for p in P])
-                dz = np.diff(zz) * (n - 1) / dur
-                v += [d for d, a in zip(dz, (y[1:] + y[:-1]) / 2) if a < y.min() + 0.18 * (y.max() - y.min()) + 1e-4]
-            info["speed"] = round(float(np.median(v)) / height, 3)
+        if "loco" in flags:
+            F, info["speed"] = loco(F, P, n, dur, ["footL", "footR"] + (["handL", "handR"] if kind == "fox" else []), height)
         for fl in flags:
             if "=" in fl:
                 k, val = fl.split("="); info[k] = float(val)

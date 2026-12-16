@@ -27,7 +27,7 @@ const UP_MAX := {"mag": 3, "fence": 3}
 # what you wear: title, price, how much less a blow hurts (0…1), how much less radiation, kg, the body (Person.MODELS),
 # the day Kuzmich first has it, what it is
 const SUITS := {
-	"jacket": ["Leather jacket", 500, 0.10, 0.0, 3.0, "bandit", 1, "Thick leather over a sweater. It turns a dog's teeth, now and then."],
+	"jacket": ["Leather jacket", 500, 0.10, 0.0, 3.0, "shram", 1, "Thick leather over a sweater. It turns a dog's teeth, now and then."],
 	"zarya": ["Sunrise suit", 1600, 0.25, 0.15, 6.0, "zarya", 2, "Ballistic cloth with a hood, the first real suit of every stalker who lives long enough to buy one."],
 	"csky": ["Clear Sky suit", 2600, 0.30, 0.20, 6.5, "csky", 3, "Light armour with sealed seams, made for the swamps. Plates on the chest and back."],
 	"mercst": ["Mercenary suit", 3400, 0.35, 0.20, 7.0, "mercst", 4, "Western cut, blue camouflage, a vest of steel plates. Nobody asks where Kuzmich got it."],

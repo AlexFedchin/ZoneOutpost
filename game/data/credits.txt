@@ -58,6 +58,7 @@ Destroyed Car 03 / Backrooms Car (Gameready ver) - Renafox - CC Attribution
 Detailed 12 storey panel apartment building - bean(alwayshasbean) - CC Attribution
 Dirty Crumpled Pieces of Paper - 6 Piece Set - Sunbox Games - CC Attribution
 Document Clipboard with Pen - Game Ready - Marko3D - CC Attribution
+Dog Mutant - VitaliK - CC Attribution
 DOLG FROM STALKER - 3dmodelsst - CC Attribution
 Double Barrel Shotgun - Connor S. Nielsen - CC Attribution
 Dry Tree - alejandro_carpente - CC Attribution
@@ -199,6 +200,7 @@ Sandbags - Evan - CC Attribution
 School Chair Used - Francesco Coldesina - CC Attribution
 Searchlight - Kuba "Volant" Wójcik - CC Attribution
 Shopping Cart - AdrianXY - CC Attribution
+SHRAM FROM STALKER - 3dmodelsst - CC Attribution
 Sleeping bag - Tactical_Beard - CC Attribution
 Snork from STALKER - 3dmodelsst - CC Attribution
 Soldier - 3dmodelsst - CC Attribution
@@ -270,7 +272,6 @@ Workbench - JJ Chalupnik - CC Attribution
 ZARYA FROM STALKER - 3dmodelsst - CC Attribution
 Zhiguli Soviet Cars - spacelynxcanfly - CC Attribution
 Zil 130 - javanilga - CC Attribution
-Zombie dog - onmioji - CC Attribution
 ZOMBIE FROM STALKER - 3dmodelsst - CC Attribution
 Водяная помпа / The Object props - Vladislav Horiainov - CC Attribution
 Газеты / The Object soviet newspaper props - Vladislav Horiainov - CC Attribution
@@ -571,6 +572,35 @@ Glass in the Hole - magnuswaker - CC0
 gun lee enfield 303 rifle fire shot loud badass.wav - kyles - CC0
 Shotgun 02.wav - Clueless79 - CC0
 Gunshot, Distant, A.wav - InspectorJ - CC BY
+
+The opening film (intro.gd, the cs_* sounds):
+
+Braam - unfa - CC0
+Riser Quick 2 - original_sound - CC BY
+rise5.wav - soneproject - CC0
+Heavy Whoosh - SoundBiterSFX - CC0
+gate big rusty metal door garage open heavy creak rattle.flac - kyles - CC0
+Heavy Breathing Loop - Male Running & Sprinting Sound Effect - TommasoMotteran - CC BY
+tinnitus.wav - tnturner - CC0
+Apocalyptic Cinematic Brass Braam Impact - brktkrgll - CC0
+Dog Growling (opening film, night chase) - DaniloSFX - CC0
+Dog Angry Snarling (opening film, night chase) - DaniloSFX - CC0
+ANGRY DOG BARK SNARL Flat.wav (opening film, night chase) - deleted_user_3424813 - CC BY
+Angry big dog barking - Close [d15].wav (opening film, night chase) - v23 - CC0
+DogYelp.wav (opening film, night chase) - TobiasKosmos - CC BY
+Dog death cry - video game quality / bad-ish quality (opening film, night chase) - greyfeather - CC0
+bark yelp dog small int.flac (opening film, night chase) - kyles - CC0
+Medium Male Pain Grunts (opening film, night chase) - unfa - CC0
+BODY FALL - V HVY - DIRT (opening film, night chase) - leonelmail - CC0
+Rifle dropped on floor 3x (opening film, night chase) - serøutōnin--deprivəd - CC0
+Scared Male Heavy Breathing (opening film, night chase) - casiba842 - CC0
+Panting.MP3 (opening film, night chase) - SoundsForHim - CC0
+vent nocturne dans les arbres.wav (opening film, night chase) - philippe b - CC0
+Dog_howl_01.wav (opening film, night chase) - CGEffex - CC BY
+Howl_Echo.wav (opening film, night chase) - taure - CC0
+Dog_howl_02.wav (opening film, night chase) - CGEffex - CC BY
+Door_Metal_Groans_Ext.wav (opening film, night chase) - Cell31_Sound_Productions - CC BY
+Heavy Impacts (opening film, night chase) - RICHERlandTV - CC BY
 
 MUSIC
 

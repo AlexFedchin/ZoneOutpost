@@ -60,6 +60,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Detailed 12 storey panel apartment building | bean(alwayshasbean) | CC Attribution | https://sketchfab.com/3d-models/detailed-12-storey-panel-apartment-building-cb7064bec48845fea62a830b2c692fb1 |
 | Dirty Crumpled Pieces of Paper - 6 Piece Set | Sunbox Games | CC Attribution | https://sketchfab.com/3d-models/dirty-crumpled-pieces-of-paper-6-piece-set-7f8b8e5eeb74428f9f326a398baccb5d |
 | Document Clipboard with Pen - Game Ready | Marko3D | CC Attribution | https://sketchfab.com/3d-models/document-clipboard-with-pen-game-ready-7acd0bdc343b409f9cd6085bf4b9fadf |
+| Dog Mutant | VitaliK | CC Attribution | https://sketchfab.com/3d-models/dog-mutant-98c80ff03c5a41fca76b96f0924b6367 |
 | DOLG FROM STALKER | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/dolg-from-stalker-7082915dc37e40ed9700097bf98cf0e4 |
 | Double Barrel Shotgun | Connor S. Nielsen | CC Attribution | https://sketchfab.com/3d-models/double-barrel-shotgun-3a47daa893194d618fbd2cdefbbaa4f9 |
 | Dry Tree | alejandro_carpente | CC Attribution | https://sketchfab.com/3d-models/dry-tree-9156f0dfc1ca400da83df4e7473890ec |
@@ -201,6 +202,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | School Chair Used | Francesco Coldesina | CC Attribution | https://sketchfab.com/3d-models/school-chair-used-c4ca26b28b5f4bedb09c2fe16038b2f6 |
 | Searchlight | Kuba "Volant" Wójcik | CC Attribution | https://sketchfab.com/3d-models/searchlight-45dc771c96e44e438c1d92f70858be19 |
 | Shopping Cart | AdrianXY | CC Attribution | https://sketchfab.com/3d-models/shopping-cart-b96f896453b240ae804d0399f1faf027 |
+| SHRAM FROM STALKER | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/shram-from-stalker-d20542ae14a340839a7663d307463532 |
 | Sleeping bag | Tactical_Beard | CC Attribution | https://sketchfab.com/3d-models/sleeping-bag-8098c046310445b6b15c0f1466509e35 |
 | Snork from STALKER | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/snork-from-stalker-75aa225d944d465aaece2fd050dd401e |
 | Soldier | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/soldier-3639f2a299854220885e249055a05510 |
@@ -272,7 +274,6 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | ZARYA FROM STALKER | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/zarya-from-stalker-eb09d342305e4ed3a014ab4a65c16774 |
 | Zhiguli Soviet Cars | spacelynxcanfly | CC Attribution | https://sketchfab.com/3d-models/zhiguli-soviet-cars-7c3f4bee5d37401d853d2206dc7859fc |
 | Zil 130 | javanilga | CC Attribution | https://sketchfab.com/3d-models/zil-130-f0eb399e57a249a7b7dd4058c64cf7b5 |
-| Zombie dog | onmioji | CC Attribution | https://sketchfab.com/3d-models/zombie-dog-cc21abf81871413682327552b9b3c366 |
 | ZOMBIE FROM STALKER | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/zombie-from-stalker-6fe0a04130a5410881b69876b671599e |
 | Водяная помпа / The Object props | Vladislav Horiainov | CC Attribution | https://sketchfab.com/3d-models/the-object-props-02c4a208dd6a4f75b2c5ea9912dfcc87 |
 | Газеты / The Object soviet newspaper props | Vladislav Horiainov | CC Attribution | https://sketchfab.com/3d-models/the-object-soviet-newspaper-props-01334b80dd514487bc00d1b00eba449c |
@@ -594,6 +595,24 @@ The opening film (`intro.gd`, the `cs_*` sounds):
 | Heavy Breathing Loop - Male Running & Sprinting Sound Effect | TommasoMotteran | CC BY | https://freesound.org/people/TommasoMotteran/sounds/883071/ |
 | tinnitus.wav | tnturner | CC0 | https://freesound.org/people/tnturner/sounds/377205/ |
 | Apocalyptic Cinematic Brass Braam Impact | brktkrgll | CC0 | https://freesound.org/people/brktkrgll/sounds/856173/ |
+| Dog Growling (opening film, night chase) | DaniloSFX | CC0 | https://freesound.org/people/DaniloSFX/sounds/672736/ |
+| Dog Angry Snarling (opening film, night chase) | DaniloSFX | CC0 | https://freesound.org/people/DaniloSFX/sounds/672732/ |
+| ANGRY DOG BARK SNARL Flat.wav (opening film, night chase) | deleted_user_3424813 | CC BY | https://freesound.org/people/deleted_user_3424813/sounds/260776/ |
+| Angry big dog barking - Close [d15].wav (opening film, night chase) | v23 | CC0 | https://freesound.org/people/v23/sounds/440866/ |
+| DogYelp.wav (opening film, night chase) | TobiasKosmos | CC BY | https://freesound.org/people/TobiasKosmos/sounds/163280/ |
+| Dog death cry - video game quality / bad-ish quality (opening film, night chase) | greyfeather | CC0 | https://freesound.org/people/greyfeather/sounds/724927/ |
+| bark yelp dog small int.flac (opening film, night chase) | kyles | CC0 | https://freesound.org/people/kyles/sounds/452180/ |
+| Medium Male Pain Grunts (opening film, night chase) | unfa | CC0 | https://freesound.org/people/unfa/sounds/610998/ |
+| BODY FALL - V HVY - DIRT (opening film, night chase) | leonelmail | CC0 | https://freesound.org/people/leonelmail/sounds/504626/ |
+| Rifle dropped on floor 3x (opening film, night chase) | serøutōnin--deprivəd | CC0 | https://freesound.org/people/ser%C3%B8ut%C5%8Dnin--depriv%C9%99d/sounds/675009/ |
+| Scared Male Heavy Breathing (opening film, night chase) | casiba842 | CC0 | https://freesound.org/people/casiba842/sounds/554307/ |
+| Panting.MP3 (opening film, night chase) | SoundsForHim | CC0 | https://freesound.org/people/SoundsForHim/sounds/395563/ |
+| vent nocturne dans les arbres.wav (opening film, night chase) | philippe b | CC0 | https://freesound.org/people/philippe%20b/sounds/37873/ |
+| Dog_howl_01.wav (opening film, night chase) | CGEffex | CC BY | https://freesound.org/people/CGEffex/sounds/158976/ |
+| Howl_Echo.wav (opening film, night chase) | taure | CC0 | https://freesound.org/people/taure/sounds/380156/ |
+| Dog_howl_02.wav (opening film, night chase) | CGEffex | CC BY | https://freesound.org/people/CGEffex/sounds/158975/ |
+| Door_Metal_Groans_Ext.wav (opening film, night chase) | Cell31_Sound_Productions | CC BY | https://freesound.org/people/Cell31_Sound_Productions/sounds/264014/ |
+| Heavy Impacts (opening film, night chase) | RICHERlandTV | CC BY | https://freesound.org/people/RICHERlandTV/sounds/232358/ |
 
 ## Music
 
@@ -625,8 +644,8 @@ The opening film (`intro.gd`, the `cs_*` sounds):
 | 04 Территория ненависти - The Territory of Hatred | Ariu Kara (Nenormalizm Records) | CC BY-NC-SA 3.0 | https://archive.org/details/Ariu_Kara |
 | 10 Оно живое - Is It Alive | Ariu Kara (Nenormalizm Records) | CC BY-NC-SA 3.0 | https://archive.org/details/Ariu_Kara |
 | Tension Rising Cinematic Drone by Mantice (opening film) | bassimat | CC0 | https://freesound.org/people/bassimat/sounds/854836/ |
-| flange C for you.wav (opening film) | aceinet | CC0 | https://freesound.org/people/aceinet/sounds/425612/ |
 | Dark Cinematic Intro 01 (opening film) | Michael-DB | CC BY | https://freesound.org/people/Michael-DB/sounds/454819/ |
+| Action Music Loop 2 "Hunted" (opening film) | MathewHenry | CC BY | https://freesound.org/people/MathewHenry/sounds/685597/ |
 
 ## Fonts
 

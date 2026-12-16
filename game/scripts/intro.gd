@@ -1,14 +1,21 @@
 extends Node3D
 ## The opening of a new game, played in the game itself before you get control:
-## a radio voice in the dark, the plant at dawn, the newbie walking in from the
-## highway, a dog pack on the east lane, the outpost's guns at the east gate, Belov
-## telling him where he is, and the title.
+## a radio voice in the dark, the plant at night, the newbie walking in from the
+## highway with his torch, a dog pack on the east lane, a dog that brings him down
+## at the outpost's east gate, the stalkers walking out firing, Belov telling him
+## where he is, and the title.
 ##
 ## Everything is the game's own: its world, sky and weather, the stalkers' bodies
 ## and clips, the dogs and their ragdolls, your own gun in first person, the
-## recorded voices (Voice.recorded) and the sounds. The camera is a physical one
-## (CameraAttributesPhysical): a real focal length, aperture and focus distance per
-## shot, so the depth of field is what that lens would give.
+## recorded voices (Voice.recorded; the film's are acted, voice/film_vo.py) and the
+## sounds. The camera is a physical one (CameraAttributesPhysical): a real focal
+## length, aperture and focus distance per shot, so the depth of field is what that
+## lens would give.
+##
+## In first person the film moves your head itself (_head_to, _fp_apply): a spring
+## that starts quickly and settles, a dip and a lean through a fast turn, heavier
+## steps than in play, recoil that climbs and comes back, all apart from the gun's
+## own sway. Your shots hit the dogs where you look (_fp_fire).
 ##
 ## Hold Space, Enter or Esc to skip.
 ##
@@ -19,14 +26,15 @@ extends Node3D
 signal finished
 signal tick
 
-const SHOTS := ["radio", "plant", "boots", "road", "profile", "lane", "pack", "turn", "run", "leap", "gate", "after", "talk", "title"]
+const SHOTS := ["radio", "plant", "boots", "road", "profile", "lane", "pack", "turn", "run", "leap", "pinned", "gate", "after", "talk", "title"]
 const WHO := {"belov": "Major Belov", "vera": "Vera", "tolik": "Tolik", "grisha": "Grisha", "kuzmich": "Kuzmich", "newbie": "Newbie", "sasha": "Radio"}
-const BELOV_HELLO := "You're the new one. Listen. Every night they come from the south-east, from the plant, and every morning I count who is left. Nobody knows what drives them. The radio has been dead for a week, so we are deaf as well. Today, learn the camp: Kuzmich sells, Vera patches you up, Grisha fixes things. Tonight you hold the fence with us. Live till morning, and I'll have real work for you."
-# Lines written for the film. Until they are recorded (voice/bake_vo.py) they show as subtitles only.
+const BELOV_HELLO := "You're the new one. Listen. Every night they come from the south-east, from the plant, and every morning I count who is left. Nobody knows what drives them. The radio has been dead for a week, so we are deaf as well. Tonight, you rest. In the morning, learn the camp: Kuzmich sells, Vera patches you up, Grisha fixes things. Tomorrow night you hold the fence with us. Live till morning, and I'll have real work for you."
+# The film's lines; their delivery is in voice/film.json (recorded by voice/film_vo.py).
 const L_EASY := "Easy... Just a dog. Just a dog."
 const L_BACK := "Get back! Get back!"
-const L_EMPTY := "Empty... no, no, no!"
+const L_EMPTY := "Fuck!"
 const L_HELP := "Open the gate! Help!"
+const L_OFF := "Get off me! Get off!"
 const L_DOWN := "Get down, kid!"
 const L_KID := "Mind the kid! Don't hit the kid!"
 const L_CEASE := "Cease fire! Cease fire."
@@ -36,8 +44,11 @@ const L_WELCOME := "Welcome to the outpost, newbie."
 const NPP := Vector3(560, 40, 450)
 const GATE := Vector3(38.5, 0, 0)
 const VERA_AT := Vector3(6.9, 0, 9.6)          # by the fire, clear of the benches (npc.gd RING[3])
+const DOWN_AT := Vector3(57.4, 0, 0.5)         # where the dog brings him down, short of the gate
 const SKIP_HOLD := 0.9
+const NIGHT := 23.0 * 60.0 + 20.0
 const WorldScript := preload("res://scripts/world.gd")
+const PlayerScript := preload("res://scripts/player.gd")
 
 var main: Node
 var world: Node
@@ -58,12 +69,23 @@ var _movers: Array = []
 var _over := false
 var _frame := 0
 var _skip := 0.0
-var _hand := 0.0              # handheld shake, radians
 var _hand_t := 0.0
-var _minutes := 6.0 * 60.0
-var _fy := 0.0                # your own look (first person): yaw and pitch, eased frame to frame
-var _fpp := 0.0
+var _minutes := NIGHT
 var _fog := 1.0               # this shot's air: 1 as the weather has it, less to see further
+var _expo := 0.6              # how bright the film camera takes the night
+var _fill: OmniLight3D        # a faint light by the lens, for faces in the dark
+
+# your own head (first person): where it turns to and how fast, the recoil, the lean
+var _fy := 0.0
+var _fpp := 0.0
+var _fyv := 0.0
+var _fppv := 0.0
+var _rec := Vector2.ZERO
+var _rec_v := Vector2.ZERO
+var _roll := 0.0
+var _nerves := 1.0            # how much the head wanders and shakes
+var _walk := 0.0              # metres a second, eased
+var _dip := 0.0               # how far the head sinks (a crouch, a flinch)
 
 var people := {}              # key -> Person
 var dogs: Array = []
@@ -72,6 +94,8 @@ var newbie: Person
 # picture and sound
 var ui: CanvasLayer
 var _grade: ShaderMaterial
+var _splat: ShaderMaterial
+var _splat_tw: Tween
 var _bars: Array = []
 var _bar := 0.0               # 0..1: how far the letterbox is in
 var _black: ColorRect
@@ -83,8 +107,9 @@ var _caption: Label
 var _hint: Label
 var _title: Control
 var _loops := {}
-var _tracks: Array = []
+var _tracks := {}             # name -> AudioStreamPlayer
 var _was := {}
+var _verb := -1               # the outdoor reverb bus this film adds
 
 func _ready() -> void:
 	world = main.world
@@ -99,6 +124,12 @@ func _ready() -> void:
 	lens.frustum_far = 4000.0
 	lens.auto_exposure_enabled = false
 	cam.attributes = lens
+	_fill = OmniLight3D.new()
+	_fill.light_color = Color(0.7, 0.8, 1.0)
+	_fill.light_energy = 0.0
+	_fill.omni_range = 5.0
+	_fill.shadow_enabled = false
+	cam.add_child(_fill)
 	fp_lens = CameraAttributesPractical.new()
 	fp_lens.dof_blur_far_enabled = true
 	fp_lens.dof_blur_far_distance = 30.0
@@ -115,6 +146,8 @@ func play() -> void:
 		# started part way in (a test film): the picture and the bars are already up by then
 		_black.color.a = 0.0
 		_bar = 1.0
+		_music("intro_drone", -6.0)
+		_loop("cs_wind_night", -14.0, "World")
 	for s in SHOTS:
 		if s == from_shot:
 			on = true
@@ -126,6 +159,7 @@ func play() -> void:
 		_movers.clear()
 		_cam_fn = Callable()
 		_fog = 1.0
+		_fill.light_energy = 0.0
 		print("[intro] shot ", s)
 		await call("_s_" + s)
 		if _over:
@@ -148,25 +182,32 @@ func _setup() -> void:
 	for n in Game.npcs:
 		n.visible = false
 		n.process_mode = Node.PROCESS_MODE_DISABLED
-	# a grey dawn: low mist in the yards, a sun that only just gets through
+	# a raw night: wind, low mist in the yards
 	main.weather.fixed = true
-	Game.overcast = 0.42
-	Game.wind = 0.45
+	Game.overcast = 0.5
+	Game.wind = 0.6
 	Game.rain = 0.0
-	Game.mist = 0.55
-	Game.mist_override = 0.55
+	Game.mist = 0.5
+	Game.mist_override = 0.5
 	Game.minutes = _minutes
+	_make_verb()
+	if Fx.now and Fx.now.wet_blood:          # red, not black, in the dark
+		_was["blood"] = Fx.now.wet_blood.emission
+		Fx.now.wet_blood.emission = Color(0.2, 0.006, 0.002)
 	_fp(false)
 	player.cinema = true
 	player.frozen = true
 	cam.current = true
 	# the cast
-	newbie = _man("newbie", "bandit")
+	newbie = _man("newbie", "shram")
+	_torch(newbie, 3.2, true)
 	_man("belov", "degtyarov")
 	_man("vera", "vera")
 	_man("tolik", "stsuit")
 	_man("grisha", "csky")
 	_man("kuzmich", "sttrader", false)
+	for k in ["belov", "vera", "tolik", "grisha"]:
+		_torch(people[k], 2.0, false)
 	for k in people:
 		people[k].visible = false
 	for i in 3:
@@ -178,8 +219,7 @@ func _process(delta: float) -> void:
 	var real := delta / maxf(Engine.time_scale, 0.001)
 	_clock += real
 	st += delta
-	# the dawn comes up a little while we watch
-	_minutes += real * 0.25
+	_minutes += real * 0.1
 	Game.minutes = _minutes
 	_skip_input(real)
 	while not _events.is_empty() and float(_events[0][0]) <= st:
@@ -226,7 +266,7 @@ func _skip_input(real: float) -> void:
 	_hint.text = "Hold SPACE to skip" if _skip <= 0.05 else "Skipping" + ".".repeat(1 + int(_skip / SKIP_HOLD * 3.0))
 	if _skip >= SKIP_HOLD:
 		_black.color.a = 1.0
-		for t in _tracks:
+		for t in _tracks.values():
 			if is_instance_valid(t):
 				t.stop()
 		for l in _loops.values():
@@ -246,12 +286,21 @@ func _end() -> void:
 	RenderingServer.camera_attributes_set_dof_blur_quality(_was["dof"][0], _was["dof"][1])
 	main.weather.fixed = false
 	Game.mist_override = -1.0
+	if _was.has("blood") and Fx.now and Fx.now.wet_blood:
+		Fx.now.wet_blood.emission = _was["blood"]
 	for n in Game.npcs:
 		n.visible = true
 		n.process_mode = Node.PROCESS_MODE_INHERIT
 	for p in people.values():
 		Voice.stop(p)
+	for t in _tracks.values():
+		if is_instance_valid(t):
+			t.stop()
+	for l in _loops.values():
+		l.stop()
 	player.cinema = false
+	player.cine_bob = 1.0
+	player.cine_head = Vector3.ZERO
 	player.drive = Vector3.ZERO
 	player.drive_aim = false
 	player.eye_h = 1.65
@@ -269,6 +318,9 @@ func _end() -> void:
 	Input.mouse_mode = _was["mouse"]
 	main.hands.visible = true
 	main.intro_on = false
+	if _verb >= 0 and _verb < AudioServer.bus_count and AudioServer.get_bus_name(_verb) == "CineVerb":
+		AudioServer.remove_bus(_verb)
+	_verb = -1
 	finished.emit()
 
 # ================================================================== the shots
@@ -276,39 +328,40 @@ func _end() -> void:
 ## 1. Black. A broken voice on the radio, and the wind.
 func _s_radio() -> void:
 	_black.color.a = 1.0
-	_loop("amb_ext_wind", -30.0, "Ambience")
-	_fade_loop("amb_ext_wind", -9.0, 6.0)
+	_loop("cs_wind_night", -40.0, "World")
+	_fade_loop("cs_wind_night", -12.0, 5.0)
 	_music("intro_drone", -40.0)
-	_fade_track(0, -1.0, 16.0)
+	_fade_track("intro_drone", -3.0, 16.0)
 	_at(0.8, func() -> void: _loop("radio_static", -34.0, "Radio"); _fade_loop("radio_static", -16.0, 1.5))
 	_at(2.2, func() -> void: _say("sasha", null, "...krrk... this is... Orlov...", true))
 	_at(5.6, func() -> void: _say("sasha", null, "...the heart... it is calling them... every night...", true))
 	_at(9.4, func() -> void: _fade_loop("radio_static", -60.0, 1.2))
 	_at(9.6, func() -> void: Sfx.play("squelch", -12.0))
-	_at(10.2, func() -> void: _play2("dog_howl_far", -10.0))
+	_at(10.2, func() -> void: _snd3("dog_howl_far", Vector3(200, 10, 300), -2.0, 40.0, 6.0))
 	await _hold(11.0)
 
-## 2. The plant at dawn, beyond the forest and the power line.
+## 2. The plant at night, beyond the forest and the power line.
 func _s_plant() -> void:
-	_fog = 0.28          # clear enough to read the plant, not so clear its towers glow
+	_fog = 0.08
+	_expo = 0.22
 	_letterbox(1.0, 0.1)
-	_fade_black(0.0, 3.5)
+	_fade_black(0.0, 4.0)
 	_caption_show("CHERNOBYL EXCLUSION ZONE", 2.5, 6.5)
-	_at(3.0, func() -> void: _play2("crow1", -14.0))
-	_at(7.5, func() -> void: _play2("crow2", -17.0))
+	_at(4.0, func() -> void: _snd3("cs_night_far", Vector3(300, 20, 320), -4.0, 60.0, 8.0))
+	_at(8.0, func() -> void: _snd3("creak", Vector3(140, 20, 160), -8.0, 30.0, 8.0))
 	_cam_fn = func(t: float) -> void:
 		# high over the misty forest and the power line, drifting towards the plant
 		var k := t / 11.0
 		var from := Vector3(94.0, 47.0, 98.0).lerp(Vector3(106.0, 44.0, 116.0), k)
 		_put(from, Vector3(505.0, 58.0, 615.0), 0.0012)
 		_lens_set(42.0, 8.0, 650.0)
-	await _hold(11.0)
+	await _hold(10.5)
+	_expo = 0.6
 
-## 3. The highway. Boots on the asphalt, the newbie coming out of the mist.
+## 3. The highway. Boots on the asphalt, the newbie and his torch coming out of the mist.
 func _s_boots() -> void:
-	_show(newbie, Vector3(111.6, 0, 127.5), PI)
-	newbie.pose = "stand"
-	_go(newbie, [Vector3(111.6, 0, 127.5), Vector3(111.1, 0, 113.5)], 1.45, {"steps": "step_concrete"})
+	_show(newbie, Vector3(111.6, 0, 127.5), PI, "wary")
+	_go(newbie, [Vector3(111.6, 0, 127.5), Vector3(111.1, 0, 113.5)], 1.3, {"steps": "step_concrete"})
 	var low: Vector3 = world.ground.on(Vector3(110.35, 0, 111.0), 0.22)
 	_cam_fn = func(t: float) -> void:
 		var head := newbie.global_position + Vector3(0, 1.0 + _k(t, 4.0, 9.0) * 0.5, 0)
@@ -321,56 +374,62 @@ func _s_boots() -> void:
 ## 4. His own eyes: down the highway, a howl from the forest, then left into the street.
 func _s_road() -> void:
 	newbie.visible = false
-	_fp(true, Vector3(111.0, 0, 112.0), 0.0)
-	_loop("breath", -26.0, "World")
-	_fy = 0.0
-	_fpp = -0.08
-	_at(2.4, func() -> void: Sfx.at("dog_howl", Vector3(150, 6, 88), 4.0, 40.0))
-	_at(4.4, func() -> void: _say("newbie", player, L_EASY))
+	_fp(true, Vector3(111.1, 0, 113.0), 0.0)
+	_fp_reset(0.0, -0.1)
+	player.cine_bob = 2.6
+	_loop("cs_breath_scared", -60.0, "World")
+	_fade_loop("cs_breath_scared", -15.0, 2.0)
+	var howl := Vector3(150, 6, 88)
+	_at(2.3, func() -> void: _snd3("dog_howl", howl, 2.0, 30.0, 8.0))
+	_at(3.0, func() -> void: _fade_loop("cs_breath_scared", -9.0, 0.6))
+	_at(4.5, func() -> void: _say("newbie", player, L_EASY))
+	_at(6.4, func() -> void: _snd3("cs_night_far", Vector3(60, 6, 60), -6.0, 30.0, 8.0))
 	_cam_fn = func(t: float) -> void:
-		# walk north, stop to listen, then turn west into the street
-		var p := player.global_position
-		if t < 2.6:
-			player.drive = Vector3(0, 0, -1.5)
-		elif t < 6.0:
-			player.drive = Vector3(0, 0, -1.5).lerp(Vector3.ZERO, _k(t, 2.6, 3.4))
-		elif p.z > 101.6:
-			player.drive = Vector3(0, 0, -1.4)
-		else:
-			player.drive = Vector3(-1.5, 0, 0)
+		var dt := _dt()
+		# walk north; stop dead at the howl and look for it; then on, round the corner into the street
+		var speed := 1.35
 		var want_yaw := 0.0
-		if t > 2.9 and t < 6.2:
-			want_yaw = -1.1             # to the right, where the howl came from
-		if t > 6.2:
-			want_yaw = lerpf(0.0, PI * 0.5, _k(t, 7.0, 10.0))
-		_fy = lerp_angle(_fy, want_yaw, clampf(get_process_delta_time() * (2.2 if t > 2.9 and t < 4.0 else 1.6), 0.0, 1.0))
-		_fpp = lerpf(_fpp, 0.02 if t > 2.9 and t < 6.2 else -0.08, clampf(get_process_delta_time() * 2.0, 0.0, 1.0))
-		_fp_look(_fy, _fpp)
+		var want_pitch := -0.1
+		var w := 3.0
+		if t > 2.5 and t < 6.3:
+			speed = lerpf(1.35, 0.0, _k(t, 2.5, 3.2))
+			want_yaw = _yaw_to(howl) + 0.12 * sin(t * 0.9)       # searching the trees
+			want_pitch = 0.03
+			w = 4.2 if t < 3.6 else 2.2
+		elif t >= 6.3:
+			speed = lerpf(0.0, 1.35, _k(t, 6.6, 7.6))
+			want_yaw = lerpf(0.35, PI * 0.5, _k(t, 6.3, 10.5))          # the corner, then the street west
+			w = 2.4
+		_nerves = 1.0 + _k(t, 2.5, 3.0) * 0.8 - _k(t, 6.0, 9.0) * 0.5
+		_head_to(want_yaw, want_pitch, w, 0.9, dt)
+		_fp_walk(speed, dt)
+		_fp_apply(dt)
 	await _hold(11.0)
 	player.drive = Vector3.ZERO
 
 ## 5. Tracking beside his face down the south street; he looks back at the plant.
 func _s_profile() -> void:
 	_fp(false)
-	_fade_loop("breath", -60.0, 1.0)
-	_show(newbie, Vector3(101.0, 0, 101.4), PI * 0.5)
-	_go(newbie, [Vector3(101.0, 0, 101.4), Vector3(87.0, 0, 101.2)], 1.5, {"steps": "step_concrete", "db": -12.0})
-	_at(3.6, func() -> void: newbie.look = NPP)
-	_at(6.4, func() -> void: newbie.look = Vector3.INF)
+	_fade_loop("cs_breath_scared", -60.0, 1.0)
+	_show(newbie, Vector3(95.0, 0, 101.3), PI * 0.5, "wary")
+	_go(newbie, [Vector3(95.0, 0, 101.3), Vector3(83.0, 0, 101.2)], 1.4, {"steps": "step_concrete", "db": -12.0})
+	_at(3.4, func() -> void: newbie.look = NPP)
+	_at(6.0, func() -> void: newbie.look = Vector3.INF)
+	_fill.light_energy = 0.35
 	_cam_fn = func(t: float) -> void:
 		var h := newbie.global_position + Vector3(0, 1.62, 0)
 		var from := h + Vector3(-1.1 - t * 0.04, 0.02, 2.0)
 		_put(from, h + Vector3(-0.25, -0.03, 0), 0.004)
 		_lens_set(75.0, 1.8, _fd(h))
-	await _hold(8.0)
+	await _hold(7.5)
 
-## 6. High and wide over the east lane: a small man walking north between the blocks.
+## 6. High and wide over the east lane: a small man and his torch walking north between the blocks.
 func _s_lane() -> void:
 	newbie.look = Vector3.INF
-	_show(newbie, Vector3(69.4, 0, 95.0), 0.0)
-	_go(newbie, [Vector3(69.4, 0, 95.0), Vector3(69.3, 0, 82.0)], 1.45, {"steps": "step_concrete", "db": -14.0})
-	_at(1.0, func() -> void: _play2("crow1", -18.0))
-	_at(4.5, func() -> void: Sfx.at("creak", Vector3(80, 6, 86), -6.0, 20.0))
+	_show(newbie, Vector3(69.4, 0, 95.0), 0.0, "wary")
+	_go(newbie, [Vector3(69.4, 0, 95.0), Vector3(69.3, 0, 82.0)], 1.35, {"steps": "step_concrete", "db": -14.0})
+	_at(1.0, func() -> void: _snd3("cs_night_far", Vector3(40, 10, 120), -6.0, 30.0, 8.0))
+	_at(4.5, func() -> void: _snd3("creak", Vector3(80, 6, 86), -4.0, 12.0, 6.0))
 	_cam_fn = func(t: float) -> void:
 		# a slow crane down in front of him, the blocks either side
 		var from := Vector3(67.6, 0, 70.5 + t * 0.35)
@@ -382,8 +441,8 @@ func _s_lane() -> void:
 
 ## 7. Low in the weeds: the pack comes out of the next street and finds him.
 func _s_pack() -> void:
-	_show(newbie, Vector3(69.3, 0, 82.0), 0.0)
-	_go(newbie, [Vector3(69.3, 0, 82.0), Vector3(69.2, 0, 72.0)], 1.4, {"steps": "step_concrete", "db": -20.0})
+	_show(newbie, Vector3(69.3, 0, 82.0), 0.0, "wary")
+	_go(newbie, [Vector3(69.3, 0, 82.0), Vector3(69.2, 0, 72.0)], 1.3, {"steps": "step_concrete", "db": -20.0})
 	var lead: Beast = dogs[0]
 	var d2: Beast = dogs[1]
 	var d3: Beast = dogs[2]
@@ -391,16 +450,16 @@ func _s_pack() -> void:
 	_place(d2, Vector3(97.0, 0, 104.5), PI * 0.5)
 	_place(d3, Vector3(100.0, 0, 102.0), PI * 0.5)
 	_go(lead, [Vector3(92.0, 0, 103.5), Vector3(84.0, 0, 100.0)], 2.2)
+	_at(1.2, func() -> void: _dog_say(lead, "cs_dog_growl", -2.0))
 	_at(3.4, func() -> void:
 		lead.look = newbie.global_position + Vector3(0, 1, 0)
 		lead.act("bark")
-		Sfx.at("dog_idle", lead.global_position + Vector3(0, 0.6, 0), 4.0, 14.0))
+		_dog_say(lead, "cs_dog_bark", 2.0))
 	_at(1.6, func() -> void: _go(d2, [Vector3(97.0, 0, 104.5), Vector3(87.5, 0, 102.5)], 2.6))
 	_at(2.8, func() -> void: _go(d3, [Vector3(100.0, 0, 102.0), Vector3(89.0, 0, 98.0)], 2.8))
+	_at(4.6, func() -> void: _dog_say(d2, "cs_dog_growl", -1.0))
 	_at(0.5, func() -> void: _loop("heartbeat_fast", -40.0, "World"); _fade_loop("heartbeat_fast", -16.0, 5.0))
-	_at(1.2, func() -> void: Sfx.at("creature_growls", Vector3(90, 0.6, 102), 0.0, 12.0))
-	_at(5.0, func() -> void: Sfx.at("dog_idle", d2.global_position + Vector3(0, 0.6, 0), 2.0, 12.0))
-	_fade_track(0, -14.0, 6.0)
+	_fade_track("intro_drone", 0.0, 5.0)          # the drone swells under the dogs
 	var eye: Vector3 = world.ground.on(Vector3(78.5, 0, 101.2), 0.42)      # low on the street he came down
 	_cam_fn = func(t: float) -> void:
 		_put(eye + Vector3(-t * 0.05, 0, 0), lead.global_position + Vector3(0, 0.45, 0), 0.0025)
@@ -408,80 +467,98 @@ func _s_pack() -> void:
 		_lens_set(50.0, 1.4, lerpf(1.2, _fd(lead.global_position + Vector3(0, 0.5, 0)), _k(t, 1.6, 3.2)))
 	await _hold(7.0)
 
-## 8. His eyes: a growl behind him, a whip round, the pack running at him; he opens up.
+## 8. His eyes: a growl behind him, a whip round, the pack running at him; he opens up, runs dry, runs.
 func _s_turn() -> void:
 	newbie.visible = false
-	for d in dogs:
-		d.visible = false
-	_fp(true, Vector3(69.3, 0, 63.0), 0.0)
+	_fp(true, Vector3(69.3, 0, 66.0), 0.0)
+	_fp_reset(0.0, -0.08)
+	player.cine_bob = 2.4
 	var lead: Beast = dogs[0]
 	var d2: Beast = dogs[1]
 	var d3: Beast = dogs[2]
-	for d in dogs:
-		d.visible = true
+	lead.set_meta("hp", 4)
 	_place(lead, Vector3(69.8, 0, 86.0), 0.0)
 	_place(d2, Vector3(71.5, 0, 91.0), 0.0)
 	_place(d3, Vector3(67.0, 0, 95.0), 0.0)
-	_fy = 0.0
-	_fpp = -0.06
-	_at(0.4, func() -> void: Sfx.at("creature_growls2", player.global_position + Vector3(1, 0.6, 14), 6.0, 14.0))
-	_at(0.6, func() -> void: _play2("cs_riser", -8.0))
-	_at(0.9, func() -> void: _play2("cs_whoosh", -10.0, 0.0, 1.6))
+	_fade_loop("cs_breath_scared", -12.0, 0.5)
+	_at(0.3, func() -> void: _dog_say(lead, "cs_dog_snarl", 4.0))
+	_at(0.45, func() -> void: _play2("cs_grunt", -6.0))
+	_at(0.55, func() -> void: _play2("cs_whoosh", -12.0, 0.0, 1.2))
+	_at(0.6, func() -> void:
+		# the drums come in under the drone
+		_music("intro_pulse", -2.0)
+		_play2("impact_deep", -6.0))
 	_at(0.5, func() -> void:
-		_go(lead, [lead.global_position, Vector3(69.4, 0, 66.0)], 6.4)
-		_go(d2, [d2.global_position, Vector3(70.5, 0, 68.0)], 6.2)
-		_go(d3, [d3.global_position, Vector3(68.0, 0, 70.0)], 6.0))
-	_at(1.5, func() -> void: _music_hard("intro_riff", -3.0); _fade_track(0, -60.0, 1.5))
-	_at(1.3, func() -> void: player.drive_aim = true)
-	# bursts: the first goes into the asphalt, the second takes the lead dog
+		_go(lead, [lead.global_position, Vector3(69.4, 0, 70.0)], 6.4)
+		_go(d2, [d2.global_position, Vector3(70.5, 0, 72.0)], 6.2)
+		_go(d3, [d3.global_position, Vector3(68.0, 0, 74.0)], 6.0))
+	_at(1.0, func() -> void: player.drive_aim = true)
+	_at(1.3, func() -> void: _say("newbie", player, L_BACK))
+	_at(1.9, func() -> void: _dog_say(d2, "cs_dog_bark", 3.0))
+	# two bursts at the lead dog, one wild one at the next, then the click of an empty gun
+	for i in 5:
+		_at(1.65 + i * 0.1, _fp_fire)
 	for i in 4:
-		_at(1.9 + i * 0.1, func() -> void: _fp_shot(lead.global_position + Vector3(0, 0.1, 2.5)))
+		_at(2.35 + i * 0.1, _fp_fire)
+	_at(2.8, func() -> void:
+		if not lead.dead:
+			_kill(lead, lead.global_position + Vector3(0, 0.5, 0), Vector3(0, 0.1, -1), Vector3(0, 1.0, -5.0)))
 	for i in 4:
-		_at(2.75 + i * 0.1, func() -> void: _fp_shot(lead.global_position + Vector3(0, 0.45, 0)))
-	_at(3.0, func() -> void: _kill(lead, lead.global_position + Vector3(0, 0.5, 0), Vector3(0, 0.1, 1), Vector3(0, 1.0, 5.0)))
-	for i in 3:
-		_at(3.9 + i * 0.11, func() -> void: _fp_shot(d2.global_position + Vector3(randf_range(-0.6, 0.6), 0.3, 1.5)))
-	_at(1.6, func() -> void: _say("newbie", player, L_BACK))
-	_at(4.6, func() -> void: _play2("dry_fire", -4.0))
-	_at(4.8, func() -> void: _say("newbie", player, L_EMPTY))
-	_at(4.8, func() -> void: player.drive_aim = false)
+		_at(3.15 + i * 0.1, _fp_fire.bind(1.4))
+	_at(3.7, func() -> void: _play2("dry_fire", -2.0); _rec_v.y += 0.4)
+	_at(3.95, func() -> void: _play2("dry_fire", -4.0); _rec_v.y += 0.3)
+	_at(4.05, func() -> void: _say("newbie", player, L_EMPTY))
+	_at(4.3, func() -> void: player.drive_aim = false; _dog_say(d3, "cs_dog_snarl", 2.0))
 	_cam_fn = func(t: float) -> void:
+		var dt := _dt()
 		var want_yaw := 0.0
-		var want_pitch := -0.06
-		var rate := 2.0
-		if t > 0.9:
-			want_yaw = PI
-			rate = 9.0
+		var want_pitch := -0.08
+		var w := 3.0
+		var z := 0.9
+		var speed := 1.3 if t < 0.5 else 0.0
+		if t >= 0.5 and t < 4.4:
+			# round, hard: a fast spring that overshoots a little, then he tracks the nearest dog
 			var target: Node3D = lead if not lead.dead else d2
-			var to: Vector3 = target.global_position + Vector3(0, 0.4, 0) - player.cam.global_position
+			var at: Vector3 = target.global_position + Vector3(0, 0.45, 0)
+			if t > 3.1:
+				at += Vector3(1.2, 0.4, 0)           # wild, in a panic: over its shoulder
+			var to: Vector3 = at - player.cam.global_position
 			want_yaw = atan2(-to.x, -to.z)
 			want_pitch = asin(clampf(to.normalized().y, -1.0, 1.0))
-		if t > 1.5:
-			rate = 6.0
-		player.drive = Vector3(0, 0, -1.6) if t < 0.9 else (Vector3(0, 0, -1.2) if t > 3.6 else Vector3.ZERO)
-		_fy = lerp_angle(_fy, want_yaw, clampf(get_process_delta_time() * rate, 0.0, 1.0))
-		_fpp = lerpf(_fpp, want_pitch, clampf(get_process_delta_time() * rate, 0.0, 1.0))
-		_fp_look(_fy, _fpp)
+			w = 11.0 if t < 1.3 else 7.0
+			z = 0.62 if t < 1.3 else 0.85
+			speed = -0.5 if t > 1.2 and t < 3.6 else 0.0        # backing off as he fires
+		elif t >= 4.4:
+			want_yaw = 0.0                             # and away, north, flat out
+			want_pitch = -0.05
+			w = 9.0
+			z = 0.7
+			speed = lerpf(0.0, 5.2, _k(t, 4.55, 5.0))
+		_nerves = 2.2
+		_head_to(want_yaw, want_pitch, w, z, dt)
+		_fp_walk(speed, dt, true)
+		_fp_apply(dt)
 	await _hold(5.4)
 	player.drive_aim = false
 
-## 9. Running for it under the heating pipes, two dogs on his heels.
+## 9. Running for it under the heating pipes, two dogs on his heels; a voice from the gate.
 func _s_run() -> void:
 	_fp(false)
+	_fade_loop("cs_breath_scared", -60.0, 0.4)
 	_loop("cs_breath_run", -12.0, "World")
-	_show(newbie, Vector3(69.2, 0, 43.0), 0.0)
-	newbie.walk = 6.0
+	_show(newbie, Vector3(69.2, 0, 43.0), 0.0, "flee")
 	var d2: Beast = dogs[1]
 	var d3: Beast = dogs[2]
 	_place(d2, Vector3(69.8, 0, 47.5), 0.0)
 	_place(d3, Vector3(68.4, 0, 50.0), 0.0)
-	_go(newbie, [Vector3(69.2, 0, 43.0), Vector3(69.0, 0, 6.0), Vector3(66.5, 0, 1.0)], 6.0, {"steps": "step_concrete", "db": -6.0, "run": true})
+	_show(people["vera"], Vector3(36.9, 0, -4.2), -PI * 0.5, "aim")      # at the gate, out of the picture: her voice comes from there
+	_go(newbie, [Vector3(69.2, 0, 43.0), Vector3(69.0, 0, 6.0), Vector3(66.5, 0, 1.0)], 6.0, {"steps": "step_concrete", "db": -6.0})
 	_go(d2, [Vector3(69.8, 0, 47.5), Vector3(69.5, 0, 6.0), Vector3(66.5, 0, 1.5)], 6.05)
 	_go(d3, [Vector3(68.4, 0, 50.0), Vector3(68.8, 0, 6.0), Vector3(66.5, 0, 1.5)], 6.0)
-	_at(1.2, func() -> void: Sfx.at("dog_attack", d2.global_position + Vector3(0, 0.6, 0), 4.0, 14.0))
-	_at(3.4, func() -> void: Sfx.at("dog_idle", d3.global_position + Vector3(0, 0.6, 0), 3.0, 14.0))
+	_at(1.2, func() -> void: _dog_say(d2, "cs_dog_snarl", 3.0))
+	_at(3.4, func() -> void: _dog_say(d3, "cs_dog_bark", 2.0))
 	_at(0.7, func() -> void: _say("newbie", newbie, L_HELP))
-	_at(3.9, func() -> void: _say("vera", null, L_DOWN))
+	_at(3.9, func() -> void: _say("vera", people["vera"], L_DOWN))
 	_cam_fn = func(t: float) -> void:
 		var n := newbie.global_position
 		var from := n + Vector3(2.4, 0.0, -6.0 + t * 0.15)
@@ -490,14 +567,12 @@ func _s_run() -> void:
 		_lens_set(28.0, 2.8, _fd(n + Vector3(0, 1.1, 0)))
 	await _hold(5.6)
 
-## 10. The driveway. A dog leaps; the world slows; a shot from the gate takes it out of the air.
+## 10. The driveway. A dog leaps; the world slows; it takes him off his feet.
 func _s_leap() -> void:
 	_movers.clear()
 	var d2: Beast = dogs[1]
 	var d3: Beast = dogs[2]
-	_show(people["vera"], Vector3(36.9, 0, -4.2), -PI * 0.5, "aim")      # at the gate, out of the picture: her shot comes from there
-	people["vera"].look = Vector3(60, 1, 0.7)
-	_show(newbie, Vector3(61.0, 0, 0.6), PI * 0.5)
+	_show(newbie, Vector3(61.0, 0, 0.6), PI * 0.5, "flee")
 	_go(newbie, [Vector3(61.0, 0, 0.6), Vector3(57.0, 0, 0.5)], 5.5, {"steps": "step_concrete", "db": -6.0})
 	_place(d2, Vector3(66.5, 0, 0.9), PI * 0.5)
 	_place(d3, Vector3(72.0, 0, 1.5), PI * 0.5)
@@ -505,7 +580,7 @@ func _s_leap() -> void:
 	_go(d3, [Vector3(72.0, 0, 1.5), Vector3(64.0, 0, 1.2)], 4.5)
 	var air := [Vector3.ZERO, Vector3.ZERO]
 	_at(0.75, func() -> void:
-		# he spins round to face it, backing off
+		# he spins round to face it
 		_unmove(newbie)
 		newbie.walk = 0.0
 		newbie.pose = "aim"
@@ -513,140 +588,267 @@ func _s_leap() -> void:
 	_at(0.85, func() -> void:
 		_unmove(d2)
 		air[0] = d2.global_position
-		air[1] = newbie.global_position + Vector3(1.3, 0, 0.1)
-		d2.act("wolf:Gallop_Jump", {"from": 0.3, "to": 0.65, "rate": 0.3, "in": 0.06, "flat": true, "hold": true})      # forelegs reaching for him (the fox jump is a hop on the spot: it hung upright)
-		Sfx.at("dog_attack", d2.global_position + Vector3(0, 0.6, 0), 6.0, 14.0)
-		_leap(d2, air[0], air[1], 0.62, 1.4))
-	_at(1.05, func() -> void: _slow(0.12, 0.25))
-	_at(1.1, func() -> void: _play2("cs_whoosh", -8.0, 2.0, 2.5); _fade_track(-1, -22.0, 0.3); _loop("heartbeat_fast", -40.0, "World"); _fade_loop("heartbeat_fast", -6.0, 0.3))
-	_at(1.36, func() -> void:
-		# Vera, from the sandbags at the gate
-		var at := d2.global_position + Vector3(0, 0.55, 0)
-		var from: Vector3 = people["vera"].global_position + Vector3(0, 1.45, 0)
-		Fx.now.tracer(from, at, 1.4)
-		Sfx.play("npc_shot", 0.0)
-		_play2("cs_brass", -14.0)
-		_kill(d2, at, Vector3(1, 0.2, 0), Vector3(1.5, 1.0, 0))
-		_unleap(d2))
-	_at(1.42, func() -> void:
-		_slow(1.0, 0.35)
-		_stop_tracks(0.1)
-		_fade_loop("heartbeat_fast", -60.0, 2.0)
-		_loop("cs_tinnitus", -12.0, "World")
-		_fade_loop("cs_tinnitus", -30.0, 6.0)
-		newbie.act("hit-knockback", {"in": 0.05, "out": 0.4, "rate": 1.2}))
+		air[1] = newbie.global_position + Vector3(0.35, 0, 0.05)
+		d2.look = Vector3.INF
+		d2.walk = 6.4          # its legs keep running through the air (slowed with everything else)
+		_dog_say(d2, "cs_dog_snarl", 6.0)
+		_leap(d2, air[0], air[1], 0.75, 1.05))
+	_at(1.0, func() -> void: _slow(0.14, 0.25))
+	_at(1.05, func() -> void:
+		_play2("cs_whoosh", -8.0, 2.0, 2.5)
+		_fade_track("intro_pulse", -26.0, 0.3)
+		_fade_track("intro_drone", -16.0, 0.3)
+		_loop("heartbeat_fast", -40.0, "World")
+		_fade_loop("heartbeat_fast", -4.0, 0.3))
+	_at(1.62, func() -> void:
+		# it hits him: back to full speed, down he goes, the rifle out of his hands
+		_slow(1.0, 0.12)
+		_stop_track("intro_pulse", 0.15)
+		_play2("cs_dog_hit", 2.0)
+		_play2("cs_grunt", -2.0)
+		_play2("impact_deep", -4.0)
+		_shake_cam(0.5)
+		newbie.act("hit-knockback", {"in": 0.04, "to": newbie.motion.length("hit-knockback") * 0.36, "hold": true, "rate": 1.25})
+		newbie._drop())
+	_at(1.95, func() -> void: _play2("cs_bodyfall", 0.0); _play2("cs_rifle_drop", -6.0))
+	_at(1.75, func() -> void:
+		# the dog comes down on top of him
+		_unleap(d2)
+		var on := newbie.global_position + Vector3(-0.55, 0, 0.0)
+		_leap(d2, d2.global_position, on, 0.15, 0.35)
+		d2.act("bite", {"in": 0.1}))
+	_fill.light_energy = 0.5
 	_cam_fn = func(t: float) -> void:
 		# over his shoulder, swinging round on the asphalt as the dog flies at him
 		var n := newbie.global_position
 		var k := _k(t, 0.5, 1.7)
-		var from := n + Vector3(-2.4 + 0.5 * k, 1.3 + 0.1 * k, 1.7 + 0.35 * k)    # stays off his shoulder: he holds the left of the frame
-		var flying: bool = t > 0.8 and t < 1.6
-		var look: Vector3 = d2.global_position + Vector3(0, 0.85, 0) if flying else n + Vector3(3.0, 1.1, 0.2)      # the dog low enough in the frame to keep its head
-		if not flying and t >= 1.6:
-			look = n + Vector3(2.0, 0.6, 0.4)
-		_put(from, look, 0.01 if t < 1.0 or t > 1.45 else 0.002)
+		var from := n + Vector3(-1.5 + 0.4 * k, 1.25, 2.6 + 0.3 * k)
+		if t >= 1.6:          # the hit: wide and low on the asphalt, to see him go down under it
+			from = n + Vector3(3.0, 0.45, -0.9)
+		var flying: bool = t > 0.8 and t < 1.65
+		var look: Vector3 = d2.global_position + Vector3(0, 0.85, 0) if flying else n + Vector3(2.5, 1.0, 0.2)
+		if t >= 1.6:
+			look = n + Vector3(-0.6, 0.35, 0.0)
+		_put(from, look, 0.01 if t < 1.0 or t > 1.6 else 0.002)
 		var f: Vector3 = d2.global_position + Vector3(0, 0.5, 0) if t > 0.75 else n + Vector3(0, 1.4, 0)
-		_lens_set(50.0, 2.0, _fd(f))
-	await _hold(2.4)
+		_lens_set(50.0 if t < 1.6 else 28.0, 2.0, _fd(f))
+	await _hold(2.6)
 
-## 11. Reverse: the gate. The stalkers fire over him; the last dog drops; Belov calls it.
-func _s_gate() -> void:
+## 11. His eyes, on his back: the dog over him, teeth at his face; a shot from the gate.
+func _s_pinned() -> void:
 	_movers.clear()
 	_slow(1.0, 0.0)
+	var d2: Beast = dogs[1]
+	newbie.visible = true
+	newbie.headless = true
+	var pos: Vector3 = world.ground.on(DOWN_AT)
+	newbie.global_position = pos
+	newbie.rotation.y = -PI * 0.5                  # knocked over backwards: the head to the west
+	newbie.act("hit-knockback", {"in": 0.0, "from": newbie.motion.length("hit-knockback") * 0.3, "to": newbie.motion.length("hit-knockback") * 0.36, "hold": true})
+	newbie.motion.cut()
+	_unleap(d2)
+	_unmove(d2)
+	_place(d2, pos, PI * 0.5)          # placed over his chest each frame below, facing his face (west)
+	_stop_track("intro_pulse", 0.05)
+	_fade_track("intro_drone", -8.0, 1.5)
+	_at(0.0, func() -> void: _dog_say(d2, "cs_dog_snarl", 6.0))
+	_at(0.3, func() -> void: _say("newbie", player, L_OFF))
+	_at(0.9, func() -> void: d2.act("bite"); _dog_say(d2, "cs_dog_growl", 6.0))
+	_at(1.5, func() -> void: _play2("cs_grunt", -2.0); d2.act("bite"))
+	_at(2.05, func() -> void: d2.act("infernal:Attack(2)", {"rate": 1.4}); _dog_say(d2, "cs_dog_snarl", 6.0))
+	_at(2.45, func() -> void:
+		# Vera, from the sandbags at the gate
+		var head := d2.global_position + Vector3(-0.5, 0.75, 0)
+		_snd3("npc_shot", GATE + Vector3(-1.6, 1.5, -4.2), 4.0, 30.0, 10.0)
+		_play2("cs_brass", -18.0)
+		_splatter(1.0)
+		_kill(d2, head, Vector3(1.0, 0.3, 0.4).normalized(), Vector3(0.5, 1.2, 4.0), false)
+		Fx.now.stain("splat", world.ground.on(d2.global_position + Vector3(0.6, 0, 0.3), 0.02), Vector3.UP, Vector2(1.4, 1.4), Vector3.FORWARD)
+		_shake_cam(0.35)
+		_stop_tracks(0.1)
+		_fade_loop("heartbeat_fast", -60.0, 2.5)
+		_loop("cs_tinnitus", -10.0, "World")
+		_fade_loop("cs_tinnitus", -30.0, 6.0))
+	_at(2.7, func() -> void: _play2("cs_grunt", -8.0))
+	var ys := {"y": 0.0, "p": 0.0}
+	_cam_fn = func(t: float) -> void:
+		# lying on his back: the eye at his head, looking up at what is on him; it jerks with the fight
+		var dt := _dt()
+		var eye := newbie.joint("head") + Vector3(0, 0.08, 0)
+		var chest := newbie.joint("chest")
+		if not d2.dead:
+			# standing over him, lunging at his face
+			var lunge := maxf(0.0, sin(t * 9.0)) * 0.12 + sin(t * 23.0) * 0.02
+			d2.global_position = Vector3(chest.x + 0.95 - lunge, world.ground.at(chest.x, chest.z), chest.z + sin(t * 3.0) * 0.05)
+			d2.look = eye
+		var at: Vector3 = d2.joint("head") if not d2.dead else eye + Vector3(1.0, 1.4, 0.4)
+		var to: Vector3 = at - eye
+		var shake := (0.035 if not d2.dead else 0.008) * Vector2(sin(t * 23.0) + sin(t * 37.0 + 1.0) * 0.6, cos(t * 19.0) + sin(t * 31.0 + 2.0) * 0.6)
+		ys["y"] = lerp_angle(float(ys["y"]), atan2(-to.x, -to.z), clampf(dt * 8.0, 0.0, 1.0))
+		ys["p"] = lerpf(float(ys["p"]), asin(clampf(to.normalized().y, -1.0, 1.0)), clampf(dt * 8.0, 0.0, 1.0))
+		cam.global_position = eye
+		cam.rotation = Vector3(float(ys["p"]) + shake.y, float(ys["y"]) + shake.x, sin(t * 5.0) * 0.12 - 0.25)
+		_lens_set(22.0, 2.0, eye.distance_to(at))
+	_fill.light_energy = 0.6
+	await _hold(3.6)
+
+## 12. Low by his boots: the stalkers come out of the gate at a walk, firing; the last dog drops.
+func _s_gate() -> void:
+	_movers.clear()
+	_splatter(0.0)
+	_fill.light_energy = 0.0
+	_expo = 0.32          # the lamps at the gate light the mist
 	var d3: Beast = dogs[2]
-	_show(people["vera"], Vector3(36.9, 0, -4.2), -PI * 0.5, "aim")
-	_show(people["tolik"], Vector3(36.8, 0, 4.4), -PI * 0.5, "aim")
-	_show(people["belov"], Vector3(38.3, 0, 1.4), -PI * 0.5, "aim")
-	_show(people["grisha"], Vector3(35.2, 0, -1.9), -PI * 0.5, "aim")
-	_show(newbie, Vector3(56.4, 0, -1.6), -PI * 0.5, "crouch")
-	newbie.look = Vector3(66, 0.5, 1.5)
+	newbie.headless = false
+	_show(people["vera"], Vector3(38.5, 0, -3.6), -PI * 0.5, "advance")
+	_show(people["tolik"], Vector3(38.0, 0, 3.8), -PI * 0.5, "advance")
+	_show(people["belov"], Vector3(39.4, 0, 1.2), -PI * 0.5, "advance")
+	_show(people["grisha"], Vector3(37.2, 0, -1.4), -PI * 0.5, "advance")
 	for k in ["vera", "tolik", "belov", "grisha"]:
-		people[k].look = Vector3(70, 1.0, 1.0)
-	_place(d3, Vector3(70.0, 0, 1.8), PI * 0.5)
-	_go(d3, [Vector3(70.0, 0, 1.8), Vector3(52.0, 0, 1.6)], 6.3)
-	_at(0.2, func() -> void: _say("belov", people["belov"], "Contact! From the east!"))
+		var p: Person = people[k]
+		_go(p, [p.global_position, p.global_position + Vector3(4.2, 0, 0)], 0.65, {"steps": "step_concrete", "db": -14.0, "face": Vector3(80, 0, p.global_position.z)})
+		p.look = Vector3(70, 1.0, 1.0)
+	_place(d3, Vector3(72.0, 0, 3.0), PI * 0.5)
+	_go(d3, [Vector3(72.0, 0, 3.0), Vector3(62.0, 0, 2.2), Vector3(52.0, 0, 1.6)], 6.3)
+	_at(0.15, func() -> void: _say("belov", people["belov"], "Contact! From the east!"))
+	_at(0.4, func() -> void: _dog_say(d3, "cs_dog_snarl", 4.0))
 	for i in 5:
 		_at(0.9 + i * 0.13, func() -> void: _npc_shot(people["tolik"], d3.global_position + Vector3(0, 0.6, 0) + Vector3(randf_range(-1, 1), randf_range(-0.2, 0.5), randf_range(-1, 1))))
 	_at(1.3, func() -> void: _npc_shot(people["belov"], d3.global_position + Vector3(0, 0.6, 0) + Vector3(0, 0.3, 1.2)))
 	_at(1.55, func() -> void: _npc_shot(people["grisha"], d3.global_position + Vector3(0, 0.6, 0) + Vector3(0.5, 0.0, -1.4)))
+	_at(1.75, func() -> void: _say("grisha", people["grisha"], L_KID))
 	for i in 4:
 		_at(2.05 + i * 0.12, func() -> void: _npc_shot(people["tolik"], d3.global_position + Vector3(0, 0.5, 0)))
 	_at(2.3, func() -> void: _kill(d3, d3.global_position + Vector3(0, 0.5, 0), Vector3(1, 0.15, 0), Vector3(-5.0, 0.6, 0)))
 	_at(3.2, func() -> void: _say("tolik", people["tolik"], "Dead."))
-	_at(1.75, func() -> void: _say("grisha", people["grisha"], L_KID))
 	_at(4.2, func() -> void: _say("vera", people["vera"], "Got one."))
 	_at(5.4, func() -> void: _say("belov", people["belov"], L_CEASE))
 	_at(5.6, func() -> void:
 		for k in ["vera", "tolik", "belov", "grisha"]:
 			people[k].pose = "stand"
-			people[k].look = newbie.global_position + Vector3(0, 1.5, 0))
+			people[k].look = newbie.global_position + Vector3(0, 0.6, 0))
+	# he lies where he fell; we are down by his boots, looking up the drive at the gate
+	newbie.visible = true
+	newbie.global_position = world.ground.on(DOWN_AT)
+	newbie.rotation.y = -PI * 0.5
 	_cam_fn = func(t: float) -> void:
-		var from: Vector3 = world.ground.on(Vector3(58.5, 0, 2.6), 1.15)
-		var look := Vector3(37.5, 1.3, -0.5)
+		var from: Vector3 = world.ground.on(Vector3(59.4, 0, -0.75), 0.42)       # beside his boots, low on the asphalt
+		var look := Vector3(40.0, 1.4, 0.4)
 		_put(from, look, 0.004)
-		# on Vera first, then the dog runs into the near field
-		var f: float = _fd(people["vera"].global_position + Vector3(0, 1.4, 0))
-		_lens_set(85.0, 2.8, f)
+		var f: float = _fd(people["belov"].global_position + Vector3(0, 1.4, 0))
+		_lens_set(70.0, 2.8, f)
 	await _hold(6.6)
 
-## 12. His eyes again, on the ground: the dead dog, the tinnitus, then Belov walking out.
+## 13. His eyes, propped up on his hands: his own legs, the rifle beside him; Belov walking round to him.
 func _s_after() -> void:
 	_movers.clear()
-	newbie.visible = false
-	_fp(true, Vector3(57.4, 0, 0.5), -PI * 0.5)
-	player.eye_h = 0.85
-	player.drive_aim = false
+	_expo = 0.6
 	var b: Person = people["belov"]
-	_show(b, Vector3(38.8, 0, 1.2), -PI * 0.5)
-	b.pose = "stand"
+	for k in ["vera", "tolik", "grisha"]:
+		var p: Person = people[k]
+		p.visible = true
+		p.pose = "stand"
+	_show(b, Vector3(48.5, 0, -2.4), -PI * 0.5, "stand")
 	b.look = Vector3.INF
-	_at(0.6, func() -> void: _go(b, [Vector3(38.8, 0, 1.2), Vector3(55.2, 0, 0.7)], 1.6, {"steps": "step_concrete", "db": -10.0}))
-	_at(2.6, func() -> void: player.drive_low = true)
-	_at(0.2, func() -> void: _fade_loop("cs_breath_run", -22.0, 6.0))
+	# your body: on the asphalt, leaning back on both hands, legs out in front (the first frame of
+	# getting up), the rifle by your right hand
+	newbie.visible = true
+	newbie.headless = true
+	newbie.armed = false
+	newbie.motion.stop_act()
+	newbie.pose = "propped"
+	newbie.global_position = world.ground.on(DOWN_AT)
+	newbie.rotation.y = -PI * 0.5            # facing east, the way he fell
+	newbie.motion.cut()
+	# the rifle he dropped, on the asphalt by his right hand, its torch still on
+	if newbie._dropped and is_instance_valid(newbie._dropped):
+		var g: Node3D = newbie._dropped
+		g.get_parent().remove_child(g)
+		add_child(g)
+		g.global_transform = Transform3D(Basis.looking_at(Vector3(1, 0, 0.6).normalized(), Vector3(0, 0.2, 1).normalized()), world.ground.on(DOWN_AT + Vector3(0.45, 0, 0.55), 0.04))
+		newbie._dropped = null
+	var to_him := func() -> void:
+		var tw := create_tween()
+		tw.tween_property(b, "rotation:y", _yaw_from(b.global_position, newbie.global_position), 0.7).set_trans(Tween.TRANS_SINE)
+		b.look = newbie.joint("head")
+	# round the north side of him and into his view, not up behind him
+	_at(0.6, func() -> void: _go(b, [Vector3(48.5, 0, -2.4), Vector3(52.0, 0, -3.2), Vector3(57.5, 0, -3.0), Vector3(59.4, 0, -1.0)], 1.5, {"steps": "step_concrete", "db": -10.0, "done": to_him}))
+	_at(0.2, func() -> void: _loop("cs_breath_pant", -40.0, "World"); _fade_loop("cs_breath_pant", -10.0, 1.0))
 	_at(3.0, func() -> void: _fade_loop("cs_tinnitus", -60.0, 5.0))
-	_at(5.2, func() -> void: _play2("cs_gate", -16.0))
-	_at(6.4, func() -> void: _say("vera", null, L_ALIVE))
-	var dead_at := _body_at(dogs[1], Vector3(59.5, 0, 0.8))
-	_fy = _yaw_to(dead_at) + 0.5
-	_fpp = -0.5
+	_at(5.2, func() -> void: _snd3("cs_gate", GATE + Vector3(0, 1, 0), -6.0, 12.0, 6.0))
+	_at(6.4, func() -> void: _say("vera", people["vera"], L_ALIVE))
+	_at(7.6, func() -> void: _fade_loop("cs_breath_pant", -18.0, 3.0))
+	var fwd := -PI * 0.5
+	var aim := {"y": fwd + 0.15, "p": -0.55, "vy": 0.0, "vp": 0.0}
+	_fill.light_energy = 0.7          # the faint light there is, on your own legs and hands
 	_cam_fn = func(t: float) -> void:
-		# down at the dog for a breath, then up at the gate
-		var want_yaw := _yaw_to(dead_at) if t < 2.4 else _yaw_to(b.global_position)
-		var want_pitch := -0.5 if t < 2.4 else -0.02
-		_fy = lerp_angle(_fy, want_yaw, clampf(get_process_delta_time() * 1.4, 0.0, 1.0))
-		_fpp = lerpf(_fpp, want_pitch, clampf(get_process_delta_time() * 1.2, 0.0, 1.0))
-		_fp_look(_fy + sin(t * 1.7) * 0.006, _fpp + sin(t * 2.3) * 0.005)
-		fp_lens.dof_blur_far_distance = lerpf(4.0, 30.0, _k(t, 2.0, 5.0))
+		var dt := _dt()
+		# down over your legs, at your hand and the rifle, then round to the left for Belov
+		var want_y := fwd + 0.1 * sin(t * 0.7)
+		var want_p := -0.62          # down your body to your boots
+		if t > 1.8 and t < 3.6:
+			want_y = fwd - 0.95          # your right hand on the asphalt, the rifle beside it
+			want_p = -0.8
+		elif t >= 3.6:
+			var to: Vector3 = b.global_position + Vector3(0, 1.55, 0) - newbie.joint("head")
+			want_y = fwd + clampf(wrapf(atan2(-to.x, -to.z) - fwd, -PI, PI), -1.9, 1.9)
+			want_p = asin(clampf(to.normalized().y, -1.0, 1.0))
+		var w := 2.6
+		var e := wrapf(want_y - float(aim["y"]), -PI, PI)
+		aim["vy"] = float(aim["vy"]) + (w * w * e - 2.0 * 0.95 * w * float(aim["vy"])) * dt
+		aim["y"] = float(aim["y"]) + float(aim["vy"]) * dt
+		aim["vp"] = float(aim["vp"]) + (w * w * (want_p - float(aim["p"])) - 2.0 * 0.95 * w * float(aim["vp"])) * dt
+		aim["p"] = float(aim["p"]) + float(aim["vp"]) * dt
+		var breath := sin(t * 2.6) * 0.012
+		cam.global_position = _eye() + Vector3(0, breath, 0)
+		cam.rotation = Vector3(float(aim["p"]) + breath * 0.6, float(aim["y"]), -float(aim["vy"]) * 0.04 + sin(t * 1.3) * 0.01)
+		_lens_set(18.0, 2.4, lerpf(1.2, 6.0, _k(t, 3.2, 5.0)))
 	_music("intro_theme", -40.0)
-	_fade_track(-1, -16.0, 10.0)
+	_fade_track("intro_theme", -16.0, 10.0)
 	await _hold(9.5)
 	await _wait_say("belov", b, "Newbie. Report.")
 
-## 13. On his feet: "What is this place?" Belov's answer, cut to what he talks about.
+## Your eyes in the newbie's body (first person in shots that show it): in front of the top of the
+## neck, where the folded head would be.
+func _eye() -> Vector3:
+	var h := newbie.joint("head")
+	var n := newbie.joint("neck")
+	var up := (h - n).normalized()
+	var fwd := -newbie.global_basis.z
+	return h + up * 0.1 + (fwd - up * fwd.dot(up)).normalized() * 0.12
+
+## 14. On his feet: "What is this place?" Belov's answer, cut to what he talks about.
 func _s_talk() -> void:
 	var b: Person = people["belov"]
-	if b.global_position.distance_to(Vector3(55.2, 0, 0.7)) > 0.4:
-		_go(b, [b.global_position, Vector3(55.2, 0, 0.7)], 1.3, {"steps": "step_concrete", "db": -10.0})
-	b.look = player.cam.global_position
+	_unmove(b)
+	b.walk = 0.0
 	b.talking = true
-	# he gets up and asks
+	# he gets up (the rest of the clip), seen from his own eyes
+	newbie.act("laytoidle", {"from": 0.3, "in": 0.25, "rate": 0.9})
+	var aim := {"y": _yaw_from(_eye(), b.joint("head")), "p": 0.1}
 	_cam_fn = func(t: float) -> void:
-		player.eye_h = lerpf(0.85, 1.65, _k(t, 0.0, 1.4))
-		_fp_look(_yaw_to(b.global_position), lerpf(-0.02, 0.03, _k(t, 0.0, 1.4)))
-		fp_lens.dof_blur_far_distance = 8.0
-	_at(0.2, func() -> void: _fade_loop("cs_breath_run", -60.0, 2.0))
-	await _hold(1.4)
+		var dt := _dt()
+		var to: Vector3 = b.joint("head") - _eye()
+		aim["y"] = lerp_angle(float(aim["y"]), atan2(-to.x, -to.z), clampf(dt * 3.0, 0.0, 1.0))
+		aim["p"] = lerpf(float(aim["p"]), asin(clampf(to.normalized().y, -1.0, 1.0)), clampf(dt * 3.0, 0.0, 1.0))
+		cam.global_position = _eye()
+		cam.rotation = Vector3(float(aim["p"]) + sin(t * 2.0) * 0.006, float(aim["y"]), sin(t * 1.1) * 0.012)
+		_lens_set(24.0, 2.4, to.length())
+	b.look = _eye()
+	_at(0.2, func() -> void: _fade_loop("cs_breath_pant", -26.0, 2.0); _play2("cs_grunt", -12.0))
+	_at(1.0, func() -> void: b.look = _eye())
+	await _hold(2.4)
+	var stand_at: Vector3 = world.ground.on(Vector3(newbie.joint("hips").x, 0, newbie.joint("hips").z))
+	_at(st + 0.5, func() -> void: b.look = _eye())
 	await _wait_say("newbie", player, L_PACK)
 	await _hold(st + 0.3)
 	await _wait_say("newbie", player, "I'm new here. What is this place?")
 	await _hold(st + 0.5)
 	# Belov, and over his words, the outpost
-	_unmove(b)
-	b.walk = 0.0
-	b.global_position = world.ground.on(Vector3(55.2, 0, 0.7))
-	_fp(false)
-	_show(newbie, player.global_position, player.rotation.y)
-	newbie.pose = "stand"
+	_fade_loop("cs_breath_pant", -60.0, 2.0)
+	newbie.headless = false
+	newbie.armed = false          # his rifle is still on the asphalt
+	_show(newbie, stand_at, _yaw_from(stand_at, b.global_position), "stand")
 	newbie.look = b.global_position + Vector3(0, 1.6, 0)
 	b.look = newbie.global_position + Vector3(0, 1.6, 0)
 	var dur := _say("belov", null, BELOV_HELLO)      # over the cutaways too: not from where he stands
@@ -664,22 +866,27 @@ func _s_talk() -> void:
 	var kuz: Person = people["kuzmich"]
 	var view := {"n": 0}
 	var set_view := func(n: int) -> void: view["n"] = n
-	# sentence: 0 new one, 1 listen, 2 south-east, 3 nobody knows, 4 radio, 5 learn the camp (Kuzmich, Vera, Grisha), 6 tonight, 7 live till morning
+	# sentences: 0 new one, 1 listen, 2 south-east, 3 nobody knows, 4 radio, 5 tonight you rest,
+	# 6 learn the camp (Kuzmich, Vera, Grisha), 7 tomorrow night, 8 live till morning
 	_at(t0 + marks[2], set_view.bind(1))
 	_at(t0 + marks[3], set_view.bind(2))
 	_at(t0 + marks[4], set_view.bind(3))
-	_at(t0 + marks[5], set_view.bind(4))
-	_at(t0 + marks[5] + (marks[6] - marks[5]) * 0.36, set_view.bind(5))
-	_at(t0 + marks[5] + (marks[6] - marks[5]) * 0.68, set_view.bind(6))
-	_at(t0 + marks[6], set_view.bind(7))
-	_at(t0 + marks[7], set_view.bind(8))
+	_at(t0 + marks[5], set_view.bind(0))
+	_at(t0 + marks[6], set_view.bind(4))
+	_at(t0 + marks[6] + (marks[7] - marks[6]) * 0.36, set_view.bind(5))
+	_at(t0 + marks[6] + (marks[7] - marks[6]) * 0.68, set_view.bind(6))
+	_at(t0 + marks[7], set_view.bind(7))
+	_at(t0 + marks[8], set_view.bind(8))
+	_at(t0 + marks[2], func() -> void: b.look = b.global_position + Vector3(30, 1.4, 30))          # south-east, at the dark
+	_at(t0 + marks[3] - 0.3, func() -> void: b.look = newbie.global_position + Vector3(0, 1.6, 0))
 	_at(t0 + marks[4] + 0.6, func() -> void: Sfx.at("radio_static", grisha.global_position + Vector3(-1, 1, -1), -14.0, 4.0))
-	_at(t0 + marks[5] + (marks[6] - marks[5]) * 0.36 + 0.5, func() -> void: vera.look = cam.global_position)
-	_at(t0 + marks[5] + 0.2, func() -> void: kuz.act("head-nod", {"only": ["neck", "head"], "in": 0.3, "out": 0.5}))
-	_at(t0 + marks[5] + (marks[6] - marks[5]) * 0.68 + 0.3, func() -> void: grisha.look = cam.global_position)
-	_at(t0 + marks[6] + 0.4, func() -> void: tolik.look = cam.global_position)
+	_at(t0 + marks[6] + (marks[7] - marks[6]) * 0.36 + 0.5, func() -> void: vera.look = cam.global_position)
+	_at(t0 + marks[6] + 0.2, func() -> void: kuz.act("head-nod", {"only": ["neck", "head"], "in": 0.3, "out": 0.5}))
+	_at(t0 + marks[6] + (marks[7] - marks[6]) * 0.68 + 0.3, func() -> void: grisha.look = cam.global_position)
+	_at(t0 + marks[8] + 0.4, func() -> void: tolik.look = cam.global_position)
 	_cam_fn = func(t: float) -> void:
 		var lt := t - t0
+		_fill.light_energy = 0.0
 		match int(view["n"]):
 			0, 7:          # Belov, over the newbie's shoulder
 				var bh := b.global_position + Vector3(0, 1.6, 0)
@@ -687,12 +894,15 @@ func _s_talk() -> void:
 				var side := (bh - nh).cross(Vector3.UP).normalized()
 				_put(nh + side * 0.45 + Vector3(0, 0.05, 0) + (nh - bh).normalized() * 0.6, bh, 0.003)
 				_lens_set(85.0, 2.0, _fd(bh))
-			1:             # the plant on the skyline, long lens, high over the district
-				_fog = 0.28
-				_put(Vector3(96.0, 42.0, 101.0) + Vector3(lt * 0.25, -lt * 0.05, lt * 0.3), Vector3(505, 58, 615), 0.0012)
-				_lens_set(110.0, 8.0, 650.0)
+				_fill.light_energy = 0.25
+			1:             # Belov close, side on, looking out to the south-east where they come from
+				var bh := b.global_position + Vector3(0, 1.62, 0)
+				var se := Vector3(1, 0, 1).normalized()
+				var right := se.cross(Vector3.UP)
+				_put(bh + right * 1.3 + se * 0.5 + Vector3(0, -0.02, 0) + right * lt * 0.02, bh + se * 0.3, 0.002)
+				_lens_set(100.0, 1.8, _fd(bh))
+				_fill.light_energy = 0.3
 			2:             # the yard in the mist, from the gate
-				_fog = 1.0
 				_put(world.ground.on(Vector3(35.5 - lt * 0.12, 0, 0.8), 2.0), Vector3(6, 1.2, 12), 0.002)
 				_lens_set(32.0, 4.0, 30.0)
 			3:             # the dead radio, Grisha behind it: from his side of the table, above the grass
@@ -707,8 +917,8 @@ func _s_talk() -> void:
 				var kh := kuz.global_position + Vector3(0, 1.55, 0)
 				_put(kh + Vector3(2.6, -0.1, -0.9), kh, 0.003)
 				_lens_set(70.0, 2.0, _fd(kh))
+				_fill.light_energy = 0.2
 			5:             # Vera by the fire with her rifle
-				# seated at the fire: from in front of her, a little to her right
 				var vh := vera.global_position + Vector3(0, 0.5, 0)       # bent over the rifle: her head is low
 				var vf := -vera.global_basis.z
 				var vr := vera.global_basis.x
@@ -720,15 +930,17 @@ func _s_talk() -> void:
 				var gr := grisha.global_basis.x
 				_put(gh + gf * 2.0 - gr * 0.8 + Vector3(0, 0.25, 0), gh, 0.003)      # in front of him, over his work
 				_lens_set(50.0, 2.0, _fd(gh))
+				_fill.light_energy = 0.2
 			8:             # Tolik at the north fence, looking out
 				var th := tolik.global_position + Vector3(0, 1.75, 0)
 				var tf := -tolik.global_basis.z
 				var tr := tolik.global_basis.x
 				_put(th + tf * 2.4 + tr * 1.0 + Vector3(0, -0.1, 0), th + Vector3(0, -0.15, 0), 0.003)      # from the gate: the mask, the camp behind him
 				_lens_set(60.0, 2.2, _fd(th))
+				_fill.light_energy = 0.25
 	await _hold(t0 + dur + 0.6)
 
-## 14. Tolik's word on the Zone, then up over the outpost to the plant, and the title.
+## 15. Tolik's word on the Zone, then up over the outpost to the plant, and the title.
 func _s_title() -> void:
 	_movers.clear()
 	var tolik: Person = people["tolik"]
@@ -739,10 +951,11 @@ func _s_title() -> void:
 	_show(people["vera"], VERA_AT, atan2(-(WorldScript.CAMP.x - VERA_AT.x), -(WorldScript.CAMP.z - VERA_AT.z)), "clean")
 	_show(people["grisha"], Vector3(3.2, 0, 13.6), -PI * 0.6, "stand")
 	_show(b, Vector3(9.2, 0, 9.4), PI * 0.25, "guard")
-	_show(newbie, Vector3(2.6, 0, 3.2), PI)
+	_show(newbie, Vector3(2.6, 0, 3.2), PI, "stand")
 	_show(people["kuzmich"], Vector3(-7.3, 0, 3.1), -PI * 0.5, "stand")
 	newbie.look = tolik.global_position + Vector3(0, 1.7, 0)
 	tolik.look = newbie.global_position + Vector3(0, 1.6, 0)
+	_fill.light_energy = 0.25
 	_cam_fn = func(t: float) -> void:
 		var th := tolik.global_position + Vector3(0, 1.72, 0)
 		var nh := newbie.global_position + Vector3(0, 1.6, 0)
@@ -751,16 +964,17 @@ func _s_title() -> void:
 	await _hold(0.4)
 	await _wait_say("tolik", tolik, "Zone is alive. It watches you. Respect it, and it lets you live.")
 	tolik.look = Vector3.INF
+	_fill.light_energy = 0.0
 	_go(newbie, [newbie.global_position, Vector3(4.6, 0, 9.0)], 1.3, {"steps": "step_gravel", "db": -14.0})
 	var t0 := st
 	_at(t0 + 0.6, func() -> void: _say("grisha", people["grisha"], L_WELCOME))
 	# the crane: from the fire up over the yard, the district and the plant beyond
 	_play2("cs_swell", -10.0, 0.0, 0.0, 4.5)
 	_at(t0 + 5.0, func() -> void: _play2("cs_riser", -10.0))
-	_fade_track(-1, -6.0, 6.0)
+	_fade_track("intro_theme", -6.0, 6.0)
 	_at(t0 + 8.2, func() -> void: _title_slam())
 	_at(t0 + 8.2, func() -> void: _play2("cs_braam", -2.0); _play2("impact_deep", 0.0); _play2("em_boom", -10.0))
-	_at(t0 + 15.0, func() -> void: _fade_black(1.0, 3.5); _fade_track(-1, -60.0, 4.0); _fade_loop("amb_ext_wind", -60.0, 4.0))
+	_at(t0 + 15.0, func() -> void: _fade_black(1.0, 3.5); _fade_track("intro_theme", -60.0, 4.0); _fade_loop("cs_wind_night", -60.0, 4.0))
 	_cam_fn = func(t: float) -> void:
 		var k := _k(t - t0, 0.0, 9.5)
 		var k2 := _k(t - t0, 7.5, 18.0)
@@ -768,6 +982,7 @@ func _s_title() -> void:
 		var from := Vector3(1.0, 1.5, 0.5).lerp(Vector3(-24.0, 44.0, -30.0), k).lerp(Vector3(-27.0, 50.0, -33.0), k2)
 		var look := Vector3(6.0, 1.2, 12.0).lerp(Vector3(170.0, 22.0, 150.0), _k(t - t0, 1.0, 10.0))
 		_fog = lerpf(1.0, 0.32, k)          # the air clears as we rise: the plant on the skyline behind the title
+		_expo = lerpf(0.6, 0.1, k)          # and it stays night: the lens stops down, the picture does not brighten
 		_put(from, look, 0.0015)
 		_lens_set(lerpf(28.0, 24.0, k), lerpf(2.8, 8.0, k), lerpf(8.0, 300.0, k))
 	await _hold(t0 + 19.0)
@@ -789,11 +1004,16 @@ func _put(from: Vector3, to: Vector3, hand := 0.0) -> void:
 func _lens_set(mm: float, f: float, focus: float) -> void:
 	lens.frustum_focal_length = mm
 	lens.exposure_aperture = f
+	# the aperture is for the depth of field: the picture stays as bright whatever it is
+	lens.exposure_multiplier = pow(f / 2.8, 2.0) * _expo
 	lens.frustum_focus_distance = clampf(focus, 0.3, 2000.0)
 
 ## How far a point is in front of the lens (along its axis): the focus distance for it.
 func _fd(p: Vector3) -> float:
 	return maxf(0.3, (p - cam.global_position).dot(-cam.global_basis.z))
+
+func _dt() -> float:
+	return clampf(get_process_delta_time(), 0.0, 0.05)
 
 ## Your own eyes and gun (player.gd), or the film camera.
 func _fp(on: bool, at := Vector3.INF, yaw := 0.0) -> void:
@@ -808,26 +1028,101 @@ func _fp(on: bool, at := Vector3.INF, yaw := 0.0) -> void:
 			player.cam.rotation = Vector3.ZERO
 		player.cam.attributes = fp_lens
 		player.eye_h = 1.65
+		player.flashlight.visible = true
+		player.flashlight.shadow_enabled = false          # else the gun throws a shaft of shadow into the mist
+		for c in player.flashlight.get_children():
+			if c is Light3D:
+				(c as Light3D).shadow_enabled = false
 		player.cam.current = true
 	else:
 		player.drive = Vector3.ZERO
+		player.cine_head = Vector3.ZERO
 		cam.current = true
 
-func _fp_look(yaw: float, pitch: float) -> void:
-	player.rotation.y = yaw
-	player.cam.rotation.x = pitch
+func _fp_reset(yaw: float, pitch: float) -> void:
+	_fy = yaw
+	_fpp = pitch
+	_fyv = 0.0
+	_fppv = 0.0
+	_rec = Vector2.ZERO
+	_rec_v = Vector2.ZERO
+	_roll = 0.0
+	_walk = 0.0
+	_dip = 0.0
+	_fp_apply(0.0)
+
+## Turn the head towards (yaw, pitch) like a real one: a spring of `w` radians a second and damping
+## `z`, so it starts quickly and eases in (and overshoots a little below 1).
+func _head_to(yaw: float, pitch: float, w: float, z: float, dt: float) -> void:
+	var e := wrapf(yaw - _fy, -PI, PI)
+	_fyv += (w * w * e - 2.0 * z * w * _fyv) * dt
+	_fy += _fyv * dt
+	_fppv += (w * w * (pitch - _fpp) - 2.0 * z * w * _fppv) * dt
+	_fpp += _fppv * dt
+
+## Walk at `speed` (negative: backing off) the way the head points, eased in and out.
+func _fp_walk(speed: float, dt: float, quick := false) -> void:
+	_walk = move_toward(_walk, speed, dt * (6.0 if quick else 1.6))
+	player.drive = Vector3(-sin(_fy), 0, -cos(_fy)) * _walk
+
+## The head as the film has it: where it turned to, the recoil coming back, the wander of a scared
+## man, a dip and a lean through a fast turn. The gun keeps its own sway (viewmodel.gd).
+func _fp_apply(dt: float) -> void:
+	if dt > 0.0:
+		_rec_v += (-_rec * 230.0 - _rec_v * 22.0) * dt
+		_rec += _rec_v * dt
+	var t := _hand_t
+	var wander := Vector2(sin(t * 0.83) * 0.007 + sin(t * 2.3 + 1.0) * 0.003 + sin(t * 7.1) * 0.0012,
+		sin(t * 1.21 + 0.5) * 0.005 + sin(t * 0.41) * 0.004 + sin(t * 6.3 + 2.0) * 0.001) * _nerves
+	var turn := clampf(_fyv, -6.0, 6.0)
+	player.rotation.y = _fy + _rec.x + wander.x
+	player.cam.rotation.x = clampf(_fpp + _rec.y + wander.y - absf(turn) * 0.018, -1.3, 1.3)
+	_roll = lerpf(_roll, clampf(turn * 0.03, -0.1, 0.1), clampf(dt * 7.0, 0.0, 1.0))
+	player.cine_head = Vector3(sin(t * 0.7) * 0.01 * _nerves, -absf(turn) * 0.012 - _dip, _roll + sin(t * 0.53) * 0.006 * _nerves)
 
 func _yaw_to(p: Vector3) -> float:
 	var d := p - player.global_position
 	return atan2(-d.x, -d.z)
 
-## A shot of yours at that point: the real gun, its sound, flash and kick, and the hole it makes.
-func _fp_shot(at: Vector3) -> void:
-	var from: Vector3 = player.cam.global_position
-	var to: Vector3 = (at - from).normalized()
-	var yaw := atan2(-to.x, -to.z)
-	player.rotation.y = lerp_angle(player.rotation.y, yaw, 0.6)
+static func _yaw_from(a: Vector3, b: Vector3) -> float:
+	return atan2(-(b.x - a.x), -(b.z - a.z))
+
+## One round from your rifle: the real gun (sound, flash, kick, and the hole where it lands), a
+## recoil that climbs, and if the line from your eye passes through a dog, it is hit.
+## `wild`: the hands shake, the round goes anywhere near where you look.
+func _fp_fire(wild := 0.0) -> void:
 	player.fire_now()
+	_rec_v += Vector2(randf_range(-0.6, 0.6) * (1.0 + wild), randf_range(1.6, 2.4))
+	var from: Vector3 = player.cam.global_position
+	var dir: Vector3 = -player.cam.global_basis.z
+	dir = (dir + player.cam.global_basis * Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.012 * (1.0 + wild * 3.0)).normalized()
+	var best: Beast = null
+	var best_along := INF
+	for d in dogs:
+		if d.dead or not d.visible:
+			continue
+		var c: Vector3 = d.global_position + Vector3(0, 0.5, 0)
+		var along := (c - from).dot(dir)
+		if along < 0.5:
+			continue
+		if (from + dir * along).distance_to(c) < 0.45 and along < best_along:
+			best = d
+			best_along = along
+	if best:
+		_hurt(best, from + dir * (best_along - 0.3), dir)
+
+## A round into a dog: blood, a flinch and a yelp; enough of them and it drops.
+func _hurt(d: Beast, at: Vector3, dir: Vector3) -> void:
+	var hp: int = d.get_meta("hp", 99) - 1
+	d.set_meta("hp", hp)
+	if hp <= 0:
+		_kill(d, at, dir, dir * 5.0 + Vector3(0, 1.0, 0))
+		return
+	Fx.now.blood(at, -dir + Vector3(0, 0.3, 0), true)
+	_snd3("imp_flesh", at, 0.0, 6.0, 0.0)
+	d.act("wolf:Idle_HitReact_Left" if randf() < 0.5 else "wolf:Idle_HitReact_Right", {"rate": 1.6, "in": 0.03})
+	if randf() < 0.6:
+		_dog_say(d, "cs_dog_yelp", 0.0)
 
 # ================================================================== people and dogs
 
@@ -838,6 +1133,18 @@ func _man(key: String, kind: String, armed := true) -> Person:
 	people[key] = p
 	return p
 
+## A torch under the barrel of a person's rifle: the beam in the mist.
+func _torch(p: Person, energy: float, shadows: bool) -> void:
+	if p.gun == null:
+		return
+	var f := PlayerScript.make_flashlight()
+	f.visible = true
+	f.light_energy = energy
+	f.shadow_enabled = shadows
+	f.position = Vector3(0.0, -0.04, -0.55)
+	f.light_volumetric_fog_energy = 2.0
+	p.gun.add_child(f)
+
 func _show(p: Person, at: Vector3, yaw: float, pose := "") -> void:
 	p.visible = true
 	_unmove(p)
@@ -846,11 +1153,17 @@ func _show(p: Person, at: Vector3, yaw: float, pose := "") -> void:
 		p.pose = pose
 	p.global_position = world.ground.on(at)
 	p.rotation.y = yaw
+	# a cut: no turn on the spot from where it stood in the last shot, no blend from its old pose
+	p._yaw = INF
+	p._turn_rate = 0.0
+	p.motion.cut()
 
 func _place(n: Node3D, at: Vector3, yaw: float) -> void:
 	n.visible = true
 	n.global_position = world.ground.on(at)
 	n.rotation.y = yaw
+	if n is Beast:
+		(n as Beast).motion.cut()
 
 func _dog(at: Vector3, yaw: float) -> Beast:
 	var d := Beast.make("dog")
@@ -914,7 +1227,7 @@ func _move(m: Dictionary, delta: float) -> void:
 		m["stride"] = float(m["stride"]) + v * delta
 		if float(m["stride"]) > (1.15 if v > 3.5 else 0.72):
 			m["stride"] = 0.0
-			Sfx.at(o["steps"], n.global_position + Vector3(0, 0.05, 0), float(o.get("db", -8.0)) + (5.0 if v > 3.5 else 0.0), 4.0, 0.1)
+			_snd3(o["steps"], n.global_position + Vector3(0, 0.05, 0), float(o.get("db", -8.0)) + (5.0 if v > 3.5 else 0.0), 3.0, 0.0)
 	if arrived:
 		_movers.erase(m)
 		if o.has("done"):
@@ -933,25 +1246,29 @@ func _leap(d: Beast, a: Vector3, b: Vector3, h: float, sec: float) -> void:
 	tw.tween_method(func(k: float) -> void:
 		var p := a.lerp(b, k)
 		p.y = lerpf(world.ground.at(a.x, a.z), world.ground.at(b.x, b.z), k) + sin(k * PI) * h
-		d.global_position = p, 0.0, 1.0, sec)
+		d.global_position = p
+		d.rotation.x = lerpf(0.3, -0.35, k) * minf(1.0, h / 0.5), 0.0, 1.0, sec)      # nose up off the ground, down as it comes in
 
 func _unleap(d: Beast) -> void:
+	d.rotation.x = 0.0
 	if d.has_meta("leap"):
 		(d.get_meta("leap") as Tween).kill()
 		d.remove_meta("leap")
 
 ## Shot dead: blood, the yelp, and it falls as a body (the game's own ragdoll).
-func _kill(d: Beast, at: Vector3, dir: Vector3, moving: Vector3) -> void:
+func _kill(d: Beast, at: Vector3, dir: Vector3, moving: Vector3, bleed := true) -> void:
 	if d.dead:
 		return
 	_unmove(d)
+	_unleap(d)
 	d.dead = true
 	d.walk = 0.0
 	d.look = Vector3.INF
-	Fx.now.blood(at, dir, true)
-	Sfx.at("hit_body", at, 3.0, 10.0, 0.1)
-	Sfx.at("imp_flesh", at, 0.0, 8.0, 0.1)
-	Sfx.at("dog_die", at + Vector3(0, 0.3, 0), 3.0, 14.0, 0.08)
+	if bleed:
+		Fx.now.blood(at, dir, true)
+	_snd3("hit_body", at, 3.0, 6.0, 0.0)
+	_snd3("imp_flesh", at, 0.0, 6.0, 0.0)
+	_dog_say(d, "cs_dog_yelp", 4.0)
 	var floor_y: float = world.ground.at(d.global_position.x, d.global_position.z) - 1.5
 	var r := Ragdoll.drop(d, "dog", moving, at, dir, 34.0, floor_y)
 	d.set_meta("body", r)
@@ -969,9 +1286,9 @@ func _npc_shot(p: Person, at: Vector3) -> void:
 	if barrel and p.gun and p.gun.visible:
 		Fx.fire_flash(barrel, 1.3)
 		from = barrel.global_position
-	Fx.now.muzzle_light(from, 1.2, 9.0)
+	Fx.now.muzzle_light(from, 1.6, 12.0)
 	p.kick()
-	Sfx.at("npc_shot", from, 1.0, 30.0, 0.06)
+	_snd3("npc_shot", from, 4.0, 30.0, 10.0)
 	var dir := (at - from).normalized()
 	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + dir * 120.0, Game.LAYER_WORLD))
 	Fx.now.tracer(from, hit.position if hit else at)
@@ -997,8 +1314,9 @@ func _slow(to: float, sec: float) -> void:
 
 # ================================================================== voices
 
-## Say a recorded line (Voice.recorded) from this person (or over the radio, or in your own head
-## when `from` is the player or null). Shows the subtitle and returns how long it lasts.
+## Say a recorded line (Voice.recorded) from this person, or over the radio, or in your own head
+## when `from` is the player or null. From a person it is heard where they stand: quieter and duller
+## with distance, and the yard answers it (the reverb bus). Shows the subtitle; returns how long it lasts.
 func _say(voice: String, from: Node3D, text: String, radio := false) -> float:
 	# a test film (sound off) still times each line by its recording
 	var path := Voice.recorded(voice, text) if Voice.enabled or capture != "" else ""
@@ -1007,25 +1325,16 @@ func _say(voice: String, from: Node3D, text: String, radio := false) -> float:
 		var s := AudioStreamOggVorbis.load_from_file(path)
 		if s:
 			dur = s.get_length()
-			var p: Node
 			if radio or from == null or from == player:
 				var a := AudioStreamPlayer.new()
 				a.bus = "Radio" if radio else "Voice"
-				a.volume_db = 1.0 if radio else 2.0
-				p = a
+				a.volume_db = 1.0 if radio else 3.0
+				a.stream = s
 				add_child(a)
+				a.finished.connect(a.queue_free)
+				a.play()
 			else:
-				var a3 := AudioStreamPlayer3D.new()
-				a3.bus = "Voice"
-				a3.unit_size = 16.0
-				a3.max_distance = 120.0
-				a3.volume_db = 6.0
-				a3.position = Vector3(0, 1.6, 0)
-				from.add_child(a3)
-				p = a3
-			p.stream = s
-			p.finished.connect(p.queue_free)
-			p.play()
+				_spatial(s, from, Vector3(0, 1.6, 0), 4.0, 3.0, "Voice", 8.0)
 	_subtitle(WHO.get(voice, voice), text.replace("...krrk...", "").strip_edges(), dur, radio)
 	return dur
 
@@ -1093,11 +1402,79 @@ static func _marks(text: String, dur: float) -> Array:
 
 # ================================================================== sound
 
+## The yard's answer: a reverb bus of its own (wet only), for voices, shots and dogs heard outdoors.
+func _make_verb() -> void:
+	_verb = AudioServer.bus_count
+	AudioServer.add_bus(_verb)
+	AudioServer.set_bus_name(_verb, "CineVerb")
+	AudioServer.set_bus_send(_verb, "Master")
+	var r := AudioEffectReverb.new()
+	r.room_size = 0.9
+	r.damping = 0.6
+	r.spread = 1.0
+	r.wet = 0.9
+	r.dry = 0.0
+	r.predelay_msec = 90.0
+	r.predelay_feedback = 0.3
+	r.hipass = 0.2
+	AudioServer.add_bus_effect(_verb, r)
+	var lp := AudioEffectLowPassFilter.new()
+	lp.cutoff_hz = 3200.0
+	AudioServer.add_bus_effect(_verb, lp)
+
+## A sound in the world, at a point or on a node (it moves with it): a dry part that falls off with
+## distance and loses its top, and a wet part (the reverb bus) that falls off much more slowly, so far
+## away it is mostly the echo. `unit`: metres at which the dry part is at full level.
+func _spatial(s: AudioStream, at, offset: Vector3, db: float, unit: float, bus: String, verb_db: float) -> void:
+	for wet in [false, true]:
+		if wet and (verb_db <= -60.0 or _verb < 0):
+			continue
+		var p := AudioStreamPlayer3D.new()
+		p.stream = s
+		p.bus = "CineVerb" if wet else bus
+		# the echo of the yard is about as loud wherever you stand: near, the voice is mostly itself; far, mostly the echo
+		p.unit_size = 40.0 if wet else unit
+		p.max_db = 0.0 if wet else 6.0
+		p.max_distance = 250.0
+		p.volume_db = db + (verb_db - 14.0 if wet else 0.0)
+		p.attenuation_filter_cutoff_hz = 20500.0 if wet else 6000.0
+		p.attenuation_filter_db = -20.0
+		p.panning_strength = 0.6 if wet else 1.0
+		if at is Node3D:
+			(at as Node3D).add_child(p)
+			p.position = offset
+		else:
+			add_child(p)
+			p.global_position = (at as Vector3) + offset
+		p.finished.connect(p.queue_free)
+		p.play()
+
+## A sound effect (Sfx name, a random variant) heard in the world.
+func _snd3(name: String, at, db: float, unit: float, verb_db: float) -> void:
+	var s := Sfx.pick(name)
+	if s == null:
+		return
+	_spatial(s, at, Vector3.ZERO, db, unit, "World", verb_db if verb_db != 0.0 else -60.0)
+
+## A dog's voice from its head: the film's recordings (cs_dog_*), or the game's own if they are missing.
+func _dog_say(d: Beast, name: String, db: float) -> void:
+	var fallback := {"cs_dog_growl": "creature_growls", "cs_dog_snarl": "dog_attack", "cs_dog_bark": "dog_idle", "cs_dog_yelp": "dog_die"}
+	var s := Sfx.pick(name)
+	if s == null:
+		s = Sfx.pick(fallback.get(name, "dog_idle"))
+	if s == null:
+		return
+	_spatial(s, d, Vector3(0, 0.6, -0.6), db, 3.5, "World", 2.0)
+
 func _loop(name: String, db: float, bus: String) -> AudioStreamPlayer:
 	if _loops.has(name):
 		return _loops[name]
 	var p := AudioStreamPlayer.new()
 	p.stream = Sfx.stream(name, true)
+	if p.stream == null:
+		var alt := {"cs_wind_night": "amb_ext_wind", "cs_breath_scared": "breath", "cs_breath_pant": "cs_breath_run"}
+		if alt.has(name):
+			p.stream = Sfx.stream(alt[name], true)
 	p.bus = bus
 	p.volume_db = db
 	add_child(p)
@@ -1119,7 +1496,7 @@ func _play2(name: String, db: float, from := 0.0, fade_in := 0.0, length := 0.0)
 		return
 	var p := AudioStreamPlayer.new()
 	p.stream = s
-	p.bus = "Music" if name.begins_with("cs_") or name in ["impact_deep", "em_boom", "em_braam"] else "World"
+	p.bus = "Music" if name in ["cs_braam", "cs_brass", "cs_riser", "cs_swell", "cs_whoosh", "impact_deep", "em_boom", "em_braam"] else "World"
 	p.volume_db = db if fade_in <= 0.0 else -40.0
 	add_child(p)
 	p.finished.connect(p.queue_free)
@@ -1135,50 +1512,51 @@ func _play2(name: String, db: float, from := 0.0, fade_in := 0.0, length := 0.0)
 		tw2.tween_property(p, "volume_db", -60.0, 1.5)
 		tw2.tween_callback(p.queue_free)
 
+## A piece of music, by name (game/assets/music/<name>.ogg); it keeps playing until faded or stopped.
 func _music(file: String, db: float) -> AudioStreamPlayer:
-	var s := AudioStreamOggVorbis.load_from_file("res://assets/music/%s.ogg" % file)
+	var path := "res://assets/music/%s.ogg" % file
+	if not ResourceLoader.exists(path):
+		return null
 	var p := AudioStreamPlayer.new()
-	p.stream = s
+	p.stream = load(path)
 	p.bus = "Music"
 	p.volume_db = db
 	add_child(p)
 	p.play()
-	_tracks.append(p)
+	_tracks[file] = p
 	return p
 
-## A piece that comes in at once, on the beat of the action.
-func _music_hard(file: String, db: float) -> void:
-	_music(file, db)
-
-## Fade a track (an index into _tracks; -1 is the newest).
-func _fade_track(i: int, db: float, sec: float) -> void:
-	if _tracks.is_empty():
-		return
-	var p: AudioStreamPlayer = _tracks[i] if i >= 0 else _tracks[_tracks.size() - 1]
-	if not is_instance_valid(p):
+func _fade_track(file: String, db: float, sec: float) -> void:
+	var p: AudioStreamPlayer = _tracks.get(file)
+	if p == null or not is_instance_valid(p):
 		return
 	var tw := create_tween()
 	tw.set_ignore_time_scale(true)
 	tw.tween_property(p, "volume_db", db, sec)
 
+func _stop_track(file: String, sec: float) -> void:
+	var p: AudioStreamPlayer = _tracks.get(file)
+	if p == null or not is_instance_valid(p) or not p.playing:
+		return
+	var tw := create_tween()
+	tw.set_ignore_time_scale(true)
+	tw.tween_property(p, "volume_db", -60.0, sec)
+	tw.tween_callback(p.stop)
+
 func _stop_tracks(sec: float) -> void:
-	for p in _tracks:
-		if is_instance_valid(p) and p.playing:
-			var tw := create_tween()
-			tw.set_ignore_time_scale(true)
-			tw.tween_property(p, "volume_db", -60.0, sec)
-			tw.tween_callback(p.stop)
+	for f in _tracks:
+		_stop_track(f, sec)
 
 # ================================================================== picture
 
 const GRADE := """
 shader_type canvas_item;
 uniform sampler2D screen : hint_screen_texture, filter_linear_mipmap;
-uniform float grain = 0.045;
-uniform float vignette = 0.42;
+uniform float grain = 0.05;
+uniform float vignette = 0.48;
 uniform float aberration = 0.0016;
-uniform float desat = 0.28;
-uniform float contrast = 0.18;
+uniform float desat = 0.3;
+uniform float contrast = 0.2;
 uniform float flash = 0.0;
 uniform float seed = 0.0;
 void fragment() {
@@ -1190,14 +1568,46 @@ void fragment() {
 	c.b = texture(screen, uv + d * aberration).b;
 	float l = dot(c, vec3(0.299, 0.587, 0.114));
 	c = mix(c, vec3(l), desat);
-	// cold shadows, a little warmth in the light
-	c *= mix(vec3(0.90, 0.99, 1.05), vec3(1.05, 1.0, 0.92), smoothstep(0.15, 0.75, l));
+	// cold night shadows, warm where the torches and the fire are
+	c *= mix(vec3(0.86, 0.97, 1.08), vec3(1.06, 1.0, 0.9), smoothstep(0.12, 0.7, l));
 	c = mix(c, c * c * (3.0 - 2.0 * c), contrast);
 	c *= 1.0 - vignette * smoothstep(0.15, 0.85, length(d * vec2(1.25, 1.0)));
 	float n = fract(sin(dot(uv * 1024.0 + seed, vec2(12.9898, 78.233))) * 43758.5453);
 	c += (n - 0.5) * grain;
 	c = mix(c, vec3(1.0, 0.96, 0.9), flash);
 	COLOR = vec4(c, 1.0);
+}
+"""
+
+# blood on the lens: a spray of drops from one side, a few big ones and many fine ones, each
+# with a ragged rim (value noise, not a star) and thicker in the middle
+const SPLAT := """
+shader_type canvas_item;
+uniform float amount = 0.0;
+uniform float seed = 4.0;
+float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y);
+}
+void fragment() {
+	vec2 uv = SCREEN_UV;
+	vec2 from = vec2(0.62, 0.3);
+	float a = 0.0;
+	for (int i = 0; i < 46; i++) {
+		float fi = float(i);
+		float ang = h(vec2(fi, seed)) * 6.283;
+		float dist = pow(h(vec2(seed, fi)), 1.6) * 0.55;
+		vec2 c = from + vec2(cos(ang) * 1.3, sin(ang)) * dist * vec2(0.56, 1.0);
+		float big = pow(h(vec2(fi * 1.3, seed + 1.0)), 5.0);
+		float r = 0.0025 + 0.028 * big * (1.0 - dist);
+		vec2 d = (uv - c) * vec2(1.78, 1.0);
+		float rim = 1.0 + 0.35 * (vn(d / r * 1.6 + fi * 7.0) - 0.5);
+		float dd = length(d) / (r * rim);
+		a = max(a, smoothstep(1.0, 0.88, dd) * (0.55 + 0.45 * smoothstep(1.0, 0.2, dd)));
+	}
+	COLOR = vec4(0.26, 0.012, 0.008, a * amount * 0.92);
 }
 """
 
@@ -1214,6 +1624,15 @@ func _make_ui() -> void:
 	_grade.shader = sh
 	g.material = _grade
 	ui.add_child(g)
+	var sp := ColorRect.new()
+	sp.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_splat = ShaderMaterial.new()
+	var sh2 := Shader.new()
+	sh2.code = SPLAT
+	_splat.shader = sh2
+	sp.material = _splat
+	ui.add_child(sp)
 	for i in 2:
 		var b := ColorRect.new()
 		b.color = Color.BLACK
@@ -1320,6 +1739,19 @@ func _fade_black(to: float, sec: float) -> void:
 	tw.set_ignore_time_scale(true)
 	tw.tween_property(_black, "color:a", to, sec).set_trans(Tween.TRANS_SINE)
 
+## Blood on the lens: in at once at `amount`, then it fades over a few seconds (0 clears it).
+func _splatter(amount: float) -> void:
+	if _splat_tw and _splat_tw.is_valid():
+		_splat_tw.kill()
+	_splat.set_shader_parameter("seed", randf() * 10.0)
+	_splat.set_shader_parameter("amount", amount)
+	if amount > 0.0:
+		var tw := create_tween()
+		_splat_tw = tw
+		tw.set_ignore_time_scale(true)
+		tw.tween_interval(1.2)
+		tw.tween_method(func(v: float) -> void: _splat.set_shader_parameter("amount", v), amount, 0.0, 3.5)
+
 func _caption_show(text: String, at: float, until: float) -> void:
 	_caption.text = text
 	_at(at, func() -> void:
@@ -1331,17 +1763,80 @@ func _caption_show(text: String, at: float, until: float) -> void:
 
 # ------------------------------------------------------------------ the title
 
+# The letters, drawn into their own picture first, then made into old stencilled steel: a bevel lit
+# from the side (the light moves), a dark extruded side under them, chipped and rubbed paint with rust
+# where it is gone, ragged eaten edges, scratches, and a soft shadow on the sky.
 const TITLE_SHADER := """
 shader_type canvas_item;
-uniform float sweep = -0.5;
-uniform float burn = 0.0;
+uniform sampler2D letters : filter_linear;
+uniform vec2 px = vec2(0.001, 0.003);   // one pixel, in UV
+uniform float light_x = -0.8;
+uniform float shown = 1.0;
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}
+float fbm(vec2 p) {
+	float v = 0.0, a = 0.5;
+	for (int i = 0; i < 5; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; }
+	return v;
+}
+float A(vec2 uv) { return texture(letters, uv).a; }
 void fragment() {
-	vec4 c = texture(TEXTURE, UV) * COLOR;
-	float x = SCREEN_UV.x + (SCREEN_UV.y - 0.5) * 0.35;
-	float b = exp(-pow((x - sweep) * 9.0, 2.0));
-	c.rgb += vec3(1.0, 0.86, 0.66) * b * 0.9 * c.a;
-	c.rgb = mix(c.rgb, vec3(1.0, 0.55, 0.25), burn * c.a);
-	COLOR = c;
+	vec2 uv = UV;
+	vec2 q = uv * vec2(px.y / px.x, 1.0) * 5.0;      // square noise across the wide picture
+	// how deep inside a letter this is (1 deep inside, about 0.5 at the edge)
+	float ring = 0.0;
+	for (int i = 0; i < 8; i++) {
+		float an = float(i) * 0.785;
+		ring += A(uv + vec2(cos(an), sin(an)) * px * 7.0);
+	}
+	float inside = ring / 8.0;
+	float a = A(uv);
+	// eaten edges and holes where the paint and the metal are gone
+	float wear = fbm(q * 3.0);
+	a *= smoothstep(0.38, 0.62, inside + 0.5 - wear * 0.55);
+	float holes = smoothstep(0.66, 0.7, fbm(q * 6.0 + 3.1)) * smoothstep(0.75, 0.95, inside);
+	a *= 1.0 - holes;
+	// the face: a bevel lit from the side
+	float gx = A(uv + vec2(px.x * 3.0, 0.0)) - A(uv - vec2(px.x * 3.0, 0.0));
+	float gy = A(uv + vec2(0.0, px.y * 3.0)) - A(uv - vec2(0.0, px.y * 3.0));
+	vec3 n = normalize(vec3(-gx, -gy, 0.55));
+	vec3 L = normalize(vec3(light_x, -0.6, 0.75));
+	float lit = clamp(dot(n, L), 0.0, 1.0);
+	float spec = pow(clamp(dot(reflect(-L, n), vec3(0.0, 0.0, 1.0)), 0.0, 1.0), 12.0);
+	// old off-white paint, rubbed through to rusty steel
+	vec3 paint = vec3(0.78, 0.74, 0.64) * (0.72 + 0.4 * fbm(q * 14.0));
+	vec3 rust = mix(vec3(0.22, 0.1, 0.05), vec3(0.5, 0.24, 0.09), fbm(q * 22.0));
+	float bare = smoothstep(0.52, 0.74, fbm(q * 4.0 + 7.0) + (1.0 - inside) * 0.35);
+	vec3 col = mix(paint, rust, bare);
+	col *= 0.38 + 0.85 * lit;
+	col += vec3(1.0, 0.92, 0.8) * spec * (1.0 - bare) * 0.35;
+	col *= 0.82 + 0.18 * noise(q * 90.0);
+	col *= 1.0 - 0.35 * smoothstep(0.55, 0.9, fbm(q * 2.0 + 11.0));      // grime
+	float scratch = smoothstep(0.93, 1.0, noise(vec2(q.x * 1.5 + q.y * 9.0, q.y * 60.0)));
+	col = mix(col, vec3(0.86, 0.82, 0.74), scratch * 0.35 * (1.0 - bare));
+	// the side of the letters, down and to the right, dark steel
+	float side = 0.0;
+	for (int i = 1; i <= 12; i++) {
+		side = max(side, A(uv - vec2(px.x * float(i) * 0.7, px.y * float(i) * 1.1)) * (1.0 - float(i) * 0.03));
+	}
+	side *= smoothstep(0.3, 0.6, inside + 0.55 - wear * 0.5);
+	vec3 sidec = mix(vec3(0.03, 0.025, 0.02), vec3(0.12, 0.07, 0.04), fbm(q * 8.0));
+	// and a soft shadow behind
+	float sh = 0.0;
+	for (int i = 0; i < 6; i++) {
+		sh += A(uv - vec2(px.x * float(14 + i * 4), px.y * float(18 + i * 5)));
+	}
+	sh /= 6.0;
+	float sa = side * (1.0 - a);
+	vec4 o = vec4(0.0, 0.0, 0.0, sh * 0.6 * (1.0 - max(a, sa)));
+	o = mix(o, vec4(sidec, 1.0), sa);
+	o = mix(o, vec4(col, 1.0), a);
+	o.a *= shown;
+	COLOR = o;
 }
 """
 
@@ -1350,64 +1845,53 @@ func _title_slam() -> void:
 	_title.visible = true
 	for c in _title.get_children():
 		c.queue_free()
-	_flash(0.85, 0.9)
+	_flash(0.8, 0.9)
+	# the words into a picture of their own, then that picture through the shader
+	var size := Vector2i(int(vs.x), int(vs.y * 0.34))
+	var sv := SubViewport.new()
+	sv.transparent_bg = true
+	sv.size = size
+	sv.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var fv := FontVariation.new()
 	fv.base_font = load("res://assets/fonts/StardosStencil-Bold.ttf")
 	fv.spacing_glyph = int(vs.y * 0.012)
 	var ls := LabelSettings.new()
 	ls.font = fv
-	ls.font_size = int(vs.y * 0.155)
-	ls.font_color = Color(0.93, 0.9, 0.83)
-	ls.shadow_color = Color(1.0, 0.36, 0.1, 0.42)
-	ls.shadow_size = int(vs.y * 0.03)
-	ls.shadow_offset = Vector2.ZERO
-	var t := Label.new()
-	t.text = "ZONE OUTPOST"
-	t.label_settings = ls
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	t.size = Vector2(vs.x, vs.y * 0.3)
-	t.position = Vector2(0, vs.y * 0.33)
+	ls.font_size = int(vs.y * 0.165)
+	ls.font_color = Color.WHITE
+	var l := Label.new()
+	l.text = "ZONE OUTPOST"
+	l.label_settings = ls
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.size = Vector2(size)
+	sv.add_child(l)
+	_title.add_child(sv)
+	var t := TextureRect.new()
+	t.texture = sv.get_texture()
+	t.size = Vector2(size)
+	t.position = Vector2(0, vs.y * 0.31)
 	t.pivot_offset = t.size * 0.5
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var mat := ShaderMaterial.new()
 	var sh := Shader.new()
 	sh.code = TITLE_SHADER
 	mat.shader = sh
+	mat.set_shader_parameter("px", Vector2(1.0 / size.x, 1.0 / size.y))
+	mat.set_shader_parameter("letters", sv.get_texture())
 	t.material = mat
-	_title.add_child(t)
 	# a darker sky behind the letters
 	var shade := ColorRect.new()
 	shade.color = Color(0, 0, 0, 0.0)
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title.add_child(shade)
-	_title.move_child(shade, 0)
-	var line := ColorRect.new()
-	line.color = Color(0.95, 0.55, 0.25, 0.85)
-	line.size = Vector2(0, 2)
-	line.position = Vector2(vs.x * 0.5, vs.y * 0.635)
-	_title.add_child(line)
-	var sub := Label.new()
-	var sv := FontVariation.new()
-	sv.base_font = load("res://assets/fonts/RobotoCondensed.ttf")
-	sv.spacing_glyph = int(vs.y * 0.011)
-	var ss := LabelSettings.new()
-	ss.font = sv
-	ss.font_size = int(vs.y * 0.028)
-	ss.font_color = Color(0.92, 0.9, 0.85)
-	ss.shadow_color = Color(0, 0, 0, 0.6)
-	ss.shadow_size = 6
-	sub.label_settings = ss
-	sub.text = "HOLD THE FENCE.  LIVE TILL MORNING."
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.size = Vector2(vs.x, 40)
-	sub.position = Vector2(0, vs.y * 0.655)
-	sub.modulate.a = 0.0
-	_title.add_child(sub)
+	_title.add_child(t)
 	var dust := CPUParticles2D.new()
 	dust.position = Vector2(vs.x * 0.5, vs.y * 0.5)
 	dust.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
 	dust.emission_rect_extents = Vector2(vs.x * 0.55, vs.y * 0.34)    # inside the picture, not over the bars
-	dust.amount = 160
+	dust.amount = 120
 	dust.lifetime = 6.0
 	dust.preprocess = 6.0
 	dust.direction = Vector2(1, -0.3)
@@ -1416,35 +1900,25 @@ func _title_slam() -> void:
 	dust.initial_velocity_max = 30.0
 	dust.gravity = Vector2(0, -4)
 	dust.scale_amount_min = 1.0
-	dust.scale_amount_max = 3.2
-	dust.color = Color(0.95, 0.75, 0.55, 0.35)
+	dust.scale_amount_max = 3.0
+	dust.color = Color(0.85, 0.8, 0.72, 0.25)
 	_title.add_child(dust)
-	# the slam, then a slow push in; the glow burns off; a light runs across
-	t.scale = Vector2.ONE * 1.22
-	t.modulate.a = 0.0
+	# the slam, then a slow push in; the light crosses the letters
+	t.scale = Vector2.ONE * 1.18
+	mat.set_shader_parameter("shown", 0.0)
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(t, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	tw.tween_property(t, "modulate:a", 1.0, 0.08)
-	tw.tween_property(shade, "color:a", 0.45, 0.6)
-	tw.chain().tween_property(t, "scale", Vector2.ONE * 1.06, 7.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	mat.set_shader_parameter("burn", 0.8)
-	var tb := create_tween()
-	tb.tween_method(func(v: float) -> void: mat.set_shader_parameter("burn", v), 0.8, 0.0, 1.6)
-	var ts := create_tween()
-	ts.tween_interval(0.9)
-	ts.tween_method(func(v: float) -> void: mat.set_shader_parameter("sweep", v), -0.3, 1.4, 2.6).set_trans(Tween.TRANS_SINE)
+	tw.tween_method(func(v: float) -> void: mat.set_shader_parameter("shown", v), 0.0, 1.0, 0.08)
+	tw.tween_property(shade, "color:a", 0.4, 0.6)
+	tw.chain().tween_property(t, "scale", Vector2.ONE * 1.05, 7.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	var tl := create_tween()
-	tl.tween_interval(0.5)
-	tl.set_parallel(true)
-	tl.tween_property(line, "size:x", vs.x * 0.34, 1.6).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	tl.tween_property(line, "position:x", vs.x * 0.33, 1.6).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	tl.chain().tween_property(sub, "modulate:a", 1.0, 1.5)
+	tl.tween_method(func(v: float) -> void: mat.set_shader_parameter("light_x", v), -1.3, 1.1, 7.5).set_trans(Tween.TRANS_SINE)
 	# a floodlight that doesn't quite want to come on
 	var fl := create_tween()
-	for i in 5:
-		fl.tween_property(t, "modulate:a", randf_range(0.35, 0.7), 0.04)
-		fl.tween_property(t, "modulate:a", 1.0, 0.05 + randf() * 0.06)
-	# and the picture shakes with the hit
+	fl.tween_interval(0.12)
+	for i in 4:
+		fl.tween_property(t, "modulate", Color(0.55, 0.55, 0.55), 0.04)
+		fl.tween_property(t, "modulate", Color.WHITE, 0.05 + randf() * 0.07)
 	_shake_cam(0.9)
 
 func _flash(power: float, sec: float) -> void:
@@ -1466,7 +1940,7 @@ static func _k(t: float, a: float, b: float) -> float:
 ## Every line the film speaks, as [voice, text], for the voice list (main.gd --voicelines).
 static func spoken() -> Array:
 	return [["sasha", "...krrk... this is... Orlov..."], ["sasha", "...the heart... it is calling them... every night..."],
-		["newbie", L_EASY], ["newbie", L_BACK], ["newbie", L_EMPTY], ["newbie", L_HELP], ["vera", L_DOWN],
+		["newbie", L_EASY], ["newbie", L_BACK], ["newbie", L_EMPTY], ["newbie", L_HELP], ["newbie", L_OFF], ["vera", L_DOWN],
 		["belov", "Contact! From the east!"], ["grisha", L_KID], ["tolik", "Dead."], ["vera", "Got one."], ["belov", L_CEASE],
 		["vera", L_ALIVE], ["belov", "Newbie. Report."], ["newbie", L_PACK], ["newbie", "I'm new here. What is this place?"],
 		["belov", BELOV_HELLO], ["tolik", "Zone is alive. It watches you. Respect it, and it lets you live."], ["grisha", L_WELCOME]]
