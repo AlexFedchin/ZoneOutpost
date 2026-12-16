@@ -342,6 +342,10 @@ Asphalt025C, Asphalt026C, Asphalt031, Bricks060, Bricks070, Concrete032, Concret
 | monster_big | Large monster breathing, growls and screeches | nornalbion | CC BY | https://freesound.org/people/nornalbion/sounds/195733/ |
 | heartbeat_fast | Heartbeat Fast | Poyekhali | CC BY | https://freesound.org/people/Poyekhali/sounds/254366/ |
 
+### MotionPulse BlackBox (Video Copilot)
+
+Trailer drones, hits and booms in the opening film (the beat under the chase, the impacts, the shell shock): MotionPulse BlackBox by [Video Copilot](https://www.videocopilot.net) (royalty-free, the user's licence).
+
 ### Sonniss GDC 2026 Game Audio Bundle
 
 Most interface, weather, ambience, foley and mutant sounds: [Sonniss.com](https://sonniss.com/gameaudiogdc) (royalty-free). Libraries by 344 Audio, Alexander Kopeikin, Cinematic Sound Design, Epic Stock Media, Federico Soler, InMotionAudio, Jake Fielding, Just Sound Effects, SoundBits, Sonic Bat and The Noisery, among others.
