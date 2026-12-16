@@ -52,6 +52,7 @@ var _shots_dir := ""
 var _menu_shots := ""
 var _views_file := ""
 var _prewarmed := false
+var _moon_shadows := true          # (the perf test switches them off)
 var _featuretest := ""
 
 ## The campaign's systems (docs/campaign.md): each is created if its script exists.
@@ -477,6 +478,11 @@ func _run_menushots() -> void:
 	player.global_position += Vector3(2, 0, 0)
 	var at: Vector3 = player.global_position
 	await _snap(_menu_shots, "game", 120)
+	var am = features.get("Anomalies")             # an artifact just picked up: up close in the hand, then on its way to the pocket
+	if am and not am.arts.is_empty():
+		hands.show_art(am.arts[0].pivot.get_child(0), am.GLOW[am.arts[0].id])
+		await _snap(_menu_shots, "art_up", 50)
+		await _snap(_menu_shots, "art_pocket", 52)
 	for pg in ["system", "me", "missions", "map", "log"]:
 		_pause(pg)
 		await _snap(_menu_shots, "pda_" + pg, 60)
@@ -733,6 +739,8 @@ func _drift() -> void:
 		if float(e[4]) < 0.5:
 			mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			mt.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+			mt.albedo_texture = Anomaly._soft_tex()      # a soft round speck, not a square
+			q.size = e[1] * 2.2                          # (the soft edge eats most of the quad)
 		mt.backlight_enabled = true
 		mt.backlight = e[2]
 		q.material = mt
@@ -906,7 +914,7 @@ func _on_dawn() -> void:
 	Items.restock()
 	var pct := int(100.0 * Game.base_hp / Game.base_hp_max())
 	Blackbox.note("dawn", {"kills": Game.kills_tonight, "others": Game.npc_kills_tonight, "state": Blackbox.state()})
-	Game.log_event("Dawn. The mutants retreated. Newbie killed %d of them tonight, the others %d. Barricades at %d%%." % [Game.kills_tonight, Game.npc_kills_tonight, pct])
+	Game.log_event("Dawn. The mutants retreated. Newbie killed %d of them tonight, the others %d. The bunker door at %d%%." % [Game.kills_tonight, Game.npc_kills_tonight, pct])
 	Game.base_hp = minf(Game.base_hp_max(), Game.base_hp + Game.base_hp_max() * 0.3)
 	for c in world.crates:
 		c.refill()
@@ -991,6 +999,9 @@ func _update_sky(delta: float) -> void:
 	moon.light_energy = (1.0 - dayness) * 0.5 * (1.0 - dull * 0.85)
 	moon.light_volumetric_fog_energy = (1.0 - dull * 0.85) * (1.0 + Game.mist * 2.5)
 	moon.visible = moon.light_energy > 0.005
+	# at dusk and dawn both are up: only the brighter one casts shadows (two shadow passes cost 6000 draws)
+	moon.shadow_enabled = moon.light_energy > sun.light_energy and _moon_shadows
+	sun.shadow_enabled = not moon.shadow_enabled
 
 	# lightning during the storm
 	if Game.emission == 2 and not Game.test_mode:
@@ -1107,7 +1118,7 @@ func on_player_kill(m: Node3D) -> void:
 			["Nice shot!", "Got it! Keep going!", "One less of them.", "Good kill, Newbie."][randi() % 4])
 
 func damage_base(d: float, who: String) -> void:
-	if game_over:
+	if game_over or Game.base_hp <= 0.0:
 		return
 	Game.base_hp -= d
 	Blackbox.count("base_damage", d)
@@ -1115,17 +1126,25 @@ func damage_base(d: float, who: String) -> void:
 	_base_warn_cd -= 1.0
 	if _base_warn_cd <= 0.0:
 		_base_warn_cd = 12.0
-		Game.notify.emit("The outpost is under attack! (barricades %d%%)" % int(100.0 * Game.base_hp / Game.base_hp_max()))
-		var n = _nearest_npc(WorldScript.CAMP, 30.0)
+		Game.notify.emit("They're at the bunker door! (door %d%%)" % int(100.0 * Game.base_hp / Game.base_hp_max()))
+		var n = _nearest_npc(WorldScript.BUNKER_DOOR, 40.0)
 		if n and _bark_cd <= 0.0:
 			_bark_cd = 8.0
-			Talk.bark(n, "%s broke into the outpost and is tearing at the barricades; call for help" % who, "They're inside the fence! Help!")
+			Talk.bark(n, "%s is tearing at the bunker door with Kuzmich inside; call for help" % who, "They're at the bunker door! Help!")
 	if Game.base_hp <= 0.0:
-		game_over = true
 		Game.base_hp = 0.0
-		_outpost_fallen(who)
+		Blackbox.note("door_down", {"by": who})
+		Game.notify.emit("The bunker door is down! Keep them off Kuzmich!")
+		Sfx.at("door_metal", WorldScript.BUNKER_DOOR + Vector3(0, 1.2, 0), 6.0, 30.0)
 
-## The barricades are down: the game is lost. Say so plainly, and offer the last dawn back.
+## Kuzmich is dead (npc.gd): with the trader gone the outpost is lost.
+func kuzmich_killed(who: String) -> void:
+	if game_over:
+		return
+	game_over = true
+	_outpost_fallen(who)
+
+## The game is lost. Say so plainly, and offer the last dawn back.
 func _outpost_fallen(who: String) -> void:
 	Blackbox.note("fallen", {"by": who, "state": Blackbox.state()})
 	player.frozen = true
@@ -1139,7 +1158,7 @@ func _outpost_fallen(who: String) -> void:
 	under.move_child(shade, hud.center.get_index())
 	create_tween().tween_property(shade, "color:a", 0.82, 2.5)
 	var again := "Enter: go back to the last dawn" if FileAccess.file_exists(menu.SAVE) else "Enter: start a new game"
-	hud.big("THE OUTPOST HAS FALLEN\n\n%s tore through the last barricade.\nWith the walls down, the outpost can't be held: the game is lost.\nRepair the barricades by day and stop mutants at the fence at night.\n\n%s" % [(who.left(1).to_upper() + who.substr(1)) if who != "" else "The mutants", again])
+	hud.big("THE OUTPOST HAS FALLEN\n\n%s broke into the bunker and killed Kuzmich.\nWithout him the outpost can't be held: the game is lost.\nKeep the mutants busy outside, and mend the bunker door by day.\n\n%s" % [(who.left(1).to_upper() + who.substr(1)) if who != "" else "The mutants", again])
 	Sfx.fight(10.0)
 
 ## A bullet strikes something: what you see and hear there.
@@ -1818,7 +1837,7 @@ func _run_perftest() -> void:
 	for f in world.floodlights:
 		f.light_energy = 0.0
 		f.visible = false
-	moon.shadow_enabled = false
+	_moon_shadows = false
 	await measure.call("- moon shadows")
 	env.volumetric_fog_enabled = false
 	await measure.call("- volumetric fog")
@@ -2311,10 +2330,23 @@ func _run_nightsim() -> void:
 	waves.came.connect(func(kinds, w): print("[night] %s from the %s: %s; about %d; spent %d of %d; me %d hp, %d rounds; base %d" % [Game.clock_text(), w, kinds, waves.alive().size(), waves.spent, waves.budget(), player.health, player.rounds() + player.spare(), Game.base_hp]))
 	player.died.connect(func(): print("[night] %s I died" % Game.clock_text()))
 	var cd := 0.0
+	var was := {}                 # mutant -> where it was 5 s ago: those that haven't moved are stuck
+	var tick := 0
 	while not (Game.minutes > 5.6 * 60.0 and Game.minutes < 20.0 * 60.0):
 		await get_tree().physics_frame
 		waves.tick(1.0 / 60.0)
 		cd -= 1.0 / 60.0
+		tick += 1
+		if tick % 300 == 0:
+			for x in Game.monsters:
+				if not is_instance_valid(x) or x.dead:
+					continue
+				var p: Vector3 = x.global_position
+				if was.has(x) and p.distance_to(was[x]) < 0.6 and x.get("_goal") is Vector3 and p.distance_to(x._goal) > 3.0:
+					var path := NavigationServer3D.map_get_path(get_world_3d().navigation_map, p, x._goal, true)
+					print("[stuck] %s %s at %s, going to %s; next %s; path %s" % [Game.clock_text(), x.kind, p.snapped(Vector3.ONE * 0.1), (x._goal as Vector3).snapped(Vector3.ONE * 0.1),
+						x.agent.get_next_path_position().snapped(Vector3.ONE * 0.1), Array(path.slice(0, 5)).map(func(q): return q.snapped(Vector3.ONE * 0.1))])
+				was[x] = p
 		var m = null
 		var bd := 45.0
 		for x in Game.monsters:
@@ -2653,6 +2685,34 @@ func _run_selftest() -> void:
 # ------------------------------------------------------------------ screenshots (testing)
 ## Fixed cameras listed in a JSON file (see dev/views), so that shots taken
 ## before and after a change line up.
+func _census(name: String) -> void:
+	var by := {}
+	var eye: Vector3 = get_viewport().get_camera_3d().global_position
+	for gi in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+		var g := gi as GeometryInstance3D
+		if not g.is_visible_in_tree():
+			continue
+		var box := g.global_transform * g.get_aabb()
+		var dist := maxf(0.0, box.get_center().distance_to(eye) - box.size.length() * 0.5)
+		if g.visibility_range_end > 0.0 and dist > g.visibility_range_end + g.visibility_range_end_margin:
+			continue
+		var mesh: Mesh = g.multimesh.mesh if g is MultiMeshInstance3D and g.multimesh else (g.mesh if g is MeshInstance3D else null)
+		var n := mesh.get_surface_count() if mesh else 1
+		var key := ""
+		var p: Node = g
+		while p and key == "":
+			if p.has_meta("label"):
+				key = str(p.get_meta("label"))
+			elif p.get_parent() == world or p.get_parent() == self:
+				key = p.name + (" (%s)" % p.get_script().resource_path.get_file() if p.get_script() else "")
+			p = p.get_parent()
+		by[key] = int(by.get(key, 0)) + n
+	var keys := by.keys()
+	keys.sort_custom(func(a, b): return by[a] > by[b])
+	print("[census] %s: draws %d, surfaces in range %d" % [name, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), by.values().reduce(func(a, b): return a + b, 0)])
+	for k in keys.slice(0, 14):
+		print("[census]   %5d  %s" % [by[k], k])
+
 func _run_views() -> void:
 	DirAccess.make_dir_recursive_absolute(_shots_dir)
 	Game.test_mode = true
@@ -2749,8 +2809,19 @@ func _run_views() -> void:
 				var look: Array = v["look"]
 				cam.look_at(Vector3(look[0], look[1], look[2]))
 		await st.settle(v, _shots_dir)
+		if v.has("art"):                # the first artifact, as if just picked up: held up close in the hand
+			var am = features.get("Anomalies")
+			print("[views] art: anomalies %s, %d artifacts" % [am != null, am.arts.size() if am else 0])
+			if v.has("pda"):
+				hands.raise("pda")
+			elif am and not am.arts.is_empty():
+				hands.show_art(am.arts[0].pivot.get_child(0), am.GLOW[am.arts[0].id])
+			await get_tree().create_timer(float(v["art"]), false).timeout
+			hands._vp.get_texture().get_image().save_png(_shots_dir.path_join(str(v["name"]) + "_hands.png"))
 		if not v.has("titles"):
 			await _snap(_shots_dir, str(v["name"]), 0)
+		if v.has("census"):             # what is drawn from here: surfaces in range, by building (or by what made them)
+			_census(str(v["name"]))
 		for e in v.get("jobs", []):
 			var q = Game.npcs[int(e[0])]
 			print("[jobs] %s %s job %d at %s wants %s pose %s walk %.2f yaw %.0f" % [v["name"], q.npc_name, q._job, q.global_position.snapped(Vector3.ONE * 0.01), q._job_at.snapped(Vector3.ONE * 0.01), q.model.pose, q.model.walk, rad_to_deg(q.rotation.y)])

@@ -34,7 +34,10 @@ func _ready() -> void:
 		_leaves.append([hinge, side])
 
 func _physics_process(delta: float) -> void:
-	var want := false
+	var broken := Game.base_hp <= 0.0          # torn open by the mutants: it hangs open until mended
+	for l in _leaves:
+		l[0].collision_layer = 0 if broken else Game.LAYER_WORLD
+	var want := broken
 	var here := global_position + Vector3(-0.6, 0, 0)
 	for p in [Game.player] + Game.npcs:
 		if p and is_instance_valid(p) and p.global_position.distance_to(here) < 3.0:

@@ -38,9 +38,7 @@ func prompt() -> String:
 	return "" if searched else "Search the " + what          # nothing left: no prompt
 
 func interact(_player) -> void:
-	if searched:
-		Sfx.at("crate_empty", global_position, -2.0, 3.0)
-		Game.notify.emit("Empty.")
+	if searched:             # already gone through: no prompt, and E does nothing
 		return
 	searched = true
 	Sfx.at("crate_open", global_position, 0.0, 3.0)

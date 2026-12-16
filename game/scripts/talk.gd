@@ -18,7 +18,7 @@ static func system_for(npc) -> String:
 
 Right now: day %d, %s (%s), %s.
 Newbie: health %d/100, carries %d credits, %d rounds of ammo, loot: %s. Mutants killed by Newbie: %d in total, %d tonight.
-Outpost barricades: %d%%. Stalkers still alive: %s.
+Bunker door: %d%%. Stalkers still alive: %s.
 The story so far: %s
 Newbie's open tasks: %s.
 What happened recently (latest last):

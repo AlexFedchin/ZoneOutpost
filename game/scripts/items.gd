@@ -22,7 +22,7 @@ const PARTS := {
 # how likely a dead one is to have a part worth cutting; the rest rot away by themselves
 const CUT_CHANCE := {"dog": 0.3, "tushkano": 0.3, "husk": 0.3, "snork": 0.3, "brute": 1.0, "bloodsucker": 1.0}
 const DROPS := {"dog": "dog claw", "tushkano": "tushkano carcass", "husk": "husk hand", "snork": "snork foot", "brute": "brute heart", "bloodsucker": "bloodsucker tentacle"}
-const UPS := {"mag": ["Long magazine", 250, "Ten more rounds in any Kalashnikov."], "armor": ["Armour plates", 350, "Sewn into your jacket: every blow hurts 15 % less."], "fence": ["Barricade materials", 400, "Kuzmich's men build the outpost's walls higher."],
+const UPS := {"mag": ["Long magazine", 250, "Ten more rounds in any Kalashnikov."], "armor": ["Armour plates", 350, "Sewn into your jacket: every blow hurts 15 % less."], "fence": ["Steel for the bunker door", 400, "Kuzmich's men weld plates onto the bunker door: it holds out much longer."],
 	"suit": ["Radiation suit", 1500, "Rubberised, with a sealed hood: you take 70 % less radiation."]}
 const UP_MAX := {"mag": 3, "armor": 3, "fence": 3, "suit": 1}
 # artifacts: price, what it is, radiation it gives off while you carry it (dose per game minute), kg

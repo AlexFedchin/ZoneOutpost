@@ -512,6 +512,7 @@ var _climb_to := Vector3.ZERO
 
 ## Walk up onto something low (a pallet, a kerb, a fallen board) instead of stopping at it.
 const STEP := 0.36
+var _jumped := 0.0                       # seconds since a jump during which running into something climbs it
 func _step_up(dir: Vector3, delta: float) -> void:
 	var fwd := dir * maxf(0.12, WALK * delta * 1.5)
 	var up := PhysicsTestMotionParameters3D.new()
@@ -628,10 +629,15 @@ func _physics_process(delta: float) -> void:
 		if _vault(dir):
 			return
 		velocity.y = JUMP
+		_jumped = 0.7
+	_jumped -= delta
 	var was_floor := is_on_floor()
 	if not was_floor:
 		_fall_v = velocity.y
 	move_and_slide()
+	if not was_floor and _jumped > 0.0 and is_on_wall() and dir.length() > 0.1 and _vault(dir):
+		_jumped = 0.0                   # jumped at something from a run: pull yourself up onto it
+		return
 	if was_floor and is_on_wall() and dir.length() > 0.1:
 		_step_up(dir, delta)
 	velocity -= _drift

@@ -127,10 +127,63 @@ func _pose(k: float) -> void:
 	var low := Transform3D(Basis.from_euler(Vector3(-1.05, 0.45, 0.35)), up.origin + Vector3(-0.17, -0.3, 0.06))
 	var b := low.basis.get_rotation_quaternion().slerp(up.basis.get_rotation_quaternion(), e)
 	var o := low.origin.lerp(up.origin, e) + Vector3(-0.03, 0.0, 0.02) * sin(e * PI)      # a slight arc, out and in
+	if _art:                    # the artifact, not the hand, in the middle of the view, a little closer
+		o += Basis(b) * Vector3(0.07, -0.01, -0.03) * e
 	pda.transform = Transform3D(Basis(b), o)
 	pda.visible = k > 0.001
 
+## A found artifact, held up close in the left hand for a moment, then down to the pocket.
+## `model`: its model as it lies in the world (centred, 0.28 m across).
+func show_art(model: Node3D, col: Color) -> void:
+	if _up == "pda":
+		return
+	_drop_art()
+	_art = Node3D.new()
+	_art.add_child(model.duplicate())
+	_art.scale = Vector3.ONE * (0.05 / 0.28)            # (the PDA, 28 cm, fills the view this close)
+	_art.position = Vector3(-0.1, 0.0, 0.02)            # in the fingers (the hand holds the PDA's left end)
+	var l := OmniLight3D.new()
+	l.light_color = col
+	l.light_energy = 0.8
+	l.omni_range = 1.2
+	_art.add_child(l)
+	pda.add_child(_art)
+	_hidden.clear()
+	for c in pda.get_children():                         # only the hand, not the PDA in it
+		if c != arm and c != _art and c is Node3D and c.visible:
+			c.visible = false
+			_hidden.append(c)
+	_art_t = 1.4
+	_up = "art"
+	Sfx.ui("cloth", -14.0)
+	if Game.player and Game.player.gun.visible:          # the left hand is busy: the gun goes down for a moment
+		Game.player.gun.visible = false
+		_gun_back = true
+
+var _gun_back := false
+
+var _art: Node3D
+var _art_t := 0.0                # seconds left looking at it
+var _hidden: Array = []
+
+func _drop_art() -> void:
+	if _art:
+		_art.queue_free()
+		_art = null
+	for c in _hidden:
+		if is_instance_valid(c):
+			c.visible = true
+	_hidden.clear()
+	if _up == "art":
+		_up = ""
+	if _gun_back and Game.player:
+		Game.player.gun.visible = true
+	_gun_back = false
+
 func raise(what: String) -> void:
+	if what == "pda" and _art:          # the PDA now: the artifact is already in the pocket
+		_drop_art()
+		lift = 0.0
 	if what != _up:
 		if what == "pda":
 			Sfx.ui("cloth", -14.0)
@@ -148,10 +201,19 @@ func _process(delta: float) -> void:
 	if Vector2(_vp.size) != want and want.x > 64:
 		_vp.size = Vector2i(want)
 	var was := lift
-	lift = move_toward(lift, 1.0 if _up == "pda" else 0.0, delta / (UP_S if _up == "pda" else DOWN_S))
+	if _up == "art":
+		_art_t -= delta
+		if _art_t <= 0.0:
+			_up = ""                    # and down it goes, into the pocket
+	if _art:
+		_art.rotate_y(delta * 0.9)
+	var held := _up == "pda" or _up == "art"
+	lift = move_toward(lift, 1.0 if held else 0.0, delta / (UP_S if held else DOWN_S))
 	if lift != was or lift > 0.0:
 		_pose(lift)
-	_blur.visible = lift > 0.0
+	if _art and lift <= 0.0 and _up != "art":
+		_drop_art()
+	_blur.visible = lift > 0.0 and _art == null
 	(_blur.material as ShaderMaterial).set_shader_parameter("amount", smoothstep(0.0, 1.0, lift))
 	# lit like the world outside
 	var day := clampf(sin(clampf((Game.minutes - Game.DAWN) / (Game.DUSK - Game.DAWN), 0.0, 1.0) * PI) * 2.2, 0.0, 1.0)
@@ -180,10 +242,10 @@ func fill_me(box: Control) -> void:
 			["X  " + Items.title(Game.rad_pick).to_upper(), str(Items.count(Game.rad_pick))]]:
 		_row(left, r[0], r[1])
 	_sep(left)
-	var ups := {"mag": "Long magazine", "armor": "Body armour", "fence": "Barricades"}
+	var ups := {"mag": "Long magazine", "armor": "Body armour", "fence": "Bunker door"}
 	for k in ups:
 		_row(left, ups[k], "%d / 3" % int(Game.upg[k]))
-	for r in [["MONEY", Credit.text(Game.money)], ["BARRICADES", "%d %%" % int(100.0 * Game.base_hp / Game.base_hp_max())], ["KILLS", str(Game.total_kills)]]:
+	for r in [["MONEY", Credit.text(Game.money)], ["BUNKER DOOR", "%d %%" % int(100.0 * Game.base_hp / Game.base_hp_max())], ["KILLS", str(Game.total_kills)]]:
 		_row(right, r[0], r[1])
 	_sep(right)
 	right.add_child(PropUi.label("IN THE BACKPACK (%s)   [I] TO OPEN IT" % Credit.text(Game.loot_value()), "mono", 26, Color(PropUi.GLOW, 0.65)))

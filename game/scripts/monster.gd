@@ -1,6 +1,8 @@
 extends CharacterBody3D
 ## Night mutant. Follows the navmesh to the outpost, attacks whoever is near.
 
+const WorldScript := preload("res://scripts/world.gd")
+
 # push: how far a bullet throws it; wind: how long it draws back before a blow
 const KINDS := {
 	"dog":   {"hp": 60.0,  "speed": 6.2, "dmg": 9.0,   "label": "a mutant dog", "size": 0.8, "reach": 1.9, "push": 4.5, "wind": 0.32},
@@ -348,22 +350,34 @@ func lie_dead(yaw: float, how := {}) -> void:
 	_lie()
 	_to_point_at()
 
+var _cut_off := 0.0             # seconds its goal has been out of reach of the navmesh
+
+## Bunker door broken: the people down there (Kuzmich too) are in reach.
+static func door_down() -> bool:
+	return Game.base_hp <= 0.0 and Game.camp == WorldScript.CAMP
+
+## People first; with nobody about, the bunker door (and once it is down, whoever is inside).
 func _pick_target() -> void:
 	var best: Node3D = null
-	var best_d := 22.0
+	var best_d := 45.0
+	var inside := door_down()
 	var p := Game.player
-	if p and not p.dead and p.global_position.y > -1.5:      # not down in the bunker
+	if p and not p.dead and (p.global_position.y > -1.5 or inside):      # in the bunker only once the door is down
 		var d := global_position.distance_to(p.global_position)
 		if d < best_d:
 			best = p
 			best_d = d
 	for n in Game.npcs:
-		if is_instance_valid(n) and n.alive and not n.downed and not n.is_trader and n.global_position.y > -1.5:
+		if is_instance_valid(n) and n.alive and not n.downed and (not n.is_trader or inside) and (n.global_position.y > -1.5 or inside):
 			var d := global_position.distance_to(n.global_position)
 			if d < best_d * 0.7:
 				best = n
 				best_d = d
 	target = best
+
+## Where it goes with nobody to hunt: the bunker door (on the trip, where the expedition started).
+func _door() -> Vector3:
+	return WorldScript.BUNKER_DOOR if Game.camp == WorldScript.CAMP else Game.camp
 
 ## Barbed wire (defences.gd) holds them back.
 func _slow() -> float:
@@ -407,11 +421,11 @@ func _physics_process(delta: float) -> void:
 		if _retarget <= 0.0:
 			_retarget = 0.6
 			_pick_target()
-		if target and is_instance_valid(target) and not ("dead" in target and target.dead) and not ("alive" in target and not target.alive) and target.global_position.y > -1.5:
+		if target and is_instance_valid(target) and not ("dead" in target and target.dead) and not ("alive" in target and not target.alive) and (target.global_position.y > -1.5 or door_down()):
 			goal = target.global_position
 		else:
 			target = null
-			goal = Game.camp + _spot
+			goal = _door() + _spot * 0.6
 	_repath -= delta
 	var off := goal.distance_to(_goal)
 	if _goal == Vector3.INF or _repath <= 0.0 and off > 0.7:
@@ -419,6 +433,14 @@ func _physics_process(delta: float) -> void:
 		agent.target_position = goal
 		_repath = clampf(goal.distance_to(global_position) * 0.04, 0.35, 2.0) * randf_range(0.85, 1.15)
 	var next := agent.get_next_path_position()
+	# shut in where no path leads to it (a flat of the Khrushchyovka is cut off from the street): back to the edge of the district, to come again
+	_cut_off = _cut_off + delta if not _leaping and not agent.is_target_reachable() and global_position.distance_to(goal) > 6.0 else 0.0
+	if _cut_off > 6.0:
+		_cut_off = 0.0
+		var w = get_parent().get("world")
+		if w and w.has_method("street_point"):
+			global_position = NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, w.street_point()) + Vector3(0, 0.3, 0)
+			return
 	if agent.is_navigation_finished() or next.distance_to(global_position) < 0.05:
 		next = goal
 	var to := next - global_position
@@ -461,13 +483,13 @@ func _physics_process(delta: float) -> void:
 		velocity = still
 	elif not fleeing and target == null and _guard_at != Vector3.INF and dist_goal < 4.0:
 		velocity = still               # a guard idling by its post
-	elif not fleeing and target == null and dist_goal < 4.0 and global_position.distance_to(Game.camp) < 12.0:
-		velocity = still
+	elif not fleeing and target == null and dist_goal < 2.2 and not door_down():
+		velocity = still                # at the bunker door, with nobody to go for: tear at it
 		if _attack_cd <= 0.0:
 			_attack_cd = 1.4
 			_voice("attack", 0.0)
 			_swing(0.35)
-			Sfx.at(["barricade", "imp_wood", "imp_metal"][randi() % 3], global_position, 0.0, 12.0)
+			Sfx.at(["imp_metal", "imp_metal", "barricade"][randi() % 3], global_position, 0.0, 12.0)
 			get_parent().damage_base(dmg * 0.6, label)
 	else:
 		var v := to.normalized() * speed * (1.25 if fleeing else (0.3 if _guard_at != Vector3.INF else 1.0)) * _slow()

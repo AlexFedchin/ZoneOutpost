@@ -76,7 +76,7 @@ func _ready() -> void:
 		b.material_override = Game.flat(Color(0.12, 0.13, 0.11), 0.6)
 		_gun.add_child(b)
 	_muzzle = Node3D.new()
-	_muzzle.position = Vector3(0, 0, -1.05)
+	_muzzle.position = Vector3(0.14, 0.067, -1.0)      # the barrel's end (measured: python dev/hidden.py engine:res://dev/measure_muzzle.tscn)
 	_gun.add_child(_muzzle)
 	_flash = Fx.make_flash(2.2)
 	_flash.visible = false

@@ -173,6 +173,8 @@ func put(model: String, opts: Dictionary, pos: Vector3, yaw := 0.0, solid := tru
 		_wheel_weeds(Transform3D(lean, p), sz)
 	if solid and opts.get("cells", false):
 		_solid_cells(it, p, lean, int(opts["cells"]), float(opts.get("cap", 1.2)))
+	elif solid and opts.get("hull", false) and _solid_hull(it, p, lean):
+		pass
 	elif solid:
 		var up_to := sz.y * float(opts.get("low", 1.0))
 		_solid(p + lean * Vector3(0, up_to * 0.5, 0), Vector3(sz.x, up_to, sz.z) * 0.92, lean)
@@ -214,6 +216,30 @@ func _solid_cells(it: Dictionary, p: Vector3, lean: Basis, min_verts := 1, cap :
 			var mid := Vector3((xs[i] * cell) + w * 0.5, h * 0.5, z * cell + cell * 0.5)
 			_solid(p + lean * mid, Vector3(w, h, cell), lean)
 			i = j + 1
+
+## A collider wrapped round the model itself (cars: the bonnet lower than the roof, so you can jump onto it).
+func _solid_hull(it: Dictionary, p: Vector3, lean: Basis) -> bool:
+	var seen := {}
+	var pts := PackedVector3Array()
+	for part in it["parts"]:
+		var xf: Transform3D = part[1]
+		var mesh: Mesh = part[0]
+		for si in mesh.get_surface_count():
+			for v in (mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+				var w := xf * v
+				var k := Vector3i((w / 0.08).round())          # one point per 8 cm: the hull needs no more
+				if not seen.has(k):
+					seen[k] = true
+					pts.append(w)
+	if pts.size() < 8:              # no vertices to read (the headless tests): the plain box instead
+		return false
+	var cs := CollisionShape3D.new()
+	var sh := ConvexPolygonShape3D.new()
+	sh.points = pts
+	cs.shape = sh
+	cs.transform = Transform3D(lean, p)
+	_body.add_child(cs)
+	return true
 
 func _solid(c: Vector3, size: Vector3, basis_ := Basis()) -> void:
 	var cs := CollisionShape3D.new()
@@ -344,6 +370,10 @@ func building(pos: Vector3, w: float, d: float, h: float, rot_y: float, wall: Ma
 	var a: Vector3 = b.transform * Vector3(-w / 2, 0, -d / 2)
 	var c: Vector3 = b.transform * Vector3(w / 2, 0, d / 2)
 	footprints.append([pos, Vector2(w / 2, d / 2), deg_to_rad(rot_y)])
+	if FACADES.has(look) and FACADES[look].has("porch"):      # a porch outside the box: no grass or trees growing in it
+		var pr: Vector2 = FACADES[look]["porch"]
+		for dx in doors:
+			footprints.append([b.transform * Vector3(dx, 0, d / 2 + pr.y / 2), Vector2(pr.x, pr.y / 2), deg_to_rad(rot_y)])
 	var dressed := look != "" and _facade(b, w, d, h, look, doors)
 	_occluder(b, w, d, h)
 	var dry := GPUParticlesCollisionBox3D.new()       # no rain in here
@@ -399,6 +429,12 @@ func building(pos: Vector3, w: float, d: float, h: float, rot_y: float, wall: Ma
 	if skin > 0.0 and h > ih + 0.2:      # the upper storeys: a thin back wall behind the window holes, with rooms
 		for sz in [1.0, -1.0]:
 			box(b, Vector3(0, (ih - 0.3 + h) / 2.0, sz * (d / 2 - skin - 0.03)), Vector3(w - 2 * t + 0.2, h - ih + 0.3, 0.05), cw, false)
+	if dressed and FACADES[look].has("porch"):      # the model's own porch deck stands 0.55 m up and is cut open at the door (a trench, grass): a floor and low steps of our own
+		var pr: Vector2 = FACADES[look]["porch"]
+		for dx in ds:
+			box(b, Vector3(dx, 0.02, d / 2 + pr.y / 2 - 0.1), Vector3(pr.x * 2.0, 0.04, pr.y + 0.2), m_floor, false)
+			for sx in [-1.0, 1.0]:
+				box(b, Vector3(dx + sx * (dw / 2 + 0.05 + (pr.x - dw / 2) / 2), 0.15, d / 2 + pr.y - 0.65), Vector3(pr.x - dw / 2, 0.3, 1.3), m_concrete, false)
 	var shafts: Array[Rect2] = []       # the stairwells go on up (see Interiors._stairwell)
 	if dressed and (label.begins_with("Block") or label.begins_with("Khru") or label.begins_with("Tower")):
 		var front := d / 2 - t
@@ -535,7 +571,7 @@ const FACADES := {
 	"khrush2": {"s": 1.481, "x": Vector2(-13, 13), "z": Vector2(-8, 0), "base": 0.6, "floor": 2.0, "floors": 5, "roof": 10.8, "cut": true, "canopy": true, "yaw": -90.0, "dirt": 0.9, "sat": 0.75, "bright": 1.1, "skip": ["Object_18"]},
 	"panelapt": {"s": 1.25, "x": Vector2(0, 23.4), "z": Vector2(-9.36, 0), "base": 0.77, "floor": 2.34, "floors": 5, "roof": 13.3, "cut": true, "yaw": 0.0, "dirt": 0.9, "sat": 0.8, "bright": 1.05},
 	"panelka": {"s": 0.93, "x": Vector2(-27.6, 65.3), "z": Vector2(-12.93, 0), "ground": 0.4, "base": 1.91, "floor": 3.19, "floors": 5, "roof": 19.3, "cut": true, "yaw": -90.0, "dirt": 0.9, "sat": 0.6, "bright": 1.25},
-	"brick9": {"s": 1.0, "x": Vector2(-19.21, 3.61), "z": Vector2(-12.43, -1.2), "base": 0.0, "floor": 3.0, "floors": 9, "roof": 31.0, "yaw": -90.0, "dirt": 0.8, "sat": 0.85, "bright": 1.2, "skip": ["ads_board"]},
+	"brick9": {"s": 1.0, "seam": 2.4, "col": -7.8, "x": Vector2(-19.21, 3.61), "z": Vector2(-12.43, -1.2), "base": 0.0, "floor": 3.0, "floors": 9, "roof": 31.0, "yaw": -90.0, "dirt": 0.8, "sat": 0.85, "bright": 1.2, "skip": ["ads_board", "porch_001_Material_002", "porch_001_Material_005"], "porch": Vector2(2.5, 3.2)},
 	"oldbrick": {"s": 1.15, "x": Vector2(-7.25, 7.3), "z": Vector2(-7.25, 7.25), "base": -0.33, "floor": 3.5, "floors": 2, "roof": 7.0, "yaw": 0.0, "dirt": 0.6, "sat": 0.8, "bright": 0.95},
 	"factory": {"s": 0.00593, "x": Vector2(-925, 2465), "z": Vector2(-470, 633), "ground": -684.0, "base": -684.0, "floor": 1517.0, "floors": 1, "roof": 832.0, "canopy": true, "yaw": 90.0, "dirt": 0.8, "sat": 0.7, "bright": 1.1},
 	"tower16": {"roof": 33.0, "full": 38.0, "half": 11.0, "len": 11.6, "yaw": 0.0, "dirt": 0.9, "sat": 0.75, "bright": 0.95},
@@ -1042,6 +1078,15 @@ func _floors_of(f: Dictionary, w: float, d: float, h: float) -> Array:
 				var from: float = maxf(c[0], mid - ws / 2.0 if i > 0 else -999.0)
 				var to: float = minf(c[1], mid + ws / 2.0 if i < parts_n - 1 else 999.0)
 				out.append([Transform3D(Basis.from_scale(sc), at), Vector4(from, to, r[1], r[2])])
+	# The model's ends have no wall (a stairwell recess, 2.4 m each): where two copies meet, a void shows from the street.
+	# Fill it with a third copy's stair column (the model's middle, `col`), above the ground floor, `seam` m either side of the join.
+	if f.has("seam") and parts_n > 1 and not f.has("cut"):
+		var sc2 := Vector3(s * ws / full, s, sz)
+		for i in range(1, parts_n):
+			var jx := i * ws - ws * parts_n / 2.0
+			for r in rows:
+				var at2 := Vector3(jx - float(f["col"]) * sc2.x, r[0] * fl - ground_ * s - 0.05, -(mz.x + mz.y) * 0.5 * sz)
+				out.append([Transform3D(Basis.from_scale(sc2), at2), Vector4(jx - float(f["seam"]), jx + float(f["seam"]), maxf(float(r[1]), 3.3), r[2])])
 	return out
 
 ## A whole model fitted to the building, or repeated along it.
@@ -1253,15 +1298,16 @@ func tree_o(model: String, size: float, extra := {}) -> Dictionary:
 
 ## Any of the abandoned cars.
 func car(pos: Vector3, yaw: float, wrecks_only := false) -> void:
-	var c := {"rust": 0.4, "dirt": 1.0, "sat": 0.5, "moss": 0.9, "bright": 0.85}
+	var c := {"rust": 0.4, "dirt": 1.0, "sat": 0.5, "moss": 0.9, "bright": 0.85, "hull": true}
 	var intact := [["zhiguli", _o(4.15, "z", {"pick": "zhiguli_gray"}.merged(c))], ["zhiguli", _o(4.2, "z", {"pick": "zhiguli_blue"}.merged(c))],
 		["zhiguli", _o(4.15, "z", {"pick": "zhiguli_green"}.merged(c))], ["zhiguli", _o(4.15, "z", {"pick": "zhiguli_red"}.merged(c))],
 		["vaz2104", _o(4.1, "z", c)], ["pirozhok", _o(4.3, "x", c), 90.0], ["moskvich", _o(4.2, "z", c)], ["uaz469", _o(4.0, "x", c), 90.0]]
-	var wrecks := [["wreck1", _o(4.3, "z", {"dirt": 0.6, "bright": 1.4, "sink": 0.12})], ["wreck2", _o(4.6, "z", {"dirt": 0.6, "sat": 0.7})], ["wreck4", _o(5.0, "x", {"dirt": 0.4}), 90.0], ["crushedvan", _o(5.6, "x", {"dirt": 0.5}), 90.0]]
+	var wrecks := [["wreck1", _o(4.3, "z", {"dirt": 0.6, "bright": 1.4, "sink": 0.12, "hull": true})], ["wreck2", _o(4.6, "z", {"dirt": 0.6, "sat": 0.7, "hull": true})],
+		["wreck4", _o(5.0, "x", {"dirt": 0.4, "hull": true}), 90.0], ["crushedvan", _o(5.6, "x", {"dirt": 0.5, "hull": true}), 90.0]]
 	put_any(wrecks if wrecks_only else intact + wrecks, pos, yaw)
 
 func truck(pos: Vector3, yaw: float, which: int) -> void:
-	var c := {"rust": 0.35, "dirt": 0.9, "sat": 0.6, "moss": 0.9}
+	var c := {"rust": 0.35, "dirt": 0.9, "sat": 0.6, "moss": 0.9, "hull": true}
 	var l := [["zil131", _o(7.0, "x", c), 90.0], ["ural", _o(7.4, "z", c)], ["zil130", _o(6.7, "x", c.merged({"bright": 2.0})), 90.0],
 		["btr70", _o(7.5, "z", c)], ["lazbus", _o(10.5, "z", c)], ["uaz452", _o(4.4, "z", c)]]
 	for i in l.size():
@@ -1724,7 +1770,11 @@ func _town() -> void:
 	put("busstop2", _o(2.4, "y"), Vector3(-72, 0, -40.6), -90.0)
 	put("lenin", _o(5.2, "y", {"moss": 0.6}), Vector3(-28, 0, -44.5), 0.0)
 	put("billboard", _o(5.5, "y", {"dirt": 0.8}), Vector3(96, 0, -42), 200.0)
-	put("watertower", _o(21.0, "y", {"rust": 0.5, "range": 1000.0}), Vector3(-72, 0, -90), 20.0)
+	# upright (tilting a 21 m tower to the slope lifted its legs), feet down to the lowest ground under them
+	var low := INF
+	for d in [Vector2(-4, -4), Vector2(4, -4), Vector2(-4, 4), Vector2(4, 4), Vector2.ZERO]:
+		low = minf(low, ground.at(-72 + d.x, -90 + d.y))
+	put("watertower", _o(21.0, "y", {"rust": 0.5, "range": 1000.0}), Vector3(-72, low - 0.12, -90), 20.0)
 	put("mosaic", _o(11.0, "x", {"dirt": 0.9, "moss": 0.8}), Vector3(-14, 0, -44.0), 0.0)
 	put("swingbench", _o(2.2, "y", RUSTY), Vector3(-64, 0, -6), 30.0)
 	for p in [Vector3(-30, 0, -35.8), Vector3(26, 0, -34), Vector3(-51, 0, 16), Vector3(-53, 0, 70), Vector3(70, 0, 34), Vector3(12, 0, 65.5), Vector3(-26, 0, 22)]:

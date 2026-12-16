@@ -285,6 +285,9 @@ func take(a: Art) -> void:
 	Sfx.at("get_item", a.global_position, -2.0, 6.0)
 	Sfx.quiet_notify("Found: " + t)
 	Game.log_event("Newbie took a %s out of %s." % [t, NAMES[a.field]])
+	var hands = get_tree().current_scene.get("hands")
+	if hands and a.pivot.get_child_count() > 0:
+		hands.show_art(a.pivot.get_child(0), GLOW[a.id])
 	arts.erase(a)
 	a.queue_free()
 

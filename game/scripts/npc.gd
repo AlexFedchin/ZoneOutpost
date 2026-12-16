@@ -3,6 +3,8 @@ extends CharacterBody3D
 ## fixes things, goes through the crates, keeps watch, eats, chats by the fire), guards
 ## a post at night, hides in the bunker during an emission, talks with the player.
 
+const MonsterScript := preload("res://scripts/monster.gd")
+
 var npc_name := "Stalker"
 var persona := ""
 var is_trader := false
@@ -57,8 +59,8 @@ const JOBS := [
 	["repair", Vector3(6.2, 0, -8.9), Vector3(6.2, 0, -10), 2.0],          # the weapon crate by the north gate
 	["pick", Vector3(12.35, 0, -9.25), Vector3(13.8, 0, -9.5), 1.5],         # the other crate
 	["use", Vector3(12.6, 0, -6.6), Vector3(13.6, 0, -7.6), 1.5],          # the gas bottles
-	["hammer", Vector3(-3, 0, -13.2), Vector3(-3, 0, -15), 1.5],           # the barricade at the north gate
-	["hammer", Vector3(33.7, 0, -3), Vector3(35.5, 0, -3), 1.0],           # and at the east one
+	["hammer", Vector3(-6.5, 0, -17.0), Vector3(-6.5, 0, -19), 1.5],       # the barricade beside the north gate (z = -18; the gap is x -3.3..3.3)
+	["hammer", Vector3(37.5, 0, -6.5), Vector3(39.5, 0, -6.5), 1.0],       # and beside the east one (x = 38.5; the gap z -3.3..3.3)
 	["kneel", Vector3(1.3, 0, 9.6), Vector3(0, 0, 9), 1.5],                # the crates and barrels by the fire
 	["kneel", Vector3(-4.6, 0, 6.8), Vector3(-5.5, 0, 6), 1.0],            # the weapon crate by the bunker
 	["lean", Vector3(12.45, 0, 5.4), Vector3(14.5, 0, 5.4), 2.0],          # the radio table: listening in
@@ -153,9 +155,14 @@ func speak(text: String, radio := false, priority := false) -> void:
 	Voice.say(self, voice_id, text, radio, reveal, priority)
 
 func hurt(amount: float, by: String) -> void:
-	if not alive or downed or is_trader or Game.test_mode:
+	if not alive or downed or (is_trader and not MonsterScript.door_down()) or Game.test_mode:
 		return
 	hp -= amount
+	if is_trader and hp <= 0.0:          # the bunker door is down and they got to him
+		alive = false
+		model.flinch()
+		get_tree().current_scene.kuzmich_killed(by)
+		return
 	_calm = 0.0
 	Blackbox.count("stalker_damage", amount)
 	if hp <= 0.0:

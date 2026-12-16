@@ -313,6 +313,43 @@ func selftest() -> void:
 	print("[waves] guard shot: guarding %s" % g.guarding())
 	g.queue_free()
 	Game.monsters.erase(g)
+	# nobody outside: they go for the bunker door, and once it is down, for whoever is inside
+	Game.minutes = 23.0 * 60.0
+	var keep_pos: Vector3 = Game.player.global_position
+	Game.player.global_position = WorldScript.BUNKER + Vector3(0, 0.2, 0)
+	var out_cold: Array = []
+	for n in Game.npcs:
+		if not n.is_trader and not n.downed:
+			n.downed = true                 # (not a target while down)
+			out_cold.append(n)
+	var hp_door := Game.base_hp
+	var at_door = main._spawn_monster("husk", NavigationServer3D.map_get_closest_point(map, WorldScript.BUNKER_DOOR + Vector3(9, 0, 3)))
+	for i in 600:
+		await get_tree().physics_frame
+	print("[waves] door: husk at %.1f m from it, target %s, door %d -> %d" % [at_door.global_position.distance_to(WorldScript.BUNKER_DOOR), at_door.target, hp_door, Game.base_hp])
+	Game.base_hp = 0.0
+	at_door._retarget = 0.0
+	for i in 5:
+		await get_tree().physics_frame
+	var who: String = "the player" if at_door.target == Game.player else str(at_door.target.get("npc_name") if at_door.target else "nobody")
+	print("[waves] door down: open %s, husk goes for %s" % [at_door.door_down(), who])
+	at_door.queue_free()
+	Game.monsters.erase(at_door)
+	Game.base_hp = hp_door
+	for n in out_cold:
+		n.downed = false
+	# where they got stuck in the night sims: by the west corner past the north gate, and in the Khrushchyovka
+	for e in [["husk", Vector3(-44.4, 0, -14.3)], ["dog", Vector3(-85.3, 0, 8.4)], ["dog", Vector3(-85.3, 0, -1.2)]]:
+		var sm = main._spawn_monster(e[0], e[1])
+		var p0: Vector3 = sm.global_position
+		for i in 600:
+			await get_tree().physics_frame
+		var path := NavigationServer3D.map_get_path(map, p0, sm._goal, true)
+		print("[waves] stuck spot %s %s: moved %.1f m in 10 s, now %s; path from there %s" % [e[0], p0.snapped(Vector3.ONE * 0.1), sm.global_position.distance_to(p0),
+			sm.global_position.snapped(Vector3.ONE * 0.1), Array(path.slice(0, 4)).map(func(q): return q.snapped(Vector3.ONE * 0.1))])
+		sm.queue_free()
+		Game.monsters.erase(sm)
+	Game.player.global_position = keep_pos
 	# a stalker who falls, and Vera who gets them up
 	var vera = main._npc("Vera")
 	var tolik = null
