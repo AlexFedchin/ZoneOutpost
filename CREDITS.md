@@ -113,7 +113,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Metal door with intercom // Gameready PBR | ebuchij animeshnik | CC Attribution | https://sketchfab.com/3d-models/metal-door-with-intercom-gameready-pbr-ad33c57cfcd047bea0853d47a7d44f62 |
 | Mid Poly Dead Pine Tree | sujirour | CC Attribution | https://sketchfab.com/3d-models/mid-poly-dead-pine-tree-84b73e8b6efb4ca7b47409c89689927a |
 | Military Medical Cabinet | RquesT | CC Attribution | https://sketchfab.com/3d-models/military-medical-cabinet-1acbdf5ac43c49e8aad25390e548d0e2 |
-| Mosin Nagant | TN_Nomad | CC Attribution | https://sketchfab.com/3d-models/mosin-nagant-2fd8a7efd9254b8b81b06934b7782954 |
+| Mosin Nagant M91 | Doink | CC Attribution | https://sketchfab.com/3d-models/mosin-nagant-m91-55c00242c4024307a761a89167e39a7c |
 | Moskvitch (low poly) | pinokio21 | CC Attribution | https://sketchfab.com/3d-models/moskvitch-low-poly-34d6c2c308d24d6c849b1ce604dba409 |
 | Nagant M1895 (Soviet) | CGMeller | CC Attribution | https://sketchfab.com/3d-models/nagant-m1895-soviet-988413296a9e4246b127d65915eba6c9 |
 | nine-story building of the post soviet | vladySLAVE | CC Attribution | https://sketchfab.com/3d-models/nine-story-building-of-the-post-soviet-33a2b2901adc4b38ab83021b0837cd10 |

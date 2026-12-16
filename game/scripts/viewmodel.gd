@@ -19,7 +19,7 @@ const LOOK := {
 	"obrez": {"m": "g_obrez", "fwd": Vector3.DOWN, "up": Vector3.FORWARD, "len": 0.5, "trig": Vector2(0.356, -0.023), "rear": Vector2(0.45, 0.158), "front": Vector2(0.99, 0.15)},
 	"pump": {"m": "g_pump", "fwd": Vector3.FORWARD, "len": 1.0, "trig": Vector2(0.412, 0.011), "rear": Vector2(0.49, 0.114), "front": Vector2(0.985, 0.108)},
 	"saiga": {"m": "g_saiga", "fwd": Vector3.RIGHT, "len": 1.05, "trig": Vector2(0.357, 0.042), "rear": Vector2(0.522, 0.150), "front": Vector2(0.755, 0.151), "eye": 0.3, "x": 0.012},
-	"mosin": {"m": "g_mosin", "fwd": Vector3.RIGHT, "len": 1.23, "trig": Vector2(0.328, -0.007), "rear": Vector2(0.54, 0.074), "front": Vector2(0.974, 0.07), "eye": 0.16, "x": 0.0181, "off": Vector3(0.01, -0.04, -0.07)},
+	"mosin": {"m": "g_mosin", "fwd": Vector3.BACK, "len": 1.30, "trig": Vector2(0.25, 0.007), "rear": Vector2(0.464, 0.0745), "front": Vector2(0.972, 0.0745), "eye": 0.16, "x": 0.008, "skip": ["LP_Clip", "LP_Bullet"], "off": Vector3(0.01, -0.04, -0.07)},
 	"nagant": {"m": "g_nagant", "fwd": Vector3.BACK, "len": 0.235, "trig": Vector2(0.41, -0.04), "rear": Vector2(0.28, 0.258), "front": Vector2(0.94, 0.271), "skip": ["patron"]},
 	"tt": {"m": "g_tt", "fwd": Vector3.BACK, "len": 0.195, "trig": Vector2(0.43, 0.05), "rear": Vector2(0.05, 0.305), "front": Vector2(0.97, 0.305), "skip": ["cartridge", "bullet"]},
 	"aps": {"m": "g_aps", "fwd": Vector3.RIGHT, "len": 0.225, "trig": Vector2(0.42, 0.045), "rear": Vector2(0.04, 0.335), "front": Vector2(0.97, 0.335)},

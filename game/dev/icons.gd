@@ -26,7 +26,7 @@ const GUNS := {
 	"g_pm": ["pm", {"skip": ["ammo"], "mag1": true}, Vector3(0, 180, 0)], "g_nagant": ["g_nagant", {"skip": ["patron"]}, Vector3(0, 90, 0)], "g_tt": ["g_tt", {"skip": ["cartridge", "bullet"]}, Vector3(0, 90, 0)], "g_aps": ["g_aps", {}, Vector3.ZERO],
 	"g_obrez": ["g_obrez", {}, Vector3(90, -90, 0)], "g_smg": ["g_smg", {}, Vector3(0, 180, 0)], "g_aksu": ["g_aksu", {}, Vector3(0, -90, 0)], "g_akm": ["g_akm", {}, Vector3(0, 90, 0)], "g_lr": ["g_lr", {}, Vector3(0, -90, 0)],
 	"g_val": ["g_val", {"skip": ["bullet", "M_internals", "M_springs"]}, Vector3.ZERO], "g_toz": ["g_toz", {}, Vector3.ZERO], "g_pump": ["g_pump", {}, Vector3(0, -90, 0)], "g_saiga": ["g_saiga", {}, Vector3.ZERO],
-	"g_mosin": ["g_mosin", {}, Vector3.ZERO], "g_svd": ["g_svd", {}, Vector3(0, -90, 0)], "g_knife": ["g_knife", {"pick": "Knife_001"}, Vector3(90, 0, 0)],
+	"g_mosin": ["g_mosin", {"skip": ["LP_Clip", "LP_Bullet"]}, Vector3(0, 90, 0)], "g_svd": ["g_svd", {}, Vector3(0, -90, 0)], "g_knife": ["g_knife", {"pick": "Knife_001"}, Vector3(90, 0, 0)],
 }
 var vp: SubViewport
 var cam: Camera3D
