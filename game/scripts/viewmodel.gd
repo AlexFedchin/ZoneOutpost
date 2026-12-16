@@ -1126,7 +1126,7 @@ func animate(delta: float, moving: float, floor: bool, reloading: bool, reload_t
 	if inspect > 0.0:                        # lifted towards the eye and rolled onto its side, about the hand
 		var ins := smoothstep(0.0, 1.0, inspect)
 		var grip := Vector3(0.1, -0.16, -0.32)
-		_hip = Transform3D(Basis(), grip + Vector3(-0.07, 0.07, 0.08) * ins) * Transform3D(Basis.from_euler(Vector3(0.22, 0.3, -0.85) * ins), Vector3.ZERO) * Transform3D(Basis(), -grip) * _hip
+		_hip = Transform3D(Basis(), grip + Vector3(-0.03, 0.035, 0.03) * ins) * Transform3D(Basis.from_euler(Vector3(0.1, 0.16, -0.62) * ins), Vector3.ZERO) * Transform3D(Basis(), -grip) * _hip
 	var up := aim and not reloading and _want == weapon and _lower < 0.2
 	if up != _raised:
 		_raised = up
