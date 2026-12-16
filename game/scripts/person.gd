@@ -85,6 +85,9 @@ const GESTURES := {"sit": ["sitting-talking", "head-nod", "reject"], "drink": ["
 
 var kind := ""
 var pose := "stand"
+const EASY_ARM := -0.32
+const EASY_FORE := 0.1
+const EASY_LEG := -0.06
 var look_reach := 1.15        # how far round (radians) the head and back turn to look (the film: over the shoulder)
 var legs_only := false       # your own body, seen from inside the head
 var headless := false        # all of you but the head (the opening film looks out of it)
@@ -403,6 +406,11 @@ func kick() -> void:
 func animate(delta: float) -> void:
 	_t += delta
 	motion.twist = {}
+	if pose == "easy":          # the idle clips hold the arms out and the feet wide on these bodies: in, loose
+		for side in [["L", 1.0], ["R", -1.0]]:
+			motion.twist["arm" + side[0]] = Quaternion(Vector3.FORWARD, EASY_ARM * side[1])
+			motion.twist["fore" + side[0]] = Quaternion(Vector3.FORWARD, EASY_FORE * side[1])
+			motion.twist["thigh" + side[0]] = Quaternion(Vector3.FORWARD, EASY_LEG * side[1])
 	var armed_now := armed and (pose in HOLDING or pose == "clean")
 	var c: Array = CLIPS.get("stand+" if armed_now and pose in ["stand", "guard"] else pose, [])
 	if pose == "dead" and not _dead:
@@ -822,7 +830,7 @@ func _finish() -> void:
 		for j in ["neck", "head"]:
 			skel.set_bone_global_pose(_id[j], gone)
 	if gun:
-		gun.visible = not pose in ["recline", "sleep", "ground", "pinned"]
+		gun.visible = not pose in ["recline", "sleep", "ground", "pinned", "easy"]          # easy: he has no rifle
 	if held:
 		held.transform = Transform3D((_x["handR"] as Transform3D).basis, (_x["handR"] as Transform3D) * (_rest["handR"] as Vector3) + (_x["foreR"] as Transform3D).basis * ((_rest["handR"] - _rest["foreR"]) as Vector3).normalized() * 0.08) * held.get_meta("grip", Transform3D())
 

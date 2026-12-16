@@ -29,7 +29,8 @@ func _ready() -> void:
 		var c := w.substr(k.length() + 1)
 		var cast := []
 		for i in 6:
-			var p: Node3D = Beast.make(k) if k in Beast.KINDS else Person.make(k, "stand", k not in ["stzombie", "snork", "brute"])
+			var kk := k.trim_suffix("~")          # "shram~": without the rifle
+			var p: Node3D = Beast.make(kk) if kk in Beast.KINDS else Person.make(kk, "easy" if k.ends_with("~") else "stand", k not in ["stzombie", "snork", "brute"] and not k.ends_with("~"))
 			p.position = Vector3(4.1 - i * 1.64, 0, 0); p.rotation.y = yaw
 			p.set_process(false)
 			add_child(p)
@@ -40,7 +41,7 @@ func _ready() -> void:
 			p.animate(times[i] if i < times.size() else p.motion.length(c) * (i + 0.02) / 6.0)
 			cast.append(p)
 		for f in 10: await get_tree().process_frame
-		get_viewport().get_texture().get_image().save_jpg(out.path_join("%s_%s.jpg" % [k, c.replace(":", "_")]), 0.9)
+		get_viewport().get_texture().get_image().save_jpg(out.path_join("%s_%s.jpg" % [k.replace("~", "-bare"), c.replace(":", "_")]), 0.9)
 		for p in cast: p.queue_free()
 		await get_tree().process_frame
 	get_tree().quit()

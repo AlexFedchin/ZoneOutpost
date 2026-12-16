@@ -45,6 +45,7 @@ const GATE := Vector3(38.5, 0, 0)
 const VERA_AT := Vector3(6.9, 0, 9.6)          # by the fire, clear of the benches (npc.gd RING[3])
 const DOWN_AT := Vector3(57.4, 0, 0.5)         # where the dog brings him down, short of the gate
 const SKIP_HOLD := 0.9
+const HIT_GAP := 1.05             # the dog's middle from his, as its jaws reach his chest
 const EVENING := 20.0 * 60.0 + 20.0      # the sun just down: the light going, not yet night
 const WorldScript := preload("res://scripts/world.gd")
 const PlayerScript := preload("res://scripts/player.gd")
@@ -636,9 +637,9 @@ func _s_leap() -> void:
 	_at(0.85, func() -> void:
 		_unmove(d2)
 		air[0] = d2.global_position
-		# where he will be when it gets there (he runs on 0.05 s, then slows 1.6 m over the turn): its
-		# chest at his, so it hits him rather than landing short
-		air[1] = newbie.global_position + Vector3(-0.275 - 1.6 + 0.5, 0, 0.05)
+		# where he will be when it gets there (he runs on 0.05 s, then slows 1.6 m over the turn): the
+		# flight ends with its jaws and forepaws at his chest (its middle is 0.6 m behind its head), not through him
+		air[1] = newbie.global_position + Vector3(-0.275 - 1.6 + HIT_GAP - 0.05, 0, 0.05)
 		d2.look = Vector3.INF
 		d2.walk = 0.0
 		# a leap, not a run through the air: the wolf's jump, stretched over the flight
@@ -664,8 +665,13 @@ func _s_leap() -> void:
 		_fade_track("intro_drone", -4.0, 0.5)
 		_loop("heartbeat_fast", -40.0, "World")
 		_fade_loop("heartbeat_fast", -4.0, 0.4))
-	_at(1.62, func() -> void:
-		# it hits him: back to full speed, down he goes, the rifle out of his hands
+	# it hits him the moment it reaches him (checked every frame below), not at a set time
+	var hit := {"done": false}
+	var strike := func() -> void:
+		if hit["done"]:
+			return
+		hit["done"] = true
+		# back to full speed, down he goes, the rifle out of his hands
 		_slow(1.0, 0.2)
 		_fade_track("intro_pulse", -4.0, 0.3)
 		_fade_track("intro_beat", -6.0, 0.3)
@@ -676,19 +682,20 @@ func _s_leap() -> void:
 		_play2("cs_dog_fight", 0.0)
 		_shake_cam(0.5)
 		newbie.look = Vector3.INF
-		newbie.act("hit-knockback", {"in": 0.04, "to": newbie.motion.length("hit-knockback") * 0.36, "hold": true, "rate": 1.25})
-		newbie._drop())
-	_at(1.95, func() -> void: _play2("cs_bodyfall", 0.0); _play2("cs_rifle_drop", -6.0); _play2("cs_scuffle", -4.0))
-	_at(1.75, func() -> void:
-		# the dog comes down on top of him
+		newbie.act("hit-knockback", {"in": 0.03, "to": newbie.motion.length("hit-knockback") * 0.36, "hold": true, "rate": 1.25})
+		newbie._drop()
+		# the dog's weight carries on into him and down with him, its chest on his
 		_unleap(d2)
 		d2.motion.stop_act()
-		var on := newbie.global_position + Vector3(-0.55, 0, 0.0)
-		_leap(d2, d2.global_position, on, 0.05, 0.35)
-		d2.act("bite", {"in": 0.1}))
+		d2.act("bite", {"in": 0.1})
+		_leap(d2, d2.global_position, newbie.global_position + Vector3(0.35, 0, 0.0), 0.04, 0.45)
+		_at(st + 0.33, func() -> void: _play2("cs_bodyfall", 0.0); _play2("cs_rifle_drop", -6.0); _play2("cs_scuffle", -4.0))
+	_at(1.72, strike)          # in case it never quite reaches
 	_fill.light_energy = 0.4
 	var start := newbie.global_position
 	_cam_fn = func(t: float) -> void:
+		if not hit["done"] and t > 1.0 and absf(d2.global_position.x - newbie.global_position.x) <= HIT_GAP:
+			strike.call()
 		# over his shoulder, drifting round on the asphalt as the dog flies at him; nothing jumps
 		var n := newbie.global_position
 		var k := _k(t, 0.4, 1.7)
