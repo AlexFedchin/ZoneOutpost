@@ -106,6 +106,8 @@ func reload_call(npc: Node3D) -> void:
 ## Pick a speaker and a line for `ev` and say it over the radio. `cd` is how long
 ## before this event may be called again, `chance` how likely it is at all.
 func say_event(ev: String, vars: Dictionary, except, cd: float, chance: float, who = null) -> bool:
+	if main and main.get("intro_on"):          # the opening film has its own voices
+		return false
 	var now := _now()
 	var last := maxf(_last, float(main.get("_contact")) if main and main.get("_contact") != null else -100.0)
 	if now - last < GAP / Game.time_scale or now < _cd.get(ev, 0.0) or randf() > chance or not lines.has(ev):

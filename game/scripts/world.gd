@@ -2296,6 +2296,101 @@ func _npp(c: Vector3) -> void:
 	for x in [300.0, 380.0]:
 		_steel.append(_seg(n.transform * Vector3(x, 0, -110), n.transform * Vector3(x, 110, -110), 2.0))
 		_steel.append(_seg(n.transform * Vector3(x - 15, 108, -110), n.transform * Vector3(x + 55, 108, -110), 1.4))
+	_npp_grounds(n)
+
+## What stands round the plant, so it doesn't rise out of an empty plain: a concrete apron with
+## workshop halls, a switchyard and a stack on it, and the forest closing in all round, except a
+## low bog along the sight-line from the district (so the plant still shows from the camp).
+func _npp_grounds(n: Node3D) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 1986
+	var tf := n.transform
+	var site := Rect2(-380, -280, 920, 430)          # the plant's own ground, in its frame
+	# the apron: weathered concrete under the whole site
+	var apron := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = site.size
+	apron.mesh = pm
+	apron.material_override = Game.mat("Concrete035", 14.0, Color(0.52, 0.5, 0.47))
+	apron.position = Vector3(site.get_center().x, -0.42, site.get_center().y)
+	apron.visibility_range_end = 4000.0
+	apron.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.add_child(apron)
+	# halls, stores and offices along the roads of the site, in front of and beside the main block
+	var walls := [Game.mat("Concrete035", 8.0, Color(0.62, 0.6, 0.56)), Game.mat("Concrete035", 8.0, Color(0.45, 0.44, 0.42)), Game.mat("Concrete035", 8.0, Color(0.7, 0.66, 0.6))]
+	var roof := Game.mat("Concrete035", 10.0, Color(0.25, 0.25, 0.25))
+	var spots: Array = []
+	for i in 38:
+		var p := Vector2(r.randf_range(site.position.x + 20, site.end.x - 20), r.randf_range(site.position.y + 15, site.end.y - 10))
+		if p.y > -120 and p.y < 90 and p.x > -330 and p.x < 330:          # the main block itself
+			continue
+		var w := r.randf_range(18.0, 70.0)
+		var d := r.randf_range(12.0, 30.0)
+		var h := r.randf_range(6.0, 22.0) if r.randf() < 0.8 else r.randf_range(25.0, 34.0)
+		var clash := false
+		for s in spots:
+			if absf(p.x - s[0].x) < (w + s[1]) * 0.5 + 8.0 and absf(p.y - s[0].y) < (d + s[2]) * 0.5 + 8.0:
+				clash = true
+		if clash:
+			continue
+		spots.append([p, w, d])
+		var b := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(w, h, d)
+		b.mesh = bm
+		b.material_override = walls[r.randi() % walls.size()]
+		b.position = Vector3(p.x, h * 0.5 - 0.5, p.y)
+		b.rotation.y = (PI * 0.5 if r.randf() < 0.3 else 0.0)
+		b.visibility_range_end = 4000.0
+		n.add_child(b)
+		var top := MeshInstance3D.new()
+		var tm := BoxMesh.new()
+		tm.size = Vector3(w + 0.8, 0.8, d + 0.8)
+		top.mesh = tm
+		top.material_override = roof
+		top.position = Vector3(0, h * 0.5 + 0.4, 0)
+		top.visibility_range_end = 4000.0
+		b.add_child(top)
+	# a tall ventilation stack of the second stage, and a lower boiler-house chimney
+	for s in [[Vector3(360, 0, 60), 150.0, 4.5], [Vector3(-420, 0, 40), 70.0, 3.0]]:
+		_steel.append(_seg(tf * (s[0] as Vector3), tf * ((s[0] as Vector3) + Vector3(0, s[1], 0)), s[2]))
+	# the switchyard: rows of small lattice towers beside the site, the lines leaving it
+	for i in 7:
+		for j in 3:
+			var a := Vector3(-560 + i * 26.0, 0, -60 + j * 40.0)
+			_steel.append(_seg(tf * a, tf * (a + Vector3(0, 22, 0)), 1.2))
+			_steel.append(_seg(tf * (a + Vector3(-6, 20, 0)), tf * (a + Vector3(6, 20, 0)), 0.6))
+	# the forest round it
+	var kinds := ["fir", "pine", "pine", "noble", "birch1", "birch3", "maple", "oak"]
+	var line_a := Vector2(115, 128)
+	var line_b := Vector2(n.position.x, n.position.z)
+	var planted := 0
+	var x := -1000.0
+	while x < 1000.0:
+		var z := -900.0
+		while z < 800.0:
+			var lp := Vector2(x + r.randf_range(-6, 6), z + r.randf_range(-6, 6))
+			z += 11.0
+			if site.grow(25.0).has_point(lp):
+				continue
+			var w3 := tf * Vector3(lp.x, 0, lp.y)
+			var wp := Vector2(w3.x, w3.z)
+			if maxf(absf(wp.x), absf(wp.y)) < 335.0:          # the district's forest is already there
+				continue
+			# thinner far out, patchy all through
+			if r.randf() < 0.25 + 0.4 * smoothstep(400.0, 1000.0, lp.length()) or sin(wp.x * 0.013 + 1.0) * cos(wp.y * 0.011) > 0.55:
+				continue
+			var bog := Geometry2D.get_closest_point_to_segment(wp, line_a, line_b).distance_to(wp) < 70.0
+			var sc := r.randf_range(0.8, 1.3)
+			if bog:
+				if r.randf() < 0.75:
+					continue
+				sc *= 0.45          # stunted birch and pine in the wet ground
+			var k: String = kinds[r.randi() % kinds.size()] if not bog else ["birch1", "pine"][r.randi() % 2]
+			Trees.plant(k, Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * sc), Vector3(w3.x, -0.6, w3.z)), false)
+			planted += 1
+		x += 11.0
+	print("[world] trees round the plant: ", planted)
 
 ## A cooling tower: a hyperboloid shell (wide at the foot, narrowest about three quarters up, flared
 ## at the lip), in stained concrete with rain streaks down it. `cut` is how much of the top is missing,

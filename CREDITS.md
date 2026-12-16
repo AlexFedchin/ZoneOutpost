@@ -435,7 +435,6 @@ Cut and layered by `dev/audio/build.py`.
 | Distent gunshot | CosmicEmbers | CC BY | https://freesound.org/s/387477/ |
 | Unzip Zip with metal zipper sound.wav | bbrocer | CC0 | https://freesound.org/s/388479/ |
 | Lobo_Sound_FX.wav | ThemaggotR | CC BY | https://freesound.org/s/389291/ |
-| Door Creak 01 | XPLOman | CC0 | https://freesound.org/s/390124/ |
 | picchio.aiff | loberg77 | CC0 | https://freesound.org/s/394753/ |
 | hard breath.wav | rezidentevil | CC0 | https://freesound.org/s/396048/ |
 | Male Death 2 | scorpion67890 | CC0 | https://freesound.org/s/396799/ |
@@ -444,7 +443,6 @@ Cut and layered by `dev/audio/build.py`.
 | owl.wav | Anthousai | CC0 | https://freesound.org/s/398734/ |
 | footsteps - gravel 01.wav | Anthousai | CC0 | https://freesound.org/s/398778/ |
 | Tikka M65_2.wav | fastson | CC BY | https://freesound.org/s/399065/ |
-| cemeterygate3.aif | celadon_noise | CC0 | https://freesound.org/s/399453/ |
 | Natural Metal Coin Sound 3.wav | shnur_ | CC0 | https://freesound.org/s/400113/ |
 | Natural Metal Coin Sound 5.wav | shnur_ | CC0 | https://freesound.org/s/400116/ |
 | Flesh Bite.wav | jgriffie919 | CC BY | https://freesound.org/s/400174/ |
@@ -468,7 +466,6 @@ Cut and layered by `dev/audio/build.py`.
 | Forest Birds singing | Maxyspb | CC0 | https://freesound.org/s/427085/ |
 | Thunder big (wav) | s-light | CC0 | https://freesound.org/s/427417/ |
 | Aggressive Dog.WAV | larebl | CC0 | https://freesound.org/s/427871/ |
-| Spring Loaded Metal Door Creak Open Close 02 | leonelmail | CC0 | https://freesound.org/s/429130/ |
 | SCOPS OWL - 1 | SamuelGremaud | CC0 | https://freesound.org/s/429185/ |
 | Very distant shot.wav | moosegravy | CC0 | https://freesound.org/s/431828/ |
 | Ar15-Real Recording.wav | SuperPhat | CC0 | https://freesound.org/s/432366/ |
@@ -535,8 +532,6 @@ Cut and layered by `dev/audio/build.py`.
 | Geiger Counter Hotspot (Long) | cookies+policy | CC0 | https://freesound.org/people/cookies+policy/sounds/555926/ |
 | 4625 kHz | FiftySimulated | CC0 | https://freesound.org/people/FiftySimulated/sounds/420888/ |
 | 20170318.gunshot.paradiso.wav | dobroide | CC BY | https://freesound.org/people/dobroide/sounds/384689/ |
-| Gate Creak.mp3 | recklessgoomba | CC0 | https://freesound.org/people/recklessgoomba/sounds/483163/ |
-| Metal Gate | derjuli | CC0 | https://freesound.org/people/derjuli/sounds/693387/ |
 | g_aksu | ak74m_fire | db465 | CC0 | https://freesound.org/people/db465/sounds/865984/ |
 | g_akm | ak47_fire | db465 | CC0 | https://freesound.org/people/db465/sounds/865983/ |
 | g_val | Ruger rifle silenced.wav | moosegravy | CC0 | https://freesound.org/people/moosegravy/sounds/431837/ |
@@ -613,6 +608,23 @@ The opening film (`intro.gd`, the `cs_*` sounds):
 | Dog_howl_02.wav (opening film, night chase) | CGEffex | CC BY | https://freesound.org/people/CGEffex/sounds/158975/ |
 | Door_Metal_Groans_Ext.wav (opening film, night chase) | Cell31_Sound_Productions | CC BY | https://freesound.org/people/Cell31_Sound_Productions/sounds/264014/ |
 | Heavy Impacts (opening film, night chase) | RICHERlandTV | CC BY | https://freesound.org/people/RICHERlandTV/sounds/232358/ |
+| Male Gasp 1.wav (opening film, night chase) | jawbutch | CC0 | https://freesound.org/s/344407/ |
+| Male Gasp 2.wav (opening film, night chase) | jawbutch | CC0 | https://freesound.org/s/344417/ |
+| Male Gasp 3.wav (opening film, night chase) | jawbutch | CC0 | https://freesound.org/s/344416/ |
+| Male Gasp 4.wav (opening film, night chase) | jawbutch | CC0 | https://freesound.org/s/344415/ |
+| DeqstersLab - Heavy Breathing Scared Male (opening film, night chase) | DeqstersLab | CC BY | https://freesound.org/s/721351/ |
+| cloth-foley-1 (opening film, night chase) | Pepossum | CC BY | https://freesound.org/s/798837/ |
+| cloth-foley-2 (opening film, night chase) | Pepossum | CC BY | https://freesound.org/s/798838/ |
+| cloth-foley-3 (opening film, night chase) | Pepossum | CC BY | https://freesound.org/s/798839/ |
+| Jacket/Cloth Rustle 1 (opening film, night chase) | brandondelehoy | CC0 | https://freesound.org/s/494791/ |
+| Belt Buckle (opening film, night chase) | IndigoRay | CC0 | https://freesound.org/s/331719/ |
+| bag_strap_buckle (opening film, night chase) | ChemiCatz | CC0 | https://freesound.org/s/744123/ |
+| Zipper_Backpack_Medium_Movement_02 (opening film, night chase) | BlondPanda | CC0 | https://freesound.org/s/778083/ |
+| Moving in the dirt (opening film, night chase) | Alex_Is_Here | CC0 | https://freesound.org/s/877865/ |
+| Person Rolling on Floor Clothing Rustle (opening film, night chase) | KoimeMatsuchiya | CC0 | https://freesound.org/s/872226/ |
+| Dog Aggressive (opening film, night chase) | EminYILDIRIM | CC BY | https://freesound.org/s/550386/ |
+| Wolf & Dog Aggressive (opening film, night chase) | EminYILDIRIM | CC BY | https://freesound.org/s/547368/ |
+| Attacking Dog 1.wav (opening film, night chase) | SpaceJoe | CC0 | https://freesound.org/s/483035/ |
 
 ## Music
 

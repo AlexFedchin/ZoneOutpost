@@ -751,6 +751,19 @@ func _by_hand(delta: float) -> void:
 			elbow = {"L": Vector3(-1, 0, 0.1), "R": Vector3(1, 0, 0.1)}
 			head = Vector3(0.1, 0.35, 0)
 			gaze = Vector2.ZERO
+		"pinned":                      # flat on the back under a dog (the opening film): arms up, shoving at its head, a knee up
+			var fight := sin(t * 11.0) + 0.6 * sin(t * 17.0 + 1.3)
+			var fight2 := sin(t * 9.0 + 2.1) + 0.6 * sin(t * 15.0)
+			hip = Vector3(0, 0.15, 0)
+			hip_rot = Vector3(-1.5, 0, sin(t * 6.0) * 0.06)
+			spine = Vector3(0.1 + fight * 0.03, sin(t * 7.0) * 0.08, 0)
+			foot = {"L": Vector3(-0.2, ANKLE, -0.5 + fight2 * 0.08), "R": Vector3(0.16, 0.1, -0.86)}
+			knee = {"L": Vector3(-0.2, 1, 0), "R": Vector3(0, 1, 0)}
+			foot_pitch = {"L": -0.3, "R": -1.2}
+			hand = {"L": Vector3(-0.2, 0.62 + fight * 0.07, 0.42 + fight2 * 0.05), "R": Vector3(0.17, 0.58 + fight2 * 0.08, 0.36 - fight * 0.05)}
+			elbow = {"L": Vector3(-1, -0.4, 0.2), "R": Vector3(1, -0.4, 0.2)}
+			head = Vector3(-0.3 + fight * 0.05, 0.25 * sin(t * 4.0), 0)
+			gaze = Vector2.ZERO
 	for s in ["L", "R"]:
 		foot[s] = _ease("f" + s, foot[s], k)
 		hand[s] = _ease("h" + s, hand[s], k if pose != "guitar" else 1.0)
@@ -760,7 +773,7 @@ func _by_hand(delta: float) -> void:
 	head = _ease("hd", head, k)
 
 	# look at something (the player, the fire) with the head and a bit of the back
-	if look != Vector3.INF and pose != "sleep":
+	if look != Vector3.INF and pose not in ["sleep", "pinned"]:
 		var l := global_transform.affine_inverse() * look - Vector3(0, hip.y + 0.6, hip.z)
 		gaze = Vector2(clampf(atan2(-l.x, -l.z), -1.15, 1.15), clampf(atan2(l.y, Vector2(l.x, l.z).length()), -0.5, 0.5))
 	_head_yaw = lerpf(_head_yaw, gaze.x, clampf(delta * 3.5, 0.0, 1.0))
@@ -807,7 +820,7 @@ func _finish() -> void:
 		for j in ["neck", "head"]:
 			skel.set_bone_global_pose(_id[j], gone)
 	if gun:
-		gun.visible = not pose in ["recline", "sleep", "ground"]
+		gun.visible = not pose in ["recline", "sleep", "ground", "pinned"]
 	if held:
 		held.transform = Transform3D((_x["handR"] as Transform3D).basis, (_x["handR"] as Transform3D) * (_rest["handR"] as Vector3) + (_x["foreR"] as Transform3D).basis * ((_rest["handR"] - _rest["foreR"]) as Vector3).normalized() * 0.08) * held.get_meta("grip", Transform3D())
 

@@ -415,8 +415,8 @@ func _events(delta: float, p: Node3D) -> void:
 	if Game.indoors > 0.5:
 		_event_cd = randf_range(5.0, 14.0)
 		var near := p.global_position + Vector3(cos(a) * 7.0, randf_range(0.2, 3.0), sin(a) * 7.0)
-		var n: String = ["drip", "drip", "drip", "creak", "creak", "knock", "thump", "pipe"][randi() % 8]
-		at(n, near, {"drip": -11.0, "creak": -9.0}.get(n, -12.0), 6.0, 0.12)
+		var n: String = ["drip", "drip", "drip", "knock", "thump", "pipe"][randi() % 6]
+		at(n, near, {"drip": -11.0}.get(n, -12.0), 6.0, 0.12)
 		return
 	_event_cd = randf_range(7.0, 22.0) * (1.6 if Game.rain > 0.3 else 1.0)
 	var what := ""
@@ -428,14 +428,14 @@ func _events(delta: float, p: Node3D) -> void:
 	elif Game.is_night():
 		what = ["owl", "owl", "wolf", "dog_howl_far", "dogs_far", "growl_deep", "shot_far", "knock"][randi() % 8]
 	elif Game.rain < 0.3:
-		var set_ := ["crow1", "crow2", "raven", "raven", "creak", "dogs_far", "shot_far"]
+		var set_ := ["crow1", "crow2", "raven", "raven", "dogs_far", "shot_far"]
 		if Game.forest > 0.3 or h < 10.0:
 			set_.append_array(["woodpecker", "woodpecker", "cuckoo"])
 		if h > 17.8 and h < 18.6:
 			set_.append_array(["bells_far", "bells_far", "bells_far"])
 		what = set_[randi() % set_.size()]
 	if what != "":
-		var quiet: float = {"shot_far": -6.0, "groan": -22.0, "knock": -8.0, "creak": -8.0, "bells_far": -14.0, "dogs_far": -14.0, "growl_deep": -8.0}.get(what, -6.0)
+		var quiet: float = {"shot_far": -6.0, "groan": -22.0, "knock": -8.0, "bells_far": -14.0, "dogs_far": -14.0, "growl_deep": -8.0}.get(what, -6.0)
 		at(what, far, quiet, 26.0, 0.05)
 
 ## Your own body: heart and breath.

@@ -178,7 +178,6 @@ def main():
     one("flies", "f:75189", 0.5, 12, 1.5); one("dogs_far", "f:420451", 0, 12.5, 2.0); one("bells_far", "s:25_Church_Bells_Far", 8, 30, 8.0)
     # ---- inside buildings
     hits("drip", "f:418009", 6, 0.6, 0.4); hits("knock", "s:METLImpt_Metal_Bangs", 5, 3.0, 2.0, t=(60, 180)); hits("thump", "s:WOODImpt_Wooden_Hit", 4, 3.5, 3.0)
-    one("creak_1", "f:390124"); one("creak_2", "f:429130", 2.9, 1.8, 0.5); one("creak_3", "f:429130", 6.5, 2.0, 0.5); one("creak_4", "f:399453", 0.1, 3.2, 0.6); one("creak_5", "f:31236", 1.0, 2.4, 0.5)
     one("groan_1", "s:DSGNTonl_Metal_Scrape", 0.3, 6, 1.5); one("groan_2", "s:DSGNTonl_Designed_Metal_Bowed", 1.5, 10, 3.0); one("pipe_1", "f:31236", 7.2, 3.5, 0.8)
     # ---- anomalies, bolts, the detector
     mix("anom_fire_1", [("f:637533", 0.08, -2, 1.0, 0), ("f:490166", 1.0, 0, 0.9, 0.05), ("s:FIREWhsh", 0.0, -6, 0.8, 0)], 1.9, out=0.8)
@@ -254,7 +253,6 @@ def main():
     one("snork_attack_1", "f:452318"); one("snork_attack_2", "f:452319"); one("snork_pain_1", "f:452321")
     one("brute_attack_1", "f:466830", rate=0.9); one("brute_idle_1", "f:345735"); one("brute_idle_3", "f:469123", 0, 5.0, 1.0)
     for i, f in enumerate(["840628", "505113", "616992", "534023"]): one(f"thunder_{i+1}", "f:" + f, 0, 15, 4.0, ch=2)
-    one("creak_1", "f:483163", 0, 5.0, 0.8); one("creak_2", "f:693387", 0.2, 5.0, 1.0)
     loop("lp_crickets", "f:20575", 0.5, 62, -27); loop("lp_birds", "f:564270", 1, 60, -26)
     loop("lp_rain", "f:719747", 5, 60, -24); loop("lp_rain_roof", "f:639477", 5, 60, -24)
     loop("lp_wind", "f:113174", 0.5, 28, -26, af="lowpass=2600"); loop("lp_radio", "f:420888", 0.3, 20, -26, ch=1)      # the Buzzer, 4625 kHz

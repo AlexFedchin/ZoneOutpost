@@ -427,7 +427,6 @@ Ratchet drill - Unbranded - Tighten - ldezem - CC0
 Distent gunshot - CosmicEmbers - CC BY
 Unzip Zip with metal zipper sound.wav - bbrocer - CC0
 Lobo_Sound_FX.wav - ThemaggotR - CC BY
-Door Creak 01 - XPLOman - CC0
 picchio.aiff - loberg77 - CC0
 hard breath.wav - rezidentevil - CC0
 Male Death 2 - scorpion67890 - CC0
@@ -436,7 +435,6 @@ Wolf howl - NaturesTemper - CC0
 owl.wav - Anthousai - CC0
 footsteps - gravel 01.wav - Anthousai - CC0
 Tikka M65_2.wav - fastson - CC BY
-cemeterygate3.aif - celadon_noise - CC0
 Natural Metal Coin Sound 3.wav - shnur_ - CC0
 Natural Metal Coin Sound 5.wav - shnur_ - CC0
 Flesh Bite.wav - jgriffie919 - CC BY
@@ -460,7 +458,6 @@ paper_rustle_2.wav - StarTowerStudio - CC0
 Forest Birds singing - Maxyspb - CC0
 Thunder big (wav) - s-light - CC0
 Aggressive Dog.WAV - larebl - CC0
-Spring Loaded Metal Door Creak Open Close 02 - leonelmail - CC0
 SCOPS OWL - 1 - SamuelGremaud - CC0
 Very distant shot.wav - moosegravy - CC0
 Ar15-Real Recording.wav - SuperPhat - CC0
@@ -525,8 +522,6 @@ Thunderclap - Fission9 - CC0
 Geiger Counter Hotspot (Long) - cookies+policy - CC0
 4625 kHz - FiftySimulated - CC0
 20170318.gunshot.paradiso.wav - dobroide - CC BY
-Gate Creak.mp3 - recklessgoomba - CC0
-Metal Gate - derjuli - CC0
 g_aksu - ak74m_fire - db465 - CC0
 g_akm - ak47_fire - db465 - CC0
 g_val - Ruger rifle silenced.wav - moosegravy - CC0
@@ -601,6 +596,23 @@ Howl_Echo.wav (opening film, night chase) - taure - CC0
 Dog_howl_02.wav (opening film, night chase) - CGEffex - CC BY
 Door_Metal_Groans_Ext.wav (opening film, night chase) - Cell31_Sound_Productions - CC BY
 Heavy Impacts (opening film, night chase) - RICHERlandTV - CC BY
+Male Gasp 1.wav (opening film, night chase) - jawbutch - CC0
+Male Gasp 2.wav (opening film, night chase) - jawbutch - CC0
+Male Gasp 3.wav (opening film, night chase) - jawbutch - CC0
+Male Gasp 4.wav (opening film, night chase) - jawbutch - CC0
+DeqstersLab - Heavy Breathing Scared Male (opening film, night chase) - DeqstersLab - CC BY
+cloth-foley-1 (opening film, night chase) - Pepossum - CC BY
+cloth-foley-2 (opening film, night chase) - Pepossum - CC BY
+cloth-foley-3 (opening film, night chase) - Pepossum - CC BY
+Jacket/Cloth Rustle 1 (opening film, night chase) - brandondelehoy - CC0
+Belt Buckle (opening film, night chase) - IndigoRay - CC0
+bag_strap_buckle (opening film, night chase) - ChemiCatz - CC0
+Zipper_Backpack_Medium_Movement_02 (opening film, night chase) - BlondPanda - CC0
+Moving in the dirt (opening film, night chase) - Alex_Is_Here - CC0
+Person Rolling on Floor Clothing Rustle (opening film, night chase) - KoimeMatsuchiya - CC0
+Dog Aggressive (opening film, night chase) - EminYILDIRIM - CC BY
+Wolf & Dog Aggressive (opening film, night chase) - EminYILDIRIM - CC BY
+Attacking Dog 1.wav (opening film, night chase) - SpaceJoe - CC0
 
 MUSIC
 
