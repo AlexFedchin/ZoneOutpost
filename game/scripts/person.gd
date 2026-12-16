@@ -136,6 +136,10 @@ var _hd := 0.0               # heading, smoothed
 var motion: Motion
 var _dropped: Node3D         # the rifle it let go of when it fell
 var test_clip := ""          # dev/anim.gd: play just this
+var touch := Vector3.INF     # (the film) a world point one hand reaches for and rests on, over whatever the body does
+var touch_side := "R"
+var _touch := 0.0
+var _touch_at := Vector3.ZERO
 
 static func make(k: String, p := "stand", with_gun := true) -> Person:
 	var n := Person.new()
@@ -473,7 +477,21 @@ func animate(delta: float) -> void:
 	_kick = maxf(0.0, _kick - delta * 9.0)
 	if gun and test_clip == "":
 		_hold()
+	_reach(delta)
 	_finish()
+
+## The hand out to `touch` and resting there, eased in and out, the elbow out and down.
+func _reach(delta: float) -> void:
+	_touch = move_toward(_touch, 1.0 if touch != Vector3.INF else 0.0, delta * 1.4)
+	if touch != Vector3.INF:
+		_touch_at = global_transform.affine_inverse() * touch
+	var s := touch_side
+	if _touch <= 0.0 or not _id.has("hand" + s):
+		return
+	var hand: Vector3 = (_x["hand" + s] as Transform3D) * (_rest["hand" + s] as Vector3)
+	var goal := hand.lerp(_touch_at, smoothstep(0.0, 1.0, _touch))
+	_limb("arm" + s, "fore" + s, "hand" + s, "chest", goal, Vector3(1.0 if s == "R" else -1.0, -1.0, 0.4))
+	_move("hand" + s, "fore" + s, (_x["fore" + s] as Transform3D).basis, goal)          # straight on from the wrist
 
 # on the rifle: the right wrist behind the pistol grip, the left one under the
 # handguard. Bases: across the knuckles (to the forefinger), palm, fingers.
@@ -576,7 +594,9 @@ func _gaze(delta: float) -> void:
 	var t := _t + phase
 	var g := Vector2(sin(t * 0.31) * 0.35 + sin(t * 0.13) * 0.3, sin(t * 0.23) * 0.08) if pose in ["stand", "guard", "counter"] else Vector2.ZERO
 	if look != Vector3.INF:
-		var l := global_transform.affine_inverse() * look - Vector3(0, 1.55, 0)
+		# from where the head is now (kneeling, sitting), not from a standing height
+		var hy: float = ((_x["head"] as Transform3D) * (_rest["head"] as Vector3)).y if _x.has("head") else 1.55
+		var l := global_transform.affine_inverse() * look - Vector3(0, hy, 0)
 		g = Vector2(clampf(atan2(-l.x, -l.z), -1.15, 1.15), clampf(atan2(l.y, Vector2(l.x, l.z).length()), -0.5, 0.5))
 	_head_yaw = lerpf(_head_yaw, g.x, clampf(delta * 3.5, 0.0, 1.0))
 	_head_pitch = lerpf(_head_pitch, g.y, clampf(delta * 3.5, 0.0, 1.0))

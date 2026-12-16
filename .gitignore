@@ -37,3 +37,6 @@ __pycache__/
 /music.log
 /build.log
 /fetch.log
+
+# report videos (large, generated)
+dev/pages/*.mp4

@@ -50,6 +50,7 @@ var _slide := 0.0
 var _lower := 0.0                  # 1 = out of sight, while you change weapons
 var relaxed := false               # friendly ground: carried low, the muzzle at the floor
 var inspect := 0.0                 # (the film) 0..1: lifted and turned over to look at it, "why won't it fire?"
+var cine_off := Vector3.ZERO       # (the film) where the hands point apart from the head (pitch, yaw, roll), turned about the chest
 var _relax := 0.0
 # how it is carried on friendly ground: [turn about the hand (pitch, yaw, roll), shift (m)]
 const RELAX := {"long": [Vector3(-0.38, 0.45, 0.3), Vector3(-0.02, -0.075, 0.02)],      # across the body, the muzzle down and left
@@ -1127,6 +1128,9 @@ func animate(delta: float, moving: float, floor: bool, reloading: bool, reload_t
 		var ins := smoothstep(0.0, 1.0, inspect)
 		var grip := Vector3(0.1, -0.16, -0.32)
 		_hip = Transform3D(Basis(), grip + Vector3(-0.03, 0.035, 0.03) * ins) * Transform3D(Basis.from_euler(Vector3(0.1, 0.16, -0.62) * ins), Vector3.ZERO) * Transform3D(Basis(), -grip) * _hip
+	if cine_off != Vector3.ZERO:
+		var chest := Vector3(0.0, -0.32, 0.12)
+		_hip = Transform3D(Basis(), chest) * Transform3D(Basis.from_euler(cine_off), Vector3.ZERO) * Transform3D(Basis(), -chest) * _hip
 	var up := aim and not reloading and _want == weapon and _lower < 0.2
 	if up != _raised:
 		_raised = up

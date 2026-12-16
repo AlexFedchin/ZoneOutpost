@@ -87,3 +87,18 @@ save(fade(level(scr[max(0, top - 5 * SR):top], -16.0), 1.5, 0.0), music / "intro
 
 save(fade(level(load("VELOCITY/Drones/Drones_Heavy_04.wav"), -12.0), 0.05, 2.5), sfx / "bb_drone_hit.ogg")
 save(fade(level(load("TRAILER/Boom 004.wav"), -10.0), 0.0, 0.5), sfx / "bb_boom.ogg")
+
+# the title: the radiation noise creeping up under it, glitches, a riser, and the picture torn out
+crackle = load("SIGNAL/Noise/Noise_Interception_01.wav")
+hum = load("SIGNAL/Distorted_Signals/Distorted_Signal_Low_01.wav")
+hum = np.concatenate([hum, hum[::-1]])[: len(crackle)]
+save(fade(level(level(crackle, -18.0) + level(hum, -22.0), -16.0), 0.5, 0.5), music / "title_rad.ogg")
+
+ris = load("VELOCITY/Risers/Risers_03.wav")
+top = int(9.27 * SR)                 # cut at its loudest: the peak is where the picture goes
+save(fade(level(ris[top - 8 * SR:top], -12.0), 2.0, 0.0), sfx / "bb_riser_title.ogg")
+
+for i, name in enumerate(["Glitch_Low_04", "Glitch_Tech_09", "Glitch_Low_02"]):
+    save(fade(level(load(f"SIGNAL/Glitches/{name}.wav"), -14.0), 0.0, 0.05), sfx / f"bb_glitch_{i + 1}.ogg")
+out = load("SIGNAL/Glitches/Glitch_Low_03.wav")[: int(0.7 * SR)]
+save(fade(level(out, -9.0), 0.0, 0.015), sfx / "bb_glitch_out.ogg")       # dead on the cut
