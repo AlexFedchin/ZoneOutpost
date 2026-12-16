@@ -656,7 +656,7 @@ func _environment() -> void:
 
 	sun = DirectionalLight3D.new()
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 160.0
+	sun.directional_shadow_max_distance = 120.0       # (160 drew 1200 more objects into the shadows for little you can see)
 	sun.light_angular_distance = 0.0         # soft shadows from further off let the sun in through walls
 	sun.light_specular = 0.25
 	sun.shadow_blur = 1.3
@@ -664,7 +664,7 @@ func _environment() -> void:
 	moon = DirectionalLight3D.new()
 	moon.light_color = Color(0.74, 0.80, 0.92)
 	moon.shadow_enabled = true
-	moon.directional_shadow_max_distance = 80.0
+	moon.directional_shadow_max_distance = 80.0       # (shorter, or two splits, let the moon light far walls: the night grows lighter)
 	moon.rotation_degrees = Vector3(-48, 150, 0)
 	moon.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	add_child(moon)
@@ -1767,6 +1767,26 @@ func _run_perftest() -> void:
 	Game.minutes = 11 * 60.0
 	_was_night = false
 	await measure.call("day")
+	# the levers, one at a time, by day
+	var sd := sun.directional_shadow_max_distance
+	sun.directional_shadow_max_distance = 90.0
+	await measure.call("  sun shadows to 90 m")
+	sun.directional_shadow_max_distance = sd
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	await measure.call("  sun 2 splits")
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	var det := Kit.detail
+	Kit.detail = det * 0.75
+	for n in get_tree().get_nodes_in_group("kit"):
+		Kit.fit_range(n)
+	await measure.call("  draw ranges x0.75")
+	Kit.detail = det
+	for n in get_tree().get_nodes_in_group("kit"):
+		Kit.fit_range(n)
+	env.sdfgi_enabled = false
+	await measure.call("  no SDFGI")
+	env.sdfgi_enabled = true
+	await measure.call("day again")
 	Game.minutes = 23 * 60.0
 	_spawn_cd = 9999.0
 	await measure.call("night, quiet")
@@ -1781,8 +1801,8 @@ func _run_perftest() -> void:
 		m.set_physics_process(false)
 	await measure.call("- mutant thinking")
 	for m in Game.monsters:
-		if m.person:
-			m.person.set_process(false)
+		if m.rig:
+			m.rig.set_process(false)
 	await measure.call("- mutant posing")
 	for n in Game.npcs:
 		n.set_physics_process(false)

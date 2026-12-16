@@ -14,6 +14,7 @@ const CUTS := {
 	"dog": [["handL", "pawL"], ["handR", "pawR"]],
 	"tushkano": [["bip01_neck"]],
 	"brute": [["Spine1"]],
+	"bloodsucker": [["bip01_head"]],          # the tentacles are on its face
 }
 const SIZE := 0.68             # the hands are drawn larger and further off than they are: here they are life-size
 # the scene, in seconds: the knife goes in, the limb comes off, you begin to rise, done

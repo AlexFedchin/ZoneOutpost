@@ -55,7 +55,7 @@ const BEAST_JOINTS := {
 }
 const MASS := {"dog": 35.0, "tushkano": 9.0, "snork": 65.0, "husk": 75.0, "brute": 240.0, "bloodsucker": 120.0}
 const BULK := {"brute": 1.45, "bloodsucker": 1.1, "husk": 0.95, "snork": 0.9, "tushkano": 1.25}
-const MAX_DV := 4.0              # m/s: the most a shot can throw the whole body
+const MAX_DV := 7.0             # m/s: the most a shot can throw the whole body
 const GRAVITY := 1.35            # dead weight drops hard
 
 var rig: Node3D

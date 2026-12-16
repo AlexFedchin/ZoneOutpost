@@ -802,6 +802,8 @@ func _bullet(from: Vector3, dirv: Vector3, d: Dictionary, i: int, hurt_: Diction
 		if hurt_.has(hit.collider):
 			hurt_[hit.collider][0] += dmg * f
 			hurt_[hit.collider][3] += shove * f
+			if hit.position.y > hurt_[hit.collider][1].y:      # a pellet in the head makes it a head shot
+				hurt_[hit.collider][1] = hit.position
 		else:
 			hurt_[hit.collider] = [dmg * f, hit.position, dirv, shove * f]
 		skip.append(hit.collider.get_rid())

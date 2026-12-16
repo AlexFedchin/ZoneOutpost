@@ -65,10 +65,34 @@ func _draw() -> void:
 			_text(["N", "NE", "E", "SE", "S", "SW", "W", "NW"][i / 3], Vector2(x, y - 6), 21 if i % 6 == 0 else 15, Color(0.92, 0.9, 0.82, k))
 	draw_line(Vector2(mid.x, y + 12), Vector2(mid.x, y + 18), Color(1, 1, 1, _a), 2.0)
 	# the camp
+	var cx := INF
 	if pl.global_position.distance_to(Game.camp) > 14.0:
-		var cx := _x(_turn(Game.camp))
-		draw_colored_polygon(PackedVector2Array([Vector2(cx - 6, y + 24), Vector2(cx, y + 15), Vector2(cx + 6, y + 24)]), Color(PropUi.AMBER, _a))
+		cx = _x(_turn(Game.camp))
+		Minimap.home(self, Vector2(cx, y + 20), 7.0, Color(PropUi.AMBER, _a))
 		_text("%d m" % int(pl.global_position.distance_to(Game.camp)), Vector2(cx, y + 40), 13, Color(PropUi.AMBER, _a * 0.9))
+	# the missions (filled) and the tracked job (hollow), as on the map
+	if pl.global_position.y > -2.0:
+		var feats = get_tree().current_scene.get("features")
+		var jobs = feats.get("Jobs") if feats is Dictionary else null
+		var pts: Array = []
+		if jobs:
+			for mk in jobs.markers():
+				pts.append([mk["pos"], false])
+		for m in Minimap.missions_of(get_tree()):
+			if m["pos"] != Vector3.INF:
+				pts.append([m["pos"], true])
+		for e in pts:
+			var p: Vector3 = e[0]
+			var d := Vector2(p.x - pl.global_position.x, p.z - pl.global_position.z).length()
+			if d < 4.0:
+				continue
+			var mx := _x(_turn(p))
+			var by_camp := absf(mx - cx) < 16.0                 # at the camp: beside the house, which already says how far
+			if by_camp:
+				mx = cx + 17.0
+			Minimap.rhomb(self, Vector2(mx, y + 20), 6.5, Color(Minimap.TONE, _a), e[1])
+			if not by_camp:
+				_text("%d m" % int(d), Vector2(mx, y + 40), 13, Color(Minimap.TONE, _a * 0.9))
 	# the mutants
 	var near := 999.0
 	var near_a := 0.0

@@ -36,7 +36,7 @@ const ALL := {
 		"about": "A hunter's gun. Two shots; make them count."},
 	"pump": {"name": "Pump shotgun", "cal": "12 gauge", "mag": 6, "dmg": 18.0, "shove": 170.0, "pellets": 9, "cd": 0.86, "hip": 0.012, "spread": 0.038, "bloom": 0.008, "kick": 0.055, "side": 1.0, "time": 0.62, "shells": true, "fov": 56.0, "snd": ["g_pump", -3.0], "boom": 0.9, "cycle": ["pump", 0.36, -6.0], "long": true, "price": 1500,
 		"about": "Six shells. You can stop loading and fire whenever you like."},
-	"saiga": {"name": "Saiga-12", "cal": "12 gauge", "mag": 8, "dmg": 15.0, "shove": 150.0, "pellets": 9, "cd": 0.27, "hip": 0.014, "spread": 0.044, "bloom": 0.012, "kick": 0.045, "side": 1.2, "time": 2.6, "fov": 54.0, "snd": ["g_saiga", -3.0], "boom": 1.0, "long": true, "price": 4500,
+	"saiga": {"name": "Saiga-12", "cal": "12 gauge", "mag": 8, "dmg": 22.0, "shove": 480.0, "pellets": 9, "cd": 0.27, "hip": 0.014, "spread": 0.036, "bloom": 0.012, "kick": 0.045, "side": 1.2, "time": 2.6, "fov": 54.0, "snd": ["g_saiga", -3.0], "boom": 1.0, "long": true, "price": 4500,
 		"about": "A Kalashnikov that fires shotgun shells. Clears a gate by itself."},
 	"mosin": {"name": "Mosin rifle", "cal": "7.62x54R", "mag": 5, "dmg": 190.0, "shove": 110.0, "cd": 1.45, "hip": 0.022, "bloom": 0.0, "kick": 0.075, "side": 0.8, "time": 3.0, "fov": 34.0, "pierce": 1, "snd": ["g_mosin", -3.0], "boom": 1.3, "cycle": ["boltact", 0.34, -5.0], "long": true, "price": 1700,
 		"about": "Your great-grandfather's rifle. One shot, one mutant, then work the bolt."},

@@ -21,8 +21,18 @@ const SEARCH_AT := Vector3(8.0, 0.0, -16.4)
 const SAYS := {"wire": "Kuzmich's men put up the barbed wire", "mg": "Kuzmich's men set the DShK on its tripod at the north gate",
 	"flares": "Kuzmich's men set tripwire flares on the approaches", "lights": "Kuzmich's men started the generator"}
 
+# the models and how they are drawn; loaded with the world, because measuring a model reads it back
+# from the GPU, and doing that in play (when something is bought) stalled and crashed it
+const PROPS := {
+	"wire_coil": {"size": 3.2, "axis": "z", "dirt": 0.3, "moss": 0.0},
+	"hedgehog": {"size": 1.1, "axis": "y", "dirt": 0.3, "moss": 0.0},
+	"flare": {"size": 0.34, "axis": "y", "rot": Vector3(-90, 0, 0)},
+	"genset": {"size": 1.2, "axis": "z", "dirt": 0.35, "moss": 0.0},
+	"searchlight": {"size": 0.9, "axis": "y", "dirt": 0.3, "moss": 0.0},
+}
+
 var main: Node
-var turret                              # the DShK (turret.gd)
+var turret                             # the DShK (turret.gd)
 var flares: Array = []                 # [{"at": Vector3, "area", "node", "stub", "light", "t": seconds left (0 = not lit), "spent": bool}]
 var search: SpotLight3D
 var generator: Node3D
@@ -38,6 +48,9 @@ func ready_world() -> void:
 	_root = Node3D.new()
 	_root.name = "DefenceNodes"
 	add_child(_root)
+	for k in PROPS:
+		Kit.item(k, PROPS[k])
+	Kit.item("dshk", TurretScript.MODEL)
 	Game.gained.connect(_on_gained)
 	_sync(false)
 
@@ -78,8 +91,8 @@ func _ground(x: float, z: float) -> Vector3:
 	return main.world.ground.on(Vector3(x, 0, z))
 
 ## A model from the Kit as plain nodes (the world's batches are long since drawn).
-func _prop(model: String, opts: Dictionary, pos: Vector3, yaw := 0.0, parent: Node3D = null) -> Node3D:
-	var it := Kit.item(model, opts)
+func _prop(model: String, pos: Vector3, yaw := 0.0, parent: Node3D = null) -> Node3D:
+	var it := Kit.item(model, PROPS[model])
 	if not it["ok"]:
 		return null
 	var n := Node3D.new()
@@ -126,12 +139,12 @@ func _build_wire() -> void:
 				var p := _ground(at.x, at.y)
 				if row == 2:
 					p.y += 0.6                      # one on top of the two below
-				if _prop("wire_coil", {"size": 3.2, "axis": "z", "dirt": 0.3, "moss": 0.0}, p, (90.0 if along_x else 0.0) + rng.randf_range(-4, 4), b) == null:
+				if _prop("wire_coil", p, (90.0 if along_x else 0.0) + rng.randf_range(-4, 4), b) == null:
 					_box(b, p + Vector3(0, 0.3, 0), Vector3(3.0, 0.6, 0.6) if along_x else Vector3(0.6, 0.6, 3.0), Game.flat(Color(0.22, 0.2, 0.18), 0.8))
 		for i in maxi(1, int(length / 4.5)):
 			var at := r.position + (Vector2((i + 0.5) * length / maxi(1, int(length / 4.5)), depth * 0.93) if along_x else Vector2(depth * 0.93, (i + 0.5) * length / maxi(1, int(length / 4.5))))
 			var p := _ground(at.x, at.y)
-			if _prop("hedgehog", {"size": 1.1, "axis": "y", "dirt": 0.3, "moss": 0.0}, p, rng.randf() * 360.0, b) == null:
+			if _prop("hedgehog", p, rng.randf() * 360.0, b) == null:
 				_box(b, p + Vector3(0, 0.5, 0), Vector3(1.2, 0.12, 0.12), Game.flat(Color(0.3, 0.27, 0.22), 0.8))
 		var area := Area3D.new()
 		area.collision_layer = 0
@@ -202,7 +215,7 @@ func _build_flares() -> void:
 		for x in [-1.5, 1.5]:
 			_box(set_, Vector3(x, 0.25, 0), Vector3(0.05, 0.5, 0.05), steel)
 		_box(set_, Vector3(0, 0.28, 0), Vector3(3.0, 0.012, 0.012), Game.flat(Color(0.5, 0.5, 0.5), 0.5))
-		var tube := _prop("flare", {"size": 0.34, "axis": "y", "rot": Vector3(-90, 0, 0)}, Vector3(-1.4, 0.0, 0.1), 0.0, set_)
+		var tube := _prop("flare", Vector3(-1.4, 0.0, 0.1), 0.0, set_)
 		if tube == null:
 			var cm := CylinderMesh.new()
 			cm.top_radius = 0.025
@@ -310,7 +323,7 @@ func _build_lights() -> void:
 	var dark := Game.flat(Color(0.08, 0.08, 0.07), 0.6)
 	b.position = _ground(GENERATOR.x, GENERATOR.z)
 	b.rotation_degrees.y = 8.0
-	var gen := _prop("genset", {"size": 1.2, "axis": "z", "dirt": 0.35, "moss": 0.0}, Vector3.ZERO, 90.0, b)
+	var gen := _prop("genset", Vector3.ZERO, 90.0, b)
 	if gen == null:
 		_box(b, Vector3(0, 0.45, 0), Vector3(1.2, 0.7, 0.7), paint)           # the engine and its frame
 		_box(b, Vector3(0.35, 0.95, 0), Vector3(0.45, 0.3, 0.55), paint)      # the fuel tank
@@ -366,7 +379,7 @@ func _build_lights() -> void:
 	var head := Node3D.new()
 	_root.add_child(head)
 	head.global_position = base + Vector3(0, 5.6, 0)
-	if _prop("searchlight", {"size": 0.9, "axis": "y", "dirt": 0.3, "moss": 0.0}, Vector3(0, -0.1, 0), 180.0, head) == null:
+	if _prop("searchlight", Vector3(0, -0.1, 0), 180.0, head) == null:
 		_box(head, Vector3(0, 0, -0.1), Vector3(0.5, 0.45, 0.6), paint)
 	search = SpotLight3D.new()
 	search.light_color = Color(1.0, 0.96, 0.85)

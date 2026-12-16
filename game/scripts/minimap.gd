@@ -42,6 +42,17 @@ static func rhomb(ci: CanvasItem, at: Vector2, r: float, c: Color, filled := tru
 	else:
 		ci.draw_polyline(ring, c, 2.0, true)
 
+## A little house, the camp's mark.
+static func home(ci: CanvasItem, at: Vector2, r: float, c: Color) -> void:
+	var d := PackedVector2Array()
+	for v in [Vector2(0, -1.05), Vector2(1, -0.05), Vector2(0.68, -0.05), Vector2(0.68, 0.85), Vector2(-0.68, 0.85), Vector2(-0.68, -0.05), Vector2(-1, -0.05)]:
+		d.append(at + v * r)
+	var ring := d.duplicate()
+	ring.append(d[0])
+	ci.draw_polyline(ring, Color(0, 0, 0, 0.7 * c.a), 3.5, true)
+	ci.draw_colored_polygon(d, c)
+	ci.draw_rect(Rect2(at + Vector2(-0.2, 0.3) * r, Vector2(0.4, 0.55) * r), Color(0, 0, 0, 0.6 * c.a))     # the door
+
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	custom_minimum_size = Vector2.ONE * (R + 6) * 2.0
@@ -85,6 +96,8 @@ func _draw() -> void:
 				var q: Vector3 = c + bs * Vector3(h.x * e.x, 0, h.y * e.y)
 				poly.append(to.call(q.x, q.z))
 			for part in Geometry2D.intersect_polygons(poly, _rim):
+				if Geometry2D.triangulate_polygon(part).is_empty():      # a sliver at the rim: drawing it logs an error every frame
+					continue
 				draw_colored_polygon(part, Color(0.30, 0.19, 0.07) if _span < 30.0 else Color(0.52, 0.33, 0.11))
 				part.append(part[0])
 				draw_polyline(part, Color(TONE, 0.55), 1.5, true)
@@ -94,6 +107,8 @@ func _draw() -> void:
 			for q in Interiors.under:
 				var poly := PackedVector2Array([to.call(q.position.x, q.position.y), to.call(q.end.x, q.position.y), to.call(q.end.x, q.end.y), to.call(q.position.x, q.end.y)])
 				for part in Geometry2D.intersect_polygons(poly, _rim):
+					if Geometry2D.triangulate_polygon(part).is_empty():
+						continue
 					draw_colored_polygon(part, Color(0.30, 0.19, 0.07))
 					part.append(part[0])
 					draw_polyline(part, Color(TONE, 0.7), 1.5, true)
@@ -109,7 +124,7 @@ func _draw() -> void:
 	var camp: Vector2 = to.call(Game.camp.x, Game.camp.z)
 	var away := camp.length() > R - 8.0
 	camp = camp.limit_length(R - 8.0)
-	draw_colored_polygon(PackedVector2Array([camp + Vector2(0, -7), camp + Vector2(6, 5), camp + Vector2(-6, 5)]), Color(PropUi.AMBER, 0.7 if away else 1.0))
+	home(self, camp, 8.0, Color(PropUi.AMBER, 0.7 if away else 1.0))
 	var feats = get_tree().current_scene.get("features")
 	var jobs = feats.get("Jobs") if feats is Dictionary else null
 	var ms := missions_of(get_tree())

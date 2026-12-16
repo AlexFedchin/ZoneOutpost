@@ -17,6 +17,7 @@ const REACH := 70.0
 const GUN_AT := 1.27                   # height of the pivot over the ground
 const BEHIND := 1.2                    # where you stand, behind the gun
 const TOLIK := "Tolik 'Mute'"
+const MODEL := {"dirt": 0.35, "moss": 0.0, "stuck": true}       # Kit options (defences.gd loads it with the world)
 
 var main: Node
 var yaw := 0.0                         # from straight out of the gate (north), radians
@@ -56,7 +57,7 @@ func _ready() -> void:
 	add_child(_pivot)
 	_gun = Node3D.new()
 	_pivot.add_child(_gun)
-	var it := Kit.item("dshk", {"dirt": 0.35, "moss": 0.0, "stuck": true})
+	var it := Kit.item("dshk", MODEL)
 	if it["ok"]:
 		var m := Node3D.new()
 		for p in it["parts"]:
