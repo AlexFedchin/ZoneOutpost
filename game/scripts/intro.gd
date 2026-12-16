@@ -161,6 +161,7 @@ func play() -> void:
 		_expo = 1.0
 		_fill.light_energy = 0.0
 		print("[intro] shot ", s)
+		_fresh_air()
 		await call("_s_" + s)
 		if _over:
 			return
@@ -228,6 +229,10 @@ func _process(delta: float) -> void:
 	for m in _movers.duplicate():
 		_move(m, delta)
 	_hand_t += delta
+	if _air_t > 0.0:
+		_air_t -= real
+		if _air_t <= 0.0:
+			main.env.volumetric_fog_temporal_reprojection_enabled = true
 	if _cam_fn.is_valid():
 		_cam_fn.call(st)
 	if _fog != 1.0:
@@ -244,6 +249,14 @@ func _process(delta: float) -> void:
 		if _frame % every == 0:
 			var img := get_viewport().get_texture().get_image()
 			img.save_jpg("%s/%s_%05.1f.jpg" % [capture, shot, st], 0.82)
+
+## A cut: the volumetric fog forgets the last shot's air at once, instead of drifting into this
+## one's over the first second (its temporal filter is off for a few frames).
+var _air_t := 0.0
+
+func _fresh_air() -> void:
+	main.env.volumetric_fog_temporal_reprojection_enabled = false
+	_air_t = 0.2
 
 ## Wait until the shot has run this long.
 func _hold(sec: float) -> void:
@@ -283,6 +296,7 @@ func _end() -> void:
 	_sub_who.text = ""
 	Engine.time_scale = 1.0
 	AudioServer.playback_speed_scale = 1.0
+	main.env.volumetric_fog_temporal_reprojection_enabled = true
 	_unshock()
 	RenderingServer.camera_attributes_set_dof_blur_quality(_was["dof"][0], _was["dof"][1])
 	main.weather.fixed = false
@@ -361,7 +375,8 @@ func _s_boots() -> void:
 	# out from behind the car on the verge (a wreck stands at 112, 128), towards the lens
 	var start := Vector3(108.6, 0, 124.0)
 	_show(newbie, start, _yaw_from(start, Vector3(111.1, 0, 113.5)), "wary")
-	_go(newbie, [start, Vector3(111.1, 0, 113.5)], 1.3, {"steps": "step_concrete"})
+	# on past the end of the shot, so he never stops before the cut
+	_go(newbie, [start, Vector3(111.1, 0, 113.5), Vector3(111.4, 0, 111.8)], 1.3, {"steps": "step_concrete"})
 	var low: Vector3 = world.ground.on(Vector3(110.35, 0, 111.0), 0.22)
 	_cam_fn = func(t: float) -> void:
 		var head := newbie.global_position + Vector3(0, 1.0 + _k(t, 4.0, 9.0) * 0.5, 0)
@@ -371,11 +386,17 @@ func _s_boots() -> void:
 		_lens_set(40.0, 2.0, lerpf(3.0, _fd(newbie.global_position + Vector3(0, 0.8, 0)), _k(t, 2.0, 4.5)))
 	await _hold(9.0)
 
-## 4. His own eyes: down the highway, a howl from the forest, then left into the street.
+## 4. His own eyes: down the highway, a howl from the forest, then left into the street. Never still:
+## the head keeps working round as he walks, eases over to the howl, and on round the corner.
 func _s_road() -> void:
 	newbie.visible = false
-	_fp(true, Vector3(111.1, 0, 113.0), 0.0)
-	_fp_reset(0.0, -0.1)
+	var scan := func(t: float) -> float: return 0.3 * sin(t * 0.6 + 0.8) + 0.08 * sin(t * 1.7 + 0.3)
+	# where the shot before left him, still walking
+	_fp(true, Vector3(111.3, 0, 112.6), 0.0)
+	_fp_reset(scan.call(0.0), -0.1)
+	_fyv = 0.3 * 0.6 * cos(0.8) + 0.08 * 1.7 * cos(0.3)
+	_walk = 1.3
+	player.velocity = Vector3(0, 0, -1.3)
 	player.cine_bob = 2.6
 	_loop("cs_breath_scared", -60.0, "World")
 	_fade_loop("cs_breath_scared", -15.0, 2.0)
@@ -386,23 +407,17 @@ func _s_road() -> void:
 	_at(6.4, func() -> void: _snd3("cs_night_far", Vector3(60, 6, 60), -6.0, 30.0, 8.0))
 	_cam_fn = func(t: float) -> void:
 		var dt := _dt()
-		# walk north; stop dead at the howl and look for it; then on, round the corner into the street
-		var speed := 1.35
-		var want_yaw := 0.0
-		var want_pitch := -0.1
-		var w := 3.0
-		if t > 2.5 and t < 6.3:
-			speed = lerpf(1.35, 0.0, _k(t, 2.5, 3.2))
-			want_yaw = _yaw_to(howl) + 0.12 * sin(t * 0.9)       # searching the trees
-			want_pitch = 0.03
-			w = 4.2 if t < 3.6 else 2.2
-		elif t >= 6.3:
-			speed = lerpf(0.0, 1.35, _k(t, 6.6, 7.6))
-			want_yaw = lerpf(0.35, PI * 0.5, _k(t, 6.3, 10.5))          # the corner, then the street west
-			w = 2.4
+		# the body: north, a stop at the howl, then round the corner into the street west
+		var body := lerpf(0.0, PI * 0.5, _k(t, 6.4, 10.5))
+		var speed := lerpf(1.3, 0.0, _k(t, 2.5, 3.3)) + lerpf(0.0, 1.35, _k(t, 6.4, 7.6))
+		# the head: always moving, over to the trees where the howl was, then back round with the body
+		var free: float = body + float(scan.call(t))
+		var heard := _yaw_to(howl) + 0.14 * sin(t * 0.9)
+		var want_yaw := lerp_angle(free, heard, _k(t, 2.3, 3.4) - _k(t, 5.8, 7.2))
+		var want_pitch := -0.1 + 0.13 * (_k(t, 2.3, 3.4) - _k(t, 5.8, 7.2)) + 0.02 * sin(t * 0.8)
 		_nerves = 1.0 + _k(t, 2.5, 3.0) * 0.8 - _k(t, 6.0, 9.0) * 0.5
-		_head_to(want_yaw, want_pitch, w, 0.9, dt)
-		_fp_walk(speed, dt)
+		_head_to(want_yaw, want_pitch, 2.2, 0.95, dt)
+		_fp_walk(speed, dt, false, body)
 		_fp_apply(dt)
 	await _hold(11.0)
 	player.drive = Vector3.ZERO
@@ -495,9 +510,10 @@ func _s_turn() -> void:
 		_fade_track("intro_beat", -6.0, 1.0)
 		_play2("impact_deep", -6.0))
 	_at(0.5, func() -> void:
-		_go(lead, [lead.global_position, Vector3(69.4, 0, 70.0)], 6.4)
-		_go(d2, [d2.global_position, Vector3(70.5, 0, 72.0)], 6.2)
-		_go(d3, [d3.global_position, Vector3(68.0, 0, 74.0)], 6.0))
+		# flat out at him and on through where he stood: they don't stop
+		_go(lead, [lead.global_position, Vector3(69.4, 0, 70.0), Vector3(69.2, 0, 58.0)], 6.4)
+		_go(d2, [d2.global_position, Vector3(70.5, 0, 72.0), Vector3(69.8, 0, 56.0)], 6.2)
+		_go(d3, [d3.global_position, Vector3(68.0, 0, 74.0), Vector3(68.6, 0, 55.0)], 6.0))
 	_at(1.0, func() -> void: player.drive_aim = true)
 	_at(1.3, func() -> void: _say("newbie", player, L_BACK))
 	_at(1.9, func() -> void: _dog_say(d2, "cs_dog_bark", 3.0))
@@ -511,10 +527,17 @@ func _s_turn() -> void:
 			_kill(lead, lead.global_position + Vector3(0, 0.5, 0), Vector3(0, 0.1, -1), Vector3(0, 1.0, -5.0)))
 	for i in 4:
 		_at(3.15 + i * 0.1, _fp_fire.bind(1.4))
-	_at(3.7, func() -> void: _play2("dry_fire", -2.0); _rec_v.y += 0.4)
-	_at(3.95, func() -> void: _play2("dry_fire", -4.0); _rec_v.y += 0.3)
-	_at(4.05, func() -> void: _say("newbie", player, L_EMPTY))
-	_at(4.3, func() -> void: player.drive_aim = false; _dog_say(d3, "cs_dog_snarl", 2.0))
+	# the click; again; at once the gun comes up off the shoulder and over, to see why; then he runs
+	_at(3.55, func() -> void: _play2("dry_fire", -2.0); _rec_v.y += 0.4)
+	_at(3.72, func() -> void: _play2("dry_fire", -4.0); _rec_v.y += 0.25)
+	_at(3.76, func() -> void:
+		player.drive_aim = false
+		_play2("cs_gear", -10.0)
+		create_tween().tween_property(player.gun, "inspect", 1.0, 0.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT))
+	_at(3.86, func() -> void: _say("newbie", player, L_EMPTY))
+	_at(4.12, func() -> void:
+		create_tween().tween_property(player.gun, "inspect", 0.0, 0.22).set_trans(Tween.TRANS_SINE)
+		_dog_say(d3, "cs_dog_snarl", 2.0))
 	_cam_fn = func(t: float) -> void:
 		var dt := _dt()
 		var want_yaw := 0.0
@@ -522,7 +545,7 @@ func _s_turn() -> void:
 		var w := 3.0
 		var z := 0.9
 		var speed := 1.3 if t < 0.5 else 0.0
-		if t >= 0.5 and t < 4.4:
+		if t >= 0.5 and t < 4.12:
 			# round, hard: a fast spring that overshoots a little, then he tracks the nearest dog
 			var target: Node3D = lead if not lead.dead else d2
 			var at: Vector3 = target.global_position + Vector3(0, 0.45, 0)
@@ -534,18 +557,22 @@ func _s_turn() -> void:
 			w = 11.0 if t < 1.3 else 7.0
 			z = 0.62 if t < 1.3 else 0.85
 			speed = -0.5 if t > 1.2 and t < 3.6 else 0.0        # backing off as he fires
-		elif t >= 4.4:
+			if t > 3.76:          # eyes down to the gun in his hands
+				want_pitch -= 0.15 * _k(t, 3.76, 3.95)
+				w = 9.0
+		elif t >= 4.12:
 			want_yaw = 0.0                             # and away, north, flat out
 			want_pitch = -0.05
 			w = 9.0
 			z = 0.7
-			speed = lerpf(0.0, 5.2, _k(t, 4.55, 5.0))
+			speed = lerpf(0.0, 5.2, _k(t, 4.22, 4.65))
 		_nerves = 2.2
 		_head_to(want_yaw, want_pitch, w, z, dt)
 		_fp_walk(speed, dt, true)
 		_fp_apply(dt)
-	await _hold(5.4)
+	await _hold(5.1)
 	player.drive_aim = false
+	player.gun.inspect = 0.0
 
 ## 9. Running for it under the heating pipes, two dogs on his heels; a shout from the gate.
 func _s_run() -> void:
@@ -564,7 +591,16 @@ func _s_run() -> void:
 	_go(d3, [Vector3(68.4, 0, 50.0), Vector3(68.8, 0, 6.0), Vector3(66.5, 0, 1.5)], 5.6)
 	_at(1.2, func() -> void: _dog_say(d2, "cs_dog_snarl", 3.0))
 	_at(3.4, func() -> void: _dog_say(d3, "cs_dog_bark", 2.0))
-	_at(3.9, func() -> void: _say("vera", people["vera"], L_DOWN))
+	# no voices yet: only him, his breath and the dogs. He looks back at them over his shoulder, ahead,
+	# about him for somewhere to go, and back again
+	newbie.look_reach = 2.1
+	var behind := func(d: Beast) -> void: newbie.look = d.global_position + Vector3(0, 0.5, 0)
+	_at(0.7, behind.bind(d2))
+	_at(1.0, func() -> void: _play2("cs_gasp", -11.0))
+	_at(1.8, func() -> void: newbie.look = newbie.global_position + Vector3(-4.0, 1.5, -12.0))
+	_at(2.5, func() -> void: newbie.look = newbie.global_position + Vector3(6.0, 1.6, -8.0))
+	_at(3.2, behind.bind(d3))
+	_at(4.3, func() -> void: newbie.look = Vector3.INF)
 	_cam_fn = func(t: float) -> void:
 		var n := newbie.global_position
 		var from := n + Vector3(2.4, 0.0, -6.0 + t * 0.15)
@@ -572,6 +608,7 @@ func _s_run() -> void:
 		_put(from, n + Vector3(0, 1.0, 2.0), 0.012)
 		_lens_set(28.0, 2.8, _fd(n + Vector3(0, 1.1, 0)))
 	await _hold(5.6)
+	newbie.look_reach = 1.15
 
 ## 10. The driveway. A dog leaps; the world slows as he looks back over his shoulder; it takes him
 ## off his feet. One unbroken take: the lens eases onto the dog as it flies and stays where it is.
@@ -589,7 +626,9 @@ func _s_leap() -> void:
 	_at(0.85, func() -> void:
 		_unmove(d2)
 		air[0] = d2.global_position
-		air[1] = newbie.global_position + Vector3(-0.9, 0, 0.05)        # where he will be when it gets there
+		# where he will be when it gets there (he runs on 0.05 s, then slows 1.6 m over the turn): its
+		# chest at his, so it hits him rather than landing short
+		air[1] = newbie.global_position + Vector3(-0.275 - 1.6 + 0.5, 0, 0.05)
 		d2.look = Vector3.INF
 		d2.walk = 0.0
 		# a leap, not a run through the air: the wolf's jump, stretched over the flight
@@ -597,7 +636,7 @@ func _s_leap() -> void:
 		if d2.motion.has(jump):
 			d2.act(jump, {"in": 0.06, "rate": d2.motion.length(jump) / 0.8, "hold": true, "flat": true})
 		_dog_say(d2, "cs_dog_snarl", 6.0)
-		_leap(d2, air[0], air[1], 0.75, 0.78))
+		_leap(d2, air[0], air[1], 0.55, 0.78, 0.75))
 	_at(0.9, func() -> void:
 		# he hears it and looks back, still running, slowing: only turning, the world slowing round him
 		_unmove(newbie)
@@ -634,7 +673,7 @@ func _s_leap() -> void:
 		_unleap(d2)
 		d2.motion.stop_act()
 		var on := newbie.global_position + Vector3(-0.55, 0, 0.0)
-		_leap(d2, d2.global_position, on, 0.15, 0.35)
+		_leap(d2, d2.global_position, on, 0.05, 0.35)
 		d2.act("bite", {"in": 0.1}))
 	_fill.light_energy = 0.4
 	var start := newbie.global_position
@@ -752,15 +791,19 @@ func _s_pinned() -> void:
 		# Vera: the crack, the round past his face into it, the bass of it in the chest
 		var head := d2.joint("head") if d2.has_method("joint") else d2.global_position + Vector3(-0.5, 0.75, 0)
 		_npc_shot(vera, head)
-		_play2("npc_shot", 2.0)
+		# loud and whole, before anything muffles it: a full rifle report, its boom and its roll
+		Sfx.gun("ak", 2.0, 1.2)
+		_play2("npc_shot", 4.0)
 		_play2("bb_bass_hit", -2.0)
 		_splatter(1.0)
 		_kill(d2, head, Vector3(1.0, 0.3, 0.4).normalized(), Vector3(0.5, 1.2, 4.0), false)
 		Fx.now.stain("splat", world.ground.on(d2.global_position + Vector3(0.6, 0, 0.3), 0.02), Vector3.UP, Vector2(1.4, 1.4), Vector3.FORWARD)
 		_shake_cam(0.35)
-		# the music cut dead; the shell shock: muffled, ringing, a long hollow tail
-		_stop_tracks(0.08)
-		_shell_shock(7.0)
+		# the music cut dead under the shot
+		_stop_tracks(0.08))
+	_at(2.65, func() -> void:
+		# a beat later, the shell shock: muffled, ringing, a long hollow tail
+		_shell_shock(7.0, 0.18)
 		_play2("bb_shock", -12.0, 0.0, 0.0, 9.0)
 		_fade_loop("heartbeat_fast", -60.0, 2.5)
 		_loop("cs_tinnitus", -10.0, "World")
@@ -869,15 +912,22 @@ func _s_after() -> void:
 	# Vera runs to him, drops to one knee at his left and looks him over; then she says it
 	var kneel_at := DOWN_AT + Vector3(0.55, 0, -0.95)
 	var check := func() -> void:
-		vera.rotation.y = vera.rotation.y + wrapf(_yaw_from(vera.global_position, newbie.joint("chest")) - vera.rotation.y, -PI, PI)
-		vera.pose = "repair"          # down on one knee beside him (fixing-kneeling holds it)
+		# turned to him, then down on one knee once, slowly, and held there, reaching to him
+		var tw := create_tween()
+		tw.tween_property(vera, "rotation:y", vera.rotation.y + wrapf(_yaw_from(vera.global_position, newbie.joint("chest")) - vera.rotation.y, -PI, PI), 0.5).set_trans(Tween.TRANS_SINE)
+		vera.pose = "watch"           # the rifle slung on her back: her hands are free
 		vera.look = newbie.joint("head")
+		vera.act("kneel", {"from": 0.35, "to": 2.45, "rate": 0.85, "hold": true, "in": 0.35})
 		_play2("cs_cloth", -10.0)
-		_play2("cs_gear", -14.0)
-	_at(0.3, func() -> void: _go(vera, [vera.global_position, Vector3(50.0, 0, -2.6), kneel_at + Vector3(-1.2, 0, -0.6), kneel_at], 3.4, {"steps": "step_concrete", "db": -8.0, "done": check}))
+		_at(st + 1.3, func() -> void: _play2("cs_gear", -14.0); _play2("cs_cloth", -12.0))
+		# she looks him over: his face, down his chest where the dog was, his face again
+		_at(st + 2.4, func() -> void: vera.look = newbie.joint("chest"))
+		_at(st + 3.4, func() -> void: vera.look = newbie.joint("head"))
+	_at(0.3, func() -> void: _go(vera, [vera.global_position, Vector3(50.0, 0, -2.6), kneel_at + Vector3(-1.4, 0, -0.7), kneel_at], 3.6,
+		{"steps": "step_concrete", "db": -8.0, "done": check, "arrive": 3.2, "slow": 0.9}))
 	_at(0.2, func() -> void: _loop("cs_breath_shaky", -40.0, "World"); _fade_loop("cs_breath_shaky", -9.0, 1.0))
 	_at(3.0, func() -> void: _fade_loop("cs_tinnitus", -60.0, 5.0))
-	_at(6.9, func() -> void: _say("vera", vera, L_ALIVE))
+	_at(7.5, func() -> void: _say("vera", vera, L_ALIVE))
 	_at(8.6, func() -> void: _fade_loop("cs_breath_shaky", -15.0, 3.0))
 	var fwd := -PI * 0.5
 	var aim := {"y": fwd + 0.15, "p": -0.55, "vy": 0.0, "vp": 0.0}
@@ -892,7 +942,7 @@ func _s_after() -> void:
 			want_p = -0.8
 		elif t >= 3.4 and t < 8.4:
 			# Vera, coming at a run and down on her knee beside you
-			var to: Vector3 = vera.global_position + Vector3(0, 1.1 if vera.pose == "repair" else 1.5, 0) - newbie.joint("head")
+			var to: Vector3 = vera.global_position + Vector3(0, 1.1 if vera.motion.acting() == "kneel" else 1.5, 0) - newbie.joint("head")
 			want_y = fwd + clampf(wrapf(atan2(-to.x, -to.z) - fwd, -PI, PI), -1.9, 1.9)
 			want_p = asin(clampf(to.normalized().y, -1.0, 1.0))
 		elif t >= 8.4:
@@ -942,7 +992,9 @@ func _s_talk() -> void:
 	_at(1.4, func() -> void: _play2("cs_cloth", -8.0))
 	_at(1.9, func() -> void: _play2("cs_gear", -12.0))
 	_at(2.4, func() -> void: _play2("cs_cloth", -11.0))
-	_at(1.2, func() -> void:
+	_at(0.9, func() -> void: vera.act("kneel", {"from": 0.35, "to": 2.45, "rate": 1.0, "hold": true, "in": 0.05, "back": true}))
+	_at(3.1, func() -> void:
+		vera.motion.stop_act()
 		vera.pose = "stand"
 		_go(vera, [vera.global_position, DOWN_AT + Vector3(-1.2, 0, -1.8)], 0.9, {"face": newbie.global_position}))
 	var fwd := newbie.rotation.y
@@ -981,7 +1033,7 @@ func _s_talk() -> void:
 	newbie.headless = false
 	newbie.armed = false          # his rifle is still on the asphalt
 	newbie.motion.stop_act()
-	_show(newbie, stand_at, _yaw_from(stand_at, b.global_position), "stand")
+	_show(newbie, stand_at, _yaw_from(stand_at, b.global_position), "easy")          # standing loose: his rifle is still on the ground
 	newbie.look = b.global_position + Vector3(0, 1.6, 0)
 	b.look = newbie.global_position + Vector3(0, 1.6, 0)
 	var dur := _say("belov", null, BELOV_HELLO)      # over the cutaways too: not from where he stands
@@ -1092,7 +1144,7 @@ func _s_title() -> void:
 	_show(people["vera"], VERA_AT, atan2(-(WorldScript.CAMP.x - VERA_AT.x), -(WorldScript.CAMP.z - VERA_AT.z)), "clean")
 	_show(people["grisha"], Vector3(3.2, 0, 13.6), -PI * 0.6, "stand")
 	_show(b, Vector3(9.2, 0, 9.4), PI * 0.25, "guard")
-	_show(newbie, Vector3(2.6, 0, 3.2), PI, "stand")
+	_show(newbie, Vector3(2.6, 0, 3.2), PI, "easy")
 	_show(people["kuzmich"], Vector3(-7.3, 0, 3.1), -PI * 0.5, "stand")
 	newbie.look = tolik.global_position + Vector3(0, 1.7, 0)
 	tolik.look = newbie.global_position + Vector3(0, 1.6, 0)
@@ -1200,10 +1252,11 @@ func _head_to(yaw: float, pitch: float, w: float, z: float, dt: float) -> void:
 	_fppv += (w * w * (pitch - _fpp) - 2.0 * z * w * _fppv) * dt
 	_fpp += _fppv * dt
 
-## Walk at `speed` (negative: backing off) the way the head points, eased in and out.
-func _fp_walk(speed: float, dt: float, quick := false) -> void:
+## Walk at `speed` (negative: backing off) the way the head points (or `heading`), eased in and out.
+func _fp_walk(speed: float, dt: float, quick := false, heading := INF) -> void:
 	_walk = move_toward(_walk, speed, dt * (6.0 if quick else 1.6))
-	player.drive = Vector3(-sin(_fy), 0, -cos(_fy)) * _walk
+	var h := _fy if heading == INF else heading
+	player.drive = Vector3(-sin(h), 0, -cos(h)) * _walk
 
 ## The head as the film has it: where it turned to, the recoil coming back, the wander of a scared
 ## man, a dip and a lean through a fast turn. The gun keeps its own sway (viewmodel.gd).
@@ -1314,13 +1367,17 @@ func _dog(at: Vector3, yaw: float) -> Beast:
 	return d
 
 ## Along these points (on the ground) at this speed, facing the way it goes.
-## o: "steps" (sound set), "db", "face" (a point to keep facing), "done" (Callable).
+## o: "steps" (sound set), "db", "face" (a point to keep facing), "done" (Callable),
+## "arrive": over this many metres before the end it slows to "slow" m/s (a run easing into a walk).
 func _go(n: Node3D, pts: Array, speed: float, o := {}) -> void:
 	_unmove(n)
 	var ps: Array = []
+	var len := 0.0
 	for q in pts:
+		if not ps.is_empty():
+			len += (ps[-1] as Vector3).distance_to(Vector3(q.x, 0, q.z))
 		ps.append(Vector3(q.x, 0, q.z))
-	_movers.append({"n": n, "pts": ps, "s": 0.0, "v": speed, "o": o, "stride": randf() * 0.5})
+	_movers.append({"n": n, "pts": ps, "s": 0.0, "v": speed, "o": o, "stride": randf() * 0.5, "len": len})
 
 func _unmove(n: Node3D) -> void:
 	for m in _movers.duplicate():
@@ -1334,6 +1391,9 @@ func _move(m: Dictionary, delta: float) -> void:
 		return
 	var pts: Array = m["pts"]
 	var v: float = m["v"]
+	var o: Dictionary = m["o"]
+	if o.has("arrive"):
+		v = lerpf(float(o.get("slow", 1.0)), v, smoothstep(0.0, float(o["arrive"]), float(m["len"]) - float(m["s"])))
 	m["s"] = float(m["s"]) + v * delta
 	var s: float = m["s"]
 	var at: Vector3 = pts[0]
@@ -1353,7 +1413,6 @@ func _move(m: Dictionary, delta: float) -> void:
 		at = b
 		dir = (b - a).normalized()
 	n.global_position = world.ground.on(at)
-	var o: Dictionary = m["o"]
 	var face_yaw := atan2(-dir.x, -dir.z)
 	var want := face_yaw
 	if o.has("face"):
@@ -1386,13 +1445,14 @@ func _body_at(d: Beast, or_else: Vector3) -> Vector3:
 		return (d.get_meta("body") as Ragdoll).lying().origin
 	return or_else
 
-## A dog in the air from a to b, as high as h, over `sec` seconds.
-func _leap(d: Beast, a: Vector3, b: Vector3, h: float, sec: float) -> void:
+## A dog in the air from a to b, as high as h over the line, over `sec` seconds; `rise`: how far
+## off the ground it still is at b (it arrives at a man's chest, not at his feet).
+func _leap(d: Beast, a: Vector3, b: Vector3, h: float, sec: float, rise := 0.0) -> void:
 	var tw := create_tween()
 	d.set_meta("leap", tw)
 	tw.tween_method(func(k: float) -> void:
 		var p := a.lerp(b, k)
-		p.y = lerpf(world.ground.at(a.x, a.z), world.ground.at(b.x, b.z), k) + sin(k * PI) * h
+		p.y = lerpf(maxf(a.y, world.ground.at(a.x, a.z)), world.ground.at(b.x, b.z) + rise, sin(k * PI * 0.5)) + sin(k * PI) * h
 		d.global_position = p
 		d.rotation.x = lerpf(0.3, -0.35, k) * minf(1.0, h / 0.5), 0.0, 1.0, sec)      # nose up off the ground, down as it comes in
 
@@ -1463,10 +1523,10 @@ func _slow(to: float, sec: float) -> void:
 ## clearing over `sec` seconds (a low-pass and a reverb on the master bus, taken off after).
 var _shock_fx: Array = []
 
-func _shell_shock(sec: float) -> void:
+func _shell_shock(sec: float, attack := 0.0) -> void:
 	_unshock()
 	var lp := AudioEffectLowPassFilter.new()
-	lp.cutoff_hz = 380.0
+	lp.cutoff_hz = 380.0 if attack <= 0.0 else 9000.0
 	lp.resonance = 0.6
 	var rv := AudioEffectReverb.new()
 	rv.room_size = 0.7
@@ -1479,6 +1539,9 @@ func _shell_shock(sec: float) -> void:
 		_shock_fx.append(e)
 	var tw := create_tween().set_parallel(true)
 	tw.set_ignore_time_scale(true)
+	if attack > 0.0:          # closing in over the tail of the shot, not cutting it off
+		tw.tween_property(lp, "cutoff_hz", 380.0, attack).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_EXPO)
+		tw.chain()
 	tw.tween_property(lp, "cutoff_hz", 20000.0, sec).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_EXPO)
 	tw.tween_property(rv, "wet", 0.0, sec * 1.2).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_SINE)
 	tw.chain().tween_callback(_unshock)

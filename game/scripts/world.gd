@@ -2292,10 +2292,11 @@ func _npp(c: Vector3) -> void:
 	# (hyperboloid shells, stained concrete, their tops left ragged where the building stopped)
 	_cooling_tower(n, Vector3(330, 0, -170), 150.0, 62.0, 0.0)
 	_cooling_tower(n, Vector3(450, 0, -170), 150.0, 62.0, 0.42)
-	# cranes over the unfinished units
-	for x in [300.0, 380.0]:
-		_steel.append(_seg(n.transform * Vector3(x, 0, -110), n.transform * Vector3(x, 110, -110), 2.0))
-		_steel.append(_seg(n.transform * Vector3(x - 15, 108, -110), n.transform * Vector3(x + 55, 108, -110), 1.4))
+	# Soviet lattice tower cranes over the unfinished units (KB-674), rusted
+	var crane := Kit.item("crane_kb674", {"size": 104.0, "axis": "y", "range": 4000.0, "dirt": 0.5, "moss": 0.0, "sat": 0.6, "bright": 1.3})
+	for c2 in [[Vector3(300, 0, -110), 75.0], [Vector3(392, 0, -96), 130.0]]:
+		if crane["ok"]:
+			Kit.add(crane, Transform3D(n.transform.basis * Basis(Vector3.UP, deg_to_rad(c2[1])), n.transform * (c2[0] as Vector3)))
 	_npp_grounds(n)
 
 ## What stands round the plant, so it doesn't rise out of an empty plain: a concrete apron with
@@ -2305,7 +2306,7 @@ func _npp_grounds(n: Node3D) -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = 1986
 	var tf := n.transform
-	var site := Rect2(-380, -280, 920, 430)          # the plant's own ground, in its frame
+	var site := Rect2(-380, -280, 920, 520)          # the plant's own ground, in its frame (the front rows of halls at +z)
 	# the apron: weathered concrete under the whole site
 	var apron := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
@@ -2323,6 +2324,8 @@ func _npp_grounds(n: Node3D) -> void:
 	for i in 38:
 		var p := Vector2(r.randf_range(site.position.x + 20, site.end.x - 20), r.randf_range(site.position.y + 15, site.end.y - 10))
 		if p.y > -120 and p.y < 90 and p.x > -330 and p.x < 330:          # the main block itself
+			continue
+		if p.y > 95:          # the front rows are the halls below
 			continue
 		var w := r.randf_range(18.0, 70.0)
 		var d := r.randf_range(12.0, 30.0)
@@ -2351,15 +2354,32 @@ func _npp_grounds(n: Node3D) -> void:
 		top.position = Vector3(0, h * 0.5 + 0.4, 0)
 		top.visibility_range_end = 4000.0
 		b.add_child(top)
-	# a tall ventilation stack of the second stage, and a lower boiler-house chimney
-	for s in [[Vector3(360, 0, 60), 150.0, 4.5], [Vector3(-420, 0, 40), 70.0, 3.0]]:
-		_steel.append(_seg(tf * (s[0] as Vector3), tf * ((s[0] as Vector3) + Vector3(0, s[1], 0)), s[2]))
-	# the switchyard: rows of small lattice towers beside the site, the lines leaving it
+	# the ventilation stack of the second stage: a pipe striped red and white at the top, inside a
+	# tapering square lattice truss; and a lower boiler-house chimney
+	_vent_stack(n, Vector3(360, 0, 60), 150.0)
+	_steel.append(_seg(tf * Vector3(-420, 0, 40), tf * Vector3(-420, 70, 40), 3.0))
+	# low halls, stores and workshops out in front of the main block and along its sides
+	var packs := [["warehouses3", 105.0], ["halls3", 125.0], ["workshall", 115.0]]
+	var lows := [[Vector3(-300, 0, 128), 0, 8.0], [Vector3(-170, 0, 136), 1, -4.0], [Vector3(-40, 0, 128), 2, 0.0],
+		[Vector3(95, 0, 132), 0, 182.0], [Vector3(225, 0, 126), 1, 3.0], [Vector3(360, 0, 134), 2, 90.0],
+		[Vector3(480, 0, 120), 0, 87.0],
+		[Vector3(-330, 0, 205), 1, 2.0], [Vector3(-200, 0, 212), 2, 178.0], [Vector3(-70, 0, 200), 0, -3.0],
+		[Vector3(60, 0, 210), 1, 90.0], [Vector3(190, 0, 204), 0, 1.0], [Vector3(320, 0, 214), 1, 176.0], [Vector3(450, 0, 200), 2, 4.0],
+		[Vector3(-360, 0, -200), 1, 90.0], [Vector3(500, 0, -40), 2, 0.0], [Vector3(-250, 0, -230), 0, 2.0]]
+	for lw in lows:
+		var pk: Array = packs[lw[1]]
+		var it := Kit.item(pk[0], {"size": pk[1], "axis": "x", "range": 4000.0, "dirt": 0.7, "moss": 0.1, "sat": 0.5, "bright": 0.85})
+		if it["ok"]:
+			Kit.add(it, Transform3D(tf.basis * Basis(Vector3.UP, deg_to_rad(lw[2])), tf * (lw[0] as Vector3) + Vector3(0, -0.4, 0)))
+	# the switchyard: rows of lattice towers beside the site, the lines leaving it
+	var pylon := Kit.item("lattice500", {"size": 24.0, "axis": "y", "range": 4000.0, "dirt": 0.5, "moss": 0.0, "sat": 0.4, "bright": 0.7})
 	for i in 7:
 		for j in 3:
 			var a := Vector3(-560 + i * 26.0, 0, -60 + j * 40.0)
-			_steel.append(_seg(tf * a, tf * (a + Vector3(0, 22, 0)), 1.2))
-			_steel.append(_seg(tf * (a + Vector3(-6, 20, 0)), tf * (a + Vector3(6, 20, 0)), 0.6))
+			if pylon["ok"]:
+				Kit.add(pylon, Transform3D(tf.basis, tf * a))
+			else:
+				_steel.append(_seg(tf * a, tf * (a + Vector3(0, 22, 0)), 1.2))
 	# the forest round it
 	var kinds := ["fir", "pine", "pine", "noble", "birch1", "birch3", "maple", "oak"]
 	var line_a := Vector2(115, 128)
@@ -2391,6 +2411,67 @@ func _npp_grounds(n: Node3D) -> void:
 			planted += 1
 		x += 11.0
 	print("[world] trees round the plant: ", planted)
+
+## The plant's ventilation stack: a pipe, its top third in red and white bands, inside a square
+## lattice truss that narrows as it rises (corner legs, rings, crossed braces on every face, a
+## platform at the top), with red lamps for aircraft.
+func _vent_stack(n: Node3D, at: Vector3, h: float) -> void:
+	var tf := n.transform
+	var pipe_r := 3.2
+	var bands := 9
+	var white := Game.mat("Concrete035", 6.0, Color(0.78, 0.76, 0.72))
+	var red: StandardMaterial3D = Game.mat("Concrete035", 6.0, Color(0.55, 0.12, 0.08)).duplicate()
+	var low_h := h * 0.62
+	var parts := [[0.0, low_h, white]]
+	for i in bands:
+		var a := low_h + (h - low_h) * float(i) / bands
+		parts.append([a, (h - low_h) / bands, red if i % 2 == 0 else white])
+	for p in parts:
+		var mi := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = pipe_r
+		cm.bottom_radius = pipe_r
+		cm.height = p[1]
+		cm.radial_segments = 20
+		cm.rings = 1
+		mi.mesh = cm
+		mi.material_override = p[2]
+		mi.visibility_range_end = 4000.0
+		mi.position = at + Vector3(0, float(p[0]) + float(p[1]) * 0.5, 0)
+		n.add_child(mi)
+	# the truss: half-width w(y) from 13 m at the foot to 5 m at the top
+	var w := func(y: float) -> float: return lerpf(13.0, 5.0, y / h)
+	var levels := 14
+	var corner := func(c: int, y: float) -> Vector3:
+		var s: float = w.call(y)
+		return at + Vector3(s * (1 if c == 0 or c == 3 else -1), y, s * (1 if c < 2 else -1))
+	for c in 4:
+		_steel.append(_seg(tf * corner.call(c, 0.0), tf * corner.call(c, h), 0.9))
+	for l in levels:
+		var y0 := h * float(l) / levels
+		var y1 := h * float(l + 1) / levels
+		for c in 4:
+			var d := (c + 1) % 4
+			_steel.append(_seg(tf * corner.call(c, y1), tf * corner.call(d, y1), 0.5))          # a ring
+			_steel.append(_seg(tf * corner.call(c, y0), tf * corner.call(d, y1), 0.3))          # crossed braces
+			_steel.append(_seg(tf * corner.call(d, y0), tf * corner.call(c, y1), 0.3))
+			if l % 3 == 2:          # struts in to the pipe
+				_steel.append(_seg(tf * corner.call(c, y1), tf * (at + Vector3(0, y1, 0)), 0.25))
+	var lamp := StandardMaterial3D.new()
+	lamp.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lamp.albedo_color = Color(1.0, 0.12, 0.06)
+	var bulb := SphereMesh.new()
+	bulb.radius = 0.9
+	bulb.height = 1.8
+	for y in [h + 0.8, h * 0.66]:
+		for c in 4:
+			var b := MeshInstance3D.new()
+			b.mesh = bulb
+			b.material_override = lamp
+			b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			b.visibility_range_end = 4000.0
+			b.position = corner.call(c, y)
+			n.add_child(b)
 
 ## A cooling tower: a hyperboloid shell (wide at the foot, narrowest about three quarters up, flared
 ## at the lip), in stained concrete with rain streaks down it. `cut` is how much of the top is missing,

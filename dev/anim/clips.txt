@@ -102,3 +102,6 @@ human mx:rifle_walk loco
 human mx:rifle_run loco
 human mx:fire_walk loco
 human mx:fire_spot loop
+human tired-kneeling loop
+human help-one-arm
+human idle-shakeoff

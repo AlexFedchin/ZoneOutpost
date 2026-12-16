@@ -2518,5 +2518,45 @@
   "licence": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/dog-mutant-98c80ff03c5a41fca76b96f0924b6367",
   "faces": 120900
+ },
+ "crane_kb674": {
+  "uid": "0667cfae11e44969978ab28eea512d84",
+  "title": "Tower crane KB-674",
+  "author": "Randonavt",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/tower-crane-kb-674-0667cfae11e44969978ab28eea512d84",
+  "faces": 33220
+ },
+ "lattice500": {
+  "uid": "fbf08b82a2ed45068af45e8d90fb7dce",
+  "title": "500+kv+lattice+horizontal+transmission+tower+fl",
+  "author": "281357085qq.com",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/500kvlatticehorizontaltransmissiontowerfl-fbf08b82a2ed45068af45e8d90fb7dce",
+  "faces": 7872
+ },
+ "warehouses3": {
+  "uid": "320c272513a94c0482dbb3c4e79d61f5",
+  "title": "Pack - Realistic - 3 Warehouse",
+  "author": "Islide",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/pack-realistic-3-warehouse-320c272513a94c0482dbb3c4e79d61f5",
+  "faces": 1302
+ },
+ "workshall": {
+  "uid": "b4d910795c064965887bc9d16e999ce6",
+  "title": "Soviet Works Hall, Open Bay — Tiny Yerevan",
+  "author": "032zolotarev",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/soviet-works-hall-open-bay-tiny-yerevan-b4d910795c064965887bc9d16e999ce6",
+  "faces": 2235
+ },
+ "halls3": {
+  "uid": "a4b6df22356b4865914d8170f7465bf6",
+  "title": "Davtashen works halls — Tiny Yerevan",
+  "author": "032zolotarev",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/davtashen-works-halls-tiny-yerevan-a4b6df22356b4865914d8170f7465bf6",
+  "faces": 3284
  }
 }

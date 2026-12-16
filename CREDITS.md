@@ -10,6 +10,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Asset | Author | Licence | Link |
 |---|---|---|---|
 | Stalker (Mercenary) | KpecT18 | CC Attribution | https://sketchfab.com/3d-models/stalker-mercenary-4d1c5aa051aa4914b973596e576577af |
+| 500+kv+lattice+horizontal+transmission+tower+fl | 281357085qq.com | CC Attribution | https://sketchfab.com/3d-models/500kvlatticehorizontaltransmissiontowerfl-fbf08b82a2ed45068af45e8d90fb7dce |
 | Abandoned bench | sergeilihandristov | CC Attribution | https://sketchfab.com/3d-models/abandoned-bench-2b5952628ebf4ea1aed610448481c4a2 |
 | Abandoned Carousel | sergeilihandristov | CC Attribution | https://sketchfab.com/3d-models/abandoned-carousel-f472e10e4ed54bd5a0871da3ec753fcc |
 | Abandoned children's slide | sergeilihandristov | CC Attribution | https://sketchfab.com/3d-models/abandoned-childrens-slide-11de2b21ec264c0a814ac024c45ab425 |
@@ -52,6 +53,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Crates And Barrels | SpatialNeglect | CC Attribution | https://sketchfab.com/3d-models/crates-and-barrels-5ae3c72285474862a89d69c2f2ad2246 |
 | Crow Ascend | Lahcen.el | CC Attribution | https://sketchfab.com/3d-models/crow-ascend-e2e6d407b18547d2a9ed37a1707042e1 |
 | Crushed Van | Giallovero | CC Attribution | https://sketchfab.com/3d-models/crushed-van-97175219685b4fa39990e1708c03a98a |
+| Davtashen works halls — Tiny Yerevan | 032zolotarev | CC Attribution | https://sketchfab.com/3d-models/davtashen-works-halls-tiny-yerevan-a4b6df22356b4865914d8170f7465bf6 |
 | Dead Tree | hayabuzaa | CC Attribution | https://sketchfab.com/3d-models/dead-tree-5bed8d70d0004c17b9ba319a4d9ed581 |
 | Debris Pack Concrete and Props Low poly 3D model | pranavy94 | CC Attribution | https://sketchfab.com/3d-models/debris-pack-concrete-and-props-low-poly-3d-model-2279242bd91743f8833dfd651e681d59 |
 | Degtyarov | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/degtyarov-d6f2e5dbf65843b483fa7d0748b74b1c |
@@ -159,6 +161,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Old wooden door | Sousinho | CC Attribution | https://sketchfab.com/3d-models/old-wooden-door-0b1053411bdb4af1b5a78a28887217aa |
 | Old, dirty, stacked tires, PBR textures [free] | ZiemniaQ | CC Attribution | https://sketchfab.com/3d-models/old-dirty-stacked-tires-pbr-textures-free-f9d64bd1fdde49fe8571f83f59114663 |
 | Outfit | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/outfit-3b0b385532f54254a35d9dd90502c1b3 |
+| Pack - Realistic - 3 Warehouse | Islide | CC Attribution | https://sketchfab.com/3d-models/pack-realistic-3-warehouse-320c272513a94c0482dbb3c4e79d61f5 |
 | Panelka | thrd.dim | CC Attribution | https://sketchfab.com/3d-models/panelka-cf04e55cfd6f4d37a722fd952eb85174 |
 | Pile of construction waste [3D SCAN; 8K; PBR] | MrUnity | CC Attribution | https://sketchfab.com/3d-models/pile-of-construction-waste-3d-scan-8k-pbr-dd40f5b267f84146ad7ec912cf12fbe8 |
 | Pile of Trash and Garbage - 3 Piece Set | Sunbox Games | CC Attribution | https://sketchfab.com/3d-models/pile-of-trash-and-garbage-3-piece-set-a441c0d002bc49a59237f8003b5a7eb8 |
@@ -228,6 +231,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Soviet style ammo box | Artemis03 | CC Attribution | https://sketchfab.com/3d-models/soviet-style-ammo-box-bfaf07922bfe460bbca2a2c97149e88d |
 | Soviet Table | Vladislav Horiainov | CC Attribution | https://sketchfab.com/3d-models/soviet-table-e62fc13877da467899551fe4504d14a4 |
 | Soviet Vintage Kitchen Cabinet (PBR Lowpoly) | Vitalii.Sandula | CC Attribution | https://sketchfab.com/3d-models/soviet-vintage-kitchen-cabinet-pbr-lowpoly-154bb3f924b64cdd935f2e196fa8a1e8 |
+| Soviet Works Hall, Open Bay — Tiny Yerevan | 032zolotarev | CC Attribution | https://sketchfab.com/3d-models/soviet-works-hall-open-bay-tiny-yerevan-b4d910795c064965887bc9d16e999ce6 |
 | Stalker | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/stalker-dee96dabf19d4d008600e26f86387cd9 |
 | Stalker Gray | AleXey..Evdokimov | CC Attribution | https://sketchfab.com/3d-models/stalker-gray-93d010216dad4f67b98f7078ce3bc1bd |
 | Stalker Viktor | AleXey..Evdokimov | CC Attribution | https://sketchfab.com/3d-models/stalker-viktor-2776cd34d07540b8929334915cc27c6c |
@@ -248,6 +252,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Three-Head Baby Mutant | LxNazarov | CC Attribution | https://sketchfab.com/3d-models/three-head-baby-mutant-a769a92a263d47488b8fb2136c2759fb |
 | Toilet from STALKER | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/toilet-from-stalker-3ad61515a3454df6ad716157d9f61c1c |
 | Tools Pack | MadeByYeshe | CC Attribution | https://sketchfab.com/3d-models/tools-pack-9b5b474257fd4a789353556bf8134b14 |
+| Tower crane KB-674 | Randonavt | CC Attribution | https://sketchfab.com/3d-models/tower-crane-kb-674-0667cfae11e44969978ab28eea512d84 |
 | TRADER FROM TRUE STALKER | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/trader-from-true-stalker-c0cb9478efcf41f485ab7967e5c73b1b |
 | Transformer Substation | Ivan-Kanaev | CC Attribution | https://sketchfab.com/3d-models/transformer-substation-e490057f56e14d00adca63abdaf459ec |
 | Trash bags | Bohdan Lvov | CC Attribution | https://sketchfab.com/3d-models/trash-bags-cd134204748b4e28a9e3494638cc595f |

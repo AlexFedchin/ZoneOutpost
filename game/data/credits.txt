@@ -8,6 +8,7 @@ Plugins: Terrain3D by Cory Petkovsek, Roope Palmroos and contributors (MIT); Eff
 3D MODELS (SKETCHFAB)
 
 Stalker (Mercenary) - KpecT18 - CC Attribution
+500+kv+lattice+horizontal+transmission+tower+fl - 281357085qq.com - CC Attribution
 Abandoned bench - sergeilihandristov - CC Attribution
 Abandoned Carousel - sergeilihandristov - CC Attribution
 Abandoned children's slide - sergeilihandristov - CC Attribution
@@ -50,6 +51,7 @@ Crashed helicopter - J1G4R - CC Attribution
 Crates And Barrels - SpatialNeglect - CC Attribution
 Crow Ascend - Lahcen.el - CC Attribution
 Crushed Van - Giallovero - CC Attribution
+Davtashen works halls — Tiny Yerevan - 032zolotarev - CC Attribution
 Dead Tree - hayabuzaa - CC Attribution
 Debris Pack Concrete and Props Low poly 3D model - pranavy94 - CC Attribution
 Degtyarov - 3dmodelsst - CC Attribution
@@ -157,6 +159,7 @@ Old TV Gorizont 204 - valentin321 - CC Attribution
 Old wooden door - Sousinho - CC Attribution
 Old, dirty, stacked tires, PBR textures [free] - ZiemniaQ - CC Attribution
 Outfit - 3dmodelsst - CC Attribution
+Pack - Realistic - 3 Warehouse - Islide - CC Attribution
 Panelka - thrd.dim - CC Attribution
 Pile of construction waste [3D SCAN; 8K; PBR] - MrUnity - CC Attribution
 Pile of Trash and Garbage - 3 Piece Set - Sunbox Games - CC Attribution
@@ -226,6 +229,7 @@ Soviet sofa - BlinFriend - CC Attribution
 Soviet style ammo box - Artemis03 - CC Attribution
 Soviet Table - Vladislav Horiainov - CC Attribution
 Soviet Vintage Kitchen Cabinet (PBR Lowpoly) - Vitalii.Sandula - CC Attribution
+Soviet Works Hall, Open Bay — Tiny Yerevan - 032zolotarev - CC Attribution
 Stalker - 3dmodelsst - CC Attribution
 Stalker Gray - AleXey..Evdokimov - CC Attribution
 Stalker Viktor - AleXey..Evdokimov - CC Attribution
@@ -246,6 +250,7 @@ The Dead Stalker - Septim - CC Attribution
 Three-Head Baby Mutant - LxNazarov - CC Attribution
 Toilet from STALKER - 3dmodelsst - CC Attribution
 Tools Pack - MadeByYeshe - CC Attribution
+Tower crane KB-674 - Randonavt - CC Attribution
 TRADER FROM TRUE STALKER - 3dmodelsst - CC Attribution
 Transformer Substation - Ivan-Kanaev - CC Attribution
 Trash bags - Bohdan Lvov - CC Attribution
@@ -338,10 +343,13 @@ impact_deep - Deep Cinematic Impact - MeijstroAudio - CC BY
 monster_big - Large monster breathing, growls and screeches - nornalbion - CC BY
 heartbeat_fast - Heartbeat Fast - Poyekhali - CC BY
 
+MOTIONPULSE BLACKBOX (VIDEO COPILOT)
+
+Trailer drones, hits and booms in the opening film (the beat under the chase, the impacts, the shell shock): MotionPulse BlackBox by Video Copilot (royalty-free, the user's licence).
+
 SONNISS GDC 2026 GAME AUDIO BUNDLE
 
 Most interface, weather, ambience, foley and mutant sounds: Sonniss.com (royalty-free). Libraries by 344 Audio, Alexander Kopeikin, Cinematic Sound Design, Epic Stock Media, Federico Soler, InMotionAudio, Jake Fielding, Just Sound Effects, SoundBits, Sonic Bat and The Noisery, among others.
-Trailer drones, hits and booms in the opening film: MotionPulse BlackBox by Video Copilot (royalty-free).
 
 FREESOUND: ANOMALIES, THE DSHK, FLARES, THE HEART, THE GEIGER COUNTER AND THE BLOODSUCKER
 

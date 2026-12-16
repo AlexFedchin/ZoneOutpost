@@ -77,6 +77,7 @@ const CLIPS := {
 	# the opening film (intro.gd): Mixamo walks (dev/anim/clips.txt, "mx:")
 	"wary": [["idle-listening", "idle-subtle"], ["mx:rifle_walk", "mx:rifle_run"]],      # rifle across the chest, walking carefully
 	"flee": [["idle-subtle"], ["mx:rifle_walk", "mx:rifle_run"]],                         # running for it
+	"easy": [["idle-subtle", "idle-a"], ["walk-relaxed", "jog"]],                         # unarmed, standing loose
 	"advance": ["rifle-idle", ["mx:fire_walk", "mx:rifle_walk"]],                         # walking forward, firing from the shoulder
 }
 # recorded gestures for the poses worked out by hand
@@ -84,6 +85,7 @@ const GESTURES := {"sit": ["sitting-talking", "head-nod", "reject"], "drink": ["
 
 var kind := ""
 var pose := "stand"
+var look_reach := 1.15        # how far round (radians) the head and back turn to look (the film: over the shoulder)
 var legs_only := false       # your own body, seen from inside the head
 var headless := false        # all of you but the head (the opening film looks out of it)
 var armed := true            # carries a rifle
@@ -775,7 +777,7 @@ func _by_hand(delta: float) -> void:
 	# look at something (the player, the fire) with the head and a bit of the back
 	if look != Vector3.INF and pose not in ["sleep", "pinned"]:
 		var l := global_transform.affine_inverse() * look - Vector3(0, hip.y + 0.6, hip.z)
-		gaze = Vector2(clampf(atan2(-l.x, -l.z), -1.15, 1.15), clampf(atan2(l.y, Vector2(l.x, l.z).length()), -0.5, 0.5))
+		gaze = Vector2(clampf(atan2(-l.x, -l.z), -look_reach, look_reach), clampf(atan2(l.y, Vector2(l.x, l.z).length()), -0.5, 0.5))
 	_head_yaw = lerpf(_head_yaw, gaze.x, clampf(delta * 3.5, 0.0, 1.0))
 	_head_pitch = lerpf(_head_pitch, gaze.y, clampf(delta * 3.5, 0.0, 1.0))
 
