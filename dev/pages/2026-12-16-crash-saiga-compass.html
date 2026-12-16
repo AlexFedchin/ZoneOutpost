@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Zone Outpost: crash fix, Saiga, compass markers</title>
+<meta name="claude:search" content="Report for Zone Outpost: the barricade-buying crash is fixed, the Saiga-12 hits harder, the compass and map show the camp and missions, and performance numbers.">
+<link rel="stylesheet" href="kit.css"></head><body><main>
+<h1>Zone Outpost: crash fix, Saiga, compass markers</h1>
+<h2>Crash when buying barricades: fixed</h2>
+<p>Buying a defence built its models in the middle of the game. Measuring a model reads its mesh back from the GPU, and at that moment the GPU reported "device lost". The defence models (wire, hedgehogs, flares, generator, searchlight, DShK) are now measured while the world loads. The defences test (buy each one, build from a save) passes.</p>
+<h2>Compass and map</h2>
+<figure class="compare"><img src="hud_before.jpg" alt="Before: map and compass"><img src="hud_after.jpg" alt="Now: map and compass"><figcaption>The camp is now a little house on the map and the compass. Mission markers (filled rhombus) and the tracked job (hollow) appear on the compass with their distance. A marker at the camp sits beside the house.</figcaption></figure>
+<h2>Saiga-12</h2>
+<ul>
+<li>Damage 15 to 22 per pellet. With 9 pellets that is 135 to 198, and 396 on a head shot.</li>
+<li>Spread 0.044 to 0.036.</li>
+<li>Ragdoll push 150 to 480.</li>
+<li>Any pellet in the head now makes it a head shot. Before, only the first pellet that hit counted.</li>
+<li>The cap on how fast a shot can throw a body went from 4 to 7 m/s. The Saiga now throws a husk about 6 m/s; other guns barely change.</li>
+</ul>
+<h2>Performance</h2>
+<p>Measured on the hidden desktop with vsync off.</p>
+<table>
+<tr><th>Scene</th><th>Frame time</th><th>FPS</th></tr>
+<tr><td>Day</td><td>15-16 ms</td><td>about 63</td></tr>
+<tr><td>Night, quiet</td><td>15-16 ms</td><td>about 63</td></tr>
+<tr><td>22 mutants at the gate</td><td>24-25 ms</td><td>about 40</td></tr>
+</table>
+<p><b>Done:</b></p>
+<ul>
+<li>The minimap no longer logs an error each time it draws a building cut by the rim.</li>
+<li>Sun shadows 160 to 120 m: about 700 fewer draw calls by day (10,200 to 9,500).</li>
+<li>Models no longer read back from the GPU during play.</li>
+</ul>
+<p><b>Tried and dropped:</b></p>
+<ul>
+<li>A separate render thread: no gain.</li>
+<li>Shorter or two-split moon shadows, and fading floodlight shadows: each saves about 2 ms at night, but the night looked visibly lighter, so I reverted them.</li>
+</ul>
+<p>Where the time goes in a big fight: mutant AI and physics about 3.5 ms, stalker AI 2 ms, moon and floodlight shadows about 4 ms, ambience 1 ms. No single culprit.</p>
+<p>Note: the last session's log shows 45-60 fps with frames of 25-33 ms when moving, which feels like 30.</p>
+<h2>Also fixed</h2>
+<p>Cutting up a bloodsucker raised an error. It now takes the head, with the tentacles.</p>
+</main><script src="kit.js"></script></body></html>
