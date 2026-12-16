@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bs8d1kk3cu54e"
-path.s3tc="res://.godot/imported/u_armor.png-4c6dda83861fc96e2ac2f2193e4c3643.s3tc.ctex"
+uid="uid://ccx4g5uqwoybp"
+path.s3tc="res://.godot/imported/s_csky.png-92bd0fe71a44ff0c5d662cbd4abdb622.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/icons/u_armor.png"
-dest_files=["res://.godot/imported/u_armor.png-4c6dda83861fc96e2ac2f2193e4c3643.s3tc.ctex"]
+source_file="res://assets/icons/s_csky.png"
+dest_files=["res://.godot/imported/s_csky.png-92bd0fe71a44ff0c5d662cbd4abdb622.s3tc.ctex"]
 
 [params]
 

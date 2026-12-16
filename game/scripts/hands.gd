@@ -243,7 +243,9 @@ func fill_me(box: Control) -> void:
 			["X  " + Items.title(Game.rad_pick).to_upper(), str(Items.count(Game.rad_pick))]]:
 		_row(left, r[0], r[1])
 	_sep(left)
-	var ups := {"mag": "Long magazine", "armor": "Body armour", "fence": "Bunker door"}
+	_row(left, "SUIT", Items.title("suit:" + Game.suit) if Game.suit != "" else "none")
+	_row(left, "PROTECTION / RADIATION", "%d %% / %d %%" % [roundi(Items.guard() * 100.0), roundi(Items.rad_guard() * 100.0)])
+	var ups := {"mag": "Long magazine", "fence": "Bunker door"}
 	for k in ups:
 		_row(left, ups[k], "%d / 3" % int(Game.upg[k]))
 	for r in [["MONEY", Credit.text(Game.money)], ["BUNKER DOOR", "%d %%" % int(100.0 * Game.base_hp / Game.base_hp_max())], ["KILLS", str(Game.total_kills)]]:

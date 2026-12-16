@@ -40,7 +40,9 @@ var trader_money := 0
 var bodies: Array = []             # dead mutants nobody has cut up yet
 var medkits := 1
 var loot := {}                     # item name -> count
-var upg := {"mag": 0, "armor": 0, "fence": 0, "suit": 0}
+var upg := {"mag": 0, "fence": 0}
+var suit := "jacket"               # what you wear (Items.SUITS), "" nothing; the others are in the loot as "suit:<id>"
+var suits_had: Array = ["jacket"]  # every suit you ever owned: Kuzmich moves on to the next one
 
 var base_hp := 1000.0
 var rad := 0.0                     # radiation dose, 0…100
@@ -100,7 +102,9 @@ func reset() -> void:
 	bodies.clear()
 	medkits = 1
 	loot = {}
-	upg = {"mag": 0, "armor": 0, "fence": 0, "suit": 0}
+	upg = {"mag": 0, "fence": 0}
+	suit = "jacket"
+	suits_had = ["jacket"]
 	base_hp = 1000.0
 	rad = 0.0
 	stash = {}
@@ -143,7 +147,7 @@ static func fit_slots(a: Array) -> Array:
 ## Everything worth keeping between sessions.
 func save_state() -> Dictionary:
 	var d := {}
-	for k in ["minutes", "day", "money", "guns", "slots", "heal_pick", "rad_pick", "rounds", "stock", "trader_money", "medkits", "loot", "upg", "base_hp", "kills_tonight", "npc_kills_tonight", "total_kills", "events", "emission_at",
+	for k in ["minutes", "day", "money", "guns", "slots", "heal_pick", "rad_pick", "rounds", "stock", "trader_money", "medkits", "loot", "upg", "suit", "suits_had", "base_hp", "kills_tonight", "npc_kills_tonight", "total_kills", "events", "emission_at",
 			"rad", "stash", "defences", "night_kind", "artifacts_found", "jobs_done", "story"]:
 		d[k] = get(k)
 	return d
@@ -171,7 +175,21 @@ func load_state(d: Dictionary) -> void:
 		for i in int(upg.get("damage", 0)):      # nobody sells heavier rounds any more
 			money += 300 * (i + 1)
 	upg.erase("damage")
-	for u in ["mag", "armor", "fence", "suit"]:
+	suit = str(d.get("suit", "jacket"))
+	if not Items.SUITS.has(suit):
+		suit = ""
+	suits_had = [suit] if suit != "" else []
+	for k in d.get("suits_had", []):
+		if not suits_had.has(str(k)):
+			suits_had.append(str(k))
+	for i in int(upg.get("armor", 0)):     # saved when armour was plates sewn into the jacket: the money back
+		money += 350 * (i + 1)
+	if int(upg.get("suit", 0)) >= 1 and not Items.has_suit("ozk"):    # the radiation suit was an upgrade then
+		loot["suit:ozk"] = 1
+		suits_had.append("ozk")
+	upg.erase("armor")
+	upg.erase("suit")
+	for u in ["mag", "fence"]:
 		upg[u] = int(upg.get(u, 0))
 	events.clear()
 	for e in d.get("events", []):

@@ -316,3 +316,9 @@ crow_flight e2e6d407b18547d2a9ed37a1707042e1
 yard_dish 929f056abe02416da19d7b1aa805d235
 wall_fittings 8e4d09438dfb4df7a28f457fada6bef6
 roots 961841eefc0c4896a42648cc8d480482
+
+# armour Kuzmich sells (Items.SUITS)
+dolg 7082915dc37e40ed9700097bf98cf0e4
+freedom fc98ed4dbcfd4ec6bb80caeade03696e
+soldier 3639f2a299854220885e249055a05510
+exo e33f3f8166e84b1c9a944161bbe796c3

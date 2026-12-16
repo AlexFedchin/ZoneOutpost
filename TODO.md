@@ -15,3 +15,4 @@ What is left needs your eyes in play. Hidden city captures take about two minute
 7. **Navigation**: the three routes that fail in the 103-room test (Tower 2 living room and two Block 3 kitchens), and Tolik arriving late during an emission.
 8. **Dev tools**: in a views file, an emission view leaks its red tint into the next view; `camp_menu.tscn` writes no picture with `--campshot=`; the old minimap triangulation, skin and null-material errors still show in the self-test.
 9. **The trip to the plant** mission ("End it") has never been run.
+10. **Suits (16 Dec)**: look down after changing suits in the backpack: your legs should be the suit you wear (not seen in a capture on Ubuntu). Also check how the exoskeleton (70 %) and the early leather jacket (10 %) feel against dogs and husks.

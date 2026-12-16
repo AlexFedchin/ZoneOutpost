@@ -60,6 +60,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Detailed 12 storey panel apartment building | bean(alwayshasbean) | CC Attribution | https://sketchfab.com/3d-models/detailed-12-storey-panel-apartment-building-cb7064bec48845fea62a830b2c692fb1 |
 | Dirty Crumpled Pieces of Paper - 6 Piece Set | Sunbox Games | CC Attribution | https://sketchfab.com/3d-models/dirty-crumpled-pieces-of-paper-6-piece-set-7f8b8e5eeb74428f9f326a398baccb5d |
 | Document Clipboard with Pen - Game Ready | Marko3D | CC Attribution | https://sketchfab.com/3d-models/document-clipboard-with-pen-game-ready-7acd0bdc343b409f9cd6085bf4b9fadf |
+| DOLG FROM STALKER | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/dolg-from-stalker-7082915dc37e40ed9700097bf98cf0e4 |
 | Double Barrel Shotgun | Connor S. Nielsen | CC Attribution | https://sketchfab.com/3d-models/double-barrel-shotgun-3a47daa893194d618fbd2cdefbbaa4f9 |
 | Dry Tree | alejandro_carpente | CC Attribution | https://sketchfab.com/3d-models/dry-tree-9156f0dfc1ca400da83df4e7473890ec |
 | DShK Metro 2033 Redux | Rika | CC Attribution | https://sketchfab.com/3d-models/dshk-metro-2033-redux-241e63baecbc42b8b8cd6abe610d85a3 |
@@ -75,6 +76,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Flare | FrodoUndead | CC Attribution | https://sketchfab.com/3d-models/flare-3b85d4d0368242f0a0deb15182e434eb |
 | FPS AK-74m animations | Cransh | CC Attribution | https://sketchfab.com/3d-models/fps-ak-74m-animations-94be8385c402474cacd39bc096c6ca14 |
 | FREE Lowpoly Barrels Set | Gamefruit | CC Attribution | https://sketchfab.com/3d-models/free-lowpoly-barrels-set-18860cfaa1054b33a5c99bca9250e8da |
+| FREEDOM FROM STALKER | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/freedom-from-stalker-fc98ed4dbcfd4ec6bb80caeade03696e |
 | Fuel canister | Vitaliy Kovalchuk | CC Attribution | https://sketchfab.com/3d-models/fuel-canister-129af32ca91e4d07bdae08dd5db037dd |
 | Game Ready - Dirty Old Toilet | Allan-Jay Branscombe | CC Attribution | https://sketchfab.com/3d-models/game-ready-dirty-old-toilet-6ac515a1c4154db18b5b4bd0b46d6405 |
 | GP-5 gas mask | Mirai | CC Attribution | https://sketchfab.com/3d-models/gp-5-gas-mask-d46e51606d4447f3b2127b3386799460 |
@@ -113,6 +115,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Metal door with intercom // Gameready PBR | ebuchij animeshnik | CC Attribution | https://sketchfab.com/3d-models/metal-door-with-intercom-gameready-pbr-ad33c57cfcd047bea0853d47a7d44f62 |
 | Mid Poly Dead Pine Tree | sujirour | CC Attribution | https://sketchfab.com/3d-models/mid-poly-dead-pine-tree-84b73e8b6efb4ca7b47409c89689927a |
 | Military Medical Cabinet | RquesT | CC Attribution | https://sketchfab.com/3d-models/military-medical-cabinet-1acbdf5ac43c49e8aad25390e548d0e2 |
+| monolith exo | bigagiga | CC Attribution | https://sketchfab.com/3d-models/monolith-exo-e33f3f8166e84b1c9a944161bbe796c3 |
 | Mosin Nagant M91 | Doink | CC Attribution | https://sketchfab.com/3d-models/mosin-nagant-m91-55c00242c4024307a761a89167e39a7c |
 | Moskvitch (low poly) | pinokio21 | CC Attribution | https://sketchfab.com/3d-models/moskvitch-low-poly-34d6c2c308d24d6c849b1ce604dba409 |
 | Nagant M1895 (Soviet) | CGMeller | CC Attribution | https://sketchfab.com/3d-models/nagant-m1895-soviet-988413296a9e4246b127d65915eba6c9 |
@@ -200,6 +203,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Shopping Cart | AdrianXY | CC Attribution | https://sketchfab.com/3d-models/shopping-cart-b96f896453b240ae804d0399f1faf027 |
 | Sleeping bag | Tactical_Beard | CC Attribution | https://sketchfab.com/3d-models/sleeping-bag-8098c046310445b6b15c0f1466509e35 |
 | Snork from STALKER | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/snork-from-stalker-75aa225d944d465aaece2fd050dd401e |
+| Soldier | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/soldier-3639f2a299854220885e249055a05510 |
 | Soviet Abandoned Lamps (Game Ready Props) | olegolegperepelica | CC Attribution | https://sketchfab.com/3d-models/soviet-abandoned-lamps-game-ready-props-1a061fa15edc4c0babd7079681594281 |
 | Soviet Army Wooden Box for Weapons low poly | excellenthe | CC Attribution | https://sketchfab.com/3d-models/soviet-army-wooden-box-for-weapons-low-poly-532244d87cdb4920b022831093470eb2 |
 | Soviet Bed | ToKyOjE | CC Attribution | https://sketchfab.com/3d-models/soviet-bed-098ec57b5c8748a78c6bedb9d4b414de |

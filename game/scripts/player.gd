@@ -90,11 +90,7 @@ func _ready() -> void:
 
 	gun = ViewModel.new()
 	cam.add_child(gun)
-	# look down and you have legs
-	legs = Person.make("mercst", "stand", false)
-	legs.legs_only = true
-	legs.position.z = 0.30        # the belly stays below and behind the eyes, clear of the gun
-	add_child(legs)
+	dress()
 
 	take(first_gun())
 	var keys := {"bolt": KEY_G, "antirad": KEY_X, "map": KEY_M}
@@ -328,12 +324,28 @@ func _take_medkit() -> void:
 	Game.medkits -= 1
 	Blackbox.note("medkit", {"hp": int(health), "left": Game.medkits})
 
-## The guns you own or carry may have changed.
+## The guns you own or carry, or the suit you wear, may have changed.
 func recheck() -> void:
+	dress()
 	reloading = 0.0
 	if weapon != "knife" and not weapon in Game.slots:
 		weapon = ""
 		take(first_gun())
+
+## Look down and you have legs, in the suit you wear (Items.SUITS).
+func dress() -> void:
+	var m := Items.body()
+	if legs and legs.get_meta("model", "") == m:
+		return
+	var was_visible := legs.visible if legs else false
+	if legs:
+		legs.queue_free()
+	legs = Person.make(m, "stand", false)
+	legs.set_meta("model", m)
+	legs.legs_only = true
+	legs.position.z = 0.30        # the belly stays below and behind the eyes, clear of the gun
+	legs.visible = was_visible
+	add_child(legs)
 
 var _hint_cd := 0.0
 func _friendly_hint() -> void:
@@ -696,8 +708,7 @@ func _radiation(delta: float) -> void:
 		if pl.has("rad"):
 			rate += float(pl["rad"]) * rad_falloff(global_position.distance_to(pl["pos"]), float(pl.get("r", 5.0)))
 	rate += Items.art_rad() * Game.MIN_PER_SEC * Game.time_scale
-	if int(Game.upg.get("suit", 0)) >= 1:
-		rate *= 0.3
+	rate *= 1.0 - Items.rad_guard()
 	rad_rate = rate
 	Game.rad = clampf(Game.rad + rate * delta, 0.0, 100.0)
 	if Game.rad > 80.0:
@@ -979,7 +990,7 @@ func hurt(amount: float, by: String, from := Vector3.INF, quiet := false) -> voi
 		Sfx.play("hurt" if randf() < 0.5 else "hurtb", -6.0)
 		if amount > 3.0:
 			Sfx.play("claw", -8.0)
-	amount *= 1.0 - 0.15 * int(Game.upg["armor"])
+	amount *= 1.0 - Items.guard()
 	health -= amount
 	hurt_flash = 0.35
 	if skinning and from != Vector3.INF:

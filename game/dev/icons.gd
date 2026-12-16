@@ -1,6 +1,7 @@
 extends Node
 ## Draws the icons of everything in the backpack from the models themselves, into game/assets/icons.
 ##   python dev/hidden.py engine:res://dev/icons.tscn [--only=g_akm,medkit]     (then: play.ps1 -ImportOnly)
+## The suits (Items.SUITS): s_<id> from the chest up for the backpack, sb_<id> head to foot for the suit you wear.
 
 # file name -> [model, options for Kit.item, size, turn (Euler degrees)]
 const CLEAN := {"moss": 0.0, "dirt": 0.35}
@@ -13,10 +14,10 @@ const THINGS := {
 	"medkit": ["stmedkit", CLEAN, Vector3(25, 25, 0)], "cannedfood": ["conserve", CLEAN, Vector3(15, 20, 0)], "vodka": ["vodka", CLEAN, Vector3(5, 20, 10)], "oldradio": ["radio", CLEAN, Vector3(12, 60, 0)],
 	"gasmaskfilter": ["gp5", CLEAN, Vector3(5, 20, 0)], "huskhand": ["p_hand", {"moss": 0.0, "dirt": 0.7, "sat": 0.6, "bright": 0.75}, Vector3(0, 30, -40)], "dogclaw": ["p_claw", {"moss": 0.0, "dirt": 0.2, "bright": 1.5}, Vector3(0, 20, 0)],
 	"bruteheart": ["p_heart", {"moss": 0.0, "dirt": 0.5, "sat": 0.8, "bright": 0.7}, Vector3(0, 10, 8)], "mutanteye": ["p_eye", {"plain": true}, Vector3(10, -28, 0)],
-	"mutantgland": ["p_heart", {"moss": 0.0, "dirt": 1.0, "sat": 0.35, "bright": 0.55}, Vector3(160, 60, 30)], "u_armor": ["vest", CLEAN, Vector3(8, 20, 0)], "u_fence": ["sandbags", CLEAN, Vector3(18, 25, 0)],
+	"mutantgland": ["p_heart", {"moss": 0.0, "dirt": 1.0, "sat": 0.35, "bright": 0.55}, Vector3(160, 60, 30)], "u_fence": ["sandbags", CLEAN, Vector3(18, 25, 0)],
 	"art_thorns": ["art_thorns", {"plain_art": true}, Vector3(15, 30, 0)], "art_cyan": ["art_cyan", {"plain_art": true}, Vector3(15, 30, 0)],
 	"art_brain": ["art_brain", {"plain_art": true}, Vector3(15, 30, 0)], "art_crystal": ["art_crystal", {"plain_art": true}, Vector3(15, 30, 0)],
-	"anti-rad": ["syringe", CLEAN, Vector3(0, 0, 35)], "u_suit": ["ozk", CLEAN, Vector3(5, 25, 0)],
+	"anti-rad": ["syringe", CLEAN, Vector3(0, 0, 35)],
 	"def_wire": ["wire_coil", CLEAN, Vector3(25, 30, 0)], "def_mg": ["dshk", CLEAN, Vector3(10, 60, 0)], "def_flares": ["flare", CLEAN, Vector3(20, 30, 30)], "def_lights": ["generator", CLEAN, Vector3(18, 35, 0)],
 	"q_notebook": ["journal", CLEAN, Vector3(40, 20, 0)], "q_notes": ["journal", OLD, Vector3(70, -30, 0)], "q_dampener": ["lab_jar", CLEAN, Vector3(10, 30, 0)],
 	"q_package": ["weaponbox", OLD, Vector3(18, 35, 0)], "q_sensor": ["jbox", CLEAN, Vector3(18, 35, 0)], "q_pda": ["pda", CLEAN, Vector3(10, 20, 0)],
@@ -55,6 +56,7 @@ func _ready() -> void:
 	await _ak()
 	await _made()
 	await _bodies()
+	await _suits()
 	get_tree().quit()
 
 func _want(k: String) -> bool:
@@ -208,3 +210,18 @@ func _bodies() -> void:
 		print("[icon] head at ", at)
 		await _shoot(e[0], Vector2i(720, 260), at + Vector3(0, 0.06, 0), 0.62)
 	bg.free()
+
+## Every suit on its stalker: the chest and head for the backpack, all of him for the suit you wear.
+func _suits() -> void:
+	for k in Items.SUITS:
+		if not _want("s_" + k) and not _want("sb_" + k): continue
+		_clear()
+		var p := Person.make(str(Items.SUITS[k][5]), "stand", false); stage.add_child(p)
+		for i in 60: await get_tree().process_frame
+		stage.rotation_degrees = Vector3(0, 180 + 22, 0)
+		for i in 3: await get_tree().process_frame
+		var head := _bone_at(p, "head")
+		if _want("sb_" + k):
+			await _shoot("sb_" + k, Vector2i(300, 600), Vector3(0, 0.98, 0), 2.08)
+		if _want("s_" + k):
+			await _shoot("s_" + k, Vector2i(190, 190), head + Vector3(0, -0.2, 0), 1.02)

@@ -2,8 +2,8 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cl1d0gdxogms0"
-path.s3tc="res://.godot/imported/u_suit.png-e9574ee449e45e2195f2290f3afe7ed3.s3tc.ctex"
+uid="uid://cm8sciu6cs8d4"
+path.s3tc="res://.godot/imported/sb_ozk.png-a067ddef7e56dfc10cc066944fc76ccf.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
@@ -11,8 +11,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/icons/u_suit.png"
-dest_files=["res://.godot/imported/u_suit.png-e9574ee449e45e2195f2290f3afe7ed3.s3tc.ctex"]
+source_file="res://assets/icons/sb_ozk.png"
+dest_files=["res://.godot/imported/sb_ozk.png-a067ddef7e56dfc10cc066944fc76ccf.s3tc.ctex"]
 
 [params]
 

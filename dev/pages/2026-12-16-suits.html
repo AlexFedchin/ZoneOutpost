@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Zone Outpost: suits instead of armour upgrades</title>
+<meta name="claude:search" content="Zone Outpost report: ten wearable suits Kuzmich sells one by one, a Suit slot in the backpack, protection and radiation protection.">
+<link rel="stylesheet" href="kit.css"></head><body><main>
+<h1>Zone Outpost: suits instead of armour upgrades</h1>
+<p>The "Armour plates I–III" and "Radiation suit" upgrades are gone. You now wear a real suit. Each suit has two numbers: <b>protection</b> (how much less a blow or bite hurts) and <b>radiation</b> (how much less dose gets through).</p>
+
+<h2>The ten suits</h2>
+<figure class="shot"><img src="1216_suits_lineup.jpg" alt="Ten suits side by side with their protection and radiation numbers"><figcaption>Protection / radiation in %, and when Kuzmich first has each one.</figcaption></figure>
+<table>
+<thead><tr><th>Suit</th><th>Protection</th><th>Radiation</th><th>Price</th><th>Kg</th><th>For sale</th></tr></thead>
+<tbody>
+<tr><td>Leather jacket</td><td>10 %</td><td>0 %</td><td>500</td><td>3</td><td>you start in it</td></tr>
+<tr><td>Sunrise suit</td><td>25 %</td><td>15 %</td><td>1600</td><td>6</td><td>day 2</td></tr>
+<tr><td>Clear Sky suit</td><td>30 %</td><td>20 %</td><td>2600</td><td>6.5</td><td>day 3</td></tr>
+<tr><td>Mercenary suit</td><td>35 %</td><td>20 %</td><td>3400</td><td>7</td><td>day 4</td></tr>
+<tr><td>Wind of Freedom</td><td>40 %</td><td>30 %</td><td>4500</td><td>8</td><td>day 5</td></tr>
+<tr><td>PSZ-9d armour</td><td>50 %</td><td>25 %</td><td>5800</td><td>10</td><td>day 6</td></tr>
+<tr><td>Berill-5M</td><td>55 %</td><td>15 %</td><td>7000</td><td>11</td><td>day 7</td></tr>
+<tr><td>Exoskeleton</td><td>70 %</td><td>35 %</td><td>12000</td><td>28</td><td>day 8</td></tr>
+<tr><td>OZK radiation suit</td><td>5 %</td><td>70 %</td><td>1500</td><td>4</td><td>after the school lab (story)</td></tr>
+<tr><td>SSP-99 Ecologist</td><td>20 %</td><td>85 %</td><td>4800</td><td>7</td><td>after the OZK, from day 5</td></tr>
+</tbody></table>
+<ul>
+<li><b>One at a time.</b> Kuzmich has the next suit in the line once its day comes. After you buy it, the one after appears at the next dawn. A message says "Kuzmich has a new suit".</li>
+<li>The radiation suits are a second, separate line, so a story suit never blocks the armour.</li>
+<li>He buys suits back for half price. A suit you've owned once is not offered again, so selling the jacket doesn't send the line back.</li>
+<li>Four of the models are new from Sketchfab: Duty (PSZ-9d), Freedom, the soldier (Berill-5M) and the Monolith exoskeleton. The other six are stalkers the game already had.</li>
+</ul>
+
+<h2>The backpack</h2>
+<figure class="compare"><img src="1216_suitbag_before.jpg" alt="Before: backpack without a suit slot"><img src="1216_suitbag_after.jpg" alt="Now: Suit column between the guns and the backpack"><figcaption>A new <b>Suit</b> column: the suit you wear, head to foot, with its two bars. Hovering over a spare suit compares it with the one you wear.</figcaption></figure>
+<figure class="shot"><img src="1216_suit_worn.jpg" alt="Wearing the Mercenary suit; the jacket is now in the backpack"><figcaption>Click a suit in the backpack (or drag it onto the column) to put it on. The one you wore goes into the backpack.</figcaption></figure>
+<figure class="shot"><img src="1216_suit_off.jpg" alt="No suit worn"><figcaption>Click the worn suit to take it off. With nothing on, protection is 0 %.</figcaption></figure>
+<ul>
+<li>A spare suit in the backpack weighs its kilograms (the exoskeleton is 28 kg). The suit you wear weighs nothing in the pack.</li>
+<li>The PDA's own page shows the suit and "protection / radiation" in place of "Body armour x / 3".</li>
+<li>Look down and your legs are the suit you wear.</li>
+</ul>
+
+<h2>At Kuzmich's</h2>
+<figure class="compare"><img src="1216_suittrade_before.jpg" alt="Before: armour upgrade in the shop"><img src="1216_suittrade_after.jpg" alt="Now: the Sunrise suit in the shop"><figcaption>The Sunrise suit for sale, measured against your leather jacket.</figcaption></figure>
+
+<h2>Old saves</h2>
+<ul>
+<li>Armour plates you bought are refunded in full (350 / 700 / 1050 K per level).</li>
+<li>A radiation suit you had becomes the OZK suit in your backpack.</li>
+<li>Everyone starts in the leather jacket. Early on that's a little easier than before: blows hurt 10 % less.</li>
+</ul>
+
+<h2>Tested</h2>
+<ul>
+<li>The UI scene puts a suit on, takes it off and puts the jacket back, checking the backpack each time.</li>
+<li>The full self-test and the Story, Anomalies and Stash tests pass. Story: the OZK suit is for sale in chapter 3 and survives a save and load. Anomalies: next to a hot spot the dose is 4.03/s, and 1.21/s in the OZK suit.</li>
+<li>Not seen yet: the new legs when you look down in the city. That needs the full game on Windows: look down after changing suits.</li>
+</ul>
+</main><script src="kit.js"></script></body></html>

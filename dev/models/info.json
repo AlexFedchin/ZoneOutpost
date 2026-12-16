@@ -2470,5 +2470,37 @@
   "licence": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/stalker-pda-693ca6a776e04b5c80b3ff83f20663c6",
   "faces": 7686
+ },
+ "dolg": {
+  "uid": "7082915dc37e40ed9700097bf98cf0e4",
+  "title": "DOLG FROM STALKER",
+  "author": "3dmodelsst",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/dolg-from-stalker-7082915dc37e40ed9700097bf98cf0e4",
+  "faces": 4090
+ },
+ "freedom": {
+  "uid": "fc98ed4dbcfd4ec6bb80caeade03696e",
+  "title": "FREEDOM FROM STALKER",
+  "author": "3dmodelsst",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/freedom-from-stalker-fc98ed4dbcfd4ec6bb80caeade03696e",
+  "faces": 4092
+ },
+ "soldier": {
+  "uid": "3639f2a299854220885e249055a05510",
+  "title": "Soldier",
+  "author": "3dmodelsst",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/soldier-3639f2a299854220885e249055a05510",
+  "faces": 4747
+ },
+ "exo": {
+  "uid": "e33f3f8166e84b1c9a944161bbe796c3",
+  "title": "monolith exo",
+  "author": "bigagiga",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/monolith-exo-e33f3f8166e84b1c9a944161bbe796c3",
+  "faces": 8860
  }
 }

@@ -86,8 +86,8 @@ func _on_job_done(j: Dictionary) -> void:
 		"s_lab":
 			set_chapter(3)
 			put("suit_for_sale")
-			if int(Game.upg.get("suit", 0)) < 1:
-				Game.stock["up:suit"] = 1
+			if not Items.has_suit("ozk"):
+				Game.stock["suit:ozk"] = 1
 			Game.notify.emit("Kuzmich has the radiation suit for sale now")
 			_offer("dampener")
 		"s_dampener":
@@ -384,7 +384,7 @@ func selftest() -> void:
 	_check("the notes lie in the lab", pk != null and pk.global_position.distance_to(Game.places["lab_notes"]["pos"]) < 3.0)
 	pk.interact(pl)
 	_talk("vera", "About the job...")
-	_check("chapter 3, the suit is for sale, Grisha has the dampener job", chapter() == 3 and flag("suit_for_sale") and Game.stock.has("up:suit") and not _jobs._offer_for("grisha").is_empty())
+	_check("chapter 3, the suit is for sale, Grisha has the dampener job", chapter() == 3 and flag("suit_for_sale") and Game.stock.has("suit:ozk") and not _jobs._offer_for("grisha").is_empty())
 	# the dampener
 	_talk("grisha", "Got any work?")
 	_missions_ok("dampener taken")

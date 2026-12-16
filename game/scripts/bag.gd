@@ -14,7 +14,7 @@ const DIM := Color(0.70, 0.67, 0.58)
 const GOOD := Color(0.66, 0.80, 0.45)
 const BAD := Color(0.83, 0.42, 0.31)
 const CELL := 82.0
-const ORDER := ["gun", "ammo", "medkit", "art", "part", "thing", "quest", "up", "def"]
+const ORDER := ["gun", "suit", "ammo", "medkit", "art", "part", "thing", "quest", "up", "def"]
 
 var trading := false
 var stashing := false           # the locker in the bunker
@@ -32,7 +32,7 @@ func _ready() -> void:
 	visible = false
 
 static func icon(id: String) -> Texture2D:
-	var k := id.replace("gun:", "g_").replace("ammo:", "a_").replace("up:", "u_").replace("art:", "art_").replace("def:", "def_").replace("q:", "q_").replace(" ", "").replace(".", "")
+	var k := id.replace("gun:", "g_").replace("ammo:", "a_").replace("up:", "u_").replace("suit:", "s_").replace("body:", "sb_").replace("art:", "art_").replace("def:", "def_").replace("q:", "q_").replace(" ", "").replace(".", "")
 	if not _icons.has(k):
 		var p := "res://assets/icons/%s.png" % k
 		_icons[k] = load(p) if ResourceLoader.exists(p) else null
@@ -246,7 +246,7 @@ func _build_trade(cols: Control) -> void:
 	cols.add_child(him[0])
 
 func _build_bag(cols: Control) -> void:
-	var left := _panel("In your hands", 0.8)
+	var left := _panel("In your hands", 0.72)
 	cols.add_child(left[0])
 	for i in 4:
 		var s := SlotBox.new()
@@ -261,6 +261,14 @@ func _build_bag(cols: Control) -> void:
 		pb.heal = pair == Items.HEALS
 		left[1].add_child(pb)
 	_labels["slots"] = left[1]
+	var worn := _panel("Suit", 0.42)
+	(worn[2] as Label).get_meta("badge").visible = false
+	var sb := SuitBox.new()
+	sb.bag = self
+	sb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	worn[1].add_child(sb)
+	cols.add_child(worn[0])
+	_labels["suit"] = sb
 	var me := _panel("Backpack", 1.0, true)
 	_labels["money"] = me[2]
 	_list(me[1], "mine")
@@ -398,6 +406,7 @@ func _fill() -> void:
 		for c in _labels["slots"].get_children():
 			if c is SlotBox or c is PickBox:
 				c.queue_redraw()
+		_labels["suit"].queue_redraw()
 	point("")
 
 ## "kg carried / 60", amber past 30, red past 50.
@@ -527,6 +536,8 @@ func use(id: String, second: bool) -> void:
 		return
 	if Items.kind(id) == "gun":
 		equip(Items.rest(id), 1 if second else 0)
+	elif Items.kind(id) == "suit":
+		wear(Items.rest(id))
 	elif (Items.HEALS.has(id) or Items.RADS.has(id)) and second:
 		choose(id)
 	elif Items.HEALS.has(id):
@@ -556,6 +567,41 @@ func choose(id: String) -> void:
 	Sfx.ui("pda_tick", -14.0)
 	_fill()
 
+## Put on a suit from the backpack: the one you wore goes into the backpack.
+func wear(k: String) -> void:
+	if Items.count("suit:" + k) <= 0:
+		return
+	if Game.suit != "" and Items.weight("suit:" + Game.suit) - Items.weight("suit:" + k) > Items.CARRY_MAX - Items.carried():
+		Game.notify.emit("No room in the backpack for the %s." % Items.title("suit:" + Game.suit))
+		Sfx.ui("pda_deny", -12.0)
+		return
+	Items.give("suit:" + k, -1)
+	if Game.suit != "":
+		Items.give("suit:" + Game.suit, 1)
+	Game.suit = k
+	Blackbox.note("suit", {"on": k})
+	Sfx.ui("cloth", -8.0)
+	if Game.player:
+		Game.player.recheck()
+	_fill()
+	point("suit:" + k)
+
+## Take the suit off, into the backpack.
+func strip() -> void:
+	if Game.suit == "":
+		return
+	if room("suit:" + Game.suit) < 1:
+		Game.notify.emit("No room in the backpack for it.")
+		Sfx.ui("pda_deny", -12.0)
+		return
+	Items.give("suit:" + Game.suit, 1)
+	Blackbox.note("suit", {"off": Game.suit})
+	Game.suit = ""
+	Sfx.ui("cloth", -10.0)
+	if Game.player:
+		Game.player.recheck()
+	_fill()
+
 ## Into place 1 (the main gun), 2 or 3. Pistols only go in 3, and only pistols.
 func equip(gun: String, slot: int) -> void:
 	var long: bool = Guns.of(gun).get("long", false)
@@ -578,14 +624,14 @@ func point(id: String) -> void:
 		_info.remove_child(c)
 		c.queue_free()
 	if id == "":
-		var hint := "Click puts one thing (or one box of rounds) on the other side; Shift + click moves all of it. You can also drag.\nNo one touches what is in here but you. Story things can't be left." if stashing else "Click puts one thing (or one box of rounds) on the table; Shift + click puts all of it. You can also drag.\nHe buys guns and rounds for about half of what he asks. Mutant parts he takes at full price." if trading else "Left click a rifle: it becomes your main gun, the one every other is weighed against. Right click: your second. A pistol goes in place 3. Or drag.\nIn the field: 1, 2, 3, the knife on 4, Q or the wheel to change over. Click a medkit, food, an anti-rad or vodka to use it; right click it to put it on H or X."
+		var hint := "Click puts one thing (or one box of rounds) on the other side; Shift + click moves all of it. You can also drag.\nNo one touches what is in here but you. Story things can't be left." if stashing else "Click puts one thing (or one box of rounds) on the table; Shift + click puts all of it. You can also drag.\nHe buys guns and rounds for about half of what he asks. Mutant parts he takes at full price." if trading else "Left click a rifle: it becomes your main gun, the one every other is weighed against. Right click: your second. A pistol goes in place 3. Click a suit to put it on; click the one you wear to take it off. Or drag.\nIn the field: 1, 2, 3, the knife on 4, Q or the wheel to change over. Click a medkit, food, an anti-rad or vodka to use it; right click it to put it on H or X."
 		var l := PropUi.label(hint, "mono", 21, DIM, 100)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_info.add_child(l)
 		return
 	var gun := Items.kind(id) == "gun"
-	var t := icon(id)
+	var t := icon(id.replace("suit:", "body:")) if Items.kind(id) == "suit" else icon(id)
 	if t:
 		var r := TextureRect.new()
 		r.texture = t
@@ -624,6 +670,21 @@ func point(id: String) -> void:
 			bars.base_name = Guns.title(main)
 		bars.foot = "%s    holds %d%s" % [g["cal"], Guns.mag(name), "    silent" if g.get("quiet", false) else ""]
 		_info.add_child(bars)
+	elif Items.kind(id) == "suit":
+		var k := Items.rest(id)
+		var bars := Bars.new()
+		bars.custom_minimum_size = Vector2(470, 130)
+		bars.rows = suit_stats(k)
+		if Game.suit != "" and Game.suit != k:        # weighed against the one you wear
+			bars.base = suit_stats(Game.suit)
+			bars.base_name = Items.title("suit:" + Game.suit)
+		bars.foot = "prot. %d %%  rad %d %%%s" % [roundi(bars.rows[0][1] * 100.0), roundi(bars.rows[1][1] * 100.0), "    worn now" if Game.suit == k else ""]
+		_info.add_child(bars)
+
+## A suit's two bars, each 0…1: how much less a blow hurts, how much less radiation gets in.
+static func suit_stats(k: String) -> Array:
+	var d: Array = Items.SUITS[k]
+	return [["Protection", float(d[2])], ["Radiation", float(d[3])]]
 
 ## A gun's four bars, each 0…1: [name, share].
 static func stats(gun: String) -> Array:
@@ -718,7 +779,7 @@ class Cell extends Control:
 		bag.move.call_deferred(d["id"], d["key"], d["n"])
 	func _draw() -> void:
 		var kind := Items.kind(id)
-		var tone: Color = {"gun": Color(0.15, 0.14, 0.11), "ammo": Color(0.12, 0.13, 0.10), "medkit": Color(0.17, 0.10, 0.09), "part": Color(0.16, 0.08, 0.08), "up": Color(0.10, 0.12, 0.15), "def": Color(0.10, 0.12, 0.15), "art": Color(0.08, 0.14, 0.15), "quest": Color(0.17, 0.13, 0.07)}.get(kind, Color(0.12, 0.12, 0.11))
+		var tone: Color = {"gun": Color(0.15, 0.14, 0.11), "ammo": Color(0.12, 0.13, 0.10), "medkit": Color(0.17, 0.10, 0.09), "part": Color(0.16, 0.08, 0.08), "up": Color(0.10, 0.12, 0.15), "suit": Color(0.10, 0.13, 0.11), "def": Color(0.10, 0.12, 0.15), "art": Color(0.08, 0.14, 0.15), "quest": Color(0.17, 0.13, 0.07)}.get(kind, Color(0.12, 0.12, 0.11))
 		draw_rect(Rect2(Vector2.ZERO, size), Color(tone * (1.7 if _on else 1.0), 0.92))
 		draw_rect(Rect2(Vector2.ONE, size - Vector2.ONE * 2), PropUi.AMBER if _on else Color(Bag.METAL, 0.28), false, 2.0 if _on else 1.0)
 		var t := Bag.icon(id)
@@ -780,6 +841,46 @@ class SlotBox extends Control:
 			draw_string(PropUi.font("stencil"), Vector2(12, size.y - 14), Guns.title(g), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Bag.BONE)
 		if slot < 3:
 			draw_string(f, Vector2(0, size.y - 14), "%d / %d" % [Game.guns[g], Items.count("ammo:" + str(Guns.of(g)["cal"]))], HORIZONTAL_ALIGNMENT_RIGHT, size.x - 12, 22, PropUi.AMBER)
+
+## The suit you wear, head to foot, and what it keeps out. Click to take it off; drop a suit on it to put that on.
+class SuitBox extends Control:
+	var bag: Bag
+	func _ready() -> void:
+		mouse_entered.connect(func() -> void:
+			if Game.suit != "":
+				bag.point("suit:" + Game.suit))
+	func _gui_input(e: InputEvent) -> void:
+		if e is InputEventMouseButton and not e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			accept_event()
+			bag.strip.call_deferred()
+	func _can_drop_data(_at: Vector2, d) -> bool:
+		return typeof(d) == TYPE_DICTIONARY and d.get("key", "") == "mine" and Items.kind(d["id"]) == "suit"
+	func _drop_data(_at: Vector2, d) -> void:
+		bag.wear.call_deferred(Items.rest(d["id"]))
+	func _draw() -> void:
+		var f := PropUi.font("mono")
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.11, 0.105, 0.09, 0.9))
+		draw_rect(Rect2(Vector2.ONE, size - Vector2.ONE * 2), Color(Bag.METAL, 0.35), false, 2.0)
+		if Game.suit == "":
+			draw_string(f, Vector2(0, size.y * 0.45), "nothing but a shirt", HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, Color(Bag.DIM, 0.8))
+			draw_string(f, Vector2(0, size.y * 0.45 + 30), "drag a suit here", HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, Color(Bag.DIM, 0.6))
+			return
+		var foot := 150.0                   # room under the figure for the name and the bars
+		var t := Bag.icon("body:" + Game.suit)
+		if t:
+			var ts := t.get_size()
+			var k := minf((size.x - 24.0) / ts.x, (size.y - foot - 14.0) / ts.y)
+			draw_texture_rect(t, Rect2(Vector2((size.x - ts.x * k) * 0.5, 10.0), ts * k), false)
+		var y := size.y - foot + 22.0
+		draw_string(PropUi.font("stencil"), Vector2(14, y), Items.title("suit:" + Game.suit), HORIZONTAL_ALIGNMENT_LEFT, size.x - 28, 22, Bag.BONE)
+		var rows := Bag.suit_stats(Game.suit)
+		for i in rows.size():
+			var by := y + 34.0 + i * 44.0
+			var v := float(rows[i][1])
+			draw_string(f, Vector2(14, by), str(rows[i][0]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Bag.DIM)
+			draw_string(f, Vector2(0, by), "%d %%" % roundi(v * 100.0), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 14, 18, PropUi.AMBER)
+			draw_rect(Rect2(14, by + 8, size.x - 28, 9), Color(0, 0, 0, 0.6))
+			draw_rect(Rect2(15, by + 9, (size.x - 30) * v, 7), Color(Bag.GOOD, 0.85))
 
 ## What H (or X) uses: two choices side by side, the chosen one lit. Click to choose.
 class PickBox extends Control:

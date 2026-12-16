@@ -412,10 +412,11 @@ func selftest() -> void:
 	await _frames(60)
 	var hot := Game.rad
 	var rate: float = p.rad_rate
-	Game.upg["suit"] = 1
+	var worn: String = Game.suit
+	Game.suit = "ozk"
 	await _frames(2)
 	var suited: float = p.rad_rate
-	Game.upg["suit"] = 0
+	Game.suit = worn
 	Game.places.erase("test_hot")
 	print("[test] next to a hot place: dose %.1f, %.2f/s (%.2f/s in the suit); carrying %s the dose rises by %.3f/s" % [hot, rate, suited, id, Items.art_rad() * Game.MIN_PER_SEC])
 	await _frames(2)

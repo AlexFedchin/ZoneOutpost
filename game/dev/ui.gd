@@ -1,7 +1,7 @@
 extends Node2D
 ## The backpack, the trade and the HUD's corner, with a stand-in player (no world):
 ##   xvfb-run engine/Godot_*linux* --path game res://dev/ui.tscn -- --out=<folder> [--hover=gun:svd]
-## Shots: inventory.jpg (a gun hovered), trade.jpg (one of Kuzmich's hovered), hud.jpg.
+## Shots: inventory.jpg (a gun hovered), suit.jpg (a spare suit hovered, then worn), trade.jpg (one of Kuzmich's hovered), hud.jpg.
 
 class Stub extends Node3D:
 	var weapon := "ak"
@@ -46,8 +46,9 @@ func _ready() -> void:
 	Game.slots = ["ak", "toz", "pm"] if Game.slots.size() == 3 else ["ak", "pm"]
 	Game.rounds = {"5.45x39": 90, "9x18": 32, "12 gauge": 14, "7.62x54R": 20}
 	Game.medkits = 3
-	Game.loot = {"canned food": 4, "vodka": 2, "anti-rad": 1, "dog claw": 3, "snork foot": 1}
-	Game.stock = {"gun:akm": 1, "gun:lr": 1, "gun:mosin": 1, "gun:nagant": 1, "ammo:7.62x39": 60, "medkit": 4, "canned food": 6, "anti-rad": 3}
+	Game.loot = {"canned food": 4, "vodka": 2, "anti-rad": 1, "dog claw": 3, "snork foot": 1, "suit:mercst": 1}
+	Game.suit = "jacket"
+	Game.stock = {"suit:zarya": 1, "gun:akm": 1, "gun:lr": 1, "gun:mosin": 1, "gun:nagant": 1, "ammo:7.62x39": 60, "medkit": 4, "canned food": 6, "anti-rad": 3}
 	Game.money = 1840
 	var bag := Bag.new()
 	add_child(bag)
@@ -64,11 +65,24 @@ func _ready() -> void:
 		stacks.erase(cell.id)
 	assert(stacks.is_empty())
 	print("[ui] all %d stacks in one grid" % cells.size())
+	bag.point("suit:mercst")
+	await _snap("suit_hover")
+	bag.use("suit:mercst", false)                 # put it on: the jacket goes into the backpack
+	await _frames(5)
+	assert(Game.suit == "mercst" and Game.loot.has("suit:jacket") and not Game.loot.has("suit:mercst"))
+	await _snap("suit")
+	bag.strip()
+	assert(Game.suit == "" and Game.loot.has("suit:mercst"))
+	await _frames(5)
+	await _snap("suit_off")
+	bag.wear("jacket")
+	assert(Game.suit == "jacket" and Game.loot.has("suit:mercst") and not Game.loot.has("suit:jacket"))
+	print("[ui] suits: on, off and on again OK (protection %d %%)" % roundi(Items.guard() * 100.0))
 	bag.close()
 	await _frames(3)
 	bag.open(true)
 	await _frames(10)
-	bag.point("gun:akm")
+	bag.point("suit:zarya")
 	await _snap("trade")
 	Game.trader_money = 4500
 	bag.move("dog claw", "mine", 2)
