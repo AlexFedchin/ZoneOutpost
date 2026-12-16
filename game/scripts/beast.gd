@@ -7,14 +7,9 @@ extends Node3D
 const KINDS := {
 	# "Dog Mutant" (ricoshet415, mutdog.glb): its own skeleton, three bones a leg and no tail.
 	# (The old zombie dog, dog.glb from dev/anim/rig_dog.py, is no longer used.)
-	# Its last bone in a leg is the pastern / the hock down to the toes, so it takes the clips' hand and
-	# hock; the toes (paw, foot) are only points, where that bone touches the ground ("ends": bone, and
-	# the point in that bone's own frame, read off the mesh's lowest vertices).
 	"dog": {"file": "mutdog", "reach": 1.02, "bones": {"hips": "Hips", "spine": "Spine1", "chest": "Spine2", "neck": "Bone023", "head": "Bone025",
-		"armL": "Bone030", "foreL": "Bone031", "handL": "Bone032", "armR": "Bone020", "foreR": "Bone021", "handR": "Bone022",
-		"thighL": "Bone016", "shinL": "Bone017", "hockL": "Bone018", "thighR": "Bedro", "shinR": "Bone011", "hockR": "Bone012"},
-		"ends": {"pawL": ["handL", Vector3(7.637, -0.589, -6.535)], "pawR": ["handR", Vector3(9.555, 1.613, 0.515)],
-			"footL": ["hockL", Vector3(15.682, 1.53, 18.622)], "footR": ["hockR", Vector3(23.008, 7.311, 0.432)]},
+		"armL": "Bone030", "foreL": "Bone031", "pawL": "Bone032", "armR": "Bone020", "foreR": "Bone021", "pawR": "Bone022",
+		"thighL": "Bone016", "shinL": "Bone017", "footL": "Bone018", "thighR": "Bedro", "shinR": "Bone011", "footR": "Bone012"},
 		"idle": "idle-alert", "gaits": ["walk", "trot", "run"]},
 	"tushkano": {"file": "tushkano", "reach": 0.42, "bones": {"hips": "bip01_pelvis", "spine": "bip01_spine", "chest": "bip01_spine1", "neck": "bip01_neck", "head": "bip01_head", "tail1": "bip01_tail", "tail2": "bip01_tail1", "tail3": "bip01_tail2",
 		"arm%": "bip01_$_upperarm", "fore%": "bip01_$_forearm", "hand%": "bip01_$_hand", "thigh%": "bip01_$_thigh", "shin%": "bip01_$_calf", "hock%": "bip01_$_horselink", "foot%": "bip01_$_foot"},
@@ -87,10 +82,6 @@ func _ready() -> void:
 	var r := {}
 	for j in _id:
 		r[j] = skel.get_bone_global_rest(_id[j]).origin
-	var ends: Dictionary = spec.get("ends", {})
-	for j in ends:
-		if _id.has(ends[j][0]):
-			r[j] = skel.get_bone_global_rest(_id[ends[j][0]]) * (ends[j][1] as Vector3)
 	# up, right and forward in this skeleton
 	var fore: Vector3 = r["head"] - r["hips"]
 	var rt: Vector3 = r["thighR"] - r["thighL"]
