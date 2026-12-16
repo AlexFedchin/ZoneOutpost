@@ -72,7 +72,7 @@ var _skip := 0.0
 var _hand_t := 0.0
 var _minutes := NIGHT
 var _fog := 1.0               # this shot's air: 1 as the weather has it, less to see further
-var _expo := 0.6              # how bright the film camera takes the night
+var _expo := 1.0              # how bright the film camera takes the night
 var _fill: OmniLight3D        # a faint light by the lens, for faces in the dark
 
 # your own head (first person): where it turns to and how fast, the recoil, the lean
@@ -159,6 +159,7 @@ func play() -> void:
 		_movers.clear()
 		_cam_fn = Callable()
 		_fog = 1.0
+		_expo = 1.0
 		_fill.light_energy = 0.0
 		print("[intro] shot ", s)
 		await call("_s_" + s)
@@ -343,7 +344,7 @@ func _s_radio() -> void:
 ## 2. The plant at night, beyond the forest and the power line.
 func _s_plant() -> void:
 	_fog = 0.08
-	_expo = 0.22
+	_expo = 1.8
 	_letterbox(1.0, 0.1)
 	_fade_black(0.0, 4.0)
 	_caption_show("CHERNOBYL EXCLUSION ZONE", 2.5, 6.5)
@@ -356,7 +357,7 @@ func _s_plant() -> void:
 		_put(from, Vector3(505.0, 58.0, 615.0), 0.0012)
 		_lens_set(42.0, 8.0, 650.0)
 	await _hold(10.5)
-	_expo = 0.6
+	_expo = 1.0
 
 ## 3. The highway. Boots on the asphalt, the newbie and his torch coming out of the mist.
 func _s_boots() -> void:
@@ -618,6 +619,7 @@ func _s_leap() -> void:
 		_leap(d2, d2.global_position, on, 0.15, 0.35)
 		d2.act("bite", {"in": 0.1}))
 	_fill.light_energy = 0.5
+	_expo = 0.45
 	_cam_fn = func(t: float) -> void:
 		# over his shoulder, swinging round on the asphalt as the dog flies at him
 		var n := newbie.global_position
@@ -690,6 +692,7 @@ func _s_pinned() -> void:
 		cam.rotation = Vector3(float(ys["p"]) + shake.y, float(ys["y"]) + shake.x, sin(t * 5.0) * 0.12 - 0.25)
 		_lens_set(22.0, 2.0, eye.distance_to(at))
 	_fill.light_energy = 0.6
+	_expo = 0.32
 	await _hold(3.6)
 
 ## 12. Low by his boots: the stalkers come out of the gate at a walk, firing; the last dog drops.
@@ -742,7 +745,7 @@ func _s_gate() -> void:
 ## 13. His eyes, propped up on his hands: his own legs, the rifle beside him; Belov walking round to him.
 func _s_after() -> void:
 	_movers.clear()
-	_expo = 0.6
+	_expo = 0.45
 	var b: Person = people["belov"]
 	for k in ["vera", "tolik", "grisha"]:
 		var p: Person = people[k]
@@ -982,7 +985,7 @@ func _s_title() -> void:
 		var from := Vector3(1.0, 1.5, 0.5).lerp(Vector3(-24.0, 44.0, -30.0), k).lerp(Vector3(-27.0, 50.0, -33.0), k2)
 		var look := Vector3(6.0, 1.2, 12.0).lerp(Vector3(170.0, 22.0, 150.0), _k(t - t0, 1.0, 10.0))
 		_fog = lerpf(1.0, 0.32, k)          # the air clears as we rise: the plant on the skyline behind the title
-		_expo = lerpf(0.6, 0.1, k)          # and it stays night: the lens stops down, the picture does not brighten
+		_expo = lerpf(1.0, 0.8, k)          # and it stays night
 		_put(from, look, 0.0015)
 		_lens_set(lerpf(28.0, 24.0, k), lerpf(2.8, 8.0, k), lerpf(8.0, 300.0, k))
 	await _hold(t0 + 19.0)
@@ -1004,8 +1007,7 @@ func _put(from: Vector3, to: Vector3, hand := 0.0) -> void:
 func _lens_set(mm: float, f: float, focus: float) -> void:
 	lens.frustum_focal_length = mm
 	lens.exposure_aperture = f
-	# the aperture is for the depth of field: the picture stays as bright whatever it is
-	lens.exposure_multiplier = pow(f / 2.8, 2.0) * _expo
+	lens.exposure_multiplier = _expo          # set per shot: some take the night brighter or darker
 	lens.frustum_focus_distance = clampf(focus, 0.3, 2000.0)
 
 ## How far a point is in front of the lens (along its axis): the focus distance for it.
