@@ -12,10 +12,11 @@ void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 
 void fragment() {
 	vec2 p = wpos.xz - drift;
-	float n = texture(noise_tex, p * 0.0042).r * 0.62 + texture(noise_tex, p * 0.013 + 0.37).r * 0.26
-		+ texture(noise_tex, p * 0.041 + 0.71).r * 0.12;
-	float t = mix(0.66, 0.38, cover);
-	float c = smoothstep(t - 0.035, t + 0.035, n);
+	// big, soft shapes: a cloud's shade is hundreds of metres across, with a wide, blurred edge
+	// (a blurred mip of the noise: its own fine grain made the edges lumpy)
+	float n = textureLod(noise_tex, p * 0.0016, 3.0).r * 0.8 + textureLod(noise_tex, p * 0.0045 + 0.37, 2.0).r * 0.2;
+	float t = mix(0.62, 0.40, cover);
+	float c = smoothstep(t - 0.09, t + 0.09, n);
 	float d = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
 	ALBEDO = vec3(0.0);
 	ALPHA = c;
