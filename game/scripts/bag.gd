@@ -123,8 +123,6 @@ func _list(v: Control, key: String) -> void:
 	drop.key = key
 	drop.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	drop.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	drop.add_theme_constant_override("h_separation", 6)
-	drop.add_theme_constant_override("v_separation", 6)
 	sc.add_child(drop)
 	v.add_child(sc)
 	_lists[key] = drop
@@ -723,11 +721,51 @@ class Plate extends PanelContainer:
 			draw_circle(p, 3.6, Color(0, 0, 0, 0.8), true, -1.0, true)
 			draw_circle(p, 2.6, Color(0.42, 0.39, 0.32), true, -1.0, true)
 
-class Drop extends HFlowContainer:
+## A grid of cells, each put in the first free place, row by row: a gun takes two
+## places side by side, a suit two one over the other, everything else one.
+class Drop extends Container:
+	const GAP := 6.0
 	var bag: Bag
 	var key := ""
+	var _h := 0.0
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_PASS
+	func _get_minimum_size() -> Vector2:
+		return Vector2(Bag.CELL * 2.0 + GAP, _h)
+	func _notification(what: int) -> void:
+		if what == NOTIFICATION_SORT_CHILDREN:
+			_pack()
+	func _pack() -> void:
+		var cols := maxi(2, floori((size.x + GAP) / (Bag.CELL + GAP)))
+		var taken := {}                      # Vector2i(col, row) -> true
+		var rows := 0
+		for c in get_children():
+			if not c is Control or not c.visible:
+				continue
+			var w := 2 if c.custom_minimum_size.x > Bag.CELL * 1.5 else 1
+			var h := 2 if c.custom_minimum_size.y > Bag.CELL * 1.5 else 1
+			var at := Vector2i(-1, -1)
+			var r := 0
+			while at.x < 0:
+				for x in cols - w + 1:
+					var free := true
+					for dx in w:
+						for dy in h:
+							if taken.has(Vector2i(x + dx, r + dy)):
+								free = false
+					if free:
+						at = Vector2i(x, r)
+						break
+				r += 1
+			for dx in w:
+				for dy in h:
+					taken[Vector2i(at.x + dx, at.y + dy)] = true
+			rows = maxi(rows, at.y + h)
+			fit_child_in_rect(c, Rect2(Vector2(at) * (Bag.CELL + GAP), c.custom_minimum_size))
+		var h_now := maxf(0.0, rows * (Bag.CELL + GAP) - GAP)
+		if not is_equal_approx(h_now, _h):
+			_h = h_now
+			update_minimum_size()
 	func _can_drop_data(_at: Vector2, d) -> bool:
 		return bag.can_drop(d, key)
 	func _drop_data(_at: Vector2, d) -> void:
@@ -741,7 +779,8 @@ class Cell extends Control:
 	var _on := false
 	func _ready() -> void:
 		var gun := Items.kind(id) == "gun"
-		custom_minimum_size = Vector2(Bag.CELL * (2.0 if gun else 1.0) + (6.0 if gun else 0.0), Bag.CELL)
+		var tall := Items.kind(id) == "suit"
+		custom_minimum_size = Vector2(Bag.CELL * (2.0 if gun else 1.0) + (6.0 if gun else 0.0), Bag.CELL * (2.0 if tall else 1.0) + (6.0 if tall else 0.0))
 		mouse_filter = Control.MOUSE_FILTER_STOP if key != "" else Control.MOUSE_FILTER_IGNORE
 		mouse_entered.connect(func() -> void:
 			_on = true
@@ -782,7 +821,7 @@ class Cell extends Control:
 		var tone: Color = {"gun": Color(0.15, 0.14, 0.11), "ammo": Color(0.12, 0.13, 0.10), "medkit": Color(0.17, 0.10, 0.09), "part": Color(0.16, 0.08, 0.08), "up": Color(0.10, 0.12, 0.15), "suit": Color(0.10, 0.13, 0.11), "def": Color(0.10, 0.12, 0.15), "art": Color(0.08, 0.14, 0.15), "quest": Color(0.17, 0.13, 0.07)}.get(kind, Color(0.12, 0.12, 0.11))
 		draw_rect(Rect2(Vector2.ZERO, size), Color(tone * (1.7 if _on else 1.0), 0.92))
 		draw_rect(Rect2(Vector2.ONE, size - Vector2.ONE * 2), PropUi.AMBER if _on else Color(Bag.METAL, 0.28), false, 2.0 if _on else 1.0)
-		var t := Bag.icon(id)
+		var t := Bag.icon(id.replace("suit:", "body:") if kind == "suit" else id)       # a suit: all of him, head to foot
 		var f := PropUi.font("mono")
 		if t:
 			var ts := t.get_size()

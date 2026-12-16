@@ -46,9 +46,9 @@ func _ready() -> void:
 	Game.slots = ["ak", "toz", "pm"] if Game.slots.size() == 3 else ["ak", "pm"]
 	Game.rounds = {"5.45x39": 90, "9x18": 32, "12 gauge": 14, "7.62x54R": 20}
 	Game.medkits = 3
-	Game.loot = {"canned food": 4, "vodka": 2, "anti-rad": 1, "dog claw": 3, "snork foot": 1, "suit:mercst": 1}
+	Game.loot = {"canned food": 4, "vodka": 2, "anti-rad": 1, "dog claw": 3, "snork foot": 1, "suit:mercst": 1, "suit:dolg": 1}
 	Game.suit = "jacket"
-	Game.stock = {"suit:zarya": 1, "gun:akm": 1, "gun:lr": 1, "gun:mosin": 1, "gun:nagant": 1, "ammo:7.62x39": 60, "medkit": 4, "canned food": 6, "anti-rad": 3}
+	Game.stock = {"suit:zarya": 1, "suit:ozk": 1, "gun:akm": 1, "gun:lr": 1, "gun:mosin": 1, "gun:nagant": 1, "ammo:7.62x39": 60, "medkit": 4, "canned food": 6, "anti-rad": 3}
 	Game.money = 1840
 	var bag := Bag.new()
 	add_child(bag)

@@ -1,7 +1,7 @@
 extends Node
 ## Draws the icons of everything in the backpack from the models themselves, into game/assets/icons.
 ##   python dev/hidden.py engine:res://dev/icons.tscn [--only=g_akm,medkit]     (then: play.ps1 -ImportOnly)
-## The suits (Items.SUITS): s_<id> from the chest up for the backpack, sb_<id> head to foot for the suit you wear.
+## The suits (Items.SUITS): sb_<id>, head to foot (a suit takes two places in the backpack, one over the other).
 
 # file name -> [model, options for Kit.item, size, turn (Euler degrees)]
 const CLEAN := {"moss": 0.0, "dirt": 0.35}
@@ -211,17 +211,13 @@ func _bodies() -> void:
 		await _shoot(e[0], Vector2i(720, 260), at + Vector3(0, 0.06, 0), 0.62)
 	bg.free()
 
-## Every suit on its stalker: the chest and head for the backpack, all of him for the suit you wear.
+## Every suit on its stalker, head to foot.
 func _suits() -> void:
 	for k in Items.SUITS:
-		if not _want("s_" + k) and not _want("sb_" + k): continue
+		if not _want("sb_" + k): continue
 		_clear()
 		var p := Person.make(str(Items.SUITS[k][5]), "stand", false); stage.add_child(p)
 		for i in 60: await get_tree().process_frame
 		stage.rotation_degrees = Vector3(0, 180 + 22, 0)
 		for i in 3: await get_tree().process_frame
-		var head := _bone_at(p, "head")
-		if _want("sb_" + k):
-			await _shoot("sb_" + k, Vector2i(300, 600), Vector3(0, 0.98, 0), 2.08)
-		if _want("s_" + k):
-			await _shoot("s_" + k, Vector2i(190, 190), head + Vector3(0, -0.2, 0), 1.02)
+		await _shoot("sb_" + k, Vector2i(300, 600), Vector3(0, 0.98, 0), 2.08)
