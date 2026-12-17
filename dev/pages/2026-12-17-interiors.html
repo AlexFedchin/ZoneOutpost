@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Zone Outpost: inside the camp and the church</title>
+<meta name="claude:search" content="Zone Outpost report: the pioneer camp's dormitories, canteen and boiler house and the church on the bog get furnished interiors you can walk into, with loot to search. Screenshots inside and out.">
+<link rel="stylesheet" href="kit.css">
+</head><body><main>
+<h1>Zone Outpost: inside the camp and the church</h1>
+<p>You can now walk into the camp's two dormitories, the canteen, the boiler house and the church. Every room is furnished, and the furniture can be searched the way it is in the city's flats. Each building also hides one cache of better loot that is there only once.</p>
+<p>How it is built: the outside of each building is still the Sketchfab model. A room of our own stands inside it, made the way the city's buildings are. The model's shader hides whatever of the model would show inside the room, and cuts a real doorway through its wall.</p>
+
+<h2>The dormitories</h2>
+<figure class="compare"><img src="1217i_camp_fence_before.jpg" alt="Before: a closed barrack"><img src="1217i_camp_fence_after.jpg" alt="Now: a doorway in its side"><figcaption>Each block now has a doorway on the side facing the square.</figcaption></figure>
+<figure class="shot"><img src="1217i_dorm_door.jpg" alt="The doorway from outside"><figcaption>From the alley you look straight into the hall.</figcaption></figure>
+<figure class="shot"><img src="1217i_dorm_hall.jpg" alt="The hall"><figcaption>The hall: a bench for boots, a locker, the notice board and the squad's duty list. Doors lead to the dorms on either side.</figcaption></figure>
+<figure class="shot"><img src="1217i_dorm_room.jpg" alt="A dorm"><figcaption>The dorms: two rows of iron beds, a stove, a wardrobe, suitcases left under the beds, toys and windows with curtains. Some beds are gone, and some mattresses lie on the floor.</figcaption></figure>
+<figure class="shot"><img src="1217i_dorm_lead.jpg" alt="The counsellor's room"><figcaption>The counsellor's room: a bed, a desk with a lamp, a carpet on the wall, and the counsellor's locker.</figcaption></figure>
+<p>Loot: wardrobes, lockers and some suitcases can be searched and refill like the city's furniture. The counsellor's lockers are caches that are there only once:</p>
+<ul>
+<li>Dormitory 1 (girls): 450 credits, a medkit, 2 anti-rad and an old radio.</li>
+<li>Dormitory 2 (boys): a TT pistol with 24 rounds, a gas mask filter and 250 credits.</li>
+</ul>
+
+<h2>The canteen</h2>
+<figure class="shot"><img src="1217i_canteen_in.jpg" alt="The dining hall"><figcaption>The dining hall: two long rows of tables and chairs, a few tables knocked over, the menu on the wall (semolina, bread and butter, compote).</figcaption></figure>
+<figure class="shot"><img src="1217i_kitchen.jpg" alt="The kitchen"><figcaption>The kitchen: stoves, cupboards to search, a fridge, and the pantry shelf. The pantry is a cache that is there only once: 3 cans of food, a bottle of vodka and a medkit.</figcaption></figure>
+<figure class="shot"><img src="1217i_boiler_in.jpg" alt="The boiler house"><figcaption>The boiler house: two boilers, and a workbench and toolbox to search.</figcaption></figure>
+
+<h2>The church</h2>
+<p>The church was smaller than it looked on the map. The scan's 26 m included its own patch of ground, and the church was only 7 × 6 m inside it. It now stands at twice that size (14 × 12 m, the tower about 12 m), around a nave you can walk into. The scan's ground patch is gone.</p>
+<figure class="compare"><img src="1217i_church_porch_before.jpg" alt="Before"><img src="1217i_church_porch_after.jpg" alt="Now"><figcaption>From the west: the church at twice its old size, with its door open.</figcaption></figure>
+<figure class="compare"><img src="1217i_church_air_before.jpg" alt="Before"><img src="1217i_church_air_after.jpg" alt="Now"><figcaption>From above.</figcaption></figure>
+<figure class="shot"><img src="1217i_church_door.jpg" alt="The west door"><figcaption>The west door, between the two fire anomalies.</figcaption></figure>
+<figure class="shot"><img src="1217i_church_nave.jpg" alt="The nave"><figcaption>The nave: the iconostasis across the east end with three tiers of icons, some torn out, its north end fallen. There are candle stands (somebody still lights two of them), a lectern with an open book, a fallen chandelier, beams down from the roof and icons left on the walls.</figcaption></figure>
+<figure class="shot"><img src="1217i_church_priest.jpg" alt="Father Mikhail's corner"><figcaption>Father Mikhail's corner by the south wall: his table with his diary and lantern, his bedding, and his chest (the old icon, two medkits and 350 credits). It used to stand outside.</figcaption></figure>
+<figure class="shot"><img src="1217i_church_lair.jpg" alt="Behind the iconostasis"><figcaption>Behind the iconostasis: the altar, a vestry cupboard to search, and the bloodsucker's lair among bones. The bloodsucker now waits here, not outside.</figcaption></figure>
+
+<h2>Checks</h2>
+<ul>
+<li>The full selftest passes with no script errors. Every new room and shelter can be reached on foot. The only rooms that fail are the two Block 3 kitchens, which failed before this change too.</li>
+<li>The new buildings count as shelters from an emission.</li>
+<li>The test's room and shelter checks now search paths without the 4,096-polygon limit. With the limit, the far buildings could never pass.</li>
+</ul>
+<h2>Please check in play</h2>
+<ul>
+<li>Whether the church is too dark inside without a torch.</li>
+<li>Whether the bloodsucker waiting in its lair behind the iconostasis is fair.</li>
+</ul>
+<script src="kit.js"></script>
+</main></body></html>

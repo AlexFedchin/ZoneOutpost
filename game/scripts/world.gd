@@ -628,6 +628,9 @@ const FACADES := {
 	"garageblock": {"roof": 3.0, "full": 3.0, "half": 3.0, "len": 8.3, "yaw": -90.0, "shift": 0.9, "dirt": 0.5, "sat": 0.9, "bright": 1.0, "tile": true},
 	"kiosk": {"fit": true, "wx": 0.55, "wz": 0.275, "yaw": 0.0, "dirt": 0.9, "sat": 0.7, "bright": 0.85},
 	"substation": {"fit": true, "wx": 0.57, "wz": 0.56, "yaw": 180.0, "shift": 0.03, "dirt": 1.0, "sat": 0.6, "bright": 0.7},
+	# the outlands (outlands.gd): the camp's dormitories, and the church on the bog at twice the scan's size round a room
+	"barrack_dayz": {"fit": true, "wx": 1.171, "wz": 0.532, "yaw": 0.0, "dirt": 0.7, "sat": 0.6, "bright": 0.8},
+	"church_ruin": {"fit": true, "wx": 0.437, "wz": 0.520, "yaw": 90.0, "shift": 0.0829, "dirt": 0.5, "sat": 0.9, "bright": 0.9, "skip": ["Plane"]},
 }
 
 func _facade(b: Node3D, w: float, d: float, h: float, look: String, doors: Array) -> bool:
@@ -2812,6 +2815,17 @@ func _place(id: String, pos: Vector3, label: String, r: float, rad := 0.0) -> vo
 	Game.places[id] = d
 	if not _mine.has(id):
 		_mine.append(id)
+
+## A path with no cap on the polygons searched (the default 4096 doesn't reach the outlands), for the tests.
+func far_path(from: Vector3, to: Vector3) -> PackedVector3Array:
+	var q := NavigationPathQueryParameters3D.new()
+	q.map = get_world_3d().navigation_map
+	q.start_position = from
+	q.target_position = to
+	q.path_search_max_polygons = 0
+	var res := NavigationPathQueryResult3D.new()
+	NavigationServer3D.query_path(q, res)
+	return res.path
 
 ## One line for each of these places: where it is and whether the navmesh leads there from the camp.
 func check_places() -> Array[String]:

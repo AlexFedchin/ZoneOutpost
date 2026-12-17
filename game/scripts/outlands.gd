@@ -12,6 +12,7 @@ const CAMP := Vector3(-170, 0, -185)            # the assembly square
 const RAIL_X := 205.0                           # the railway runs north-south here
 const WRECK := Vector3(205, 0, -30)
 const CHURCH := Vector3(-150, 0, 214)
+const CHURCH_ROOM := Vector3(-149, 0, 214)        # the room inside the church (World.building)
 const PUMP := Vector3(62, 0, -121)              # the pump house over the collector
 const FL := -5.0                                # the collector's floor (the ground over it is levelled to 0)
 
@@ -42,7 +43,7 @@ func plan() -> void:
 	spots.append([Vector2(CAMP.x, CAMP.z), 15.0])
 	w._blocked.append(Rect2(CAMP.x - 45, CAMP.z - 45, 90, 90))
 	for b in _barracks():
-		w.footprints.append([b[0], Vector2(10.2, 3.4), deg_to_rad(b[1])])
+		w.footprints.append([b[0], Vector2(10.3, 3.8), deg_to_rad(b[1])])
 	w.footprints.append([CAMP + Vector3(-21, 0, 23.5), Vector2(4.8, 3.8), 0.0])   # the office
 	# the train: the railway bed the whole way, a track from the highway, the wreck's plot
 	w._street(Vector2(RAIL_X, -262), Vector2(RAIL_X, 262), 4.6, "dirt")
@@ -61,7 +62,8 @@ func plan() -> void:
 	w._street(Vector2(-52, 101), Vector2(-72, 140), 3.5, "dirt")
 	w._street(Vector2(-72, 140), Vector2(-120, 196), 3.5, "dirt")
 	w._street(Vector2(-120, 196), Vector2(-136, 210), 3.5, "dirt")
-	flats.append([CHURCH, Vector2(17, 11), 0.0])
+	flats.append([CHURCH_ROOM, Vector2(26, 26), 0.0])
+	w.footprints.append([CHURCH_ROOM, Vector2(6.0, 7.0), deg_to_rad(-90.0)])   # the church (no grass in it)
 	var dir := Vector2(-0.651, 0.759)                                         # the village of Dubrovka along the track
 	var right := Vector2(0.759, 0.651)
 	for h in [[40.0, 10.0, 49.4], [64.0, -11.0, -130.6], [48.0, -11.0, 0.0]]:
@@ -226,8 +228,11 @@ func _camp() -> void:
 	var paint := Game.mat("Rust009", 1.5, Color(0.55, 0.32, 0.26))
 	var weathered := {"dirt": 0.7, "moss": 0.6, "sat": 0.65, "bright": 0.85}
 	# the dormitories round the square
-	for b in _barracks():
-		w.put("barrack_dayz", w._o(20.0, "x", weathered), b[0] * WorldScript_FLAT(), b[1], true)
+	var names := ["Camp dormitory 1", "Camp dormitory 2", "Camp canteen"]
+	var bs0 := _barracks()
+	for i in 3:
+		_building(bs0[i][0] * WorldScript_FLAT(), 20.0, 7.0, 5.9, bs0[i][1], plaster, names[i], "barrack_dayz")
+	_words(n, Vector3(CAMP.x, c.y + 3.12, CAMP.z - 30 + 3.62), 0.0, "СТОЛОВАЯ", 0.34, Color(0.75, 0.2, 0.12))
 	# the gate: two brick pillars, a steel arch, the camp's name
 	var gate := c + Vector3(0, 0, 37)
 	for sx in [-3.6, 3.6]:
@@ -306,6 +311,51 @@ func _camp() -> void:
 		"mobs": [["snork", 4]], "spots": [_on(bs[0][0] + Vector3(6, 0, 3)), _on(bs[1][0] + Vector3(-6, 0, -3)), _on(bs[2][0] + Vector3(-4, 0, 6)), _on(Vector3(off.get_center().x, 0, off.get_center().y))]})
 	w._place("out_camp", c, "the pioneer camp \"Izumrudny\"", 40.0)
 	_camp_dress(n, c, brick, conc, plaster)
+
+## A building of the city's kind (World.building): a model for its outside, a room inside it,
+## furnished by Interiors by its label. (World's dice are kept as they were: the map stays the same.)
+func _building(at: Vector3, wd: float, dp: float, h: float, yaw: float, wall: Material, label: String, look: String) -> Node3D:
+	var keep: int = w.rng.state
+	var b: Node3D = w.building(Vector3(at.x, 0, at.z), wd, dp, h, yaw, wall, label, 0, false, [0.0], look)
+	w.rng.state = keep
+	for k in b.get_children():                         # no concrete canopy over the door
+		if k is MeshInstance3D and k.mesh is BoxMesh and absf(k.position.y - 2.75) < 0.05 and k.position.z > dp / 2.0:
+			k.queue_free()
+	return b
+
+## The scan's flat patch of ground round a model: drop the triangles that lie low outside `half` (x, z in the
+## building's own space), keep the walls and what rises out of the ground.
+func _no_patch(b: Node3D, half: Vector2, low: float) -> void:
+	for mi in b.get_children():
+		if not (mi is MeshInstance3D) or not (mi.mesh is ArrayMesh) or mi.mesh.get_surface_count() == 0 or mi.get_surface_override_material(0) == null:
+			continue
+		var src: ArrayMesh = mi.mesh
+		var out := ArrayMesh.new()
+		var mats: Array[Material] = []
+		for si in src.get_surface_count():
+			var a := src.surface_get_arrays(si)
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+			var keep := PackedInt32Array()
+			for t in range(0, idx.size(), 3):
+				var inside := false
+				for k in 3:
+					var q: Vector3 = mi.transform * v[idx[t + k]]
+					if q.y > low or (absf(q.x) < half.x and absf(q.z) < half.y):
+						inside = true
+						break
+				if inside:
+					keep.append(idx[t])
+					keep.append(idx[t + 1])
+					keep.append(idx[t + 2])
+			if keep.is_empty():
+				continue
+			a[Mesh.ARRAY_INDEX] = keep
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+			mats.append(mi.get_surface_override_material(si))
+		mi.mesh = out
+		for si in mats.size():
+			mi.set_surface_override_material(si, mats[si])
 
 static func WorldScript_FLAT() -> Vector3:
 	return Vector3(1, 0, 1)
@@ -429,8 +479,19 @@ func _church() -> void:
 	var n: Node3D = w._node(Vector3.ZERO, 0, "Church")
 	n.set_meta("label", "Church")
 	var c := _on(CHURCH)
-	var sz: Vector3 = w.put("church_ruin", w._o(26.0, "x", {"skip": ["Plane"], "dirt": 0.5, "moss": 0.4, "bright": 0.9, "range": 400.0, "cells": 12, "cap": 9.0}), CHURCH, 0.0, true)
-	Sfx.source(n, "bells_far", -16.0, 8.0, c + Vector3(-sz.x * 0.35, 14.0, 0))
+	# the scan, twice its size, round a room of our own (World.building: the scan is its facade, and
+	# Interiors._church furnishes it). Its walls stand at x -156..-142, z 208..220; the room inside them,
+	# the door in the west wall. Its own +Z is west.
+	var ch: Node3D = _building(CHURCH_ROOM, 10.4, 12.4, 11.57, -90.0, Game.mat("PaintedPlaster018", 3.0, Color(0.5, 0.47, 0.42)), "Church", "church_ruin")
+	for k in ch.get_children():
+		if k is OccluderInstance3D:
+			k.queue_free()                               # (roofless: you see through it from above)
+	_no_patch(ch, Vector2(6.8, 7.8), 0.35)
+	var sz := Vector3(14.0, 12.0, 12.0)
+	for e in [[Vector3(-155.75, 2.2, 210.35), Vector3(1.1, 4.4, 4.7)], [Vector3(-155.75, 2.2, 217.65), Vector3(1.1, 4.4, 4.7)],
+			[Vector3(-149.0, 2.2, 208.3), Vector3(14.0, 4.4, 1.0)], [Vector3(-149.0, 2.2, 219.7), Vector3(14.0, 4.4, 1.0)], [Vector3(-142.3, 2.2, 214.0), Vector3(1.0, 4.4, 12.4)]]:
+		w._solid(c + e[0] - Vector3(CHURCH.x, 0, CHURCH.z), e[1])     # the ruin's own walls, outside the room's
+	Sfx.source(n, "bells_far", -16.0, 8.0, c + Vector3(-4.0, 12.0, -1.0))
 	# the bog all round: black water in the hollows, reeds, drowned trees
 	var grey := {"tint": Color(0.5, 0.48, 0.44), "bright": 0.7, "moss": 0.3}
 	for k in 16:
@@ -449,7 +510,7 @@ func _church() -> void:
 			var t: String = w.dead_tree(_r)
 			w.put(t, w.tree_o(t, _r.randf_range(4.5, 7.5), grey), (q + Vector3(_r.randf_range(-2, 2), 0, _r.randf_range(-2, 2))) * WorldScript_FLAT(), _r.randf() * 360.0, false)
 	# the graveyard east of the church
-	var yard := c + Vector3(sz.x * 0.5 + 9.0, 0, 0)
+	var yard := c + Vector3(22.0, 0, 0)
 	var crosses := ["pCube39", "polySurface7", "pCube47"]
 	var earth := Game.flat(Color(0.12, 0.1, 0.07), 1.0)
 	for i in 5:
@@ -472,24 +533,18 @@ func _church() -> void:
 			if (i * 4 + j) % 5 == 1:
 				w.put("grave_fence", w._o(2.2, "x", {"tint": Color(0.3, 0.26, 0.22), "rust": 1.0, "dirt": 0.8}), (g + Vector3(0, 0, -0.4)) * WorldScript_FLAT(), 0.0, false)
 	# the porch burns: fire anomalies at the west door, a glass ember between them
-	var porch := c + Vector3(-sz.x * 0.5 - 3.0, 0, 0)
+	var porch := c + Vector3(-7.7, 0, 0)               # in front of the west door
 	for e in [Vector3(0, 0, -2.6), Vector3(-2.2, 0, 1.8)]:
 		sites["anoms"].append({"kind": "burner", "pos": _on(porch + e), "label": "the church porch"})
 	sites["arts"].append({"id": "church_porch", "art": "crystal", "pos": _on(porch + Vector3(-1.0, 0, -0.3)), "where": "the church porch"})
 	w._patch(porch, 4.0, Color(0.02, 0.016, 0.012, 0.85))
-	# the priest's corner on the south side: his lectern, his chest, his diary
-	var cell := c + Vector3(-2.0, 0, sz.z * 0.5 + 2.5)
-	w.put("sovtable", w._o(0.86, "y", {"dirt": 0.7}), cell * WorldScript_FLAT(), 0.0, false)
-	w.put("lantern", w._o(0.3, "y", {"moss": 0.0}), _on(cell + Vector3(0.3, 0, 0.2), 0.86), 0.0, false)
-	_paper("church_diary", _on(cell + Vector3(-0.2, 0, 0.0), 0.88), "Diary of Father Mikhail", CHURCH_DIARY)
-	_cache("church_chest", cell + Vector3(2.4, 0, 0.6), 10.0, "suitcase", 0.8, "x", "priest's chest", "the church on the bog",
-		[{"kind": "item", "name": "old icon"}, {"kind": "medkit", "n": 1}, {"kind": "medkit", "n": 1}, {"kind": "money", "n": 350}])
-	w.put("sleepingbag", w._o(1.9, "x", {"dirt": 0.8}), (cell + Vector3(-2.6, 0, 1.0)) * WorldScript_FLAT(), 80.0, false)
-	w.put("bucket", w._o(0.32, "y"), (cell + Vector3(1.0, 0, 1.6)) * WorldScript_FLAT(), 0.0, false)
+	# the priest's corner is inside now (Interiors._church): his diary lies on his table
+	var pt: Vector2 = Interiors.CHURCH_PRIEST
+	_paper("church_diary", ch.global_transform * Vector3(pt.x + 0.1, 0.83, pt.y - 0.15), "Diary of Father Mikhail", CHURCH_DIARY)
 	_bones(c + Vector3(sz.x * 0.2, 0, -sz.z * 0.5 - 2.5), 24, 3.0, 1.5)
 	# who keeps it: the thing under the bell tower (once), and the grey congregation among the graves
 	sites["guards"].append({"id": "out_church", "label": "the church on the bog", "pos": c, "r": 26.0, "once": true,
-		"mobs": [["bloodsucker", 1]], "spots": [_on(c + Vector3(sz.x * 0.25, 0, -sz.z * 0.5 - 3.0))]})
+		"mobs": [["bloodsucker", 1]], "spots": [ch.global_transform * Vector3(Interiors.CHURCH_LAIR.x + 0.8, 0.05, Interiors.CHURCH_LAIR.y + 1.2)]})
 	sites["guards"].append({"id": "out_graves", "label": "the graveyard", "pos": _on(yard), "r": 20.0,
 		"mobs": [["husk", 3]], "spots": [_on(yard + Vector3(-3, 0, -3)), _on(yard + Vector3(3, 0, 2)), _on(yard + Vector3(0, 0, 6))]})
 	w._place("out_church", _on(porch + Vector3(-4.0, 0, 0)), "the church on the bog", 34.0)          # (at its door: the church itself is solid)
@@ -849,6 +904,21 @@ func _camp_dress(n: Node3D, c: Vector3, brick: Material, conc: Material, plaster
 	w._patch(_on(coal), 2.6, Color(0.03, 0.03, 0.03, 0.95), 0.0, 0.05)
 	w.put("rubble1", w._o(2.6, "x", {"tint": Color(0.12, 0.12, 0.12), "dirt": 1.0}), coal, 40.0, false)
 	_shelter(n, Vector3(bh.get_center().x, c.y + 1.6, bh.get_center().y), Vector3(6.0, 3.0, 5.0))
+	var bn: Node3D = w._node(Vector3(bh.get_center().x, c.y, bh.get_center().y), 0.0, "Camp boiler house")
+	bn.set_meta("label", "Camp boiler house")
+	var it: Interiors = w.interiors
+	it.begin(bn, 3.6, 0.0, "Camp boiler house")
+	var all := Rect2(-3.0, -2.5, 6.0, 5.0)
+	it._holes.append({"p": Vector2(-1.1, 2.5), "w": 1.4, "h": 2.2, "x": true})
+	it._taken.append(Rect2(-1.9, 1.2, 1.6, 1.3))
+	it._against(all, "boiler", "N", 0.3)
+	it._against(all, "boiler2", "N", 0.78)
+	it._against(all, "workbench", "E", 0.45, "workbench")
+	it._against(all, "toolbox", "W", 0.3, "toolbox")
+	it._against(all, "barrel", "W", 0.75)
+	it._against(all, "gascyl", "S", 0.8)
+	it._mess(all, 8, 1)
+	it.finish(40.0)
 	# the summer-houses where the counsellors smoked, the wash-stand, the latrines behind the north block
 	w.put("gazebo", w._o(5.0, "x", {"dirt": 0.7, "moss": 0.6, "sat": 0.55, "bright": 0.8, "cells": 8, "cap": 1.4}), Vector3(o.x + 34, 0, o.y + 6), 0.0)
 	w.put("gazebo", w._o(5.0, "x", {"dirt": 0.7, "moss": 0.6, "sat": 0.55, "bright": 0.8, "cells": 8, "cap": 1.4}), Vector3(o.x - 35, 0, o.y - 12), 90.0)

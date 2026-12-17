@@ -2512,7 +2512,7 @@ func _run_selftest() -> void:
 	var map := get_world_3d().navigation_map
 	var cut: Array[String] = []
 	for sh in Game.shelters:
-		var path := NavigationServer3D.map_get_path(map, Game.camp, sh["door"], true)
+		var path: PackedVector3Array = world.far_path(Game.camp, sh["door"])
 		if path.is_empty() or Vector2(path[-1].x - sh["door"].x, path[-1].z - sh["door"].z).length() > 1.5:
 			cut.append(sh["label"])
 	print("[test] shelters that can't be reached: ", cut)
@@ -2520,9 +2520,9 @@ func _run_selftest() -> void:
 	var shut: Array[String] = []
 	for sp in (world.interiors.spots if world.interiors else []):
 		var at: Vector3 = sp[0]
-		var path := NavigationServer3D.map_get_path(map, Game.camp, at, true)
+		var path: PackedVector3Array = world.far_path(Game.camp, at)
 		if path.is_empty() or Vector2(path[-1].x - at.x, path[-1].z - at.z).length() > 0.9:
-			shut.append(sp[1])
+			shut.append("%s (the path ends at %s)" % [sp[1], (path[-1] as Vector3).snapped(Vector3.ONE * 0.1) if not path.is_empty() else "nowhere"])
 	print("[test] open flats: %d, rooms: %d, rooms that can't be reached: %s" % [world.interiors.flats, world.interiors.spots.size(), shut])
 	# on your own feet: up the bunker's stairs and out, at several speeds; then over a container
 	for run in [false, true]:

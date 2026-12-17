@@ -206,6 +206,12 @@ func furnish(node: Node3D, w: float, d: float, h: float, t: float, high: float, 
 		_substation(all)
 	elif label == "Kiosk":
 		_kiosk(all)
+	elif label.begins_with("Camp dormitory"):
+		_dormitory(all, label.ends_with("2"))
+	elif label == "Camp canteen":
+		_canteen(all)
+	elif label == "Church":
+		_church(all)
 	else:
 		_office(all)
 	finish(Vector2(w, d).length() * 0.5 + 34.0)
@@ -1270,6 +1276,239 @@ func _substation(all: Rect2) -> void:
 	_hang(all, "jbox", "W", 0.8, 1.2)
 	_against(all, "bucket", "E")
 	_mess(all, 5)
+
+## The crate made by `place` (an _against/_at that had loot) holds these, once: it never refills.
+func _fixed(place: Dictionary, contents: Array) -> void:
+	if place.is_empty() or world.crates.is_empty():
+		return
+	var cr = world.crates[-1]
+	cr.set_meta("fixed", true)
+	cr.contents = contents.duplicate(true)
+	cr.searched = false
+
+# ---- the outlands (outlands.gd)
+## A dormitory of the pioneer camp: a hall at the door, the long dorm on one side, a smaller one and the
+## counsellor's room on the other. The door is +Z.
+func _dormitory(all: Rect2, boys: bool) -> void:
+	var xa := -1.7
+	var xb := 1.7
+	var xc := all.end.x - 3.4
+	_door(Vector2(xa, 0.0), 1.3, false, "wooddoor")        # (all the doors in the aisle between the rows of beds)
+	_door(Vector2(xb, 0.0), 1.3, false, "wooddoor")
+	_door(Vector2(xc, 0.0), 1.3, false, "wooddoor")
+	for x in [xa, xb, xc]:
+		_wall(Vector2(x, all.position.y), Vector2(x, all.end.y))
+	_hang_doors(all)
+	var hall := Rect2(xa, all.position.y, xb - xa, all.size.y)
+	var big := Rect2(all.position.x, all.position.y, xa - all.position.x, all.size.y)
+	var small := Rect2(xb, all.position.y, xc - xb, all.size.y)
+	var lead := Rect2(xc, all.position.y, all.end.x - xc, all.size.y)
+	var tint := Color(0.16, 0.24, 0.30) if boys else Color(0.32, 0.20, 0.16)
+	# the hall: a bench for boots, the notice board, the squad's duty list
+	_room(hall, painted(Color(0.24, 0.26, 0.18), 1.4), boards())
+	_against(hall, "bench", "W", 0.55)
+	_against(hall, "locker", "E", 0.3, "locker")
+	_hang(hall, "notice", "N", 0.5, 1.3)
+	_note(hall, "E", 0.75, 1.45, "Отряд «%s»\nДежурные:\nПетров, Ким" % ("Буревестник" if boys else "Искра"), 0.05)
+	_mess(hall, 6, 1)
+	# the dorms: two rows of iron beds, heads to the long walls
+	for rc: Rect2 in [big, small]:
+		_room(rc, painted(tint, 1.3, Color(0.58, 0.58, 0.52)), boards())
+		for side in ["N", "S"]:
+			for k in 2:
+				_window(rc, side, [0.3, 0.72][k], 1.4, {"radiator": false, "curtains": 0.7, "boards": 0.2})
+		var n := int((rc.size.x - 1.6) / 1.3)
+		for i in n:
+			var x := rc.position.x + 0.8 + i * 1.3
+			for row in [-1.0, 1.0]:
+				var z: float = (rc.position.y + G + 1.02) if row < 0.0 else (rc.end.y - G - 1.02)
+				var roll := r.randf()
+				if roll < 0.12:
+					continue
+				elif roll < 0.22:
+					_at("mattress", Vector2(x, z + r.randf_range(-0.3, 0.3)), 90.0 + r.randf_range(-20, 20), "", false)
+				else:
+					_at("bed", Vector2(x, z), r.randf_range(-5, 5))
+					if r.randf() < 0.3:
+						_at("suitcase", Vector2(x + r.randf_range(-0.15, 0.15), z - row * 1.3), r.randf_range(-30, 30), "suitcase" if r.randf() < 0.6 else "", false)
+		if rc == big:
+			_at("potbelly", Vector2(rc.position.x + 0.75, rc.get_center().y + 0.6), 90.0)
+		_against(rc, "wardrobe", "W" if rc == big else "E", 0.5, "wardrobe")
+		for k in 3:
+			var toy: String = ["gp5", "backpack", "stool"][k] if boys else ["teddy", "teddy", "stool"][k]
+			_at(toy, Vector2(r.randf_range(rc.position.x + 0.6, rc.end.x - 1.4), r.randf_range(-0.5, 0.5)), r.randf() * 360.0, "", false)
+		_poster(rc, "W" if rc == big else "E", 0.3, 1.7)
+		_mess(rc, 12, 2)
+	# the counsellor's room: a bed, a desk, the locker with her things
+	_room(lead, painted(Color(0.28, 0.22, 0.12), 1.4, Color(0.56, 0.54, 0.48)), boards())
+	_window(lead, "N", 0.5, 1.4, {"radiator": false})
+	_window(lead, "S", 0.6, 1.4, {"radiator": false})
+	_at("bed", Vector2(lead.end.x - 0.65, lead.position.y + 1.1), 0.0)
+	var desk := _against(lead, "sovdesk", "E", 0.62)
+	_on(desk, "lamp", 0.4, 0.0)
+	_on(desk, "mug", -0.3, 0.1)
+	_on(desk, "ashtray", 0.0, 0.15)
+	_against(lead, "chair", "W", 0.75)
+	_hang(lead, "carpet", "N", 0.45, 0.9)
+	_fixed(_against(lead, "locker", "W", 0.2, "counsellor's locker"),
+		[{"kind": "gun", "id": "tt"}, {"kind": "rounds", "cal": "7.62x25", "n": 24}, {"kind": "item", "name": "gas mask filter"}, {"kind": "money", "n": 250}] if boys
+		else [{"kind": "money", "n": 450}, {"kind": "medkit", "n": 1}, {"kind": "give", "id": "anti-rad", "n": 2}, {"kind": "item", "name": "old radio"}])
+	_mess(lead, 6, 1)
+	_spot(0.0, 0.5, "hall")
+	_spot(big.get_center().x, 0.0, "dorm")
+	_spot(lead.get_center().x, 0.0, "counsellor's room")
+
+## The camp canteen: the dining hall with its tables, the kitchen behind it.
+func _canteen(all: Rect2) -> void:
+	var xk := all.end.x - 5.0
+	_door(Vector2(xk, -1.6), 1.4, false, "wooddoor")
+	_wall(Vector2(xk, all.position.y), Vector2(xk, all.end.y))
+	_hang_doors(all)
+	var hall := Rect2(all.position.x, all.position.y, xk - all.position.x, all.size.y)
+	var kit := Rect2(xk, all.position.y, all.end.x - xk, all.size.y)
+	_room(hall, painted(Color(0.30, 0.26, 0.14), 1.3, Color(0.6, 0.58, 0.5)), lino())
+	for side in ["N", "S"]:
+		for k in 3:
+			_window(hall, side, [0.16, 0.45, 0.8][k], 1.5, {"radiator": false, "curtains": 0.4, "boards": 0.25})
+	for row in [-1.3, 1.1]:
+		var x := hall.position.x + 1.0
+		while x < hall.end.x - 2.0:            # (and clear of the kitchen door)
+			if absf(x) > 1.7 or row < 0.0:        # (the way in from the door stays clear)
+				if r.randf() < 0.85:
+					var t := _at("table", Vector2(x, row), r.randf_range(-4, 4))
+					if r.randf() < 0.35:
+						_on(t, ["mug", "bread", "conserve", "jar"][r.randi() % 4], r.randf_range(-0.2, 0.2), r.randf_range(-0.15, 0.15), r.randf() * 360.0)
+				else:
+					_at("fallen", Vector2(x, row), r.randf() * 360.0, "", false)
+				for s in [-1.0, 1.0]:
+					if r.randf() < 0.65:
+						_at("schoolchair" if r.randf() < 0.6 else "stool", Vector2(x + r.randf_range(-0.2, 0.2), row + s * 0.78), 90.0 - s * 90.0 + r.randf_range(-25, 25), "", false)
+			x += 1.3
+	_hang(hall, "carpet", "W", 0.5, 0.9)
+	_note(hall, "N", 0.5, 1.5, "МЕНЮ\nкаша манная\nхлеб с маслом\nкомпот", 0.05)
+	_poster(hall, "S", 0.15, 1.7)
+	_poster(hall, "N", 0.85, 1.7)
+	_mess(hall, 16, 2)
+	# the kitchen: the stoves, the cupboards, the pantry shelf
+	_room(kit, painted(Color(0.22, 0.30, 0.28), 1.2, Color(0.62, 0.64, 0.6)), tiles())
+	_window(kit, "N", 0.5, 1.3, {"radiator": false, "curtains": 0.0})
+	_window(kit, "S", 0.5, 1.3, {"radiator": false, "curtains": 0.0})
+	_against(kit, "gasstove", "E", 0.3)
+	_against(kit, "gasstove", "E", 0.55)
+	_against(kit, "kitchencab", "N", 0.4, "kitchen cupboard")
+	_against(kit, "kitchencab", "S", 0.6, "kitchen cupboard")
+	_against(kit, "fridge", "E", 0.85)
+	_fixed(_against(kit, "rack", "N", 0.85, "pantry shelf"), [{"kind": "item", "name": "canned food"}, {"kind": "item", "name": "canned food"}, {"kind": "item", "name": "canned food"}, {"kind": "item", "name": "vodka"}, {"kind": "medkit", "n": 1}])
+	for k in 2:
+		_at("bucket", Vector2(r.randf_range(kit.position.x + 0.6, kit.end.x - 0.8), r.randf_range(-1.0, 1.0)), 0.0, "", false)
+	_mess(kit, 8, 1)
+	_spot(hall.get_center().x, 0.2, "dining hall")
+	_spot(kit.get_center().x, 0.0, "kitchen")
+
+## Father Mikhail's table in the church (his diary lies on it: outlands.gd), and where the thing sleeps.
+const CHURCH_PRIEST := Vector2(3.9, -0.6)
+const CHURCH_LAIR := Vector2(-2.2, -4.6)
+
+## The church on the bog: one room inside the ruin. The west door is +Z; the iconostasis stands
+## across the east end, the altar behind it.
+func _church(all: Rect2) -> void:
+	var zi := all.position.y + 2.3
+	var wood := Game.flat(Color(0.20, 0.13, 0.08), 0.8)
+	var gold := Game.flat(Color(0.40, 0.30, 0.11), 0.45)
+	var dark := Game.flat(Color(0.09, 0.07, 0.05), 0.9)
+	var wax := Game.flat(Color(0.80, 0.74, 0.60), 0.7)
+	_room(all, painted(Color(0.26, 0.20, 0.13), 1.7, Color(0.50, 0.47, 0.40)), stone())
+	# the iconostasis: a wooden screen, three tiers of icons, the royal doors gone, its north end fallen
+	var top := 3.0
+	_taken.append(Rect2(all.position.x, zi - 0.3, all.size.x, 0.6))
+	for seg in [[all.position.x, -1.0], [1.0, all.end.x - 2.2]]:
+		var a: float = seg[0]
+		var e: float = seg[1]
+		_box(wood, Vector3((a + e) / 2.0, top / 2.0, zi), Vector3(e - a, top, 0.16))
+		_solid(Vector3((a + e) / 2.0, top / 2.0, zi), Vector3(e - a, top, 0.16))
+		var x := a + 0.12
+		while x < e - 0.55:
+			for tier in 3:
+				var hgt: float = [1.0, 0.6, 0.45][tier]
+				var y: float = [1.25, 2.15, 2.7][tier]
+				if r.randf() < 0.12:
+					continue                                    # torn out
+				_box(gold, Vector3(x + 0.27, y, zi + 0.085), Vector3(0.5, hgt, 0.02))
+				_box(dark, Vector3(x + 0.27, y, zi + 0.097), Vector3(0.4, hgt - 0.1, 0.01))
+			x += 0.62
+	_box(wood, Vector3(0, top - 0.12, zi), Vector3(2.1, 0.24, 0.16))
+	var fallen := Basis(Vector3.UP, 0.35) * Basis(Vector3.RIGHT, -PI / 2.0 + 0.08)
+	_box(wood, Vector3(all.end.x - 1.3, 0.12, zi + 1.6), Vector3(2.0, top, 0.16), fallen)
+	_solid(Vector3(all.end.x - 1.3, 0.12, zi + 1.6), Vector3(2.0, top, 0.2), fallen)
+	_taken.append(Rect2(all.end.x - 2.6, zi, 2.6, 3.2))
+	# behind it: the altar, the vestry cupboard, and the lair of what lives here
+	var stone_m := Game.flat(Color(0.46, 0.44, 0.40), 0.9)
+	_box(stone_m, Vector3(0, 0.5, all.position.y + 0.6), Vector3(1.3, 1.0, 0.8))
+	_solid(Vector3(0, 0.5, all.position.y + 0.6), Vector3(1.3, 1.0, 0.8))
+	_put(_item("lantern"), Vector3(0.35, 1.0, all.position.y + 0.6))
+	_at("sideboard", Vector2(all.end.x - 0.45, all.position.y + 1.0), -90.0, "vestry cupboard")
+	var bone := Game.flat(Color(0.75, 0.71, 0.62), 0.85)
+	for k in 14:
+		var q := Vector3(CHURCH_LAIR.x + r.randf_range(-1.0, 1.0), 0.07, CHURCH_LAIR.y + r.randf_range(-0.5, 0.6))
+		_box(bone, q, Vector3(0.04, 0.04, r.randf_range(0.2, 0.4)), Basis(Vector3.UP, r.randf() * TAU))
+	_at("mattress", CHURCH_LAIR + Vector2(0.3, 0.2), 80.0, "", false)
+	# the nave: candle stands, a lectern, benches along the walls, a fallen chandelier, beams down from the roof
+	for e in [Vector2(-3.0, zi + 1.3), Vector2(3.0, zi + 1.3), Vector2(-2.2, 2.6), Vector2(2.4, 3.2)]:
+		_box(gold, Vector3(e.x, 0.55, e.y), Vector3(0.05, 1.1, 0.05))
+		_box(gold, Vector3(e.x, 1.1, e.y), Vector3(0.42, 0.03, 0.42))
+		_solid(Vector3(e.x, 0.55, e.y), Vector3(0.3, 1.1, 0.3))
+		for k in 4:
+			_box(wax, Vector3(e.x + r.randf_range(-0.15, 0.15), 1.16, e.y + r.randf_range(-0.15, 0.15)), Vector3(0.022, r.randf_range(0.04, 0.12), 0.022))
+		_taken.append(Rect2(e - Vector2(0.3, 0.3), Vector2(0.6, 0.6)))
+	for e in [Vector2(-3.0, zi + 1.3), Vector2(2.4, 3.2)]:          # somebody still lights two of them
+		var l := OmniLight3D.new()
+		l.light_color = Color(1.0, 0.7, 0.4)
+		l.light_energy = 0.7
+		l.omni_range = 5.0
+		l.position = Vector3(e.x, 1.35, e.y)
+		b.add_child(l)
+		world._flicker.append([l, 0.7, r.randf() * 6.0])
+	var lec := Vector3(1.7, 0, zi + 1.6)            # the lectern, its book still open
+	_box(wood, lec + Vector3(0, 0.55, 0), Vector3(0.09, 1.1, 0.09))
+	_box(wood, lec + Vector3(0, 1.12, 0), Vector3(0.5, 0.04, 0.4), Basis(Vector3.RIGHT, 0.45))
+	_box(Game.flat(Color(0.62, 0.56, 0.44), 0.8), lec + Vector3(0, 1.15, 0.02), Vector3(0.42, 0.03, 0.3), Basis(Vector3.RIGHT, 0.45))
+	_solid(lec + Vector3(0, 0.55, 0), Vector3(0.4, 1.1, 0.4))
+	_taken.append(Rect2(lec.x - 0.4, lec.z - 0.4, 0.8, 0.8))
+	var ring := Vector2(-0.6, 0.6)
+	for k in 18:
+		var a := TAU * k / 18.0
+		_box(gold, Vector3(ring.x + cos(a) * 1.0, 0.07 + 0.05 * sin(a * 3.0), ring.y + sin(a) * 1.0), Vector3(0.05, 0.05, 0.36), Basis(Vector3.UP, -a))
+		if k % 3 == 0:
+			_box(gold, Vector3(ring.x + cos(a) * 1.0, 0.14, ring.y + sin(a) * 1.0), Vector3(0.03, 0.12, 0.03))
+	_box(dark, Vector3(ring.x, 2.5, ring.y), Vector3(0.025, 1.4, 0.025))
+	for e in [[Vector3(-2.8, 1.0, 1.4), Vector3(0.0, 0.6, 0.5)], [Vector3(2.0, 0.9, -1.4), Vector3(0.0, -0.9, -0.45)]]:
+		var bs := Basis.from_euler(e[1])
+		_box(dark, e[0], Vector3(0.24, 0.24, 5.0), bs)
+		_solid(e[0], Vector3(0.24, 0.24, 5.0), bs)
+	_against(all, "bench", "W", 0.6)
+	_against(all, "bench", "E", 0.75)
+	for side in ["W", "E"]:                                     # icons left on the walls
+		var l := _line(all, side)
+		for k in 3:
+			var u: float = [0.3, 0.5, 0.88][k]
+			var p: Vector2 = (l[0] as Vector2).lerp(l[1], u) + (l[2] as Vector2) * (G + 0.02)
+			var n := Vector3(l[2].x, 0, l[2].y)
+			var along := Vector3(absf(n.z), 0, absf(n.x))
+			_box(gold, Vector3(p.x, 1.9, p.y), along * 0.6 + Vector3(0, 0.8, 0) + n.abs() * 0.03)
+			_box(dark, Vector3(p.x, 1.9, p.y) + n * 0.02, along * 0.48 + Vector3(0, 0.68, 0) + n.abs() * 0.01)
+	# Father Mikhail's corner: his table, his bedding, his chest
+	var t := _at("table", CHURCH_PRIEST, 90.0)
+	_on(t, "lantern", 0.2, 0.25)
+	_on(t, "mug", -0.2, 0.2)
+	_at("mattress", CHURCH_PRIEST + Vector2(0.4, 2.0), 0.0, "", false)
+	_at("bucket", CHURCH_PRIEST + Vector2(-0.9, -0.9), 0.0, "", false)
+	_fixed(_at("suitcase", CHURCH_PRIEST + Vector2(0.5, -1.5), 75.0, "priest's chest"),
+		[{"kind": "item", "name": "old icon"}, {"kind": "medkit", "n": 1}, {"kind": "medkit", "n": 1}, {"kind": "money", "n": 350}])
+	_at("rubble", Vector2(all.position.x + 1.0, 3.6), 30.0, "", false)
+	_at("rubble", Vector2(all.end.x - 1.1, 4.4), 200.0, "", false)
+	_mess(all, 14, 1)
+	_spot(0.0, 3.5, "nave")
+	_spot(-1.4, all.position.y + 1.65, "altar")
 
 func _kiosk(all: Rect2) -> void:
 	_room(all, painted(Color(0.22, 0.28, 0.34), 1.1), lino())
