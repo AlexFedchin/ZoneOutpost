@@ -26,9 +26,18 @@ var _water: StandardMaterial3D
 func plan() -> void:
 	_r.seed = 7731
 	# the camp: a track north off the western dirt road, a level plot, the barracks
-	w._street(Vector2(-150, -52), Vector2(-158, -110), 4.0, "dirt")
-	w._street(Vector2(-158, -110), Vector2(-170, -148), 4.0, "dirt")
-	w._street(Vector2(-170, -148), Vector2(-170, -165), 4.0, "dirt")           # the avenue, gate to the fountain
+	w._street(Vector2(-150, -52), Vector2(-158, -110), 4.0, "drive")         # old asphalt, broken up
+	w._street(Vector2(-158, -110), Vector2(-170, -148), 4.0, "drive")
+	w._street(Vector2(-170, -148), Vector2(-170, -165), 3.2, "drive")         # the avenue, gate to the square
+	var o := Vector2(CAMP.x, CAMP.z)
+	for s in [[Vector2(-14, 18), Vector2(14, 18)], [Vector2(14, 18), Vector2(14, -20)], [Vector2(14, -20), Vector2(-14, -20)], [Vector2(-14, -20), Vector2(-14, 18)],
+			[Vector2(-14, -4), Vector2(-20.5, -4)], [Vector2(14, -4), Vector2(20.5, -4)], [Vector2(0, -20), Vector2(0, -26.5)],
+			[Vector2(-14, 18), Vector2(-15.8, 23)], [Vector2(14, -20), Vector2(32.5, -33)], [Vector2(-14, 10), Vector2(-30, 4)]]:
+		w._street(o + s[0], o + s[1], 2.4, "drive")
+	spots.append([o + Vector2(-34, 25), 10.0])                                  # the sports ground
+	spots.append([o + Vector2(3, 50), 7.0])                                     # where the bus stood
+	w.footprints.append([CAMP + Vector3(34, 0, -36), Vector2(3.4, 2.9), 0.0])  # the boiler house
+	w._blocked.append(Rect2(o.x - 30, o.y + 40, 40, 20))
 	flats.append([CAMP + Vector3(0, 0, 2), Vector2(42, 40), 0.0])
 	spots.append([Vector2(CAMP.x, CAMP.z), 15.0])
 	w._blocked.append(Rect2(CAMP.x - 45, CAMP.z - 45, 90, 90))
@@ -40,6 +49,12 @@ func plan() -> void:
 	w._street(Vector2(116, -35), Vector2(RAIL_X - 4, -35), 4.0, "dirt")
 	flats.append([Vector3(RAIL_X, 0, 0), Vector2(3.5, 262), 0.0])
 	flats.append([WRECK + Vector3(0, 0, -8), Vector2(14, 40), 0.0])
+	w._street(Vector2(116, 70), Vector2(262, 74), 4.0, "dirt")               # the level crossing's road
+	w.footprints.append([Vector3(RAIL_X + 13.0, 0, 83.3), Vector2(4.6, 4.0), deg_to_rad(90.0)])   # the keeper's house
+	w._blocked.append(Rect2(RAIL_X + 5, 74, 17, 18))
+	w._blocked.append(Rect2(RAIL_X + 1, 116, 9, 40))                          # the halt
+	w._blocked.append(Rect2(RAIL_X - 9, -262, 18, 524))                       # the line's cleared strip
+	w._blocked.append(Rect2(162, -50, 26, 30))                                # the army's post
 	w._blocked.append(Rect2(RAIL_X - 18, WRECK.z - 50, 36, 92))
 	spots.append([Vector2(WRECK.x - 4, WRECK.z - 10), 16.0])
 	# the church: a track south from the end of the south street, across the power line
@@ -47,10 +62,20 @@ func plan() -> void:
 	w._street(Vector2(-72, 140), Vector2(-120, 196), 3.5, "dirt")
 	w._street(Vector2(-120, 196), Vector2(-136, 210), 3.5, "dirt")
 	flats.append([CHURCH, Vector2(17, 11), 0.0])
+	var dir := Vector2(-0.651, 0.759)                                         # the village of Dubrovka along the track
+	var right := Vector2(0.759, 0.651)
+	for h in [[40.0, 10.0, 49.4], [64.0, -11.0, -130.6], [48.0, -11.0, 0.0]]:
+		var p: Vector2 = Vector2(-72, 140) + dir * h[0] + right * h[1]
+		w.footprints.append([Vector3(p.x, 0, p.y), Vector2(5.2, 4.2), deg_to_rad(h[2])])
+		w._blocked.append(Rect2(p.x - 11, p.y - 11, 22, 22))
+		spots.append([p, 7.0])
 	w._blocked.append(Rect2(CHURCH.x - 40, CHURCH.z - 34, 80, 68))
 	# the collector: a strip levelled along it (no ground pokes into the tunnel), a path to the pump house
 	flats.append([Vector3(63.5, 0, -183), Vector2(9, 70), 0.0])
-	w._street(Vector2(64, -80), Vector2(61, -114), 2.4, "dirt")
+	w._street(Vector2(64, -80), Vector2(61, -110), 3.4, "drive")
+	w._street(Vector2(57, -109.5), Vector2(65, -109.5), 6.0, "drive")         # the yard by the door
+	w._blocked.append(Rect2(44, -134, 29, 30))                                # the fenced yard
+	w._blocked.append(Rect2(59.5, -240, 8, 106))                              # the strip kept clear over the collector
 	w.footprints.append([PUMP, Vector2(3.9, 6.4), 0.0])
 	w.footprints.append([PUMP + Vector3(-10.5, 0, 2.0), Vector2(3.6, 2.6), deg_to_rad(90.0)])     # the shed beside it
 	w._blocked.append(Rect2(55, -130, 16, 16))
@@ -70,6 +95,7 @@ func build() -> void:
 	_train()
 	_church()
 	_collector()
+	_flush()
 
 func _on(p: Vector3, up := 0.0) -> Vector3:
 	return w.ground.on(p, up)
@@ -212,13 +238,6 @@ func _camp() -> void:
 	w.box(n, gate + Vector3(-1.2, 4.15, 0.02), Vector3(5.2, 0.62, 0.05), plaster, false, Vector3(0, 0, 3.0))   # the board, one bolt gone
 	_words(n, gate + Vector3(-1.2, 4.16, 0.06), 0.0, "ПИОНЕРСКИЙ ЛАГЕРЬ\n«ИЗУМРУДНЫЙ»", 0.2, Color(0.55, 0.12, 0.08), false, 4.8)
 	_words(n, gate + Vector3(-1.2, 4.16, -0.03), 180.0, "ПИОНЕРСКИЙ ЛАГЕРЬ\n«ИЗУМРУДНЫЙ»", 0.2, Color(0.55, 0.12, 0.08), false, 4.8)
-	# the fence along the south side, panels missing
-	for side in [-1.0, 1.0]:
-		for k in 9:
-			if _r.randf() < 0.22:
-				continue
-			var x: float = side * (6.2 + k * 2.65)
-			w.put("fence_po2", w._o(2.6, "x", {"dirt": 0.6, "moss": 0.9}), Vector3(c.x + x, 0, gate.z + _r.randf_range(-0.2, 0.2)), 90.0 + _r.randf_range(-4, 4), true, Vector3(_r.randf_range(-0.08, 0.08), 0, 0))
 	# the square: a flagpole with the rag of a flag, the plinth and its pioneer, the fountain
 	var pole := c + Vector3(-6, 0, -14)
 	w.cyl(n, pole + Vector3(0, 5.5, 0), 0.06, 11.0, w.m_metal, true)
@@ -286,6 +305,7 @@ func _camp() -> void:
 	sites["guards"].append({"id": "out_camp", "label": "the pioneer camp", "pos": c, "r": 32.0,
 		"mobs": [["snork", 4]], "spots": [_on(bs[0][0] + Vector3(6, 0, 3)), _on(bs[1][0] + Vector3(-6, 0, -3)), _on(bs[2][0] + Vector3(-4, 0, 6)), _on(Vector3(off.get_center().x, 0, off.get_center().y))]})
 	w._place("out_camp", c, "the pioneer camp \"Izumrudny\"", 40.0)
+	_camp_dress(n, c, brick, conc, plaster)
 
 static func WorldScript_FLAT() -> Vector3:
 	return Vector3(1, 0, 1)
@@ -344,6 +364,7 @@ func _train() -> void:
 	sites["guards"].append({"id": "out_train", "label": "the derailed train", "pos": _on(WRECK), "r": 34.0,
 		"mobs": [["dog", 5]], "spots": [_on(WRECK + Vector3(-6, 0, -20)), _on(WRECK + Vector3(7, 0, 14)), _on(WRECK + Vector3(-5, 0, 30))]})
 	w._place("out_train", _on(WRECK), "the derailed train", 40.0)
+	_train_dress(n)
 
 ## A covered steel wagon on the rails, its side door slid half open; inside, the lead containers
 ## and the escort's crate. Very hot in there.
@@ -472,6 +493,7 @@ func _church() -> void:
 	sites["guards"].append({"id": "out_graves", "label": "the graveyard", "pos": _on(yard), "r": 20.0,
 		"mobs": [["husk", 3]], "spots": [_on(yard + Vector3(-3, 0, -3)), _on(yard + Vector3(3, 0, 2)), _on(yard + Vector3(0, 0, 6))]})
 	w._place("out_church", _on(porch + Vector3(-4.0, 0, 0)), "the church on the bog", 34.0)          # (at its door: the church itself is solid)
+	_church_dress(n, c, sz, yard)
 
 # ============================================================ the storm collector
 ## Pump house at PUMP (z -127..-115), its hall below with the stairs down the east side; the
@@ -606,6 +628,7 @@ func _collector() -> void:
 	w._place("out_collector", Vector3(62.5, FL, -133.0), "the storm collector", 20.0)
 	w._place("out_pump", _on(PUMP + Vector3(-1.9, 0, 7.5)), "the pump house", 6.0)
 	w._place("out_hatch", _on(Vector3(63.5, 0, -249.0)), "the collector's hatch", 5.0)
+	_pump_dress(n)
 
 ## Still water: a dark sheet you wade through.
 func _pool(parent: Node3D, c: Vector3, size: Vector2) -> void:
@@ -617,6 +640,437 @@ func _pool(parent: Node3D, c: Vector3, size: Vector2) -> void:
 	mi.position = c
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
+
+# ============================================================ what people built round them
+## Wooden poles, crossarms and sagging wires, kept in lists and drawn as multimeshes at the end.
+var _pole_xf: Array[Transform3D] = []
+var _arm_xf: Array[Transform3D] = []
+var _cable_xf: Array[Transform3D] = []
+var _board_xf: Array[Transform3D] = []
+
+func _flush() -> void:
+	w._mm(_pole_xf, w._cyl_mesh(0.1, 0.14, 8.6), Game.mat("Planks033B", 1.0, Color(0.36, 0.32, 0.28)), 60.0)
+	w._mm(_arm_xf, w._unit_box(), Game.mat("Planks033B", 1.0, Color(0.32, 0.29, 0.25)), 60.0)
+	w._mm(_cable_xf, w._unit_box(), Game.flat(Color(0.07, 0.07, 0.07), 0.5), 60.0)
+	w._mm(_board_xf, w._unit_box(), Game.mat("Planks033B", 1.3, Color(0.46, 0.43, 0.39)), 30.0)
+
+## A power or telegraph line along points (x, z): a pole every `step` m, some knocked over
+## (`down`), their wires snapped and hanging.
+func _power(pts: Array, step := 30.0, down := 0.08) -> Array:
+	var at: Array = []
+	var carry := 0.0
+	for i in pts.size() - 1:
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[i + 1]
+		var L := a.distance_to(b)
+		var t := carry
+		while t <= L:
+			at.append([a.lerp(b, t / L), (b - a) / L])
+			t += step
+		carry = t - L
+	var prev: Array = []
+	var tops: Array = []
+	for s in at:
+		var p2: Vector2 = s[0]
+		var d2: Vector2 = s[1]
+		var g := _on(Vector3(p2.x, 0, p2.y), -0.4)
+		var fallen := _r.randf() < down
+		var lean := Basis.from_euler(Vector3(_r.randf_range(-0.04, 0.04), 0, _r.randf_range(-0.04, 0.04)))
+		if fallen:
+			lean = Basis(Vector3(d2.x, 0, d2.y), _r.randf_range(0.9, 1.45) * (1.0 if _r.randf() < 0.5 else -1.0))
+		_pole_xf.append(Transform3D(lean, g + lean * Vector3(0, 4.3, 0)))
+		var side := Vector3(-d2.y, 0, d2.x)
+		var top := g + lean * Vector3(0, 8.0, 0)
+		_arm_xf.append(Transform3D(lean * Basis.looking_at(side, Vector3.UP) * Basis.from_scale(Vector3(0.1, 0.1, 1.7)), top))
+		var tips := [top + lean * (side * -0.75 + Vector3(0, 0.08, 0)), top + lean * (side * 0.75 + Vector3(0, 0.08, 0)), top + lean * Vector3(0, 0.45, 0)]
+		if not fallen:
+			w._solid(g + Vector3(0, 4.0, 0), Vector3(0.3, 8.0, 0.3))
+			tops.append(top)
+		if not prev.is_empty():
+			for k in 3:
+				var a3: Vector3 = prev[k]
+				var b3: Vector3 = tips[k]
+				if fallen or prev.size() > 3:              # snapped: the end on the fallen pole's side lies on the ground
+					var mid := a3.lerp(b3, 0.55)
+					var low := _on(mid, 0.03)
+					_cable(a3 if prev.size() == 3 else b3, low, 0.3)
+				else:
+					_cable(a3, b3, 0.5 + a3.distance_to(b3) * 0.012)
+		prev = tips.duplicate()
+		if fallen:
+			prev.append(true)                            # (marks it: the next span is snapped too)
+	return tops
+
+func _cable(a: Vector3, b: Vector3, sag: float) -> void:
+	var prev := a
+	for i in range(1, 7):
+		var t := i / 6.0
+		var p := a.lerp(b, t) - Vector3(0, sag * 4.0 * t * (1.0 - t), 0)
+		_cable_xf.append(w._seg(prev, p, 0.022))
+		prev = p
+
+## A sign on steel posts, its face towards `yaw` (0: +z). face: one of road_signs' boards;
+## text: painted on a plate of its own colour. up: the ground under it is that much higher (a platform).
+func _sign(at: Vector3, yaw: float, face := "", text := "", plate := Color(0.1, 0.24, 0.5), ink := Color(0.92, 0.92, 0.88), width := 0.0, tall := 2.3, posts := 1, up := 0.0, crossed := false) -> Node3D:
+	var g := _on(at, up)
+	var n: Node3D = w._node(g, yaw, "Sign")
+	n.rotation.x = _r.randf_range(-0.04, 0.04)
+	n.rotation.z = _r.randf_range(-0.05, 0.05)
+	var pw := width if width > 0.0 else 0.72
+	for k in posts:
+		var x := 0.0 if posts == 1 else (float(k) - 0.5) * pw * 0.8
+		w.cyl(n, Vector3(x, tall / 2.0, -0.04), 0.035, tall, w.m_metal, false)
+	if face != "":
+		w.put("road_signs", w._o(0.7, "x", {"pick": face, "dirt": 0.5, "sat": 0.7, "bright": 0.9}), g + n.basis * Vector3(0, tall - 0.72, 0), yaw, false)
+	if text != "":
+		var lines := text.split("\n").size()
+		var ph := 0.16 + 0.22 * lines
+		w.box(n, Vector3(0, tall - ph / 2.0, 0), Vector3(pw, ph, 0.035), Game.flat(plate, 0.65), false)
+		_words(n, Vector3(0, tall - ph / 2.0, 0.021), 0.0, text, 0.16, ink, false, pw - 0.14)
+		if crossed:
+			w.box(n, Vector3(0, tall - ph / 2.0, 0.026), Vector3(pw * 1.02, 0.05, 0.005), Game.flat(Color(0.6, 0.08, 0.06), 0.6), false, Vector3(0, 0, rad_to_deg(atan2(ph, pw))))
+	w._solid(g + Vector3(0, 1.0, 0), Vector3(0.15, 2.0, 0.15))
+	return n
+
+## A row of panels (a fence model) from a to b, each turned along it; `axis`: the model's long axis.
+func _fence(a: Vector2, b: Vector2, model: String, len: float, axis: String, opts: Dictionary, miss := 0.1, solid := true) -> void:
+	var d := b - a
+	var L := d.length()
+	var n := maxi(1, int(round(L / len)))
+	var dir := d / L
+	var yaw := rad_to_deg(atan2(-dir.y, dir.x)) if axis == "x" else rad_to_deg(atan2(dir.x, dir.y))
+	for k in n:
+		if _r.randf() < miss:
+			continue
+		var p := a + dir * (k + 0.5) * L / n
+		w.put(model, w._o(len, axis, opts), Vector3(p.x, 0, p.y), yaw + _r.randf_range(-1.5, 1.5), solid, Vector3(_r.randf_range(-0.04, 0.04), 0, _r.randf_range(-0.03, 0.03)))
+
+## A village picket fence: sections of 2.5 m, some leaning, some gone.
+func _pickets(a: Vector2, b: Vector2) -> void:
+	var d := b - a
+	var L := d.length()
+	var dir := d / L
+	var d3 := Vector3(dir.x, 0, dir.y)
+	var frame := Basis(d3, Vector3.UP, d3.cross(Vector3.UP))
+	var n := maxi(1, int(round(L / 2.5)))
+	var sl := L / n
+	for s in n:
+		if _r.randf() < 0.14:
+			continue
+		var lean := _r.randf_range(-0.08, 0.08) if _r.randf() < 0.75 else _r.randf_range(-0.7, 0.7)
+		var bs := Basis(d3, lean) * frame
+		var c2 := a + dir * (s + 0.5) * sl
+		var c := _on(Vector3(c2.x, 0, c2.y), -0.08)
+		for y in [0.35, 0.95]:
+			_board_xf.append(Transform3D(bs * Basis.from_scale(Vector3(sl, 0.08, 0.03)), c + bs * Vector3(0, y, 0.03)))
+		var k := 0.0
+		while k < sl - 0.05:
+			if _r.randf() > 0.08:
+				var q := c + bs * Vector3(k - sl / 2.0 + 0.06, 0.62 + _r.randf_range(-0.04, 0.04), 0.0)
+				_board_xf.append(Transform3D(bs * Basis.from_scale(Vector3(0.085, 1.25, 0.022)), q))
+			k += 0.17
+
+## A yard round a house: pickets on four sides of a box beside the road, a gate gap facing it.
+func _yard(house: Vector2, along: Vector2, away: Vector2, half: float, near: float, far: float) -> void:
+	var a := house + away * -near
+	var z := house + away * far
+	_pickets(a - along * half, a - along * 1.0)
+	_pickets(a + along * 0.6, a + along * half)
+	_pickets(a + along * half, z + along * half)
+	_pickets(z + along * half, z - along * half)
+	_pickets(z - along * half, a - along * half)
+
+## A dead street lamp (concrete, its arm over the path).
+func _lamp(p: Vector3, yaw: float) -> void:
+	var it: Dictionary = Kit.item("lightpoles", {"pick": ["LightPole_01", "LightPole_02", "LightPole_03"][_r.randi() % 3], "dirt": 0.6, "moss": 0.4, "bright": 1.2, "range": 260.0, "raw": true})
+	var g := _on(p)
+	if it["ok"]:
+		Kit.add(it, Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)) * Basis.from_euler(Vector3(_r.randf_range(-0.05, 0.05), 0, _r.randf_range(-0.05, 0.05))), g))
+	w._solid(g + Vector3(0, 4.5, 0), Vector3(0.4, 9.0, 0.4))
+
+## A board on two posts with words painted on it (a slogan, a timetable).
+func _board(parent: Node3D, at: Vector3, yaw: float, size: Vector2, col: Color, text: String, ink: Color, lift := 1.0) -> void:
+	var g := _on(at)
+	var n: Node3D = w._node(g, yaw, "Board")
+	n.reparent(parent)
+	for x in [-size.x * 0.4, size.x * 0.4]:
+		w.cyl(n, Vector3(x, (lift + size.y) / 2.0, -0.06), 0.05, lift + size.y, w.m_rust, false)
+	w.box(n, Vector3(0, lift + size.y / 2.0, 0), Vector3(size.x, size.y, 0.06), Game.flat(col, 0.8), false)
+	_words(n, Vector3(0, lift + size.y / 2.0, 0.035), 0.0, text, minf(0.3, size.y / (text.split("\n").size() + 0.6)), ink, false, size.x - 0.25)
+	w._solid(g + Vector3(0, (lift + size.y) / 2.0, 0), Vector3(size.x, lift + size.y, 0.15), Basis(Vector3.UP, deg_to_rad(yaw)))
+
+## A simple goal of steel pipe.
+func _goal(parent: Node3D, at: Vector3, yaw: float, m: Material) -> void:
+	var n: Node3D = w._node(_on(at), yaw, "Goal")
+	n.reparent(parent)
+	for x in [-1.5, 1.5]:
+		w.cyl(n, Vector3(x, 1.0, 0), 0.05, 2.0, m, false)
+		var back: MeshInstance3D = w.cyl(n, Vector3(x, 1.0, -0.6), 0.03, 2.3, m, false)
+		back.rotation_degrees.x = -28.0
+	w.box(n, Vector3(0, 2.0, 0), Vector3(3.1, 0.1, 0.1), m, false)
+
+# ---- the camp: a fence all round, asphalt alleys and lamps, the life of a summer
+func _camp_dress(n: Node3D, c: Vector3, brick: Material, conc: Material, plaster: Material) -> void:
+	var o := Vector2(CAMP.x, CAMP.z)
+	var po2 := {"dirt": 0.6, "moss": 0.9}
+	# the fence round the camp (concrete panels, along each side), the gate in the south one, a breach in the east
+	for seg in [[Vector2(-44, 37), Vector2(-4.1, 37)], [Vector2(4.1, 37), Vector2(44, 37)], [Vector2(-44, -44), Vector2(-44, 37)],
+			[Vector2(44, 37), Vector2(44, 1.0)], [Vector2(44, -9.0), Vector2(44, -44)], [Vector2(-44, -44), Vector2(44, -44)]]:
+		_fence(o + seg[0], o + seg[1], "fence_po2", 2.6, "x", po2, 0.08)
+	w.put("fallentree", w._o(9.0, "z", {"moss": 1.0, "sink": 0.12}), Vector3(o.x + 45, 0, o.y - 4), 20.0, false)
+	for k in 2:                                    # the panels it knocked flat
+		w.put("fence_po2", w._o(2.6, "x", po2), _on(Vector3(o.x + 46.5 + k * 0.6, 0, o.y - 1.5 - k * 2.8), 0.12), 90.0, false, Vector3(0, 0, PI / 2.0 - 0.05))
+	# lamps along the avenue and round the square, dead since '86
+	for p in [Vector2(2.6, 31), Vector2(-2.6, 23), Vector2(16, 10), Vector2(16, -12), Vector2(-16, 10), Vector2(-16, -12), Vector2(7, -22), Vector2(-7, -22)]:
+		_lamp(Vector3(o.x + p.x, 0, o.y + p.y), _r.randf() * 360.0)
+	# benches along the alleys, beds of dead flowers in concrete
+	for e in [[Vector2(-8, 16.4), 90.0], [Vector2(8, 16.4), 90.0], [Vector2(-12.3, 2), 0.0], [Vector2(12.3, 2), 180.0], [Vector2(12.3, -12), 180.0], [Vector2(-12.3, -12), 0.0], [Vector2(-1.9, 27), 0.0]]:
+		w.bench(Vector3(o.x + e[0].x, 0, o.y + e[0].y), e[1] + _r.randf_range(-6, 6))
+	for b in [Vector2(-8, 3), Vector2(8, 3), Vector2(-8, -7), Vector2(8, -7)]:
+		var bc := Vector3(o.x + b.x, c.y, o.y + b.y)
+		for e in [[Vector3(0, 0, -1.0), Vector3(3.2, 0.3, 0.16)], [Vector3(0, 0, 1.0), Vector3(3.2, 0.3, 0.16)], [Vector3(-1.52, 0, 0), Vector3(0.16, 0.3, 1.9)], [Vector3(1.52, 0, 0), Vector3(0.16, 0.3, 1.9)]]:
+			w.box(n, _on(bc + e[0], 0.1), e[1], conc, false)
+		w._patch(_on(bc), 1.3, Color(0.13, 0.1, 0.07, 0.9), 0.0, 0.04)
+		for k in 3:
+			w.put("bush", w._o(_r.randf_range(0.7, 1.1), "y", {"tint": Color(0.6, 0.5, 0.38)}), (bc + Vector3(_r.randf_range(-1.0, 1.0), 0, _r.randf_range(-0.5, 0.5))) * WorldScript_FLAT(), _r.randf() * 360.0, false)
+	# a second flagpole, stands for the timetable and the squads, a slogan at the gate
+	w.cyl(n, Vector3(o.x + 6, c.y + 5.5, o.y - 14), 0.06, 11.0, w.m_metal, true)
+	_board(n, Vector3(o.x - 4.2, 0, o.y + 29), 90.0, Vector2(1.8, 1.2), Color(0.55, 0.5, 0.42), "РАСПОРЯДОК ДНЯ\n8.00 подъём   8.15 зарядка\n9.00 завтрак   10.00 линейка\n13.00 обед   15.00 тихий час\n21.30 отбой", Color(0.12, 0.1, 0.08))
+	_board(n, Vector3(o.x + 4.2, 0, o.y + 27), -90.0, Vector2(1.8, 1.2), Color(0.5, 0.15, 0.12), "НАШИ ОТРЯДЫ\n1 «Орлята»   2 «Искра»\n3 «Звёздочка»   4 «Буревестник»", Color(0.9, 0.85, 0.7))
+	_board(n, Vector3(o.x - 9, 0, o.y + 33.5), 0.0, Vector2(4.6, 1.0), Color(0.6, 0.12, 0.08), "ПИОНЕР — ВСЕМ РЕБЯТАМ ПРИМЕР!", Color(0.92, 0.88, 0.7), 1.4)
+	# the water tower over the north-west corner, the boiler house and its chimney in the north-east
+	w.put("watertower", w._o(15.0, "y", {"rust": 0.6, "dirt": 0.6, "range": 900.0}), Vector3(o.x - 36, 0, o.y - 36), 30.0)
+	var bh := Rect2(o.x + 31, o.y - 38.5, 6.0, 5.0)
+	_room(n, bh, c.y, c.y + 3.6, brick, {"s": [[bh.position.x + 1.2, bh.position.x + 2.6]]}, null, conc, [], 2.2)
+	w.cyl(n, Vector3(bh.end.x + 1.1, c.y + 9.0, bh.get_center().y), 0.62, 18.0, brick, true, 0.42)
+	w.box(n, Vector3(bh.end.x + 0.5, c.y + 0.6, bh.get_center().y), Vector3(1.0, 0.5, 0.5), brick, false)
+	_words(n, Vector3(bh.get_center().x, c.y + 2.9, bh.end.y + 0.16), 0.0, "КОТЕЛЬНАЯ", 0.22, Color(0.85, 0.82, 0.72))
+	var coal := Vector3(bh.position.x - 2.5, 0, bh.end.y + 2.0)
+	w._patch(_on(coal), 2.6, Color(0.03, 0.03, 0.03, 0.95), 0.0, 0.05)
+	w.put("rubble1", w._o(2.6, "x", {"tint": Color(0.12, 0.12, 0.12), "dirt": 1.0}), coal, 40.0, false)
+	_shelter(n, Vector3(bh.get_center().x, c.y + 1.6, bh.get_center().y), Vector3(6.0, 3.0, 5.0))
+	# the summer-houses where the counsellors smoked, the wash-stand, the latrines behind the north block
+	w.put("gazebo", w._o(5.0, "x", {"dirt": 0.7, "moss": 0.6, "sat": 0.55, "bright": 0.8, "cells": 8, "cap": 1.4}), Vector3(o.x + 34, 0, o.y + 6), 0.0)
+	w.put("gazebo", w._o(5.0, "x", {"dirt": 0.7, "moss": 0.6, "sat": 0.55, "bright": 0.8, "cells": 8, "cap": 1.4}), Vector3(o.x - 35, 0, o.y - 12), 90.0)
+	var ws := _on(Vector3(o.x - 34, 0, o.y + 2))
+	w.box(n, ws + Vector3(0, 0.75, 0), Vector3(0.6, 0.3, 5.0), conc)
+	for z in [-2.2, 0.0, 2.2]:
+		w.box(n, ws + Vector3(0, 0.3, z), Vector3(0.4, 0.6, 0.3), conc, false)
+	w.cyl(n, ws + Vector3(0, 1.35, 0), 0.03, 5.0, w.m_rust, false).rotation_degrees.x = 90.0
+	for k in 7:
+		w.cyl(n, ws + Vector3(0, 1.22, -2.1 + k * 0.7), 0.018, 0.22, w.m_rust, false)
+	for e in [Vector3(-0.8, 0, -2.4), Vector3(0.8, 0, -2.4), Vector3(-0.8, 0, 2.4), Vector3(0.8, 0, 2.4)]:
+		w.cyl(n, ws + e + Vector3(0, 1.15, 0), 0.04, 2.3, w.m_rust, false)
+	w.box(n, ws + Vector3(0, 2.33, 0), Vector3(2.0, 0.06, 5.6), w.m_rust, false, Vector3(6, 0, 0))
+	for x in [16.0, 19.5]:
+		w.put("outhouse", w._o(2.5, "y", {"dirt": 0.8}), Vector3(o.x + x, 0, o.y - 40), 180.0)
+	# the sports ground west of the office: goals, the bars
+	var pitch := Vector3(o.x - 34, 0, o.y + 25)
+	var pipe := Game.flat(Color(0.55, 0.53, 0.48), 0.7)
+	_goal(n, pitch + Vector3(0, 0, -9.5), 0.0, pipe)
+	_goal(n, pitch + Vector3(0, 0, 9.5), 180.0, pipe)
+	w.put("gymprops", w._o(1.4, "y", {"pick": "gym_frame", "rust": 0.6, "dirt": 0.6}), pitch + Vector3(7.5, 0, 0), 90.0, false)
+	# outside: the camp's bus stop, the bus that never left, the suitcases they did not take
+	w.put("busstop2", w._o(2.4, "y", {"dirt": 0.7, "moss": 0.5}), Vector3(o.x - 7.5, 0, o.y + 47), 0.0)
+	_sign(Vector3(o.x - 4.8, 0, o.y + 44.5), 0.0, "BusStop_BusStop_0")
+	w.put("lazbus", w._o(10.5, "z", {"dirt": 1.0, "rust": 0.6, "sat": 0.6, "bright": 0.8}), Vector3(o.x + 10.0, 0, o.y + 45.5), 188.0, true, Vector3(0, 0, 0.03))      # (pulled over by the fence)
+	for k in 5:
+		w.put_any([["suitcase", w._o(0.7, "x", {"dirt": 0.9})], ["backpack", w._o(0.5, "y", {"dirt": 0.9})]], Vector3(o.x + 6.0 + _r.randf_range(-1.2, 1.2), 0, o.y + 43 + k * 2.2), _r.randf() * 360.0, false)
+	w.put("teddy", w._o(0.35, "y", {"dirt": 1.0}), Vector3(o.x + 5.5, 0, o.y + 53), 120.0, false, Vector3(1.4, 0, 0))
+	# the road in: signs, lamps, the power line that fed the boiler house
+	_sign(Vector3(o.x + 7.0, 0, o.y + 70), 197.0, "Children_Kids_0")
+	_sign(Vector3(o.x + 9.5, 0, o.y + 95), 197.0, "SpeedLimit_SpeedLimit_0")
+	_sign(Vector3(-146.5, 0, -48.5), 90.0, "", "П/Л «ИЗУМРУДНЫЙ»  1,5", Color(0.1, 0.24, 0.5), Color(0.92, 0.92, 0.88), 1.9, 2.4, 2)
+	for e in [[Vector2(-147.0, -60), 0.0], [Vector2(-150.6, -86), 0.0], [Vector2(-154.2, -112), 20.0], [Vector2(-162.0, -132), 20.0]]:
+		_lamp(Vector3(e[0].x + 3.0, 0, e[0].y), e[1] + 180.0)
+	_power([Vector2(-145, -57), Vector2(-152, -110), Vector2(-163, -146), Vector2(o.x + 47.5, o.y + 39), Vector2(o.x + 47.5, o.y - 36), Vector2(o.x + 39.5, o.y - 36)], 30.0, 0.1)
+
+# ---- the railway: telegraph poles all along it, a level crossing with its keeper's house, a halt,
+## a signal, and the army's checkpoint on the track to the wreck
+func _train_dress(n: Node3D) -> void:
+	var wood := Game.mat("Planks033B", 1.2, Color(0.35, 0.3, 0.26))
+	var conc := Game.mat("Concrete035", 3.0, Color(0.58, 0.58, 0.55))
+	_power([Vector2(RAIL_X + 5.5, -256), Vector2(RAIL_X + 5.5, -74)], 38.0, 0.05)
+	_power([Vector2(RAIL_X + 5.5, -70), Vector2(RAIL_X + 5.5, 36)], 38.0, 0.6)
+	_power([Vector2(RAIL_X + 5.5, 40), Vector2(RAIL_X + 5.5, 256)], 38.0, 0.05)
+	# the level crossing (z 72): a plank deck, the signals, a barrier up and one down, the keeper's house
+	var xz := 72.3
+	var g: float = w.ground.at(RAIL_X, xz)
+	for x in [RAIL_X - 1.65, RAIL_X, RAIL_X + 1.65]:
+		w.box(n, Vector3(x, g + 0.22, xz), Vector3(1.3 if x == RAIL_X else 1.6, 0.08, 4.2), wood, false)
+	w.put("rail_signal", w._o(1.9, "x", {"dirt": 0.6, "rust": 0.4}), Vector3(RAIL_X - 4.2, 0, xz - 3.0), -90.0)
+	w.put("rail_signal", w._o(1.9, "x", {"dirt": 0.6, "rust": 0.4}), Vector3(RAIL_X + 4.2, 0, xz + 3.0), 90.0)
+	var red := Game.flat(Color(0.6, 0.1, 0.08), 0.7)
+	var white := Game.flat(Color(0.8, 0.78, 0.72), 0.7)
+	for e in [[Vector3(RAIL_X - 6.5, 0, xz - 2.6), -1.3, 1.0], [Vector3(RAIL_X + 6.5, 0, xz + 2.6), 0.05, -1.0]]:      # (one raised, one down across the road)
+		var bp := _on(e[0])
+		w.cyl(n, bp + Vector3(0, 0.55, 0), 0.09, 1.1, w.m_metal, true)
+		var arm: Node3D = w._node(bp + Vector3(0, 1.0, 0), 0.0, "Barrier")
+		arm.reparent(n)
+		arm.rotation.x = e[1]
+		for k in 8:
+			w.box(arm, Vector3(0, 0, (0.3 + k * 0.6) * e[2]), Vector3(0.09, 0.09, 0.6), red if k % 2 == 0 else white, false)
+	w.put("izba_grey", w._o(9.0, "x", {"dirt": 0.7, "moss": 0.5, "sat": 0.6, "bright": 0.8}), Vector3(RAIL_X + 13.0, 0, xz + 11.0), 90.0)
+	_yard(Vector2(RAIL_X + 13.0, xz + 11.0), Vector2(0, 1), Vector2(1, 0), 8.0, 6.5, 7.0)
+	_sign(Vector3(RAIL_X - 30.0, 0, xz - 4.0), -90.0, "SpeedLimit_SpeedLimit_0")
+	_sign(Vector3(RAIL_X + 30.0, 0, xz + 4.5), 90.0, "SpeedLimit_SpeedLimit_0")
+	# the halt north of it: a concrete platform, a shelter, its name, two dead lamps
+	var pl := Rect2(RAIL_X + 1.9, 120.0, 3.0, 30.0)
+	var pg: float = w.ground.at(pl.get_center().x, pl.get_center().y)
+	w.box(n, Vector3(pl.get_center().x, pg + 0.2, pl.get_center().y), Vector3(pl.size.x, 1.4, pl.size.y), conc)
+	w._ramp(Vector3(pl.get_center().x, pg + 0.03, pl.end.y + 4.0), Vector3(pl.get_center().x, pg + 0.9, pl.end.y), 2.6, conc, 4, true, true)
+	w.put("busstop2", w._o(2.4, "y", {"dirt": 0.7, "moss": 0.5}), Vector3(pl.end.x - 1.0, pg + 0.9, pl.get_center().y), 180.0)
+	_sign(Vector3(pl.end.x - 0.3, 0, pl.position.y + 6.0), -90.0, "", "ПЛ. 117 КМ", Color(0.85, 0.84, 0.8), Color(0.08, 0.08, 0.08), 1.8, 2.5, 2, 0.9)
+	_sign(Vector3(pl.end.x - 0.3, 0, pl.end.y - 6.0), -90.0, "", "ПЛ. 117 КМ", Color(0.85, 0.84, 0.8), Color(0.08, 0.08, 0.08), 1.8, 2.5, 2, 0.9)
+	# a signal mast before the wreck, still showing red, very faintly
+	var sm := _on(Vector3(RAIL_X - 3.2, 0, -118))
+	w.cyl(n, sm + Vector3(0, 3.2, 0), 0.09, 6.4, w.m_metal, true)
+	w.box(n, sm + Vector3(0, 6.0, 0.12), Vector3(0.55, 1.3, 0.25), Game.flat(Color(0.06, 0.06, 0.06), 0.8), false)
+	_bulb(n, sm + Vector3(0, 6.3, 0.27), Color(0.9, 0.12, 0.06))
+	_light(n, sm + Vector3(0, 6.3, 0.5), Color(1.0, 0.2, 0.1), 0.4, 4.0, true, false)
+	# the army's post on the track to the wreck: barrier, sandbags, a trailer, a jeep, a warning
+	var cp := Vector3(181.0, 0, -35.0)
+	w.put("barrier", w._o(4.4, "x", {"rust": 0.4, "dirt": 0.6}), cp, 90.0)
+	for e in [[Vector3(-1.5, 0, -5.5), 0.0], [Vector3(-1.5, 0, 5.5), 180.0]]:
+		w.put("sandbags", w._o(5.0, "x", {"cells": true}), cp + e[0], e[1])
+	w.put("line_booth", w._o(4.2, "x", {"dirt": 0.7, "rust": 0.3}), cp + Vector3(-5.0, 0, -8.5), 10.0)
+	w.put("uaz469", w._o(4.0, "x", {"rust": 0.5, "dirt": 1.0, "sat": 0.6}), cp + Vector3(-10.0, 0, 6.5), 75.0)
+	w.put("tent", w._o(3.2, "y", {"dirt": 0.8}), cp + Vector3(-12.0, 0, -9.0), 20.0)
+	w.put("radsign", w._o(1.6, "y"), cp + Vector3(1.5, 0, 3.6), -90.0, false)
+	_sign(cp + Vector3(-0.5, 0, -3.4), -90.0, "", "СТОЙ!\nЗАПРЕТНАЯ ЗОНА\nПРОЕЗД ЗАПРЕЩЁН", Color(0.62, 0.1, 0.07), Color(0.95, 0.92, 0.85), 1.5, 2.4, 2)
+	_sign(cp + Vector3(-40.0, 0, 4.0), -90.0, "NoEntry_NoEntry_0")
+
+# ---- the church: the village of Dubrovka along the track, its houses and yards, the power line,
+## a wayside cross, the boardwalk round to the porch, the fence round the graves
+func _church_dress(n: Node3D, c: Vector3, sz: Vector3, yard: Vector3) -> void:
+	var dir := Vector2(-0.651, 0.759)                 # the track, from the south street towards the church
+	var right := Vector2(0.759, 0.651)
+	var at := func(t: float, off: float) -> Vector2: return Vector2(-72, 140) + dir * t + right * off
+	var weathered := {"dirt": 0.7, "moss": 0.6, "sat": 0.55, "bright": 0.8}
+	var h1: Vector2 = at.call(40.0, 10.0)
+	w.put("izba_blue", w._o(10.0, "x", weathered), Vector3(h1.x, 0, h1.y), 49.4)
+	_yard(h1, dir, right, 9.0, 6.0, 7.5)
+	var h2: Vector2 = at.call(64.0, -11.0)
+	w.put("izba_grey", w._o(10.0, "x", weathered), Vector3(h2.x, 0, h2.y), -130.6)
+	_yard(h2, dir, -right, 9.0, 6.0, 7.5)
+	var h3: Vector2 = at.call(48.0, -11.0)              # one burned to the stove
+	var brick := Game.mat("Bricks060", 2.6, Color(0.4, 0.34, 0.3))
+	var b3 := _on(Vector3(h3.x, 0, h3.y))
+	w.box(n, b3 + Vector3(0, 1.7, 0), Vector3(1.4, 3.4, 1.4), brick)
+	w.box(n, b3 + Vector3(0, 4.0, 0), Vector3(0.6, 1.4, 0.6), brick, false)
+	var char_m := Game.flat(Color(0.05, 0.045, 0.04), 0.95)
+	for k in 7:
+		var q := b3 + Vector3(_r.randf_range(-4, 4), 0.15, _r.randf_range(-3.5, 3.5))
+		w.box(n, q, Vector3(_r.randf_range(2.5, 5.0), 0.22, 0.22), char_m, false, Vector3(_r.randf_range(-8, 8), _r.randf() * 180.0, _r.randf_range(-8, 8)))
+	w._patch(b3, 5.0, Color(0.04, 0.035, 0.03, 0.85), 0.0, 0.04)
+	_pickets(at.call(42.0, -5.0), at.call(54.0, -5.0))
+	# the well with its sweep between the houses
+	var wl := _on(Vector3(at.call(56.0, -5.0).x, 0, at.call(56.0, -5.0).y))
+	for e in [[Vector3(0, 0.4, -0.55), Vector3(1.2, 0.8, 0.1)], [Vector3(0, 0.4, 0.55), Vector3(1.2, 0.8, 0.1)], [Vector3(-0.55, 0.4, 0), Vector3(0.1, 0.8, 1.0)], [Vector3(0.55, 0.4, 0), Vector3(0.1, 0.8, 1.0)]]:
+		w.box(n, wl + e[0], e[1], Game.mat("Planks033B", 1.2, Color(0.3, 0.27, 0.23)), true)
+	w.cyl(n, wl + Vector3(2.2, 1.7, 0), 0.1, 3.4, Game.mat("Planks033B", 1.0, Color(0.3, 0.27, 0.23)), true)
+	var sweep: MeshInstance3D = w.box(n, wl + Vector3(1.3, 3.0, 0), Vector3(6.0, 0.1, 0.1), Game.mat("Planks033B", 1.0, Color(0.3, 0.27, 0.23)), false, Vector3(0, 0, -24))
+	sweep.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	w.cyl(n, wl + Vector3(-1.4, 2.1, 0), 0.012, 2.4, w.m_rust, false)
+	# the road: a sign at the turn off the south street, the bus stop, the village's name, a dead car
+	_sign(Vector3(-47.5, 0, 105.5), 90.0, "", "ДУБРОВКА  2", Color(0.1, 0.24, 0.5), Color(0.92, 0.92, 0.88), 1.4, 2.4, 2)
+	w.put("busstop2", w._o(2.4, "y", {"dirt": 0.7, "moss": 0.5}), Vector3(-36.0, 0, 107.0), 90.0)
+	_sign(Vector3(-39.5, 0, 106.2), 90.0, "BusStop_BusStop_0")
+	var s1: Vector2 = at.call(24.0, 3.6)
+	_sign(Vector3(s1.x, 0, s1.y), 139.4, "", "ДУБРОВКА", Color(0.86, 0.85, 0.8), Color(0.08, 0.08, 0.08), 1.6, 2.3, 2)
+	var s2: Vector2 = at.call(72.0, -3.6)
+	_sign(Vector3(s2.x, 0, s2.y), -40.6, "", "ДУБРОВКА", Color(0.86, 0.85, 0.8), Color(0.08, 0.08, 0.08), 1.6, 2.3, 2, 0.0, true)
+	var car: Vector2 = at.call(15.0, 2.8)
+	w.put("moskvich", w._o(4.2, "z", {"dirt": 1.0, "rust": 0.7, "sat": 0.6}), Vector3(car.x, 0, car.y), -25.0)
+	_power([Vector2(-47, 106), at.call(0.0, 4.5), at.call(70.0, 4.5), Vector2(-127, 206)], 28.0, 0.15)
+	# the wayside cross where the track meets the bog, with its little roof
+	var wc := _on(Vector3(-131.0, 0, 203.5))
+	var oak := Game.mat("Planks033B", 1.0, Color(0.26, 0.23, 0.2))
+	w.box(n, wc + Vector3(0, 1.8, 0), Vector3(0.16, 3.6, 0.16), oak)
+	w.box(n, wc + Vector3(0, 2.7, 0), Vector3(1.3, 0.14, 0.14), oak, false, Vector3(0, -40, 0))
+	w.box(n, wc + Vector3(0, 2.05, 0), Vector3(0.7, 0.12, 0.12), oak, false, Vector3(0, -40, -18))
+	var towel := Kit.cloth(Color(0.78, 0.74, 0.66), 0.4, true)          # an embroidered towel tied round it
+	for s in [-1.0, 1.0]:
+		var tw := MeshInstance3D.new()
+		var qm := QuadMesh.new()
+		qm.size = Vector2(0.16, 0.7)
+		tw.mesh = qm
+		tw.material_override = towel
+		tw.position = wc + Vector3(0, 2.35, 0) + Basis(Vector3.UP, deg_to_rad(-40)) * Vector3(s * 0.55, 0, 0.08)
+		tw.rotation_degrees = Vector3(0, -40, s * 4.0)
+		n.add_child(tw)
+	# the boardwalk over the bog round the north side to the porch
+	var zn := CHURCH.z - sz.z * 0.5 - 2.2
+	var xw := CHURCH.x - sz.x * 0.5 - 2.5
+	_walk([Vector2(-137.5, 208.0), Vector2(-140.0, zn), Vector2(xw, zn), Vector2(xw - 1.0, CHURCH.z - 4.5)])
+	# the churchyard fence, its gate towards the track
+	var gf := {"tint": Color(0.3, 0.26, 0.22), "rust": 1.0, "dirt": 0.8}
+	var yr := Rect2(yard.x - 7.0, yard.z - 6.5, 14.0, 14.5)
+	_fence(Vector2(yr.position.x, yr.position.y), Vector2(yr.end.x, yr.position.y), "grave_fence", 2.2, "x", gf, 0.12, false)
+	_fence(Vector2(yr.end.x, yr.position.y), Vector2(yr.end.x, yr.end.y), "grave_fence", 2.2, "x", gf, 0.12, false)
+	_fence(Vector2(yr.end.x, yr.end.y), Vector2(yr.position.x, yr.end.y), "grave_fence", 2.2, "x", gf, 0.12, false)
+	_fence(Vector2(yr.position.x, yr.end.y), Vector2(yr.position.x, yr.get_center().y + 1.2), "grave_fence", 2.2, "x", gf, 0.12, false)
+	_fence(Vector2(yr.position.x, yr.get_center().y - 1.2), Vector2(yr.position.x, yr.position.y), "grave_fence", 2.2, "x", gf, 0.12, false)
+
+## Planks laid across on short posts, from point to point.
+func _walk(pts: Array) -> void:
+	for i in pts.size() - 1:
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[i + 1]
+		var L := a.distance_to(b)
+		var d := (b - a) / L
+		var d3 := Vector3(d.x, 0, d.y)
+		var frame := Basis(d3, Vector3.UP, d3.cross(Vector3.UP))
+		var t := 0.0
+		while t < L:
+			if _r.randf() > 0.06:
+				var p := _on(Vector3(a.x + d.x * t, 0, a.y + d.y * t), 0.18 + _r.randf_range(-0.02, 0.02))
+				_board_xf.append(Transform3D(frame * Basis(Vector3.UP, _r.randf_range(-0.06, 0.06)) * Basis.from_scale(Vector3(0.24, 0.05, 1.3)), p))
+			t += 0.3
+		var k := 0.0
+		while k < L:
+			for s in [-0.55, 0.55]:
+				var q := _on(Vector3(a.x + d.x * k, 0, a.y + d.y * k) + frame.z * s, 0.0)
+				_board_xf.append(Transform3D(Basis.from_scale(Vector3(0.12, 0.5, 0.12)), q))
+			k += 2.0
+		var mid := _on(Vector3((a.x + b.x) / 2.0, 0, (a.y + b.y) / 2.0))
+		w._solid(mid + Vector3(0, 0.05, 0), Vector3(L, 0.26, 1.3), frame)
+
+# ---- the pump house: a yard behind chain-link, the power coming in, the van, the manholes that
+## give away the collector under the forest, the hatch fenced off
+func _pump_dress(n: Node3D) -> void:
+	var cl := {"dirt": 0.6, "rust": 0.5}
+	for seg in [[Vector2(45, -106), Vector2(59, -106)], [Vector2(64.5, -106), Vector2(72, -106)], [Vector2(72, -106), Vector2(72, -133)],
+			[Vector2(72, -133), Vector2(45, -133)], [Vector2(45, -133), Vector2(45, -106)]]:
+		_fence(seg[0], seg[1], "chainlink", 5.6, "z", cl, 0.1)
+	w.put("rustyfence", w._o(2.0, "x", {"dirt": 0.6}), Vector3(58.3, 0, -107.0), 70.0, false)
+	_sign(Vector3(57.6, 0, -105.4), 0.0, "", "НАСОСНАЯ СТАНЦИЯ №3\nГОРВОДОКАНАЛ", Color(0.1, 0.24, 0.5), Color(0.92, 0.92, 0.88), 1.7, 2.2, 2)
+	_sign(Vector3(65.6, 0, -105.4), 0.0, "NoEntry_NoEntry_0")
+	var g: float = w.ground.at(PUMP.x, PUMP.z)
+	w.put("elcab", w._o(1.5, "y", {"rust": 0.6, "dirt": 0.7}), Vector3(PUMP.x + 4.3, 0, PUMP.z + 2.0), -90.0)
+	_words(n, Vector3(PUMP.x + 3.82, g + 2.3, PUMP.z + 2.0), 90.0, "ОПАСНО!\nВЫСОКОЕ НАПРЯЖЕНИЕ", 0.12, Color(0.75, 0.6, 0.1), false, 1.3)
+	var tops := _power([Vector2(67.5, -78), Vector2(68.0, -104), Vector2(69.0, -116)], 26.0, 0.0)
+	if not tops.is_empty():
+		_cable(tops[-1], Vector3(PUMP.x + 3.9, g + 2.9, PUMP.z + 2.0), 0.3)
+	w.put("uaz452", w._o(4.4, "z", {"dirt": 1.0, "rust": 0.6, "sat": 0.6}), Vector3(53.5, 0, -110.5), 25.0)
+	var rust := w.m_rust as Material
+	for k in 3:
+		var pp: MeshInstance3D = w.cyl(n, _on(Vector3(48.5 + k * 1.15, 0, -128.0), 0.5), 0.5, 4.2, rust, true)
+		pp.rotation_degrees = Vector3(90, _r.randf_range(-6, 6), 0)
+	var drum: MeshInstance3D = w.cyl(n, _on(Vector3(69.0, 0, -127.5), 0.85), 0.85, 0.7, Game.mat("Planks033B", 1.2, Color(0.35, 0.3, 0.26)), true)
+	drum.rotation_degrees = Vector3(0, 0, 90)
+	# the line of the collector, read off the forest floor
+	for z in [-142.0, -163.0, -207.0, -228.0]:
+		w.put("manhole", w._o(0.85, "x"), Vector3(63.5, 0, z), _r.randf() * 360.0, false, Vector3.ZERO, -0.03)
+	var vent := Game.mat("Concrete035", 3.0, Color(0.55, 0.55, 0.52))
+	for z in [-152.0, -190.0, -221.0]:
+		var v := _on(Vector3(60.4, 0, z))
+		w.cyl(n, v + Vector3(0, 0.6, 0), 0.32, 1.2, vent, true)
+		w.cyl(n, v + Vector3(0, 1.26, 0), 0.52, 0.12, vent, false)
+	_sign(Vector3(67.0, 0, -139.0), 0.0, "", "ОХРАННАЯ ЗОНА\nКОЛЛЕКТОРА", Color(0.78, 0.62, 0.12), Color(0.08, 0.08, 0.08), 1.2, 1.6)
+	_sign(Vector3(67.5, 0, -250.0), 180.0, "", "ОХРАННАЯ ЗОНА\nКОЛЛЕКТОРА", Color(0.78, 0.62, 0.12), Color(0.08, 0.08, 0.08), 1.2, 1.6)
+	for seg in [[Vector2(59.5, -251.5), Vector2(59.5, -238.5)], [Vector2(59.5, -238.5), Vector2(67.5, -238.5)], [Vector2(67.5, -238.5), Vector2(67.5, -251.5)]]:
+		_fence(seg[0], seg[1], "rustyfence", 2.0, "x", {"dirt": 0.6}, 0.25, false)
 
 # ============================================================ what is written there
 const CAMP_LOG := """27 April 1986. The buses came at four in the morning. Two hundred and twelve children counted on, two hundred and twelve counted off. Lena from the third squad cried for her rabbit. We told them it was an exercise.

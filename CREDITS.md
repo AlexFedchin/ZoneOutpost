@@ -34,6 +34,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | BATTLER OF CLEAR SKY FROM STALKER | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/battler-of-clear-sky-from-stalker-f4ea82df0240419fb431b6c07bc4b7a8 |
 | Birch trees | Igor_K. | CC Attribution | https://sketchfab.com/3d-models/birch-trees-de6263e5400b4a52a795decf84f06575 |
 | Blackboard | barism09 | CC Attribution | https://sketchfab.com/3d-models/blackboard-34e922aab07a47df9f6032a8ac700cfd |
+| Booth | Vebis_V_stolb_GT | CC Attribution | https://sketchfab.com/3d-models/booth-ca8a8780279a46e0baedbcde27a91d48 |
 | Boy with a rocket | matousekfoto | CC Attribution | https://sketchfab.com/3d-models/boy-with-a-rocket-7b763758f2f1496fad68fc01f2cb9260 |
 | Bread | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/bread-131fadb7e5e0417598f203a0f5b96ffd |
 | Broken Slab | Akimkhan | CC Attribution | https://sketchfab.com/3d-models/broken-slab-0061f67f72a740debe33433c709fcba2 |
@@ -124,6 +125,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Metal door with intercom // Gameready PBR | ebuchij animeshnik | CC Attribution | https://sketchfab.com/3d-models/metal-door-with-intercom-gameready-pbr-ad33c57cfcd047bea0853d47a7d44f62 |
 | Mid Poly Dead Pine Tree | sujirour | CC Attribution | https://sketchfab.com/3d-models/mid-poly-dead-pine-tree-84b73e8b6efb4ca7b47409c89689927a |
 | Military Medical Cabinet | RquesT | CC Attribution | https://sketchfab.com/3d-models/military-medical-cabinet-1acbdf5ac43c49e8aad25390e548d0e2 |
+| Modular Russian Road Signs Pack (URBAN) | Unka II | CC Attribution | https://sketchfab.com/3d-models/modular-russian-road-signs-pack-urban-5d6e2672d73c44b3b0f7bf62e43fad55 |
 | Modular Sewer Pipes | FrodoUndead | CC Attribution | https://sketchfab.com/3d-models/modular-sewer-pipes-c83bcb9d892741d5ad90353239212691 |
 | monolith exo | bigagiga | CC Attribution | https://sketchfab.com/3d-models/monolith-exo-e33f3f8166e84b1c9a944161bbe796c3 |
 | Mosin Nagant M91 | Doink | CC Attribution | https://sketchfab.com/3d-models/mosin-nagant-m91-55c00242c4024307a761a89167e39a7c |
@@ -149,6 +151,9 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Old Office Desk | Hugo Hesseling | CC Attribution | https://sketchfab.com/3d-models/old-office-desk-0606394d21a24ef2891903cad678493c |
 | OLD PAINTED WOODEN WINDOWS | Colin.Greenall | CC Attribution | https://sketchfab.com/3d-models/old-painted-wooden-windows-c60a6fe181e1482d96f9412a20c4a390 |
 | Old Paper & Cardboard Boxes | TooManyDemons | CC Attribution | https://sketchfab.com/3d-models/old-paper-cardboard-boxes-72a4804f8a4d4de18e59abb60b81c54f |
+| Old Railway semaphore | Padre_UA.dn | CC Attribution | https://sketchfab.com/3d-models/old-railway-semaphore-39f5936ef592439d833f2a51937d0ce9 |
+| Old russian house | akiprensky | CC Attribution | https://sketchfab.com/3d-models/old-russian-house-857186ff54fd45ae85618c02ddd762c0 |
+| Old Russian House | Vodum Games | CC Attribution | https://sketchfab.com/3d-models/old-russian-house-5545835e67164fb49900a9aee589feee |
 | Old Rusted Bucket v3 | Coozy | CC Attribution | https://sketchfab.com/3d-models/old-rusted-bucket-v3-ca0755cc9e2d4dfd920e51b6ca9e1243 |
 | Old Rusty Shelving Unit Cabinet | jimbogies | CC Attribution | https://sketchfab.com/3d-models/old-rusty-shelving-unit-cabinet-912c22434f424537b62cb5545e4532a7 |
 | Old Sawed-Off Double Barrel Shotgun | Evan Petrov | CC Attribution | https://sketchfab.com/3d-models/old-sawed-off-double-barrel-shotgun-58008678adea46378d3fc3803625699b |
@@ -190,6 +195,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Pripyat light poles | Nicolai Kilstrup | CC Attribution | https://sketchfab.com/3d-models/pripyat-light-poles-7166d53851a54d2fb2bdbf2695694e10 |
 | Pripyat sign | MLGprogect | CC Attribution | https://sketchfab.com/3d-models/pripyat-sign-eef10a9395084d1683c00b02acefd878 |
 | PSX Low Poly Old Wooden Village Bench | Rakalyse | CC Attribution | https://sketchfab.com/3d-models/psx-low-poly-old-wooden-village-bench-162b888103154d5ebbba57797f29aa19 |
+| Radiation Sign Dirty Destroyed | seba0456 | CC Attribution | https://sketchfab.com/3d-models/radiation-sign-dirty-destroyed-e483a3a18aa344a8808ee8656dec9e1b |
 | radiation_sign | b4_cobra | CC Attribution | https://sketchfab.com/3d-models/radiation-sign-8196a304a204428c8506fcc3b99437a7 |
 | Radio_Vostok | olegolegperepelica | CC Attribution | https://sketchfab.com/3d-models/radio-vostok-e2343a38510f4ff78e9eaca9babc5969 |
 | Railroad with gondola car | Rogaliks | CC Attribution | https://sketchfab.com/3d-models/railroad-with-gondola-car-b9db9867b152434484270b336cae9a28 |
@@ -289,6 +295,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Weathered Concrete Barriers | Guy in a Poncho | CC Attribution | https://sketchfab.com/3d-models/weathered-concrete-barriers-58b198cf6f054a68882852924c6a2a2c |
 | Weathered Wall Objects / Game Ready / 4K | bralunit | CC Attribution | https://sketchfab.com/3d-models/weathered-wall-objects-game-ready-4k-8e4d09438dfb4df7a28f457fada6bef6 |
 | Whiskey and Wine Low-Poly Bottles | Helyeouka | CC Attribution | https://sketchfab.com/3d-models/whiskey-and-wine-low-poly-bottles-99999f032f624e8cb05651f041dbf8eb |
+| Wooden Gable Gazebo | city2025 | CC Attribution | https://sketchfab.com/3d-models/wooden-gable-gazebo-903d765c653b48b9b5b91f0c3eeea7aa |
 | Workbench | JJ Chalupnik | CC Attribution | https://sketchfab.com/3d-models/workbench-9634d6a81a494925a909512c8048f446 |
 | ZARYA FROM STALKER | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/zarya-from-stalker-eb09d342305e4ed3a014ab4a65c16774 |
 | Zhiguli Soviet Cars | spacelynxcanfly | CC Attribution | https://sketchfab.com/3d-models/zhiguli-soviet-cars-7c3f4bee5d37401d853d2206dc7859fc |

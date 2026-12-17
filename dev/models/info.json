@@ -2670,5 +2670,53 @@
   "licence": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/merc-4dc825873ef24fbaa04220060fe54432",
   "faces": 25851
+ },
+ "rail_signal": {
+  "uid": "39f5936ef592439d833f2a51937d0ce9",
+  "title": "Old Railway semaphore",
+  "author": "Padre_UA.dn",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-railway-semaphore-39f5936ef592439d833f2a51937d0ce9",
+  "faces": 7396
+ },
+ "road_signs": {
+  "uid": "5d6e2672d73c44b3b0f7bf62e43fad55",
+  "title": "Modular Russian Road Signs Pack (URBAN)",
+  "author": "Unka II",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/modular-russian-road-signs-pack-urban-5d6e2672d73c44b3b0f7bf62e43fad55",
+  "faces": 10934
+ },
+ "izba_blue": {
+  "uid": "857186ff54fd45ae85618c02ddd762c0",
+  "title": "Old russian house",
+  "author": "akiprensky",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-russian-house-857186ff54fd45ae85618c02ddd762c0",
+  "faces": 5589
+ },
+ "izba_grey": {
+  "uid": "5545835e67164fb49900a9aee589feee",
+  "title": "Old Russian House",
+  "author": "Vodum Games",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-russian-house-5545835e67164fb49900a9aee589feee",
+  "faces": 10318
+ },
+ "line_booth": {
+  "uid": "ca8a8780279a46e0baedbcde27a91d48",
+  "title": "Booth",
+  "author": "Vebis_V_stolb_GT",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/booth-ca8a8780279a46e0baedbcde27a91d48",
+  "faces": 3980
+ },
+ "gazebo": {
+  "uid": "903d765c653b48b9b5b91f0c3eeea7aa",
+  "title": "Wooden Gable Gazebo",
+  "author": "city2025",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/wooden-gable-gazebo-903d765c653b48b9b5b91f0c3eeea7aa",
+  "faces": 5307
  }
 }
