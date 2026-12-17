@@ -26,6 +26,8 @@ const MODELS := {
 	"freedom": ["res://assets/m/freedom.glb", "xr", 1.82],
 	"soldier": ["res://assets/m/soldier.glb", "xr", 1.82],
 	"exo": ["res://assets/m/exo.glb", "xr", 1.92],
+	"seva": ["res://assets/m/seva.glb", "xr", 1.82],
+	"merc_hood": ["res://assets/m/merc_hood.glb", "xr", 1.82],
 	"stzombie": ["res://assets/m/stzombie.glb", "xr", 1.82],
 	"brute": ["res://assets/m/brute.glb", "brute", 1.45],
 	"bloodsucker": ["res://assets/m/bloodsucker.glb", "xr", 2.0],

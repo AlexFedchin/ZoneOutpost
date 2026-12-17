@@ -4,7 +4,7 @@ extends Node3D
 ## that stands on it, plus the mask that says what is asphalt, pavement or dirt.
 ## Grid: 1 m heights, 0.5 m mask, over the playable square (±HALF).
 
-const HALF := 172
+const HALF := 260
 const N := HALF * 2 + 1
 const M := HALF * 4
 const PAVE_W := 1.9
@@ -30,7 +30,8 @@ func _init() -> void:
 
 ## buildings: [[center Vector3, half Vector2, yaw rad]], streets: [[a, b, width, kind]]
 ## kind: "road" (with pavements), "drive" (no pavements), "dirt"
-func prepare(buildings: Array, streets: Array, dirt_spots: Array) -> void:
+## flats: [[center Vector3, half Vector2, yaw rad]] levelled like a building's plot, without a building on them
+func prepare(buildings: Array, streets: Array, dirt_spots: Array, flats: Array = []) -> void:
 	h.resize(N * N); _flat.resize(N * N); _flat.fill(1.0)
 	mask.resize(M * M * 3); mask.fill(0)
 	blocked.resize(M * M); blocked.fill(0)
@@ -39,6 +40,8 @@ func prepare(buildings: Array, streets: Array, dirt_spots: Array) -> void:
 	current = self
 	for b in buildings:
 		_raster_building(b[0], b[1], b[2])
+	for f in flats:
+		_raster_flat(f[0], f[1], f[2])
 	for iz in N:
 		for ix in N:
 			var x := ix - HALF
@@ -76,6 +79,17 @@ func _raster_building(c: Vector3, half: Vector2, yaw: float) -> void:
 			if q < 3.0:
 				var j := (iz * M + ix) * 2
 				litter[j] = maxi(litter[j], int((1.0 - q / 3.0) * 255.0))
+
+func _raster_flat(c: Vector3, half: Vector2, yaw: float) -> void:
+	var r := half.length() + 7.0
+	var cs := cos(yaw)
+	var sn := sin(yaw)
+	for iz in range(maxi(0, int(c.z - r) + HALF), mini(N, int(c.z + r) + HALF + 1)):
+		for ix in range(maxi(0, int(c.x - r) + HALF), mini(N, int(c.x + r) + HALF + 1)):
+			var dx := ix - HALF - c.x
+			var dz := iz - HALF - c.z
+			var q := Vector2(maxf(0.0, absf(dx * cs - dz * sn) - half.x), maxf(0.0, absf(dx * sn + dz * cs) - half.y))
+			_flat[iz * N + ix] = minf(_flat[iz * N + ix], smoothstep(1.2, 8.0, q.length()))
 
 func _raster_street(a: Vector2, b: Vector2, width: float, kind: String) -> void:
 	var dir := (b - a).normalized()
@@ -250,7 +264,7 @@ func _mesh(v: PackedVector3Array, nn: PackedVector3Array, tg: PackedFloat32Array
 
 ## Coarse land from the edge of the playable square to the horizon.
 func _outskirts(m: Material) -> void:
-	var rings := [HALF, HALF + 8, HALF + 30, 300, 520, 1100, 2600]
+	var rings := [HALF, HALF + 8, HALF + 30, 380, 600, 1100, 2600]
 	var v := PackedVector3Array()
 	var nn := PackedVector3Array()
 	var tg := PackedFloat32Array()

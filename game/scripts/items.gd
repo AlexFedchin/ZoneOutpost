@@ -10,6 +10,7 @@ const THINGS := {
 	"scrap copper": [35, "Stripped from the walls. Always worth something."], "canned food": [25, "The label says beef. The label is thirty years old."],
 	"vodka": [40, "Against the radiation, they say."], "old radio": [90, "It might even work."], "gas mask filter": [60, "Unused, still sealed."],
 	"Soviet medals": [150, "Somebody's whole war."], "anomalous crystal": [600, "Warm to the touch. Don't keep it in your pocket."],
+	"old icon": [2400, "St Nicholas, painted on wood. Father Mikhail asked for it to be carried out of the Zone."],
 }
 # what a mutant has that somebody will pay for
 # (only about a third of the dead have anything worth cutting: see CUT_CHANCE, so each part pays more)
@@ -37,6 +38,9 @@ const SUITS := {
 	"exo": ["Exoskeleton", 12000, 0.70, 0.35, 28.0, "exo", 8, "Servos, steel and a sealed helmet. Almost nothing gets through; you carry it on your own legs."],
 	"ozk": ["OZK radiation suit", 1500, 0.05, 0.70, 4.0, "ozk", 0, "Army rubber with a sealed hood: 70 % less radiation, and no protection at all from teeth."],
 	"ecolog": ["SSP-99 Ecologist", 4800, 0.20, 0.85, 7.0, "ecolog", 5, "The scientists' sealed suit, with its own air. Radiation hardly gets in."],
+	# found, never sold (not in SUIT_LINES): the sealed army wagon and Krot's stash (outlands.gd)
+	"seva": ["SEVA suit", 9500, 0.45, 0.75, 9.0, "seva", 99, "A closed suit from the plant's laboratory: its own air, a ceramic vest under the rubber. Radiation barely gets in, and teeth don't either."],
+	"merc_hood": ["Smuggler's hooded suit", 5600, 0.42, 0.35, 7.5, "merc_hood", 99, "Krot's suit for the runs: a hood, a filter mask and a plate carrier. Quiet cloth, and it stops more than it looks."],
 }
 # Kuzmich has them one at a time: the first one of each line that you don't have yet, once its day has come
 # (the radiation suits only after the story has sent you to the school's lab)
@@ -267,7 +271,7 @@ const CARRY_SLOW := 45.0          # 60 % speed here
 const CARRY_HEAVY := 50.0         # no sprinting or jumping above this
 const CARRY_MAX := 60.0           # nothing more goes in
 
-const _KG := {"scrap copper": 1.5, "canned food": 0.4, "vodka": 0.6, "old radio": 2.5, "gas mask filter": 0.3, "Soviet medals": 0.1,
+const _KG := {"old icon": 1.2, "scrap copper": 1.5, "canned food": 0.4, "vodka": 0.6, "old radio": 2.5, "gas mask filter": 0.3, "Soviet medals": 0.1,
 	"anomalous crystal": 0.5, "dog claw": 0.3, "tushkano carcass": 1.2, "husk hand": 1.5, "snork foot": 2.0, "brute heart": 6.0,
 	"mutant eye": 0.2, "mutant gland": 0.6, "bloodsucker tentacle": 1.4, "anti-rad": 0.05, "medkit": 0.3}
 const _ROUND_KG := {"12 gauge": 0.045, "7.62x54R": 0.024, "9x39": 0.023, "7.62x39": 0.017, "5.45x39": 0.011, "5.56x45": 0.012,

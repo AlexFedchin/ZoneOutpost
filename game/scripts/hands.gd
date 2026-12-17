@@ -660,6 +660,16 @@ class MapPage extends Control:
 			for mk in jobs.markers():
 				if mk["pos"] != Vector3.INF:
 					Minimap.rhomb(self, _to(mk["pos"]).clamp(lo, hi), 9.0, PropUi.GLOW, false)
+		var sites = feats.get("Sites") if feats is Dictionary else null
+		if sites and sites.has_method("map_marks"):          # the places past the district: "?" until you have been there
+			for mk in sites.map_marks():
+				var c := _to(mk["pos"])
+				if not r.has_point(c):
+					continue
+				draw_arc(c, 7.0, 0, TAU, 16, Color(PropUi.GLOW, 0.9 if mk["seen"] else 0.5), 2.0, true)
+				var t := str(mk["title"])
+				draw_string_outline(f, c + Vector2(11, 6), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 5, Color(0, 0, 0, 0.85))
+				draw_string(f, c + Vector2(11, 6), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(PropUi.BRIGHT, 0.9 if mk["seen"] else 0.55))
 		for m in Minimap.missions_of(get_tree()):
 			var p: Vector3 = m.get("pos", Vector3.INF)
 			if p == Vector3.INF:

@@ -1,0 +1,20 @@
+[
+ {"name": "camp_nw", "hour": 11, "from": [-150, 1.8, -105], "look": [-185, 3, -150]},
+ {"name": "camp_gate", "hour": 11, "from": [-166, 1.8, -135], "look": [-170, 3.5, -170]},
+ {"name": "camp_square", "hour": 15, "from": [-158, 1.8, -160], "look": [-171, 1.6, -195]},
+ {"name": "camp_office", "hour": 15, "from": [-180, 1.8, -158], "look": [-191, 1.4, -162]},
+ {"name": "train_wreck", "hour": 14, "from": [188, 2.2, -62], "look": [205, 1.5, -35]},
+ {"name": "train_loco", "hour": 14, "from": [196, 2.0, -78], "look": [214, 1.0, -62]},
+ {"name": "train_wagon", "hour": 14, "from": [214, 2.0, 2], "look": [205, 2.0, -6]},
+ {"name": "train_inside", "hour": 14, "from": [205.9, 3.0, -6.5], "look": [204.6, 1.8, -2.5], "torch": 1},
+ {"name": "church_s", "hour": 16, "from": [-100, 1.8, 165], "look": [-120, 4, 215]},
+ {"name": "church_near", "hour": 17, "from": [-128, 1.8, 203], "look": [-152, 6, 214]},
+ {"name": "church_porch", "hour": 18, "from": [-175, 1.8, 222], "look": [-165, 3, 214]},
+ {"name": "pumphouse", "hour": 13, "from": [57, 1.8, -103], "look": [62, 1.8, -118]},
+ {"name": "pump_hall", "hour": 13, "from": [59.5, -3.2, -118.5], "look": [63.5, -4.0, -128], "torch": 1},
+ {"name": "tunnel", "hour": 13, "from": [63.5, -3.4, -136], "look": [63.5, -3.6, -175], "torch": 1},
+ {"name": "drowned", "hour": 13, "from": [63.0, -3.4, -176], "look": [63.5, -4.4, -190], "torch": 1},
+ {"name": "den", "hour": 13, "from": [60.4, -3.4, -163.5], "look": [54, -4.2, -168], "torch": 1},
+ {"name": "nest", "hour": 13, "from": [64.5, -3.3, -216], "look": [72, -4.5, -216], "torch": 1},
+ {"name": "hatch", "hour": 12, "from": [66, 1.8, -254], "look": [63.5, -0.5, -244]}
+]

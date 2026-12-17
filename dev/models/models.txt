@@ -329,3 +329,19 @@ lattice500 fbf08b82a2ed45068af45e8d90fb7dce
 warehouses3 320c272513a94c0482dbb3c4e79d61f5
 workshall b4d910795c064965887bc9d16e999ce6
 halls3 a4b6df22356b4865914d8170f7465bf6
+
+# the outlands (world/outlands.gd): the train, the pioneer camp, the church on the bog, the storm collector
+loco_chme3 772d07031ae24cfabb94a567ef690f13
+tank_wagon 447638ae939d4be98408324b17e3d3bf
+gondola b9db9867b152434484270b336cae9a28
+rail_old 4c2803efa7eb4a21bc66df35e7cbd24a
+camp_barrack 4698da01d68f4b21902110209aff59cc
+pumphouse 0115aadf36ad48aa8566398ca74dc2a9
+valve_wheel 629d9deb3e4e4ac6af28c8136933a919
+rusty_pipes c83bcb9d892741d5ad90353239212691
+church_ruin c95d57412b5c45218b244626830ad877
+grave_props ae35b6086e0b45d3941a61086b5e3d10
+grave_fence 77db3e5c976446619d60488e8ccc3ed3
+boy_rocket 7b763758f2f1496fad68fc01f2cb9260
+seva 0942ffe4aba6497f989f82761677bd34
+merc_hood 4dc825873ef24fbaa04220060fe54432

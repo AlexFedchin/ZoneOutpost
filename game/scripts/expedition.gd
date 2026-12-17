@@ -1607,7 +1607,7 @@ func selftest() -> void:
 		if not NavigationServer3D.map_get_path(get_world_3d().navigation_map, START, _on_way(40.0), true).is_empty():
 			break
 	var nmap := get_world_3d().navigation_map
-	print("[test] navmesh: %d polygons, %d regions on the map, iteration %d, active %s, closest to START %s" % [navigation_mesh.get_polygon_count(), NavigationServer3D.map_get_regions(nmap).size(), NavigationServer3D.map_get_iteration_id(nmap), NavigationServer3D.map_is_active(nmap), NavigationServer3D.map_get_closest_point(nmap, START)])
+	print("[test] navmesh: %d polygons, %d regions on the map, iteration %d, active %s, closest to START %s" % [nav_polygons(), NavigationServer3D.map_get_regions(nmap).size(), NavigationServer3D.map_get_iteration_id(nmap), NavigationServer3D.map_is_active(nmap), NavigationServer3D.map_get_closest_point(nmap, START)])
 	print("[test] built in %d ms; the land is %d m wide, trees: see above" % [_build_ms, int(HALF * 2)])
 	print("[test] START %s, yaw %.2f; way %.0f m long; tower at %s (floor y %.2f), Heart at %s" % [START, START_YAW, _cum[-1], TOWER, _floor, _heart_pos])
 	var shell := (get_node("CoolingTower") as MeshInstance3D).get_aabb()

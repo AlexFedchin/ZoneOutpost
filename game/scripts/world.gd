@@ -8,7 +8,7 @@ extends NavigationRegion3D
 signal baked
 
 const CrateScript := preload("res://scripts/crate.gd")
-const HALF := 172.0         # playable area (walls at ±HALF, deep in the forest)
+const HALF := 260.0         # playable area (walls at ±HALF, deep in the forest)
 const ROAD_X := 110.0       # the highway runs north-south here
 const BASE := 14.0          # rough radius of the camp around the fire
 const CAMP := Vector3(6, 0, 12)                  # the campfire
@@ -62,6 +62,8 @@ var _wins := {}                                 # label -> [[centre, width, heig
 var _boards: MultiMeshInstance3D
 var _boards_level := 0
 var _lamps: Array[Vector3] = []                    # where the lamp posts stand (the trolleybus wires hang from them)
+var outlands                                       # the places past the district (outlands.gd)
+var sites := {}                                    # what moves there, for sites.gd
 
 
 func _init_lot() -> void:
@@ -89,13 +91,17 @@ func build() -> void:
 	await _stage(0.05, "Asking the way to Pripyat")
 	_streets()
 	_buildings()
+	outlands = preload("res://scripts/outlands.gd").new()
+	outlands.w = self
+	outlands.plan()
 	await _stage(0.25, "Reading the old map")
 	ground = Ground.new()
 	var spots := [[Vector2(CAMP.x, CAMP.z), 13.0], [Vector2(0, -14), 7.0], [Vector2(34, 0), 7.0], [Vector2(-7, 2), 6.0], [Vector2(10, -6), 6.0]]
 	for f in footprints:
 		var front: Vector3 = Basis(Vector3.UP, f[2]) * Vector3(0, 0, (f[1] as Vector2).y + 2.0)
 		spots.append([Vector2(f[0].x + front.x, f[0].z + front.z), 4.5])
-	ground.prepare(footprints, streets, spots)
+	spots.append_array(outlands.spots)
+	ground.prepare(footprints, streets, spots, outlands.flats)
 	add_child(ground)
 	ground.build(_body)
 	_cut_land(Rect2(-86, 40, 4, 4))              # in the school's library: the way down to the lab
@@ -116,6 +122,8 @@ func build() -> void:
 	_distant()
 	_heli()
 	_deadwood()
+	outlands.build()
+	sites = outlands.sites
 	await _vegetation()
 	ground.finish()
 	_bounds()
@@ -260,6 +268,12 @@ func put_any(list: Array, pos: Vector3, yaw := 0.0, solid := true) -> Vector3:
 	return Vector3.ZERO
 
 
+## The navmesh. One piece: baked in pieces (NAV_CHUNKS > 1) their seams didn't join reliably, so
+## the map stays one mesh, kept under Recast's vertex limit by leaving the far forest's trunks out
+## (see _trunk_shape). The geometry is read once and baked on a thread.
+const NAV_CHUNKS := 1
+var _nav_left := 0
+
 func bake_async() -> void:
 	var nm := NavigationMesh.new()
 	nm.cell_size = 0.2
@@ -270,10 +284,37 @@ func bake_async() -> void:
 	nm.agent_max_slope = 40.0
 	nm.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	nm.geometry_collision_mask = Game.LAYER_WORLD
-	nm.filter_baking_aabb = AABB(Vector3(-HALF, -6, -HALF), Vector3(HALF * 2, 16.75, HALF * 2))      # up to the boiler house roof (and its stairs)
-	navigation_mesh = nm
-	bake_finished.connect(_on_baked, CONNECT_ONE_SHOT)
-	bake_navigation_mesh(true)
+	navigation_mesh = NavigationMesh.new()          # (empty: the pieces are regions of their own)
+	# The border is rounded up to whole cells (2 m / 0.2 m isn't exact in floating point), which can
+	# leave up to a cell on either side between two pieces: let the map join edges that far apart.
+	NavigationServer3D.map_set_edge_connection_margin(get_world_3d().navigation_map, 0.6)
+	var src := NavigationMeshSourceGeometryData3D.new()
+	NavigationServer3D.parse_source_geometry_data(nm, src, self)
+	var size := HALF * 2.0 / NAV_CHUNKS
+	var border := 2.0                                # (a whole number of cells)
+	_nav_left = NAV_CHUNKS * NAV_CHUNKS
+	for i in NAV_CHUNKS:
+		for j in NAV_CHUNKS:
+			var cm: NavigationMesh = nm.duplicate()
+			cm.border_size = border
+			# from the storm collector (floor -5) up to the boiler house roof (and its stairs)
+			cm.filter_baking_aabb = AABB(Vector3(-HALF + i * size - border, -7, -HALF + j * size - border), Vector3(size + border * 2.0, 17.75, size + border * 2.0))
+			var r := NavigationRegion3D.new()
+			r.name = "Nav%d%d" % [i, j]
+			add_child(r)
+			NavigationServer3D.bake_from_source_geometry_data_async(cm, src, func() -> void:
+				r.navigation_mesh = cm
+				_nav_left -= 1
+				if _nav_left == 0:
+					_on_baked())
+
+## Polygons in all the pieces of the navmesh.
+func nav_polygons() -> int:
+	var n := 0
+	for c in get_children():
+		if c is NavigationRegion3D and c.navigation_mesh:
+			n += c.navigation_mesh.get_polygon_count()
+	return n
 
 func street_point() -> Vector3:
 	if rng.randf() < 0.25:
@@ -288,6 +329,15 @@ func street_point() -> Vector3:
 		_: return Vector3(d, 0, t)
 
 func _on_baked() -> void:
+	# the pieces reach the map at its next sync: paths asked for before that come back empty
+	# (the map is rebuilt on its own thread: wait until it answers, at most ten seconds)
+	var map := get_world_3d().navigation_map
+	var t0 := Time.get_ticks_msec()
+	for i in 600:
+		await get_tree().physics_frame
+		if NavigationServer3D.map_get_closest_point_owner(map, Vector3(0, 0, 0)).is_valid():
+			break
+	print("[world] navmesh in %d pieces, %d polygons; the map took %d ms to take them" % [NAV_CHUNKS * NAV_CHUNKS, nav_polygons(), Time.get_ticks_msec() - t0])
 	baked.emit()
 
 func _shelter_in(body: Node) -> void:
@@ -2119,7 +2169,7 @@ func _vegetation() -> void:
 		while z < 330.0:
 			var p := Vector2(x + rng.randf_range(-2.3, 2.3), z + rng.randf_range(-2.3, 2.3))
 			var out := maxf(absf(p.x), absf(p.y))
-			z += step if out < 220.0 else step * 1.35
+			z += step if out < HALF + 20.0 else step * 1.35
 			var wobble := 4.0 + 8.0 * (0.5 + 0.5 * sin(p.x * 0.045 + 1.3) * cos(p.y * 0.06 - 0.4))
 			if dist.grow(-wobble).has_point(p) or not _free(p):
 				continue
@@ -2237,7 +2287,28 @@ func _grass(leaf: Dictionary) -> void:
 				Kit.add(it, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.6, 1.25)), Vector3(q.x, ground.at(q.x, q.y) - 0.03, q.y)))
 	print("[world] grass: ", count)
 
+## Trunks far out in the forest (past NAV_TREES m) stand in a body of their own, outside this
+## node: they stop you and the mutants, but the navmesh doesn't cut a hole for each of them
+## (thousands of holes are more than one Recast mesh can hold).
+const NAV_TREES := 160.0
+var _far_trunks: StaticBody3D
+
 func _trunk_shape(p: Vector2, r: float, h: float) -> void:
+	if maxf(absf(p.x), absf(p.y)) > NAV_TREES:
+		if _far_trunks == null:
+			_far_trunks = StaticBody3D.new()
+			_far_trunks.name = "FarTrunks"
+			_far_trunks.collision_layer = _body.collision_layer
+			_far_trunks.collision_mask = 0
+			get_parent().add_child.call_deferred(_far_trunks)
+		var fc := CollisionShape3D.new()
+		var fs := CylinderShape3D.new()
+		fs.radius = r
+		fs.height = h
+		fc.shape = fs
+		fc.position = Vector3(p.x, h / 2.0 + ground.at(p.x, p.y), p.y)
+		_far_trunks.add_child(fc)
+		return
 	var col := CollisionShape3D.new()
 	var sh := CylinderShape3D.new()
 	sh.radius = r
@@ -2749,12 +2820,19 @@ func check_places() -> Array[String]:
 	var from := Game.camp if Game.camp != Vector3.ZERO else CAMP
 	for id in _mine:
 		var p: Vector3 = Game.places[id]["pos"]
-		var path := NavigationServer3D.map_get_path(map, from, p, true)
+		var q := NavigationPathQueryParameters3D.new()     # (no cap on the polygons searched: the far places are more than the default 4096 away)
+		q.map = map
+		q.start_position = from
+		q.target_position = p
+		q.path_search_max_polygons = 0
+		var res := NavigationPathQueryResult3D.new()
+		NavigationServer3D.query_path(q, res)
+		var path := res.path
 		var off := 999.0
 		if not path.is_empty():
 			var e: Vector3 = path[-1]
 			off = Vector2(e.x - p.x, e.z - p.z).length() if absf(e.y - p.y) < 1.6 else 998.0       # (a floor above or below is not "there")
-		out.append("%s %s r=%.0f: %s" % [id, p, Game.places[id]["r"], "reachable" if off <= 2.0 else "NOT reachable (path ends %.1f m away, %d points)" % [off, path.size()]])
+		out.append("%s %s r=%.0f: %s" % [id, p, Game.places[id]["r"], "reachable" if off <= 2.0 else "NOT reachable (path ends %.1f m away at %s, %d points)" % [off, (path[-1] as Vector3).snapped(Vector3.ONE * 0.1) if not path.is_empty() else Vector3.INF, path.size()]])
 	return out
 
 ## A soft-edged stain on the ground (it follows the land).

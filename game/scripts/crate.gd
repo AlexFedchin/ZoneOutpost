@@ -71,6 +71,14 @@ func interact(_player) -> void:
 					continue
 				Items.give(gid, 1)
 				got.append(Items.title(gid))
+			"give":                              # anything Items knows (a suit, anti-rads), the way the shop hands it over
+				var id: String = c["id"]
+				var n := int(c.get("n", 1))
+				if Bag.room(id, n) < n:
+					left.append(c)
+					continue
+				Items.give(id, n)
+				got.append(("%d x " % n if n > 1 else "") + Items.title(id))
 			"medkit":
 				if Bag.room("medkit", 1) < 1:
 					left.append(c)

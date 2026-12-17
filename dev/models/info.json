@@ -2558,5 +2558,117 @@
   "licence": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/davtashen-works-halls-tiny-yerevan-a4b6df22356b4865914d8170f7465bf6",
   "faces": 3284
+ },
+ "loco_chme3": {
+  "uid": "772d07031ae24cfabb94a567ef690f13",
+  "title": "chme3",
+  "author": "RegionChaos",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/chme3-772d07031ae24cfabb94a567ef690f13",
+  "faces": 37338
+ },
+ "tank_wagon": {
+  "uid": "447638ae939d4be98408324b17e3d3bf",
+  "title": "Вагон цистерна для поезда",
+  "author": "Ford mondeo",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/447638ae939d4be98408324b17e3d3bf",
+  "faces": 50155
+ },
+ "gondola": {
+  "uid": "b9db9867b152434484270b336cae9a28",
+  "title": "Railroad with gondola car",
+  "author": "Rogaliks",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/railroad-with-gondola-car-b9db9867b152434484270b336cae9a28",
+  "faces": 73309
+ },
+ "rail_old": {
+  "uid": "4c2803efa7eb4a21bc66df35e7cbd24a",
+  "title": "abandoned railroad",
+  "author": "gav",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/abandoned-railroad-4c2803efa7eb4a21bc66df35e7cbd24a",
+  "faces": 5400
+ },
+ "camp_barrack": {
+  "uid": "4698da01d68f4b21902110209aff59cc",
+  "title": "Old Soviet Wooden House – 3D Model",
+  "author": "dimmeyster",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-soviet-wooden-house-3d-model-4698da01d68f4b21902110209aff59cc",
+  "faces": 21308
+ },
+ "pumphouse": {
+  "uid": "0115aadf36ad48aa8566398ca74dc2a9",
+  "title": "Old Brick Utility Building – Low Poly",
+  "author": "navago",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-brick-utility-building-low-poly-0115aadf36ad48aa8566398ca74dc2a9",
+  "faces": 639
+ },
+ "valve_wheel": {
+  "uid": "629d9deb3e4e4ac6af28c8136933a919",
+  "title": "Rusty Industrial Valve Wheel 3D Model",
+  "author": "Poligonik",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/rusty-industrial-valve-wheel-3d-model-629d9deb3e4e4ac6af28c8136933a919",
+  "faces": 3372
+ },
+ "rusty_pipes": {
+  "uid": "c83bcb9d892741d5ad90353239212691",
+  "title": "Modular Sewer Pipes",
+  "author": "FrodoUndead",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/modular-sewer-pipes-c83bcb9d892741d5ad90353239212691",
+  "faces": 37416
+ },
+ "church_ruin": {
+  "uid": "c95d57412b5c45218b244626830ad877",
+  "title": "Church - Abandoned",
+  "author": "reramil",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/church-abandoned-c95d57412b5c45218b244626830ad877",
+  "faces": 14202
+ },
+ "grave_props": {
+  "uid": "ae35b6086e0b45d3941a61086b5e3d10",
+  "title": "Graveyard props",
+  "author": "max_imum",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/graveyard-props-ae35b6086e0b45d3941a61086b5e3d10",
+  "faces": 2302
+ },
+ "grave_fence": {
+  "uid": "77db3e5c976446619d60488e8ccc3ed3",
+  "title": "updated grave fence",
+  "author": "hollie154",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/updated-grave-fence-77db3e5c976446619d60488e8ccc3ed3",
+  "faces": 16864
+ },
+ "boy_rocket": {
+  "uid": "7b763758f2f1496fad68fc01f2cb9260",
+  "title": "Boy with a rocket",
+  "author": "matousekfoto",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/boy-with-a-rocket-7b763758f2f1496fad68fc01f2cb9260",
+  "faces": 399999
+ },
+ "seva": {
+  "uid": "0942ffe4aba6497f989f82761677bd34",
+  "title": "seva",
+  "author": "Brashka",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/seva-0942ffe4aba6497f989f82761677bd34",
+  "faces": 3730
+ },
+ "merc_hood": {
+  "uid": "4dc825873ef24fbaa04220060fe54432",
+  "title": "Merc",
+  "author": "3dmodelsst",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/merc-4dc825873ef24fbaa04220060fe54432",
+  "faces": 25851
  }
 }

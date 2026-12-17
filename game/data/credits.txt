@@ -15,6 +15,7 @@ Abandoned children's slide - sergeilihandristov - CC Attribution
 Abandoned Garage Block Rusty Ruined Game-Ready - olegolegperepelica - CC Attribution
 Abandoned Generic Sedan 1 - Game Ready - Rashad Ibrahimli - CC Attribution
 Abandoned Playground - sergeilihandristov - CC Attribution
+abandoned railroad - gav - CC Attribution
 Abandoned Soviet Garages Pack Game-Ready - olegolegperepelica - CC Attribution
 Abandoned Soviet Generator (Game Ready UE5 Prop) - olegolegperepelica - CC Attribution
 AKMN - suspensy - CC Attribution
@@ -31,6 +32,7 @@ Basketball Hoop Panel - Nimrod Assaf - CC Attribution
 BATTLER OF CLEAR SKY FROM STALKER - 3dmodelsst - CC Attribution
 Birch trees - Igor_K. - CC Attribution
 Blackboard - barism09 - CC Attribution
+Boy with a rocket - matousekfoto - CC Attribution
 Bread - 3dmodelsst - CC Attribution
 Broken Slab - Akimkhan - CC Attribution
 Broken Zil 131 3D model - Dzikus - CC Attribution
@@ -42,6 +44,8 @@ Campfire - Mandrake - CC Attribution
 Cans - Dirty and Crumpled 3 Piece Set - Sunbox Games - CC Attribution
 Carpet "Lenin" - BronzeSmurf - CC Attribution
 Chernobyl Nuclear Power Plant - rosser12345678910 - CC Attribution
+chme3 - RegionChaos - CC Attribution
+Church - Abandoned - reramil - CC Attribution
 Circular Barbed Wire - GameDevMoot - CC Attribution
 Condensed_milk - 3dmodelsst - CC Attribution
 Conserve - 3dmodelsst - CC Attribution
@@ -83,6 +87,7 @@ Game Ready - Dirty Old Toilet - Allan-Jay Branscombe - CC Attribution
 GP-5 gas mask - Mirai - CC Attribution
 GP-5 Gask Mask Kit - Kane Griffiths - CC Attribution
 Grass pack (lowpoly, game-ready) - LOLIPOP - CC Attribution
+Graveyard props - max_imum - CC Attribution
 Gun Rack - Javier_Fernandez - CC Attribution
 Gym Props. Mat and push-up equipment - draakon_4d - CC Attribution
 Heap of rubble Куча щебня - Mike - CC Attribution
@@ -113,9 +118,11 @@ Medical Tent - Aidan Callaghan - CC Attribution
 Medkit_army - 3dmodelsst - CC Attribution
 Medkit_low - 3dmodelsst - CC Attribution
 Merc - 3dmodelsst - CC Attribution
+Merc - 3dmodelsst - CC Attribution
 Metal door with intercom // Gameready PBR - ebuchij animeshnik - CC Attribution
 Mid Poly Dead Pine Tree - sujirour - CC Attribution
 Military Medical Cabinet - RquesT - CC Attribution
+Modular Sewer Pipes - FrodoUndead - CC Attribution
 monolith exo - bigagiga - CC Attribution
 Mosin Nagant M91 - Doink - CC Attribution
 Moskvitch (low poly) - pinokio21 - CC Attribution
@@ -130,6 +137,7 @@ Old Bath (Старая ванна) - Tekila_ - CC Attribution
 old bicycle - atemporall - CC Attribution
 old boiler - lulaa - CC Attribution
 Old Brick Building - Frid.blend - CC Attribution
+Old Brick Utility Building – Low Poly - navago - CC Attribution
 Old Broken Chair - LuckyMan2337 - CC Attribution
 Old dirty mattress - KIFIR - CC Attribution
 Old Electrical Switchboard - 3DWALKABOUT - CC Attribution
@@ -152,6 +160,7 @@ Old Soviet Gas Stove - shaqsh - CC Attribution
 Old soviet sideboard - dashkilya - CC Attribution
 Old soviet table // Gameready PBR - ebuchij animeshnik - CC Attribution
 Old Soviet Telephone - Ruslan Maer - CC Attribution
+Old Soviet Wooden House – 3D Model - dimmeyster - CC Attribution
 Old Suitcase - Amarveer - CC Attribution
 Old Tires - Dirt (Low Poly) - Berk Gedik - CC Attribution
 Old tree - evolveduk - CC Attribution
@@ -181,11 +190,13 @@ Pripyat sign - MLGprogect - CC Attribution
 PSX Low Poly Old Wooden Village Bench - Rakalyse - CC Attribution
 radiation_sign - b4_cobra - CC Attribution
 Radio_Vostok - olegolegperepelica - CC Attribution
+Railroad with gondola car - Rogaliks - CC Attribution
 RBM. Radio station (USSR) - Lyskilde - CC Attribution
 Real Bush - Marbles studio - CC Attribution
 Realistic Human Heart - neshallads - CC Attribution
 Red Army Knife - tnnv - CC Attribution
 Red Brick Pile Rubble Debris - 3DWALKABOUT - CC Attribution
+Reed Plants Pack - Nicholas-3D - CC Attribution
 Retro Display Fridge - Coozy - CC Attribution
 Retro Industrial Control Cabinet - meipal - CC Attribution
 Rigged Female Character: Leather Jacket & Boots - Massimo Javer - CC Attribution
@@ -193,6 +204,7 @@ Russian school desk - Neerofler - CC Attribution
 Rusted Czech Hedgehog - Kane Griffiths - CC Attribution
 Rusted Generator - Sousinho - CC Attribution
 Rusty fence near Pripyat - grs - CC Attribution
+Rusty Industrial Valve Wheel 3D Model - Poligonik - CC Attribution
 Rusty Industrial Wardrobe - Nikoleta.Zhecheva - CC Attribution
 Rusty Kerosene Lamp - Sanket Pushkar - CC Attribution
 S.T.A.L.K.E.R PDA - kogu20083 - CC Attribution
@@ -202,6 +214,7 @@ Saiga-12 - 42manako - CC Attribution
 Sandbags - Evan - CC Attribution
 School Chair Used - Francesco Coldesina - CC Attribution
 Searchlight - Kuba "Volant" Wójcik - CC Attribution
+seva - Brashka - CC Attribution
 Shopping Cart - AdrianXY - CC Attribution
 SHRAM FROM STALKER - 3dmodelsst - CC Attribution
 Sleeping bag - Tactical_Beard - CC Attribution
@@ -261,6 +274,7 @@ Tushkano - 3dmodelsst - CC Attribution
 UAZ 001 УАЗ - hawol - CC Attribution
 Uaz 452 - Sergey Egelsky - CC Attribution
 Undergrowth pack (lowpoly, game-ready) - LOLIPOP - CC Attribution
+updated grave fence - hollie154 - CC Attribution
 Ural 4320 - javanilga - CC Attribution
 Various Forest Assets Pack - Dari - CC Attribution
 VAZ-2104 FREE - sMoKi - CC Attribution
@@ -278,6 +292,7 @@ ZARYA FROM STALKER - 3dmodelsst - CC Attribution
 Zhiguli Soviet Cars - spacelynxcanfly - CC Attribution
 Zil 130 - javanilga - CC Attribution
 ZOMBIE FROM STALKER - 3dmodelsst - CC Attribution
+Вагон цистерна для поезда - Ford mondeo - CC Attribution
 Водяная помпа / The Object props - Vladislav Horiainov - CC Attribution
 Газеты / The Object soviet newspaper props - Vladislav Horiainov - CC Attribution
 Гермодверь СССР / hermetic door USSR - Slowsky - CC Attribution
@@ -345,7 +360,7 @@ heartbeat_fast - Heartbeat Fast - Poyekhali - CC BY
 
 MOTIONPULSE BLACKBOX (VIDEO COPILOT)
 
-Trailer drones, hits and booms in the opening film (the beat under the chase, the impacts, the shell shock): MotionPulse BlackBox by Video Copilot (royalty-free, the user's licence).
+Trailer drones, pulses, risers, hits and booms in the opening film (the beat, the sub drone and the throb under the chase, the risers into the leap and the shot, the impacts, the shell shock; cut by dev/audio/intro_score.py): MotionPulse BlackBox by Video Copilot (royalty-free, the user's licence).
 
 SONNISS GDC 2026 GAME AUDIO BUNDLE
 

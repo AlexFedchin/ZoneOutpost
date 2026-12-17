@@ -58,7 +58,7 @@ var intro_on := false          # the opening cutscene has the world (intro.gd)
 var _intro_args := {}
 
 ## The campaign's systems (docs/campaign.md): each is created if its script exists.
-const FEATURES := ["anomalies", "jobs", "story", "defences", "stash", "radio", "titles"]
+const FEATURES := ["anomalies", "jobs", "story", "defences", "stash", "radio", "titles", "sites"]
 const TRIP_FEATURES := ["anomalies", "titles"]     # what runs on the way to the plant
 const ExpeditionPath := "res://scripts/expedition.gd"
 var expedition := false        # this is the trip to the plant (expedition.gd), not the outpost
@@ -2499,7 +2499,7 @@ func _run_selftest() -> void:
 	var t0 := Time.get_ticks_msec()
 	while not nav_ready:
 		await get_tree().process_frame
-	print("[test] navmesh baked in %d ms, polygons: %d" % [Time.get_ticks_msec() - t0, world.navigation_mesh.get_polygon_count()])
+	print("[test] navmesh baked in %d ms, polygons: %d" % [Time.get_ticks_msec() - t0, world.nav_polygons()])
 	print("[test] crates: %d, shelters: %d, npcs: %d" % [world.crates.size(), Game.shelters.size(), Game.npcs.size()])
 	for i in 300:
 		await get_tree().physics_frame
