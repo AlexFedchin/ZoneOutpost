@@ -599,7 +599,7 @@ func _click_screen(b: Control) -> void:
 ## Click a button on a held page through the real mouse path (testing).
 func _click(cam: Camera3D, prop: PropUi, text: String) -> bool:
 	for b in prop.root.find_children("*", "Button", true, false):
-		if b.text != text:
+		if b.text != text and b.text != "> " + tr(text.trim_prefix("> ")):      # the label as shown, in either language
 			continue
 		var c: Vector2 = b.global_position + Vector2(40, b.size.y * 0.5)
 		var local := Vector3((c.x / prop.px.x - 0.5) * prop.size_m.x, (0.5 - c.y / prop.px.y) * prop.size_m.y, 0)
