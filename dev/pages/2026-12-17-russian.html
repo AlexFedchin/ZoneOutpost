@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Zone Outpost: the game in Russian</title>
+<meta name="claude:search" content="Zone Outpost report: the whole game translated into Russian, with every text and spoken line in Russian and a language choice in the settings. English and Russian screenshots compared with a slider, and voice samples in both languages.">
+<link rel="stylesheet" href="kit.css">
+</head><body><main>
+<h1>Zone Outpost: the game in Russian</h1>
+<p>The whole game is now in Russian, and Russian is the default language. English is still there: choose it in <b>Settings → Язык</b>. The change takes effect at once.</p>
+<p>What is translated:</p>
+<ul>
+<li>Every text on screen, 1431 in all. This covers the menus, the HUD, the PDA, items, guns, missions, notes, loading tips, the papers you find in the outlands, and the end titles.</li>
+<li>Every voiced line. That is 629 recordings: the opening film and everything the stalkers say. The English recordings are kept, and each language plays its own.</li>
+<li>The lines the stalkers make up live. The language model is told to answer in Russian, and the live voice speaks Russian.</li>
+</ul>
+<p>Names and terms follow one glossary throughout: Белов, Кузьмич, Гриша «Фонарь», Вера, Толик «Немой», застава, выброс, КПК.</p>
+
+<h2>Menus and screens</h2>
+<p>Drag the slider: English on the left, Russian on the right.</p>
+<figure class="compare"><img src="1217ru_menu_main_before.jpg" alt="English"><img src="1217ru_menu_main_after.jpg" alt="Russian"><figcaption>The main menu. The title is «ЗОНА. АВАНПОСТ».</figcaption></figure>
+<figure class="compare"><img src="1217ru_menu_settings_before.jpg" alt="English"><img src="1217ru_menu_settings_after.jpg" alt="Russian"><figcaption>Settings. The language choice is the first row. The four effect toggles at the top right now wrap to a second line when their words are too long.</figcaption></figure>
+<figure class="compare"><img src="1217ru_menu_controls_before.jpg" alt="English"><img src="1217ru_menu_controls_after.jpg" alt="Russian"><figcaption>Controls. A few Russian descriptions take two lines.</figcaption></figure>
+<figure class="compare"><img src="1217ru_loading_before.jpg" alt="English"><img src="1217ru_loading_after.jpg" alt="Russian"><figcaption>The loading screen, with the handwritten notes in a Cyrillic font.</figcaption></figure>
+
+<h2>Voices</h2>
+<p>Each stalker keeps their own voice. Their English recording was cloned into a Russian reference, and every line was then recorded from that reference. Each line got 2 to 6 takes, and a speech recogniser picked the one that reads best.</p>
+<div id="vo"></div>
+
+<h2>Known rough edges</h2>
+<ul>
+<li>Tolik's lines about ammunition (for example «две коробки патронов девять на тридцать девять») scored lowest, 0.69 to 0.80, after six takes. The speech recogniser writes calibres as digits, which lowers the score, so the audio is probably fine. They are worth a listen in the game.</li>
+<li>Russian plurals after numbers are approximate in a few counters.</li>
+<li>Fonts: Oswald fills in Cyrillic for the stencil titles, and PT Mono for the typewriter text (both OFL, credited).</li>
+</ul>
+
+<h2>Checks</h2>
+<ul>
+<li>The full selftest passes with no script errors, and it loads all 1431 Russian texts.</li>
+<li>The menu test clicks its buttons in either language.</li>
+<li>Every Russian label fits its button. Before this fix, the effect toggles ran off the edge of the PDA, and «T (удерживать)» overlapped its description.</li>
+</ul>
+</main>
+<script>
+{
+const S=[
+["belov","Belov","Bloodsucker! Watch for a shimmer in the air, don't let it near!","Кровосос! Следите за дрожью в воздухе, не подпускайте близко!"],
+["kuzmich","Kuzmich","Excellent! A man of his word. Take your money.","Отлично! Человек слова. Бери деньги."],
+["vera","Vera","That is his handwriting. The last pages are about a lab under the school. Thank you. Go, I need a minute.","Это его почерк. Последние страницы про лабораторию под школой. Спасибо. Иди, мне нужна минута."],
+["grisha","Grisha","Not yet! Three artifacts of any kind and two mutant glands. The fields are full of artifacts, if you don't mind being cooked.","Ещё нет! Три артефакта любых и две железы мутантов. Поля полны артефактов, если не боишься свариться."],
+["tolik","Tolik","Good. Now you live longer.","Хорошо. Теперь живёшь дольше."],
+["sasha","Sasha (the opening film)","...the heart... it is calling them... every night...","...сердце... оно зовёт их... каждую ночь..."]];
+document.getElementById('vo').innerHTML=S.map(([k,n,e,r])=>`<h3>${n}</h3><p>${e}<br><audio controls preload="none" src="1217ru_${k}_en.mp3"></audio></p><p lang="ru">${r}<br><audio controls preload="none" src="1217ru_${k}_ru.mp3"></audio></p>`).join('');
+}
+</script>
+<script src="kit.js"></script>
+</body></html>
