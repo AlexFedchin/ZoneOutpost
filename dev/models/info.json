@@ -2718,5 +2718,21 @@
   "licence": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/wooden-gable-gazebo-903d765c653b48b9b5b91f0c3eeea7aa",
   "faces": 5307
+ },
+ "barrack_dayz": {
+  "uid": "9419706c98c94dfb83d7d3e19f7a6a37",
+  "title": "Old barrack from DayZ",
+  "author": "Shotkey",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-barrack-from-dayz-9419706c98c94dfb83d7d3e19f7a6a37",
+  "faces": 4598
+ },
+ "wood_house2": {
+  "uid": "46a06fe6dbbe4be6999c5c51dde9ec4b",
+  "title": "Old wooden house",
+  "author": "Major_Nasya",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-wooden-house-46a06fe6dbbe4be6999c5c51dde9ec4b",
+  "faces": 34769
  }
 }

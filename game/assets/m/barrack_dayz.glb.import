@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://di05kyqnvm1dw"
-path="res://.godot/imported/camp_barrack.glb-00f73a06feef43c7b046f0c3c195042f.scn"
+uid="uid://5qoh4bt40rvh"
+path="res://.godot/imported/barrack_dayz.glb-9fcff6e8fd1cae250038872af18b1480.scn"
 
 [deps]
 
-source_file="res://assets/m/camp_barrack.glb"
-dest_files=["res://.godot/imported/camp_barrack.glb-00f73a06feef43c7b046f0c3c195042f.scn"]
+source_file="res://assets/m/barrack_dayz.glb"
+dest_files=["res://.godot/imported/barrack_dayz.glb-9fcff6e8fd1cae250038872af18b1480.scn"]
 
 [params]
 

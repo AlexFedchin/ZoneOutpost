@@ -137,6 +137,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Octopus in jar | Philip Osborne | CC Attribution | https://sketchfab.com/3d-models/octopus-in-jar-96e12eb5891a46fca80207b73263bc6c |
 | Old Acoustic Guitar | Raphael Escamilla | CC Attribution | https://sketchfab.com/3d-models/old-acoustic-guitar-a1ad2734fdf14d0b90e90aea8a6c1dad |
 | Old Baby Crib | Rukas | CC Attribution | https://sketchfab.com/3d-models/old-baby-crib-b945651a5fa841b7aef4ea4da81fcc39 |
+| Old barrack from DayZ | Shotkey | CC Attribution | https://sketchfab.com/3d-models/old-barrack-from-dayz-9419706c98c94dfb83d7d3e19f7a6a37 |
 | Old Bath (Старая ванна) | Tekila_ | CC Attribution | https://sketchfab.com/3d-models/old-bath-22aae6ce90824172ba9b9e44225107a8 |
 | old bicycle | atemporall | CC Attribution | https://sketchfab.com/3d-models/old-bicycle-5d9170998e244ea3b621d3aae23dc7e7 |
 | old boiler | lulaa | CC Attribution | https://sketchfab.com/3d-models/old-boiler-376cab2e7b9c4434b047e5d2b7a77116 |
@@ -167,7 +168,6 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Old soviet sideboard | dashkilya | CC Attribution | https://sketchfab.com/3d-models/old-soviet-sideboard-27974684f94e4755a863e9984cb4266b |
 | Old soviet table // Gameready PBR | ebuchij animeshnik | CC Attribution | https://sketchfab.com/3d-models/old-soviet-table-gameready-pbr-6097e8347ee74a2393bc4dd3d16015cd |
 | Old Soviet Telephone | Ruslan Maer | CC Attribution | https://sketchfab.com/3d-models/old-soviet-telephone-6e9cbf3bce264ad79cdbf7b0e32ee63a |
-| Old Soviet Wooden House – 3D Model | dimmeyster | CC Attribution | https://sketchfab.com/3d-models/old-soviet-wooden-house-3d-model-4698da01d68f4b21902110209aff59cc |
 | Old Suitcase | Amarveer | CC Attribution | https://sketchfab.com/3d-models/old-suitcase-e5a6bbb4b916430e9440c571d3ab1f93 |
 | Old Tires - Dirt (Low Poly) | Berk Gedik | CC Attribution | https://sketchfab.com/3d-models/old-tires-dirt-low-poly-1929673829054c2b8085d743e652acab |
 | Old tree | evolveduk | CC Attribution | https://sketchfab.com/3d-models/old-tree-3cb4d59eb4844dc4802480e9ee53785e |

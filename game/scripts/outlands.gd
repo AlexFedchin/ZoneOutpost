@@ -42,7 +42,7 @@ func plan() -> void:
 	spots.append([Vector2(CAMP.x, CAMP.z), 15.0])
 	w._blocked.append(Rect2(CAMP.x - 45, CAMP.z - 45, 90, 90))
 	for b in _barracks():
-		w.footprints.append([b[0], Vector2(11.5, 4.6), deg_to_rad(b[1])])
+		w.footprints.append([b[0], Vector2(10.2, 3.4), deg_to_rad(b[1])])
 	w.footprints.append([CAMP + Vector3(-21, 0, 23.5), Vector2(4.8, 3.8), 0.0])   # the office
 	# the train: the railway bed the whole way, a track from the highway, the wreck's plot
 	w._street(Vector2(RAIL_X, -262), Vector2(RAIL_X, 262), 4.6, "dirt")
@@ -227,7 +227,7 @@ func _camp() -> void:
 	var weathered := {"dirt": 0.7, "moss": 0.6, "sat": 0.65, "bright": 0.85}
 	# the dormitories round the square
 	for b in _barracks():
-		w.put("camp_barrack", w._o(23.0, "x", weathered), b[0] * WorldScript_FLAT(), b[1], true)
+		w.put("barrack_dayz", w._o(20.0, "x", weathered), b[0] * WorldScript_FLAT(), b[1], true)
 	# the gate: two brick pillars, a steel arch, the camp's name
 	var gate := c + Vector3(0, 0, 37)
 	for sx in [-3.6, 3.6]:

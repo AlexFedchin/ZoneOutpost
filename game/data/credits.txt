@@ -135,6 +135,7 @@ NonStop - 3dmodelsst - CC Attribution
 Octopus in jar - Philip Osborne - CC Attribution
 Old Acoustic Guitar - Raphael Escamilla - CC Attribution
 Old Baby Crib - Rukas - CC Attribution
+Old barrack from DayZ - Shotkey - CC Attribution
 Old Bath (Старая ванна) - Tekila_ - CC Attribution
 old bicycle - atemporall - CC Attribution
 old boiler - lulaa - CC Attribution
@@ -165,7 +166,6 @@ Old Soviet Gas Stove - shaqsh - CC Attribution
 Old soviet sideboard - dashkilya - CC Attribution
 Old soviet table // Gameready PBR - ebuchij animeshnik - CC Attribution
 Old Soviet Telephone - Ruslan Maer - CC Attribution
-Old Soviet Wooden House – 3D Model - dimmeyster - CC Attribution
 Old Suitcase - Amarveer - CC Attribution
 Old Tires - Dirt (Low Poly) - Berk Gedik - CC Attribution
 Old tree - evolveduk - CC Attribution
