@@ -111,6 +111,10 @@ def collect():
         name = os.path.basename(f)
         if name in FILES_NO_TEXT:
             continue
+        src = open(f, encoding="utf-8").read()
+        for m in re.finditer(r'(?:const|var)\s+(\w+)\s*:?=\s*"""(.*?)"""', src, re.S):     # long notes and papers
+            if not re.search(r"shader_type|uniform|void |^\s*\[", m.group(2)):
+                add(unescape(m.group(2)), "text", f"{name}: the paper {m.group(1)}, read in full on screen")
         for n, line in enumerate(open(f, encoding="utf-8"), 1):
             code = line.split("#")[0] if line.count('"') % 2 == 0 and "#" in line and line.find("#") > line.rfind('"') else line
             ctx = f"{name}:{n}: {line.strip()[:150]}"

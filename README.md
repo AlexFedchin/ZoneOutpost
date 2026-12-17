@@ -48,6 +48,16 @@ The only time display is the clock: 24 in-game hours take 16 real minutes.
 
 **Graphics settings** (main menu or pause menu): Low, Medium, High, Ultra. High is the default.
 
+## Language
+The game is in **Russian** by default; **English** can be chosen under Settings, Language, at any time.
+
+- **Text:** the code and data are written in English. `game/data/i18n/ru.json` maps every English text to Russian, and `loc.gd` (autoload `Loc`) loads it into Godot's TranslationServer. Visible strings are marked with `tr()`; spoken lines are translated whole just before they are voiced and shown (`Loc.line`). The rules are in `dev/i18n/RULES.md`, and the names and terms in `dev/i18n/GLOSSARY.md`.
+- **New or changed text:** run `python dev/i18n/extract.py`. It writes what is still untranslated to `dev/i18n/todo/`. Put the translations in `dev/i18n/done/*.json` (`{"English": "Russian"}`), then run `python dev/i18n/extract.py merge` and `python dev/i18n/extract.py check`.
+- **Voices:** every recorded line has a Russian recording too. A recording is found by a hash of the text it speaks, so both languages sit side by side in `game/assets/vo/`. The stalkers' Russian voices (`voice/refs/ru/`) are their English voices, cloned into Russian by Qwen3-TTS (`voice/design_voices_ru.py`). Record new lines with `voice/bake_vo.py record --lang=ru` and `pick --lang=ru`, and the film with `voice/film_vo.py` and `voice/film_marks.py`, each with `--lang=ru`.
+- **Improvised lines:** when the game is in Russian, the LLM answers in Russian, and live voices use Chatterbox Multilingual.
+- **Fonts:** fonts without Cyrillic get a fallback for it (Oswald, PT Mono).
+- `--lang=en` or `--lang=ru` on the command line overrides the setting (for tests).
+
 ## Controls
 WASD move · Shift sprint · Space jump · LMB shoot · R reload · F flashlight · H medkit · G throw a bolt · X anti-rad ·
 E talk / search / trade · Tab PDA · V voices on/off · T (hold) fast-forward time · Esc pause
