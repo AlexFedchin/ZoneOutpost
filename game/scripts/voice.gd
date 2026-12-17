@@ -93,7 +93,7 @@ func _start_server() -> void:
 	if not FileAccess.file_exists(py) or not FileAccess.file_exists(script):
 		print("[voice] Chatterbox environment not found, voices off")
 		return
-	_pid = OS.create_process(py, [script], false)
+	_pid = OS.create_process(py, [script, "--lang=" + Loc.lang], false)
 	print("[voice] started voice server pid ", _pid)
 
 # ------------------------------------------------------------------ public
@@ -106,6 +106,7 @@ static func recorded(voice_id: String, text: String) -> String:
 ## else is synthesised live by Chatterbox. Calls `on_start` (no args) when audio
 ## begins (or straight away when it can't be voiced) and `on_done` when it ends.
 func say(npc: Node3D, voice_id: String, text: String, radio: bool, on_start: Callable, priority := false, on_done := Callable()) -> bool:
+	text = Loc.line(text)          # a translated line has its own recording
 	var u := {"npc": npc, "voice": voice_id, "radio": radio, "segs": [], "streams": {},
 		"next": 0, "started": false, "dead": false, "on_start": on_start, "on_done": on_done,
 		"t0": Time.get_ticks_msec(), "player": null}
@@ -188,7 +189,7 @@ func _pump() -> void:
 		_pump()
 		return
 	_busy = true
-	var body := JSON.stringify({"voice": u["voice"], "text": u["segs"][_cur["idx"]]})
+	var body := JSON.stringify({"voice": u["voice"], "text": u["segs"][_cur["idx"]], "lang": Loc.lang})
 	var err := _http.request("http://127.0.0.1:%d/speak" % _port, ["Content-Type: application/json"], HTTPClient.METHOD_POST, body)
 	if err != OK:
 		_busy = false

@@ -35,7 +35,7 @@ func refill(first := false) -> void:
 			contents.append({"kind": "item", "name": pick})
 
 func prompt() -> String:
-	return "" if searched else "Search the " + what          # nothing left: no prompt
+	return "" if searched else tr("Search the %s") % tr(what)          # nothing left: no prompt
 
 func interact(_player) -> void:
 	if searched:             # already gone through: no prompt, and E does nothing
@@ -84,17 +84,17 @@ func interact(_player) -> void:
 					left.append(c)
 					continue
 				Game.medkits += 1
-				got.append("a medkit")
+				got.append(tr("a medkit"))
 			"money":
 				Game.money += int(c["n"])
-				got.append("%d credits" % c["n"])
+				got.append(tr("%d credits") % c["n"])
 			"item":
 				var nm: String = c["name"]
 				if Bag.room(nm, 1) < 1:
 					left.append(c)
 					continue
 				Game.loot[nm] = int(Game.loot.get(nm, 0)) + 1
-				got.append(nm)
+				got.append(tr(nm))
 	contents = left
 	if not left.is_empty():
 		searched = false
@@ -103,5 +103,5 @@ func interact(_player) -> void:
 		return
 	var txt := ", ".join(got)
 	Blackbox.note("loot", {"where": where, "got": txt})
-	Sfx.quiet_notify("Found: " + txt)
+	Sfx.quiet_notify(tr("Found: %s") % txt)
 	Game.log_event("Newbie searched a %s in the %s and found %s." % [what, where, txt])

@@ -494,7 +494,7 @@ func _out_of_ammo() -> void:
 				break
 	Blackbox.note("no_ammo", {"weapon": weapon, "other": has})
 	if has > 0:
-		Game.notify.emit("No more %s. The %s!" % [g()["cal"], Guns.title(other)])
+		Game.notify.emit(tr("No more %s. The %s!") % [g()["cal"], Guns.title(other)])
 		take(other)
 	else:
 		Game.notify.emit("Nothing left to fire. The knife!")

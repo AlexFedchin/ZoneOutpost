@@ -35,7 +35,7 @@ class Paper extends StaticBody3D:
 	var text := ""
 	var sites: Node
 	func prompt() -> String:
-		return "Read: " + title
+		return tr("Read: %s") % tr(title)
 	func interact(_p) -> void:
 		sites.show_paper(self)
 
@@ -148,7 +148,7 @@ func take(art) -> void:
 		return
 	Items.give("art:" + art.id)
 	Sfx.at("get_item", art.global_position, -2.0, 6.0)
-	Sfx.quiet_notify("Found: " + t)
+	Sfx.quiet_notify(tr("Found: %s") % tr(t))
 	Game.log_event("Newbie took a %s from %s." % [t, art.get_meta("where", "the outlands")])
 	taken.append(art.get_meta("key"))
 	art.queue_free()
@@ -165,7 +165,7 @@ func _process(delta: float) -> void:
 			var p: Vector3 = Game.places["out_pump" if id == "out_collector" else id]["pos"]
 			if Vector2(me.x - p.x, me.z - p.z).length() < float(Game.places[id]["r"]) + 12.0:
 				seen.append(id)
-				Game.notify.emit("New place on the map: " + NAMES[id].capitalize())
+				Game.notify.emit(tr("New place on the map: %s") % tr(NAMES[id]).capitalize())
 	for g in _sites().get("guards", []):
 		var id: String = g["id"]
 		var d := Vector2(me.x - g["pos"].x, me.z - g["pos"].z).length()
@@ -213,7 +213,7 @@ func map_marks() -> Array:
 	var out := []
 	for id in NAMES:
 		if Game.places.has(id):
-			out.append({"pos": Game.places["out_pump" if id == "out_collector" else id]["pos"], "title": NAMES[id] if seen.has(id) else "?", "seen": seen.has(id)})
+			out.append({"pos": Game.places["out_pump" if id == "out_collector" else id]["pos"], "title": tr(NAMES[id]) if seen.has(id) else "?", "seen": seen.has(id)})
 	return out
 
 # ------------------------------------------------------------ papers
@@ -253,13 +253,13 @@ func show_paper(p: Paper) -> void:
 	var type: Font = load("res://assets/fonts/SpecialElite-Regular.ttf")
 	var typed: bool = p.text.begins_with("#")         # "#" first: typed, not handwritten
 	var head := Label.new()
-	head.text = p.title
+	head.text = tr(p.title)
 	head.add_theme_font_override("font", type)
 	head.add_theme_font_size_override("font_size", 22)
 	head.add_theme_color_override("font_color", Color(0.25, 0.18, 0.12))
 	box.add_child(head)
 	var body := Label.new()
-	body.text = p.text.trim_prefix("#").strip_edges()
+	body.text = tr(p.text).trim_prefix("#").strip_edges()
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.custom_minimum_size = Vector2(560, 0)
 	body.add_theme_font_override("font", type if typed else hand)
@@ -268,7 +268,7 @@ func show_paper(p: Paper) -> void:
 	body.add_theme_constant_override("line_spacing", 2)
 	box.add_child(body)
 	var hint := Label.new()
-	hint.text = "E or Esc: put it down"
+	hint.text = tr("E or Esc: put it down")
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	hint.add_theme_font_size_override("font_size", 14)
 	hint.add_theme_color_override("font_color", Color(0.35, 0.3, 0.24))

@@ -1,2266 +1,2318 @@
 [
-[
-"vera",
-"Up you get."
-],
-[
-"belov",
-"Bloodsucker! Watch for a shimmer in the air, don't let it near!"
-],
-[
-"belov",
-"Dogs howling all over the forest. A pack's coming, keep your backs covered."
-],
-[
-"belov",
-"Husks and rats on the highway, both ends. A horde. Hold the fence."
-],
-[
-"belov",
-"Thick fog's rolling in. You won't see them till they're at the wire. Brutes in there too, I'd bet."
-],
-[
-"belov",
-"This is it. Everything they've got, and something worse in the dark. Nobody sleeps tonight."
-],
-[
-"belov",
-"Contact! From the north!"
-],
-[
-"belov",
-"Movement to the north!"
-],
-[
-"belov",
-"More of them, north side!"
-],
-[
-"belov",
-"Eyes on the north!"
-],
-[
-"belov",
-"Something big, from the north!"
-],
-[
-"belov",
-"Contact! From the north-east!"
-],
-[
-"belov",
-"Movement to the north-east!"
-],
-[
-"belov",
-"More of them, north-east side!"
-],
-[
-"belov",
-"Eyes on the north-east!"
-],
-[
-"belov",
-"Something big, from the north-east!"
-],
-[
-"belov",
-"Contact! From the east!"
-],
-[
-"belov",
-"Movement to the east!"
-],
-[
-"belov",
-"More of them, east side!"
-],
-[
-"belov",
-"Eyes on the east!"
-],
-[
-"belov",
-"Something big, from the east!"
-],
-[
-"belov",
-"Contact! From the south-east!"
-],
-[
-"belov",
-"Movement to the south-east!"
-],
-[
-"belov",
-"More of them, south-east side!"
-],
-[
-"belov",
-"Eyes on the south-east!"
-],
-[
-"belov",
-"Something big, from the south-east!"
-],
-[
-"belov",
-"Contact! From the south!"
-],
-[
-"belov",
-"Movement to the south!"
-],
-[
-"belov",
-"More of them, south side!"
-],
-[
-"belov",
-"Eyes on the south!"
-],
-[
-"belov",
-"Something big, from the south!"
-],
-[
-"belov",
-"Contact! From the south-west!"
-],
-[
-"belov",
-"Movement to the south-west!"
-],
-[
-"belov",
-"More of them, south-west side!"
-],
-[
-"belov",
-"Eyes on the south-west!"
-],
-[
-"belov",
-"Something big, from the south-west!"
-],
-[
-"belov",
-"Contact! From the west!"
-],
-[
-"belov",
-"Movement to the west!"
-],
-[
-"belov",
-"More of them, west side!"
-],
-[
-"belov",
-"Eyes on the west!"
-],
-[
-"belov",
-"Something big, from the west!"
-],
-[
-"belov",
-"Contact! From the north-west!"
-],
-[
-"belov",
-"Movement to the north-west!"
-],
-[
-"belov",
-"More of them, north-west side!"
-],
-[
-"belov",
-"Eyes on the north-west!"
-],
-[
-"belov",
-"Something big, from the north-west!"
-],
-[
-"newbie",
-"Got any work?"
-],
-[
-"newbie",
-"About the job..."
-],
-[
-"belov",
-"The radio is dead. We are deaf out here, and deaf men die. Find an old radio and two scrap copper and take them to Grisha. He can fix it."
-],
-[
-"grisha",
-"Give me ten minutes. Hear that? It's alive. Tonight it might even catch something."
-],
-[
-"belov",
-"Not done yet. Grisha is waiting for an old radio and two scrap copper. Kuzmich may have a radio. Or the flats around the square."
-],
-[
-"grisha",
-"Not yet! Grisha is waiting for an old radio and two scrap copper. Kuzmich may have a radio. Or the flats around the square."
-],
-[
-"vera",
-"A year ago my brother flew into the plant, and his helicopter came down in the western forest. I never went to look. You will. Bring back whatever he wrote."
-],
-[
-"vera",
-"That is his handwriting. [sigh] The last pages are about a lab under the school. Thank you. Go, I need a minute."
-],
-[
-"vera",
-"Not yet. The helicopter is in the western forest, by the dirt track. Look at the pilot. Sasha wrote everything down."
-],
-[
-"tolik",
-"Bolts. Metal. You throw. The Zone shows you where it bites. Three places. Different. Press G."
-],
-[
-"tolik",
-"Good. Now you live longer."
-],
-[
-"tolik",
-"No. Three different places that bite. Throw a bolt into each. G."
-],
-[
-"vera",
-"Sasha had a lab under the school. His notes are down there. Husks sleep in the corridor and the floor bites. Take a light."
-],
-[
-"vera",
-"A dampener. And the Heart. So that's what calls them. Show these to Grisha. He can build it."
-],
-[
-"vera",
-"Not yet. The stair is in the school, ground floor. Husks in the corridor, an anomaly in the floor. His notes are on the desk."
-],
-[
-"grisha",
-"I can build it from Sasha's drawings. Three artifacts, any kind, and two mutant glands. It will cost a fortune and it will be worth it."
-],
-[
-"grisha",
-"Good. Good! Now go away. Come back tomorrow morning, not before. Do not touch it."
-],
-[
-"grisha",
-"Not yet! Three artifacts of any kind and two mutant glands. The fields are full of artifacts, if you don't mind being cooked."
-],
-[
-"grisha",
-"It's ready. Come and take it."
-],
-[
-"grisha",
-"There. Careful, it hums. Tonight the Heart will feel it and send everything it has. Hold the fence."
-],
-[
-"grisha",
-"Not yet! It's ready. Come and take it."
-],
-[
-"belov",
-"Nothing for now. Man the fence."
-],
-[
-"belov",
-"No orders today. Stay alive."
-],
-[
-"vera",
-"Nothing today. If you bleed, come to me."
-],
-[
-"vera",
-"Not today."
-],
-[
-"kuzmich",
-"Today, my friend, I only sell. Come back tomorrow."
-],
-[
-"kuzmich",
-"No work today. Business is business."
-],
-[
-"grisha",
-"Nothing right now. I'm thinking."
-],
-[
-"grisha",
-"No, no work. Not today."
-],
-[
-"tolik",
-"No."
-],
-[
-"tolik",
-"Nothing. Tomorrow."
-],
-[
-"belov",
-"Good work. Here's your pay."
-],
-[
-"belov",
-"Done and done. Your pay."
-],
-[
-"vera",
-"Thank you. Here, take this."
-],
-[
-"vera",
-"Good. That's your pay."
-],
-[
-"kuzmich",
-"Ah, a pleasure! Here are your credits, my friend."
-],
-[
-"kuzmich",
-"Excellent! A man of his word. Take your money."
-],
-[
-"grisha",
-"You did it! Here, your cut."
-],
-[
-"grisha",
-"Great, great. Take your money."
-],
-[
-"tolik",
-"Good. Take."
-],
-[
-"tolik",
-"Mm. Pay."
-],
-[
-"vera",
-"I need three dog claws. Don't ask what for. Bring it and I'll pay."
-],
-[
-"vera",
-"I'm running low: three dog claws. Bring it, and I'll make it worth the walk."
-],
-[
-"vera",
-"Not yet. Still need: three dog claws."
-],
-[
-"vera",
-"I need two husk hands. Don't ask what for. Bring it and I'll pay."
-],
-[
-"vera",
-"I'm running low: two husk hands. Bring it, and I'll make it worth the walk."
-],
-[
-"vera",
-"Not yet. Still need: two husk hands."
-],
-[
-"vera",
-"I need one mutant gland. Don't ask what for. Bring it and I'll pay."
-],
-[
-"vera",
-"I'm running low: one mutant gland. Bring it, and I'll make it worth the walk."
-],
-[
-"vera",
-"Not yet. Still need: one mutant gland."
-],
-[
-"vera",
-"I need two mutant eyes. Don't ask what for. Bring it and I'll pay."
-],
-[
-"vera",
-"I'm running low: two mutant eyes. Bring it, and I'll make it worth the walk."
-],
-[
-"vera",
-"Not yet. Still need: two mutant eyes."
-],
-[
-"vera",
-"I need two bottles of vodka. Don't ask what for. Bring it and I'll pay."
-],
-[
-"vera",
-"I'm running low: two bottles of vodka. Bring it, and I'll make it worth the walk."
-],
-[
-"vera",
-"Not yet. Still need: two bottles of vodka."
-],
-[
-"vera",
-"I need three bottles of vodka. Don't ask what for. Bring it and I'll pay."
-],
-[
-"vera",
-"I'm running low: three bottles of vodka. Bring it, and I'll make it worth the walk."
-],
-[
-"vera",
-"Not yet. Still need: three bottles of vodka."
-],
-[
-"vera",
-"I need three tushkano carcasses. Don't ask what for. Bring it and I'll pay."
-],
-[
-"vera",
-"I'm running low: three tushkano carcasses. Bring it, and I'll make it worth the walk."
-],
-[
-"vera",
-"Not yet. Still need: three tushkano carcasses."
-],
-[
-"kuzmich",
-"My friend, I need three pieces of scrap copper. A customer is waiting. Bring it and the money is yours."
-],
-[
-"kuzmich",
-"It's not done yet, my friend. Still need: three pieces of scrap copper."
-],
-[
-"kuzmich",
-"My friend, I need four pieces of scrap copper. A customer is waiting. Bring it and the money is yours."
-],
-[
-"kuzmich",
-"It's not done yet, my friend. Still need: four pieces of scrap copper."
-],
-[
-"kuzmich",
-"My friend, I need five pieces of scrap copper. A customer is waiting. Bring it and the money is yours."
-],
-[
-"kuzmich",
-"It's not done yet, my friend. Still need: five pieces of scrap copper."
-],
-[
-"kuzmich",
-"My friend, I need an old radio. A customer is waiting. Bring it and the money is yours."
-],
-[
-"kuzmich",
-"It's not done yet, my friend. Still need: an old radio."
-],
-[
-"kuzmich",
-"My friend, I need two gas mask filters. A customer is waiting. Bring it and the money is yours."
-],
-[
-"kuzmich",
-"It's not done yet, my friend. Still need: two gas mask filters."
-],
-[
-"kuzmich",
-"My friend, I need three gas mask filters. A customer is waiting. Bring it and the money is yours."
-],
-[
-"kuzmich",
-"It's not done yet, my friend. Still need: three gas mask filters."
-],
-[
-"kuzmich",
-"My friend, I need one set of Soviet medals. A customer is waiting. Bring it and the money is yours."
-],
-[
-"kuzmich",
-"It's not done yet, my friend. Still need: one set of Soviet medals."
-],
-[
-"kuzmich",
-"My friend, I need two sets of Soviet medals. A customer is waiting. Bring it and the money is yours."
-],
-[
-"kuzmich",
-"It's not done yet, my friend. Still need: two sets of Soviet medals."
-],
-[
-"kuzmich",
-"My friend, I need three cans of food. A customer is waiting. Bring it and the money is yours."
-],
-[
-"kuzmich",
-"It's not done yet, my friend. Still need: three cans of food."
-],
-[
-"kuzmich",
-"My friend, I need four cans of food. A customer is waiting. Bring it and the money is yours."
-],
-[
-"kuzmich",
-"It's not done yet, my friend. Still need: four cans of food."
-],
-[
-"kuzmich",
-"My friend, I need five cans of food. A customer is waiting. Bring it and the money is yours."
-],
-[
-"kuzmich",
-"It's not done yet, my friend. Still need: five cans of food."
-],
-[
-"grisha",
-"I'm short of two gas mask filters. Bring it and I'll pay, or I'll pay you in stories. Money, I mean money."
-],
-[
-"grisha",
-"Not yet! Still need: two gas mask filters."
-],
-[
-"grisha",
-"I'm short of three gas mask filters. Bring it and I'll pay, or I'll pay you in stories. Money, I mean money."
-],
-[
-"grisha",
-"Not yet! Still need: three gas mask filters."
-],
-[
-"grisha",
-"I'm short of an old radio. Bring it and I'll pay, or I'll pay you in stories. Money, I mean money."
-],
-[
-"grisha",
-"Not yet! Still need: an old radio."
-],
-[
-"grisha",
-"I'm short of three pieces of scrap copper. Bring it and I'll pay, or I'll pay you in stories. Money, I mean money."
-],
-[
-"grisha",
-"Not yet! Still need: three pieces of scrap copper."
-],
-[
-"grisha",
-"I'm short of four pieces of scrap copper. Bring it and I'll pay, or I'll pay you in stories. Money, I mean money."
-],
-[
-"grisha",
-"Not yet! Still need: four pieces of scrap copper."
-],
-[
-"kuzmich",
-"A client wants a thorn knot. One. Bring it to me and I will pay above the price. Above! Write it down."
-],
-[
-"kuzmich",
-"It's not done yet, my friend. Still need: thorn knot."
-],
-[
-"kuzmich",
-"A client wants a cold moon. One. Bring it to me and I will pay above the price. Above! Write it down."
-],
-[
-"kuzmich",
-"It's not done yet, my friend. Still need: cold moon."
-],
-[
-"kuzmich",
-"A client wants a grey matter. One. Bring it to me and I will pay above the price. Above! Write it down."
-],
-[
-"kuzmich",
-"It's not done yet, my friend. Still need: grey matter."
-],
-[
-"kuzmich",
-"A client wants a ember glass. One. Bring it to me and I will pay above the price. Above! Write it down."
-],
-[
-"kuzmich",
-"It's not done yet, my friend. Still need: ember glass."
-],
-[
-"tolik",
-"Two boxes of five forty five. For the gun. Bring."
-],
-[
-"tolik",
-"No. Still need: two boxes of five forty five."
-],
-[
-"tolik",
-"Three boxes of five forty five. For the gun. Bring."
-],
-[
-"tolik",
-"No. Still need: three boxes of five forty five."
-],
-[
-"tolik",
-"Two boxes of seven sixty two short. For the gun. Bring."
-],
-[
-"tolik",
-"No. Still need: two boxes of seven sixty two short."
-],
-[
-"tolik",
-"Three boxes of seven sixty two short. For the gun. Bring."
-],
-[
-"tolik",
-"No. Still need: three boxes of seven sixty two short."
-],
-[
-"tolik",
-"Two boxes of five fifty six. For the gun. Bring."
-],
-[
-"tolik",
-"No. Still need: two boxes of five fifty six."
-],
-[
-"tolik",
-"Three boxes of five fifty six. For the gun. Bring."
-],
-[
-"tolik",
-"No. Still need: three boxes of five fifty six."
-],
-[
-"tolik",
-"Two boxes of nine by thirty nine. For the gun. Bring."
-],
-[
-"tolik",
-"No. Still need: two boxes of nine by thirty nine."
-],
-[
-"tolik",
-"Three boxes of nine by thirty nine. For the gun. Bring."
-],
-[
-"tolik",
-"No. Still need: three boxes of nine by thirty nine."
-],
-[
-"tolik",
-"Two boxes of twelve gauge shells. For the gun. Bring."
-],
-[
-"tolik",
-"No. Still need: two boxes of twelve gauge shells."
-],
-[
-"tolik",
-"Three boxes of twelve gauge shells. For the gun. Bring."
-],
-[
-"tolik",
-"No. Still need: three boxes of twelve gauge shells."
-],
-[
-"tolik",
-"Two boxes of seven sixty two long. For the gun. Bring."
-],
-[
-"tolik",
-"No. Still need: two boxes of seven sixty two long."
-],
-[
-"tolik",
-"Three boxes of seven sixty two long. For the gun. Bring."
-],
-[
-"tolik",
-"No. Still need: three boxes of seven sixty two long."
-],
-[
-"tolik",
-"Two boxes of Makarov rounds. For the gun. Bring."
-],
-[
-"tolik",
-"No. Still need: two boxes of Makarov rounds."
-],
-[
-"tolik",
-"Three boxes of Makarov rounds. For the gun. Bring."
-],
-[
-"tolik",
-"No. Still need: three boxes of Makarov rounds."
-],
-[
-"tolik",
-"Two boxes of Tokarev rounds. For the gun. Bring."
-],
-[
-"tolik",
-"No. Still need: two boxes of Tokarev rounds."
-],
-[
-"tolik",
-"Three boxes of Tokarev rounds. For the gun. Bring."
-],
-[
-"tolik",
-"No. Still need: three boxes of Tokarev rounds."
-],
-[
-"tolik",
-"Two boxes of Nagant rounds. For the gun. Bring."
-],
-[
-"tolik",
-"No. Still need: two boxes of Nagant rounds."
-],
-[
-"tolik",
-"Three boxes of Nagant rounds. For the gun. Bring."
-],
-[
-"tolik",
-"No. Still need: three boxes of Nagant rounds."
-],
-[
-"kuzmich",
-"A parcel is lying at the bus depot's leaking tanker. Sealed. Do not open it. Bring it to me, quickly, my friend."
-],
-[
-"kuzmich",
-"It's not done yet, my friend. The thing is at the bus depot's leaking tanker."
-],
-[
-"kuzmich",
-"A parcel is lying at the dog den by the garages. Sealed. Do not open it. Bring it to me, quickly, my friend."
-],
-[
-"kuzmich",
-"It's not done yet, my friend. The thing is at the dog den by the garages."
-],
-[
-"kuzmich",
-"A parcel is lying at the boiler house roof. Sealed. Do not open it. Bring it to me, quickly, my friend."
-],
-[
-"kuzmich",
-"It's not done yet, my friend. The thing is at the boiler house roof."
-],
-[
-"kuzmich",
-"A parcel is lying at the dead wood. Sealed. Do not open it. Bring it to me, quickly, my friend."
-],
-[
-"kuzmich",
-"It's not done yet, my friend. The thing is at the dead wood."
-],
-[
-"kuzmich",
-"A parcel is lying at the burnt playground. Sealed. Do not open it. Bring it to me, quickly, my friend."
-],
-[
-"kuzmich",
-"It's not done yet, my friend. The thing is at the burnt playground."
-],
-[
-"kuzmich",
-"A parcel is lying at the rusted tank yard. Sealed. Do not open it. Bring it to me, quickly, my friend."
-],
-[
-"kuzmich",
-"It's not done yet, my friend. The thing is at the rusted tank yard."
-],
-[
-"kuzmich",
-"A parcel is lying at the sunken orchard. Sealed. Do not open it. Bring it to me, quickly, my friend."
-],
-[
-"kuzmich",
-"It's not done yet, my friend. The thing is at the sunken orchard."
-],
-[
-"kuzmich",
-"A parcel is lying at the collapsed greenhouses. Sealed. Do not open it. Bring it to me, quickly, my friend."
-],
-[
-"kuzmich",
-"It's not done yet, my friend. The thing is at the collapsed greenhouses."
-],
-[
-"kuzmich",
-"A parcel is lying at the old quarry. Sealed. Do not open it. Bring it to me, quickly, my friend."
-],
-[
-"kuzmich",
-"It's not done yet, my friend. The thing is at the old quarry."
-],
-[
-"kuzmich",
-"A parcel is lying at the dead pond. Sealed. Do not open it. Bring it to me, quickly, my friend."
-],
-[
-"kuzmich",
-"It's not done yet, my friend. The thing is at the dead pond."
-],
-[
-"belov",
-"Dogs are nesting at the dog den by the garages. Put them down. Come back when it's done."
-],
-[
-"belov",
-"Scouts report dogs at the dog den by the garages. Kill them all. Short bursts, don't waste ammo."
-],
-[
-"belov",
-"Not done yet. Some of them are still alive, at the dog den by the garages."
-],
-[
-"belov",
-"Dogs are nesting at the dead wood. Put them down. Come back when it's done."
-],
-[
-"belov",
-"Scouts report dogs at the dead wood. Kill them all. Short bursts, don't waste ammo."
-],
-[
-"belov",
-"Not done yet. Some of them are still alive, at the dead wood."
-],
-[
-"belov",
-"Husks are nesting at the dead wood. Put them down. Come back when it's done."
-],
-[
-"belov",
-"Scouts report husks at the dead wood. Kill them all. Short bursts, don't waste ammo."
-],
-[
-"belov",
-"Husks are nesting at the lair in the lab. Put them down. Come back when it's done."
-],
-[
-"belov",
-"Scouts report husks at the lair in the lab. Kill them all. Short bursts, don't waste ammo."
-],
-[
-"belov",
-"Not done yet. Some of them are still alive, at the lair in the lab."
-],
-[
-"belov",
-"Dogs are nesting at the burnt playground. Put them down. Come back when it's done."
-],
-[
-"belov",
-"Scouts report dogs at the burnt playground. Kill them all. Short bursts, don't waste ammo."
-],
-[
-"belov",
-"Not done yet. Some of them are still alive, at the burnt playground."
-],
-[
-"belov",
-"Tushkanos are nesting at the burnt playground. Put them down. Come back when it's done."
-],
-[
-"belov",
-"Scouts report tushkanos at the burnt playground. Kill them all. Short bursts, don't waste ammo."
-],
-[
-"belov",
-"Dogs are nesting at the rusted tank yard. Put them down. Come back when it's done."
-],
-[
-"belov",
-"Scouts report dogs at the rusted tank yard. Kill them all. Short bursts, don't waste ammo."
-],
-[
-"belov",
-"Not done yet. Some of them are still alive, at the rusted tank yard."
-],
-[
-"belov",
-"Tushkanos are nesting at the rusted tank yard. Put them down. Come back when it's done."
-],
-[
-"belov",
-"Scouts report tushkanos at the rusted tank yard. Kill them all. Short bursts, don't waste ammo."
-],
-[
-"belov",
-"Dogs are nesting at the sunken orchard. Put them down. Come back when it's done."
-],
-[
-"belov",
-"Scouts report dogs at the sunken orchard. Kill them all. Short bursts, don't waste ammo."
-],
-[
-"belov",
-"Not done yet. Some of them are still alive, at the sunken orchard."
-],
-[
-"belov",
-"Tushkanos are nesting at the sunken orchard. Put them down. Come back when it's done."
-],
-[
-"belov",
-"Scouts report tushkanos at the sunken orchard. Kill them all. Short bursts, don't waste ammo."
-],
-[
-"belov",
-"Dogs are nesting at the collapsed greenhouses. Put them down. Come back when it's done."
-],
-[
-"belov",
-"Scouts report dogs at the collapsed greenhouses. Kill them all. Short bursts, don't waste ammo."
-],
-[
-"belov",
-"Not done yet. Some of them are still alive, at the collapsed greenhouses."
-],
-[
-"belov",
-"Tushkanos are nesting at the collapsed greenhouses. Put them down. Come back when it's done."
-],
-[
-"belov",
-"Scouts report tushkanos at the collapsed greenhouses. Kill them all. Short bursts, don't waste ammo."
-],
-[
-"belov",
-"Dogs are nesting at the old quarry. Put them down. Come back when it's done."
-],
-[
-"belov",
-"Scouts report dogs at the old quarry. Kill them all. Short bursts, don't waste ammo."
-],
-[
-"belov",
-"Not done yet. Some of them are still alive, at the old quarry."
-],
-[
-"belov",
-"Tushkanos are nesting at the old quarry. Put them down. Come back when it's done."
-],
-[
-"belov",
-"Scouts report tushkanos at the old quarry. Kill them all. Short bursts, don't waste ammo."
-],
-[
-"belov",
-"Dogs are nesting at the dead pond. Put them down. Come back when it's done."
-],
-[
-"belov",
-"Scouts report dogs at the dead pond. Kill them all. Short bursts, don't waste ammo."
-],
-[
-"belov",
-"Not done yet. Some of them are still alive, at the dead pond."
-],
-[
-"belov",
-"Tushkanos are nesting at the dead pond. Put them down. Come back when it's done."
-],
-[
-"belov",
-"Scouts report tushkanos at the dead pond. Kill them all. Short bursts, don't waste ammo."
-],
-[
-"grisha",
-"Take this sensor to the burnt playground, stand there for five seconds and leave it. Don't poke the box, it is calibrated."
-],
-[
-"grisha",
-"Not yet! Stand in the burnt playground with the sensor for five seconds."
-],
-[
-"grisha",
-"Take this sensor to the rusted tank yard, stand there for five seconds and leave it. Don't poke the box, it is calibrated."
-],
-[
-"grisha",
-"Not yet! Stand in the rusted tank yard with the sensor for five seconds."
-],
-[
-"grisha",
-"Take this sensor to the sunken orchard, stand there for five seconds and leave it. Don't poke the box, it is calibrated."
-],
-[
-"grisha",
-"Not yet! Stand in the sunken orchard with the sensor for five seconds."
-],
-[
-"grisha",
-"Take this sensor to the collapsed greenhouses, stand there for five seconds and leave it. Don't poke the box, it is calibrated."
-],
-[
-"grisha",
-"Not yet! Stand in the collapsed greenhouses with the sensor for five seconds."
-],
-[
-"grisha",
-"Take this sensor to the old quarry, stand there for five seconds and leave it. Don't poke the box, it is calibrated."
-],
-[
-"grisha",
-"Not yet! Stand in the old quarry with the sensor for five seconds."
-],
-[
-"grisha",
-"Take this sensor to the dead pond, stand there for five seconds and leave it. Don't poke the box, it is calibrated."
-],
-[
-"grisha",
-"Not yet! Stand in the dead pond with the sensor for five seconds."
-],
-[
-"tolik",
-"Bolts. Two places that bite. Different. Throw. Do not walk."
-],
-[
-"tolik",
-"No. Two more to go. Different places."
-],
-[
-"tolik",
-"Bolts. Three places that bite. Different. Throw. Do not walk."
-],
-[
-"tolik",
-"No. Three more to go. Different places."
-],
-[
-"tolik",
-"No. One more to go. Different places."
-],
-[
-"newbie",
-"I'm ready to go to the plant."
-],
-[
-"vera",
-"[sigh] That's Sasha. That's my brother. Come and see me. Now."
-],
-[
-"belov",
-"We held. That is the whole answer. Go. End it, and come back."
-],
-[
-"belov",
-"Not yet. The road is not ready."
-],
-[
-"newbie",
-"I'm new here. What is this place?"
-],
-[
-"sasha",
-"...krrk... this is... Orlov..."
-],
-[
-"sasha",
-"...Unit Five... we are... in the tower..."
-],
-[
-"sasha",
-"...the heart... it is calling them... every night..."
-],
-[
-"sasha",
-"...don't come... do not... come..."
-],
-[
-"sasha",
-"This is Sasha Orlov. If you are hearing this, you got further than we did."
-],
-[
-"sasha",
-"I found it. The Heart. It sits in the middle of the tower and it beats. Every night it calls them."
-],
-[
-"sasha",
-"The others are gone. I stayed, and kept the PDA running, so that somebody would know."
-],
-[
-"sasha",
-"The dampener was my idea. Use it. Don't carry the Heart out of here, whatever it shows you."
-],
-[
-"sasha",
-"Vera. I'm sorry. I should have told you where I was going."
-],
-[
-"sasha",
-"It beats faster now. Go home."
-],
-[
-"grisha",
-"Contact! north side!"
-],
-[
-"grisha",
-"Contact! north-east side!"
-],
-[
-"grisha",
-"Contact! east side!"
-],
-[
-"grisha",
-"Contact! south-east side!"
-],
-[
-"grisha",
-"Contact! south side!"
-],
-[
-"grisha",
-"Contact! south-west side!"
-],
-[
-"grisha",
-"Contact! west side!"
-],
-[
-"grisha",
-"Contact! north-west side!"
-],
-[
-"grisha",
-"Something's coming from the north!"
-],
-[
-"grisha",
-"Something's coming from the north-east!"
-],
-[
-"grisha",
-"Something's coming from the east!"
-],
-[
-"grisha",
-"Something's coming from the south-east!"
-],
-[
-"grisha",
-"Something's coming from the south!"
-],
-[
-"grisha",
-"Something's coming from the south-west!"
-],
-[
-"grisha",
-"Something's coming from the west!"
-],
-[
-"grisha",
-"Something's coming from the north-west!"
-],
-[
-"grisha",
-"I see them, north! Oh, I see them!"
-],
-[
-"grisha",
-"I see them, north-east! Oh, I see them!"
-],
-[
-"grisha",
-"I see them, east! Oh, I see them!"
-],
-[
-"grisha",
-"I see them, south-east! Oh, I see them!"
-],
-[
-"grisha",
-"I see them, south! Oh, I see them!"
-],
-[
-"grisha",
-"I see them, south-west! Oh, I see them!"
-],
-[
-"grisha",
-"I see them, west! Oh, I see them!"
-],
-[
-"grisha",
-"I see them, north-west! Oh, I see them!"
-],
-[
-"grisha",
-"Movement, north! Is that movement?"
-],
-[
-"grisha",
-"Movement, north-east! Is that movement?"
-],
-[
-"grisha",
-"Movement, east! Is that movement?"
-],
-[
-"grisha",
-"Movement, south-east! Is that movement?"
-],
-[
-"grisha",
-"Movement, south! Is that movement?"
-],
-[
-"grisha",
-"Movement, south-west! Is that movement?"
-],
-[
-"grisha",
-"Movement, west! Is that movement?"
-],
-[
-"grisha",
-"Movement, north-west! Is that movement?"
-],
-[
-"vera",
-"Contact, north side."
-],
-[
-"vera",
-"Contact, north-east side."
-],
-[
-"vera",
-"Contact, east side."
-],
-[
-"vera",
-"Contact, south-east side."
-],
-[
-"vera",
-"Contact, south side."
-],
-[
-"vera",
-"Contact, south-west side."
-],
-[
-"vera",
-"Contact, west side."
-],
-[
-"vera",
-"Contact, north-west side."
-],
-[
-"vera",
-"Company from the north."
-],
-[
-"vera",
-"Company from the north-east."
-],
-[
-"vera",
-"Company from the east."
-],
-[
-"vera",
-"Company from the south-east."
-],
-[
-"vera",
-"Company from the south."
-],
-[
-"vera",
-"Company from the south-west."
-],
-[
-"vera",
-"Company from the west."
-],
-[
-"vera",
-"Company from the north-west."
-],
-[
-"vera",
-"More of them, north. Try to look surprised."
-],
-[
-"vera",
-"More of them, north-east. Try to look surprised."
-],
-[
-"vera",
-"More of them, east. Try to look surprised."
-],
-[
-"vera",
-"More of them, south-east. Try to look surprised."
-],
-[
-"vera",
-"More of them, south. Try to look surprised."
-],
-[
-"vera",
-"More of them, south-west. Try to look surprised."
-],
-[
-"vera",
-"More of them, west. Try to look surprised."
-],
-[
-"vera",
-"More of them, north-west. Try to look surprised."
-],
-[
-"tolik",
-"North. Contact."
-],
-[
-"tolik",
-"North East. Contact."
-],
-[
-"tolik",
-"East. Contact."
-],
-[
-"tolik",
-"South East. Contact."
-],
-[
-"tolik",
-"South. Contact."
-],
-[
-"tolik",
-"South West. Contact."
-],
-[
-"tolik",
-"West. Contact."
-],
-[
-"tolik",
-"North West. Contact."
-],
-[
-"tolik",
-"Coming. North."
-],
-[
-"tolik",
-"Coming. North East."
-],
-[
-"tolik",
-"Coming. East."
-],
-[
-"tolik",
-"Coming. South East."
-],
-[
-"tolik",
-"Coming. South."
-],
-[
-"tolik",
-"Coming. South West."
-],
-[
-"tolik",
-"Coming. West."
-],
-[
-"tolik",
-"Coming. North West."
-],
-[
-"tolik",
-"North. Many."
-],
-[
-"tolik",
-"North East. Many."
-],
-[
-"tolik",
-"East. Many."
-],
-[
-"tolik",
-"South East. Many."
-],
-[
-"tolik",
-"South. Many."
-],
-[
-"tolik",
-"South West. Many."
-],
-[
-"tolik",
-"West. Many."
-],
-[
-"tolik",
-"North West. Many."
-],
-[
-"grisha",
-"Big one! Big one! north!"
-],
-[
-"grisha",
-"Big one! Big one! north-east!"
-],
-[
-"grisha",
-"Big one! Big one! east!"
-],
-[
-"grisha",
-"Big one! Big one! south-east!"
-],
-[
-"grisha",
-"Big one! Big one! south!"
-],
-[
-"grisha",
-"Big one! Big one! south-west!"
-],
-[
-"grisha",
-"Big one! Big one! west!"
-],
-[
-"grisha",
-"Big one! Big one! north-west!"
-],
-[
-"grisha",
-"That's huge! Coming from the north!"
-],
-[
-"grisha",
-"That's huge! Coming from the north-east!"
-],
-[
-"grisha",
-"That's huge! Coming from the east!"
-],
-[
-"grisha",
-"That's huge! Coming from the south-east!"
-],
-[
-"grisha",
-"That's huge! Coming from the south!"
-],
-[
-"grisha",
-"That's huge! Coming from the south-west!"
-],
-[
-"grisha",
-"That's huge! Coming from the west!"
-],
-[
-"grisha",
-"That's huge! Coming from the north-west!"
-],
-[
-"vera",
-"Big one, north side. Aim for the head."
-],
-[
-"vera",
-"Big one, north-east side. Aim for the head."
-],
-[
-"vera",
-"Big one, east side. Aim for the head."
-],
-[
-"vera",
-"Big one, south-east side. Aim for the head."
-],
-[
-"vera",
-"Big one, south side. Aim for the head."
-],
-[
-"vera",
-"Big one, south-west side. Aim for the head."
-],
-[
-"vera",
-"Big one, west side. Aim for the head."
-],
-[
-"vera",
-"Big one, north-west side. Aim for the head."
-],
-[
-"vera",
-"Brute from the north. Stand firm."
-],
-[
-"vera",
-"Brute from the north-east. Stand firm."
-],
-[
-"vera",
-"Brute from the east. Stand firm."
-],
-[
-"vera",
-"Brute from the south-east. Stand firm."
-],
-[
-"vera",
-"Brute from the south. Stand firm."
-],
-[
-"vera",
-"Brute from the south-west. Stand firm."
-],
-[
-"vera",
-"Brute from the west. Stand firm."
-],
-[
-"vera",
-"Brute from the north-west. Stand firm."
-],
-[
-"tolik",
-"Big one."
-],
-[
-"tolik",
-"Brute. North."
-],
-[
-"tolik",
-"Brute. North East."
-],
-[
-"tolik",
-"Brute. East."
-],
-[
-"tolik",
-"Brute. South East."
-],
-[
-"tolik",
-"Brute. South."
-],
-[
-"tolik",
-"Brute. South West."
-],
-[
-"tolik",
-"Brute. West."
-],
-[
-"tolik",
-"Brute. North West."
-],
-[
-"tolik",
-"Big. Heavy."
-],
-[
-"belov",
-"Brute at the north! Concentrate fire!"
-],
-[
-"belov",
-"Brute at the north-east! Concentrate fire!"
-],
-[
-"belov",
-"Brute at the east! Concentrate fire!"
-],
-[
-"belov",
-"Brute at the south-east! Concentrate fire!"
-],
-[
-"belov",
-"Brute at the south! Concentrate fire!"
-],
-[
-"belov",
-"Brute at the south-west! Concentrate fire!"
-],
-[
-"belov",
-"Brute at the west! Concentrate fire!"
-],
-[
-"belov",
-"Brute at the north-west! Concentrate fire!"
-],
-[
-"belov",
-"Big one on the north! Hold your ground!"
-],
-[
-"belov",
-"Big one on the north-east! Hold your ground!"
-],
-[
-"belov",
-"Big one on the east! Hold your ground!"
-],
-[
-"belov",
-"Big one on the south-east! Hold your ground!"
-],
-[
-"belov",
-"Big one on the south! Hold your ground!"
-],
-[
-"belov",
-"Big one on the south-west! Hold your ground!"
-],
-[
-"belov",
-"Big one on the west! Hold your ground!"
-],
-[
-"belov",
-"Big one on the north-west! Hold your ground!"
-],
-[
-"grisha",
-"Bloodsucker! It's invisible, watch the shadows!"
-],
-[
-"grisha",
-"Bloodsucker! Watch the shadows, it's invisible!"
-],
-[
-"vera",
-"Bloodsucker. You'll only see it move, watch the shadows."
-],
-[
-"tolik",
-"Bloodsucker. Shadows."
-],
-[
-"tolik",
-"Invisible one. Watch."
-],
-[
-"belov",
-"Bloodsucker! Watch the shadows, don't let it close!"
-],
-[
-"grisha",
-"Reloading!"
-],
-[
-"grisha",
-"Changing mags, cover me!"
-],
-[
-"grisha",
-"Reloading, reloading!"
-],
-[
-"vera",
-"Reloading."
-],
-[
-"vera",
-"Changing magazine."
-],
-[
-"vera",
-"Reloading. Cover me."
-],
-[
-"tolik",
-"Reloading."
-],
-[
-"tolik",
-"Mag."
-],
-[
-"tolik",
-"Cover."
-],
-[
-"grisha",
-"Man down! Belov is down!"
-],
-[
-"grisha",
-"Man down! Vera is down!"
-],
-[
-"grisha",
-"Man down! Tolik is down!"
-],
-[
-"grisha",
-"Belov is down! Somebody help!"
-],
-[
-"grisha",
-"Vera is down! Somebody help!"
-],
-[
-"grisha",
-"Tolik is down! Somebody help!"
-],
-[
-"grisha",
-"Oh no, Belov! Belov is down!"
-],
-[
-"grisha",
-"Oh no, Vera! Vera is down!"
-],
-[
-"grisha",
-"Oh no, Tolik! Tolik is down!"
-],
-[
-"vera",
-"Man down. Belov is down, I'm going."
-],
-[
-"vera",
-"Man down. Grisha is down, I'm going."
-],
-[
-"vera",
-"Man down. Tolik is down, I'm going."
-],
-[
-"vera",
-"Belov is down. Cover me, I'm moving."
-],
-[
-"vera",
-"Grisha is down. Cover me, I'm moving."
-],
-[
-"vera",
-"Tolik is down. Cover me, I'm moving."
-],
-[
-"vera",
-"Man down. Belov."
-],
-[
-"vera",
-"Man down. Grisha."
-],
-[
-"vera",
-"Man down. Tolik."
-],
-[
-"tolik",
-"Belov down."
-],
-[
-"tolik",
-"Vera down."
-],
-[
-"tolik",
-"Grisha down."
-],
-[
-"tolik",
-"Man down."
-],
-[
-"tolik",
-"Belov. Down."
-],
-[
-"tolik",
-"Vera. Down."
-],
-[
-"tolik",
-"Grisha. Down."
-],
-[
-"belov",
-"Man down! Vera is down! Cover him!"
-],
-[
-"belov",
-"Man down! Grisha is down! Cover him!"
-],
-[
-"belov",
-"Man down! Tolik is down! Cover him!"
-],
-[
-"belov",
-"Vera is hit! Keep your heads, hold the line!"
-],
-[
-"belov",
-"Grisha is hit! Keep your heads, hold the line!"
-],
-[
-"belov",
-"Tolik is hit! Keep your heads, hold the line!"
-],
-[
-"grisha",
-"Flare up, north!"
-],
-[
-"grisha",
-"Flare up, north-east!"
-],
-[
-"grisha",
-"Flare up, east!"
-],
-[
-"grisha",
-"Flare up, south-east!"
-],
-[
-"grisha",
-"Flare up, south!"
-],
-[
-"grisha",
-"Flare up, south-west!"
-],
-[
-"grisha",
-"Flare up, west!"
-],
-[
-"grisha",
-"Flare up, north-west!"
-],
-[
-"grisha",
-"The flare's gone up, north! Something's there!"
-],
-[
-"grisha",
-"The flare's gone up, north-east! Something's there!"
-],
-[
-"grisha",
-"The flare's gone up, east! Something's there!"
-],
-[
-"grisha",
-"The flare's gone up, south-east! Something's there!"
-],
-[
-"grisha",
-"The flare's gone up, south! Something's there!"
-],
-[
-"grisha",
-"The flare's gone up, south-west! Something's there!"
-],
-[
-"grisha",
-"The flare's gone up, west! Something's there!"
-],
-[
-"grisha",
-"The flare's gone up, north-west! Something's there!"
-],
-[
-"grisha",
-"Flare, north! They're at the wire!"
-],
-[
-"grisha",
-"Flare, north-east! They're at the wire!"
-],
-[
-"grisha",
-"Flare, east! They're at the wire!"
-],
-[
-"grisha",
-"Flare, south-east! They're at the wire!"
-],
-[
-"grisha",
-"Flare, south! They're at the wire!"
-],
-[
-"grisha",
-"Flare, south-west! They're at the wire!"
-],
-[
-"grisha",
-"Flare, west! They're at the wire!"
-],
-[
-"grisha",
-"Flare, north-west! They're at the wire!"
-],
-[
-"vera",
-"Flare up, north."
-],
-[
-"vera",
-"Flare up, north-east."
-],
-[
-"vera",
-"Flare up, east."
-],
-[
-"vera",
-"Flare up, south-east."
-],
-[
-"vera",
-"Flare up, south."
-],
-[
-"vera",
-"Flare up, south-west."
-],
-[
-"vera",
-"Flare up, west."
-],
-[
-"vera",
-"Flare up, north-west."
-],
-[
-"vera",
-"Flare on the north side. Something's out there."
-],
-[
-"vera",
-"Flare on the north-east side. Something's out there."
-],
-[
-"vera",
-"Flare on the east side. Something's out there."
-],
-[
-"vera",
-"Flare on the south-east side. Something's out there."
-],
-[
-"vera",
-"Flare on the south side. Something's out there."
-],
-[
-"vera",
-"Flare on the south-west side. Something's out there."
-],
-[
-"vera",
-"Flare on the west side. Something's out there."
-],
-[
-"vera",
-"Flare on the north-west side. Something's out there."
-],
-[
-"tolik",
-"Flare. North."
-],
-[
-"tolik",
-"Flare. North East."
-],
-[
-"tolik",
-"Flare. East."
-],
-[
-"tolik",
-"Flare. South East."
-],
-[
-"tolik",
-"Flare. South."
-],
-[
-"tolik",
-"Flare. South West."
-],
-[
-"tolik",
-"Flare. West."
-],
-[
-"tolik",
-"Flare. North West."
-],
-[
-"tolik",
-"North. Flare up."
-],
-[
-"tolik",
-"North East. Flare up."
-],
-[
-"tolik",
-"East. Flare up."
-],
-[
-"tolik",
-"South East. Flare up."
-],
-[
-"tolik",
-"South. Flare up."
-],
-[
-"tolik",
-"South West. Flare up."
-],
-[
-"tolik",
-"West. Flare up."
-],
-[
-"tolik",
-"North West. Flare up."
-],
-[
-"tolik",
-"Flare. Wire."
-],
-[
-"belov",
-"Flare up, north! Eyes there!"
-],
-[
-"belov",
-"Flare up, north-east! Eyes there!"
-],
-[
-"belov",
-"Flare up, east! Eyes there!"
-],
-[
-"belov",
-"Flare up, south-east! Eyes there!"
-],
-[
-"belov",
-"Flare up, south! Eyes there!"
-],
-[
-"belov",
-"Flare up, south-west! Eyes there!"
-],
-[
-"belov",
-"Flare up, west! Eyes there!"
-],
-[
-"belov",
-"Flare up, north-west! Eyes there!"
-],
-[
-"belov",
-"Flare on the north! Watch your sectors!"
-],
-[
-"belov",
-"Flare on the north-east! Watch your sectors!"
-],
-[
-"belov",
-"Flare on the east! Watch your sectors!"
-],
-[
-"belov",
-"Flare on the south-east! Watch your sectors!"
-],
-[
-"belov",
-"Flare on the south! Watch your sectors!"
-],
-[
-"belov",
-"Flare on the south-west! Watch your sectors!"
-],
-[
-"belov",
-"Flare on the west! Watch your sectors!"
-],
-[
-"belov",
-"Flare on the north-west! Watch your sectors!"
-],
-[
-"grisha",
-"Got one!"
-],
-[
-"grisha",
-"Got one. Did you see that?"
-],
-[
-"vera",
-"Got one."
-],
-[
-"vera",
-"One down."
-],
-[
-"tolik",
-"Got one."
-],
-[
-"tolik",
-"Down."
-],
-[
-"tolik",
-"Dead."
-],
-[
-"grisha",
-"Clear on my side."
-],
-[
-"grisha",
-"Nothing on my side. Is it over?"
-],
-[
-"grisha",
-"All clear here. I think."
-],
-[
-"vera",
-"Clear on my side."
-],
-[
-"vera",
-"Quiet here."
-],
-[
-"vera",
-"Nothing on my side."
-],
-[
-"tolik",
-"Clear."
-],
-[
-"tolik",
-"Quiet."
-],
-[
-"tolik",
-"Clear on my side."
-],
-[
-"belov",
-"Hold your posts. Eyes open."
-],
-[
-"belov",
-"Report if you see anything. Stay sharp."
-],
-[
-"newbie",
-"Easy... Just a dog. Just a dog."
-],
-[
-"newbie",
-"Get back! Get back!"
-],
-[
-"newbie",
-"Open the gate! Help!"
-],
-[
-"vera",
-"Get down, kid!"
-],
-[
-"grisha",
-"Mind the kid! Don't hit the kid!"
-],
-[
-"belov",
-"Cease fire! Cease fire."
-],
-[
-"vera",
-"He's breathing. Lucky boy."
-],
-[
-"belov",
-"Newbie. Report."
-],
-[
-"newbie",
-"Dogs... a whole pack. From the highway."
-],
-[
-"tolik",
-"Zone is alive. It watches you. Respect it, and it lets you live."
-],
-[
-"grisha",
-"Welcome to the outpost, newbie."
-],
-[
-"newbie",
-"Fuck!"
-],
-[
-"newbie",
-"Get off me! Get off!"
-],
-[
-"belov",
-"You're the new one. Listen. Every night they come from the south-east, from the plant, and every morning I count who is left. Nobody knows what drives them. The radio has been dead for a week, so we are deaf as well. Tonight, you rest. In the morning, learn the camp: Kuzmich sells, Vera patches you up, Grisha fixes things. Tomorrow night you hold the fence with us. Live till morning, and I'll have real work for you."
-]
+ [
+  "vera",
+  "Up you get."
+ ],
+ [
+  "belov",
+  "Bloodsucker! Watch for a shimmer in the air, don't let it near!"
+ ],
+ [
+  "belov",
+  "Dogs howling all over the forest. A pack's coming, keep your backs covered."
+ ],
+ [
+  "belov",
+  "Husks and rats on the highway, both ends. A horde. Hold the fence."
+ ],
+ [
+  "belov",
+  "Thick fog's rolling in. You won't see them till they're at the wire. Brutes in there too, I'd bet."
+ ],
+ [
+  "belov",
+  "This is it. Everything they've got, and something worse in the dark. Nobody sleeps tonight."
+ ],
+ [
+  "belov",
+  "Contact! From the north!"
+ ],
+ [
+  "belov",
+  "Movement to the north!"
+ ],
+ [
+  "belov",
+  "More of them, north side!"
+ ],
+ [
+  "belov",
+  "Eyes on the north!"
+ ],
+ [
+  "belov",
+  "Something big, from the north!"
+ ],
+ [
+  "belov",
+  "Contact! From the north-east!"
+ ],
+ [
+  "belov",
+  "Movement to the north-east!"
+ ],
+ [
+  "belov",
+  "More of them, north-east side!"
+ ],
+ [
+  "belov",
+  "Eyes on the north-east!"
+ ],
+ [
+  "belov",
+  "Something big, from the north-east!"
+ ],
+ [
+  "belov",
+  "Contact! From the east!"
+ ],
+ [
+  "belov",
+  "Movement to the east!"
+ ],
+ [
+  "belov",
+  "More of them, east side!"
+ ],
+ [
+  "belov",
+  "Eyes on the east!"
+ ],
+ [
+  "belov",
+  "Something big, from the east!"
+ ],
+ [
+  "belov",
+  "Contact! From the south-east!"
+ ],
+ [
+  "belov",
+  "Movement to the south-east!"
+ ],
+ [
+  "belov",
+  "More of them, south-east side!"
+ ],
+ [
+  "belov",
+  "Eyes on the south-east!"
+ ],
+ [
+  "belov",
+  "Something big, from the south-east!"
+ ],
+ [
+  "belov",
+  "Contact! From the south!"
+ ],
+ [
+  "belov",
+  "Movement to the south!"
+ ],
+ [
+  "belov",
+  "More of them, south side!"
+ ],
+ [
+  "belov",
+  "Eyes on the south!"
+ ],
+ [
+  "belov",
+  "Something big, from the south!"
+ ],
+ [
+  "belov",
+  "Contact! From the south-west!"
+ ],
+ [
+  "belov",
+  "Movement to the south-west!"
+ ],
+ [
+  "belov",
+  "More of them, south-west side!"
+ ],
+ [
+  "belov",
+  "Eyes on the south-west!"
+ ],
+ [
+  "belov",
+  "Something big, from the south-west!"
+ ],
+ [
+  "belov",
+  "Contact! From the west!"
+ ],
+ [
+  "belov",
+  "Movement to the west!"
+ ],
+ [
+  "belov",
+  "More of them, west side!"
+ ],
+ [
+  "belov",
+  "Eyes on the west!"
+ ],
+ [
+  "belov",
+  "Something big, from the west!"
+ ],
+ [
+  "belov",
+  "Contact! From the north-west!"
+ ],
+ [
+  "belov",
+  "Movement to the north-west!"
+ ],
+ [
+  "belov",
+  "More of them, north-west side!"
+ ],
+ [
+  "belov",
+  "Eyes on the north-west!"
+ ],
+ [
+  "belov",
+  "Something big, from the north-west!"
+ ],
+ [
+  "newbie",
+  "Got any work?"
+ ],
+ [
+  "newbie",
+  "About the job..."
+ ],
+ [
+  "belov",
+  "The radio is dead. We are deaf out here, and deaf men die. Find an old radio and two scrap copper and take them to Grisha. He can fix it."
+ ],
+ [
+  "grisha",
+  "Give me ten minutes. Hear that? It's alive. Tonight it might even catch something."
+ ],
+ [
+  "belov",
+  "Not done yet. Grisha is waiting for an old radio and two scrap copper. Kuzmich may have a radio. Or the flats around the square."
+ ],
+ [
+  "grisha",
+  "Not yet! Grisha is waiting for an old radio and two scrap copper. Kuzmich may have a radio. Or the flats around the square."
+ ],
+ [
+  "vera",
+  "A year ago my brother flew into the plant, and his helicopter came down in the western forest. I never went to look. You will. Bring back whatever he wrote."
+ ],
+ [
+  "vera",
+  "That is his handwriting. [sigh] The last pages are about a lab under the school. Thank you. Go, I need a minute."
+ ],
+ [
+  "vera",
+  "Not yet. The helicopter is in the western forest, by the dirt track. Look at the pilot. Sasha wrote everything down."
+ ],
+ [
+  "tolik",
+  "Bolts. Metal. You throw. The Zone shows you where it bites. Three places. Different. Press G."
+ ],
+ [
+  "tolik",
+  "Good. Now you live longer."
+ ],
+ [
+  "tolik",
+  "No. Three different places that bite. Throw a bolt into each. G."
+ ],
+ [
+  "vera",
+  "Sasha had a lab under the school. His notes are down there. Husks sleep in the corridor and the floor bites. Take a light."
+ ],
+ [
+  "vera",
+  "A dampener. And the Heart. So that's what calls them. Show these to Grisha. He can build it."
+ ],
+ [
+  "vera",
+  "Not yet. The stair is in the school, ground floor. Husks in the corridor, an anomaly in the floor. His notes are on the desk."
+ ],
+ [
+  "grisha",
+  "I can build it from Sasha's drawings. Three artifacts, any kind, and two mutant glands. It will cost a fortune and it will be worth it."
+ ],
+ [
+  "grisha",
+  "Good. Good! Now go away. Come back tomorrow morning, not before. Do not touch it."
+ ],
+ [
+  "grisha",
+  "Not yet! Three artifacts of any kind and two mutant glands. The fields are full of artifacts, if you don't mind being cooked."
+ ],
+ [
+  "grisha",
+  "It's ready. Come and take it."
+ ],
+ [
+  "grisha",
+  "There. Careful, it hums. Tonight the Heart will feel it and send everything it has. Hold the fence."
+ ],
+ [
+  "grisha",
+  "Not yet! It's ready. Come and take it."
+ ],
+ [
+  "belov",
+  "Nothing for now. Man the fence."
+ ],
+ [
+  "belov",
+  "No orders today. Stay alive."
+ ],
+ [
+  "vera",
+  "Nothing today. If you bleed, come to me."
+ ],
+ [
+  "vera",
+  "Not today."
+ ],
+ [
+  "kuzmich",
+  "Today, my friend, I only sell. Come back tomorrow."
+ ],
+ [
+  "kuzmich",
+  "No work today. Business is business."
+ ],
+ [
+  "grisha",
+  "Nothing right now. I'm thinking."
+ ],
+ [
+  "grisha",
+  "No, no work. Not today."
+ ],
+ [
+  "tolik",
+  "No."
+ ],
+ [
+  "tolik",
+  "Nothing. Tomorrow."
+ ],
+ [
+  "belov",
+  "Good work. Here's your pay."
+ ],
+ [
+  "belov",
+  "Done and done. Your pay."
+ ],
+ [
+  "vera",
+  "Thank you. Here, take this."
+ ],
+ [
+  "vera",
+  "Good. That's your pay."
+ ],
+ [
+  "kuzmich",
+  "Ah, a pleasure! Here are your credits, my friend."
+ ],
+ [
+  "kuzmich",
+  "Excellent! A man of his word. Take your money."
+ ],
+ [
+  "grisha",
+  "You did it! Here, your cut."
+ ],
+ [
+  "grisha",
+  "Great, great. Take your money."
+ ],
+ [
+  "tolik",
+  "Good. Take."
+ ],
+ [
+  "tolik",
+  "Mm. Pay."
+ ],
+ [
+  "vera",
+  "I need three dog claws. Don't ask what for. Bring it and I'll pay."
+ ],
+ [
+  "vera",
+  "I'm running low: three dog claws. Bring it, and I'll make it worth the walk."
+ ],
+ [
+  "vera",
+  "Not yet. Still need: three dog claws."
+ ],
+ [
+  "vera",
+  "I need two husk hands. Don't ask what for. Bring it and I'll pay."
+ ],
+ [
+  "vera",
+  "I'm running low: two husk hands. Bring it, and I'll make it worth the walk."
+ ],
+ [
+  "vera",
+  "Not yet. Still need: two husk hands."
+ ],
+ [
+  "vera",
+  "I need one mutant gland. Don't ask what for. Bring it and I'll pay."
+ ],
+ [
+  "vera",
+  "I'm running low: one mutant gland. Bring it, and I'll make it worth the walk."
+ ],
+ [
+  "vera",
+  "Not yet. Still need: one mutant gland."
+ ],
+ [
+  "vera",
+  "I need two mutant eyes. Don't ask what for. Bring it and I'll pay."
+ ],
+ [
+  "vera",
+  "I'm running low: two mutant eyes. Bring it, and I'll make it worth the walk."
+ ],
+ [
+  "vera",
+  "Not yet. Still need: two mutant eyes."
+ ],
+ [
+  "vera",
+  "I need two bottles of vodka. Don't ask what for. Bring it and I'll pay."
+ ],
+ [
+  "vera",
+  "I'm running low: two bottles of vodka. Bring it, and I'll make it worth the walk."
+ ],
+ [
+  "vera",
+  "Not yet. Still need: two bottles of vodka."
+ ],
+ [
+  "vera",
+  "I need three bottles of vodka. Don't ask what for. Bring it and I'll pay."
+ ],
+ [
+  "vera",
+  "I'm running low: three bottles of vodka. Bring it, and I'll make it worth the walk."
+ ],
+ [
+  "vera",
+  "Not yet. Still need: three bottles of vodka."
+ ],
+ [
+  "vera",
+  "I need three tushkano carcasses. Don't ask what for. Bring it and I'll pay."
+ ],
+ [
+  "vera",
+  "I'm running low: three tushkano carcasses. Bring it, and I'll make it worth the walk."
+ ],
+ [
+  "vera",
+  "Not yet. Still need: three tushkano carcasses."
+ ],
+ [
+  "kuzmich",
+  "My friend, I need three pieces of scrap copper. A customer is waiting. Bring it and the money is yours."
+ ],
+ [
+  "kuzmich",
+  "It's not done yet, my friend. Still need: three pieces of scrap copper."
+ ],
+ [
+  "kuzmich",
+  "My friend, I need four pieces of scrap copper. A customer is waiting. Bring it and the money is yours."
+ ],
+ [
+  "kuzmich",
+  "It's not done yet, my friend. Still need: four pieces of scrap copper."
+ ],
+ [
+  "kuzmich",
+  "My friend, I need five pieces of scrap copper. A customer is waiting. Bring it and the money is yours."
+ ],
+ [
+  "kuzmich",
+  "It's not done yet, my friend. Still need: five pieces of scrap copper."
+ ],
+ [
+  "kuzmich",
+  "My friend, I need an old radio. A customer is waiting. Bring it and the money is yours."
+ ],
+ [
+  "kuzmich",
+  "It's not done yet, my friend. Still need: an old radio."
+ ],
+ [
+  "kuzmich",
+  "My friend, I need two gas mask filters. A customer is waiting. Bring it and the money is yours."
+ ],
+ [
+  "kuzmich",
+  "It's not done yet, my friend. Still need: two gas mask filters."
+ ],
+ [
+  "kuzmich",
+  "My friend, I need three gas mask filters. A customer is waiting. Bring it and the money is yours."
+ ],
+ [
+  "kuzmich",
+  "It's not done yet, my friend. Still need: three gas mask filters."
+ ],
+ [
+  "kuzmich",
+  "My friend, I need one set of Soviet medals. A customer is waiting. Bring it and the money is yours."
+ ],
+ [
+  "kuzmich",
+  "It's not done yet, my friend. Still need: one set of Soviet medals."
+ ],
+ [
+  "kuzmich",
+  "My friend, I need two sets of Soviet medals. A customer is waiting. Bring it and the money is yours."
+ ],
+ [
+  "kuzmich",
+  "It's not done yet, my friend. Still need: two sets of Soviet medals."
+ ],
+ [
+  "kuzmich",
+  "My friend, I need three cans of food. A customer is waiting. Bring it and the money is yours."
+ ],
+ [
+  "kuzmich",
+  "It's not done yet, my friend. Still need: three cans of food."
+ ],
+ [
+  "kuzmich",
+  "My friend, I need four cans of food. A customer is waiting. Bring it and the money is yours."
+ ],
+ [
+  "kuzmich",
+  "It's not done yet, my friend. Still need: four cans of food."
+ ],
+ [
+  "kuzmich",
+  "My friend, I need five cans of food. A customer is waiting. Bring it and the money is yours."
+ ],
+ [
+  "kuzmich",
+  "It's not done yet, my friend. Still need: five cans of food."
+ ],
+ [
+  "grisha",
+  "I'm short of two gas mask filters. Bring it and I'll pay, or I'll pay you in stories. Money, I mean money."
+ ],
+ [
+  "grisha",
+  "Not yet! Still need: two gas mask filters."
+ ],
+ [
+  "grisha",
+  "I'm short of three gas mask filters. Bring it and I'll pay, or I'll pay you in stories. Money, I mean money."
+ ],
+ [
+  "grisha",
+  "Not yet! Still need: three gas mask filters."
+ ],
+ [
+  "grisha",
+  "I'm short of an old radio. Bring it and I'll pay, or I'll pay you in stories. Money, I mean money."
+ ],
+ [
+  "grisha",
+  "Not yet! Still need: an old radio."
+ ],
+ [
+  "grisha",
+  "I'm short of three pieces of scrap copper. Bring it and I'll pay, or I'll pay you in stories. Money, I mean money."
+ ],
+ [
+  "grisha",
+  "Not yet! Still need: three pieces of scrap copper."
+ ],
+ [
+  "grisha",
+  "I'm short of four pieces of scrap copper. Bring it and I'll pay, or I'll pay you in stories. Money, I mean money."
+ ],
+ [
+  "grisha",
+  "Not yet! Still need: four pieces of scrap copper."
+ ],
+ [
+  "kuzmich",
+  "A client wants a thorn knot. One. Bring it to me and I will pay above the price. Above! Write it down."
+ ],
+ [
+  "kuzmich",
+  "It's not done yet, my friend. Still need: thorn knot."
+ ],
+ [
+  "kuzmich",
+  "A client wants a cold moon. One. Bring it to me and I will pay above the price. Above! Write it down."
+ ],
+ [
+  "kuzmich",
+  "It's not done yet, my friend. Still need: cold moon."
+ ],
+ [
+  "kuzmich",
+  "A client wants a grey matter. One. Bring it to me and I will pay above the price. Above! Write it down."
+ ],
+ [
+  "kuzmich",
+  "It's not done yet, my friend. Still need: grey matter."
+ ],
+ [
+  "kuzmich",
+  "A client wants a ember glass. One. Bring it to me and I will pay above the price. Above! Write it down."
+ ],
+ [
+  "kuzmich",
+  "It's not done yet, my friend. Still need: ember glass."
+ ],
+ [
+  "tolik",
+  "Two boxes of five forty five. For the gun. Bring."
+ ],
+ [
+  "tolik",
+  "No. Still need: two boxes of five forty five."
+ ],
+ [
+  "tolik",
+  "Three boxes of five forty five. For the gun. Bring."
+ ],
+ [
+  "tolik",
+  "No. Still need: three boxes of five forty five."
+ ],
+ [
+  "tolik",
+  "Two boxes of seven sixty two short. For the gun. Bring."
+ ],
+ [
+  "tolik",
+  "No. Still need: two boxes of seven sixty two short."
+ ],
+ [
+  "tolik",
+  "Three boxes of seven sixty two short. For the gun. Bring."
+ ],
+ [
+  "tolik",
+  "No. Still need: three boxes of seven sixty two short."
+ ],
+ [
+  "tolik",
+  "Two boxes of five fifty six. For the gun. Bring."
+ ],
+ [
+  "tolik",
+  "No. Still need: two boxes of five fifty six."
+ ],
+ [
+  "tolik",
+  "Three boxes of five fifty six. For the gun. Bring."
+ ],
+ [
+  "tolik",
+  "No. Still need: three boxes of five fifty six."
+ ],
+ [
+  "tolik",
+  "Two boxes of nine by thirty nine. For the gun. Bring."
+ ],
+ [
+  "tolik",
+  "No. Still need: two boxes of nine by thirty nine."
+ ],
+ [
+  "tolik",
+  "Three boxes of nine by thirty nine. For the gun. Bring."
+ ],
+ [
+  "tolik",
+  "No. Still need: three boxes of nine by thirty nine."
+ ],
+ [
+  "tolik",
+  "Two boxes of twelve gauge shells. For the gun. Bring."
+ ],
+ [
+  "tolik",
+  "No. Still need: two boxes of twelve gauge shells."
+ ],
+ [
+  "tolik",
+  "Three boxes of twelve gauge shells. For the gun. Bring."
+ ],
+ [
+  "tolik",
+  "No. Still need: three boxes of twelve gauge shells."
+ ],
+ [
+  "tolik",
+  "Two boxes of seven sixty two long. For the gun. Bring."
+ ],
+ [
+  "tolik",
+  "No. Still need: two boxes of seven sixty two long."
+ ],
+ [
+  "tolik",
+  "Three boxes of seven sixty two long. For the gun. Bring."
+ ],
+ [
+  "tolik",
+  "No. Still need: three boxes of seven sixty two long."
+ ],
+ [
+  "tolik",
+  "Two boxes of Makarov rounds. For the gun. Bring."
+ ],
+ [
+  "tolik",
+  "No. Still need: two boxes of Makarov rounds."
+ ],
+ [
+  "tolik",
+  "Three boxes of Makarov rounds. For the gun. Bring."
+ ],
+ [
+  "tolik",
+  "No. Still need: three boxes of Makarov rounds."
+ ],
+ [
+  "tolik",
+  "Two boxes of Tokarev rounds. For the gun. Bring."
+ ],
+ [
+  "tolik",
+  "No. Still need: two boxes of Tokarev rounds."
+ ],
+ [
+  "tolik",
+  "Three boxes of Tokarev rounds. For the gun. Bring."
+ ],
+ [
+  "tolik",
+  "No. Still need: three boxes of Tokarev rounds."
+ ],
+ [
+  "tolik",
+  "Two boxes of Nagant rounds. For the gun. Bring."
+ ],
+ [
+  "tolik",
+  "No. Still need: two boxes of Nagant rounds."
+ ],
+ [
+  "tolik",
+  "Three boxes of Nagant rounds. For the gun. Bring."
+ ],
+ [
+  "tolik",
+  "No. Still need: three boxes of Nagant rounds."
+ ],
+ [
+  "kuzmich",
+  "A parcel is lying at the bus depot's leaking tanker. Sealed. Do not open it. Bring it to me, quickly, my friend."
+ ],
+ [
+  "kuzmich",
+  "It's not done yet, my friend. The thing is at the bus depot's leaking tanker."
+ ],
+ [
+  "kuzmich",
+  "A parcel is lying at the dog den by the garages. Sealed. Do not open it. Bring it to me, quickly, my friend."
+ ],
+ [
+  "kuzmich",
+  "It's not done yet, my friend. The thing is at the dog den by the garages."
+ ],
+ [
+  "kuzmich",
+  "A parcel is lying at the boiler house roof. Sealed. Do not open it. Bring it to me, quickly, my friend."
+ ],
+ [
+  "kuzmich",
+  "It's not done yet, my friend. The thing is at the boiler house roof."
+ ],
+ [
+  "kuzmich",
+  "A parcel is lying at the dead wood. Sealed. Do not open it. Bring it to me, quickly, my friend."
+ ],
+ [
+  "kuzmich",
+  "It's not done yet, my friend. The thing is at the dead wood."
+ ],
+ [
+  "kuzmich",
+  "A parcel is lying at the burnt playground. Sealed. Do not open it. Bring it to me, quickly, my friend."
+ ],
+ [
+  "kuzmich",
+  "It's not done yet, my friend. The thing is at the burnt playground."
+ ],
+ [
+  "kuzmich",
+  "A parcel is lying at the rusted tank yard. Sealed. Do not open it. Bring it to me, quickly, my friend."
+ ],
+ [
+  "kuzmich",
+  "It's not done yet, my friend. The thing is at the rusted tank yard."
+ ],
+ [
+  "kuzmich",
+  "A parcel is lying at the sunken orchard. Sealed. Do not open it. Bring it to me, quickly, my friend."
+ ],
+ [
+  "kuzmich",
+  "It's not done yet, my friend. The thing is at the sunken orchard."
+ ],
+ [
+  "kuzmich",
+  "A parcel is lying at the collapsed greenhouses. Sealed. Do not open it. Bring it to me, quickly, my friend."
+ ],
+ [
+  "kuzmich",
+  "It's not done yet, my friend. The thing is at the collapsed greenhouses."
+ ],
+ [
+  "kuzmich",
+  "A parcel is lying at the old quarry. Sealed. Do not open it. Bring it to me, quickly, my friend."
+ ],
+ [
+  "kuzmich",
+  "It's not done yet, my friend. The thing is at the old quarry."
+ ],
+ [
+  "kuzmich",
+  "A parcel is lying at the dead pond. Sealed. Do not open it. Bring it to me, quickly, my friend."
+ ],
+ [
+  "kuzmich",
+  "It's not done yet, my friend. The thing is at the dead pond."
+ ],
+ [
+  "belov",
+  "Dogs are nesting at the dog den by the garages. Put them down. Come back when it's done."
+ ],
+ [
+  "belov",
+  "Scouts report dogs at the dog den by the garages. Kill them all. Short bursts, don't waste ammo."
+ ],
+ [
+  "belov",
+  "Not done yet. Some of them are still alive, at the dog den by the garages."
+ ],
+ [
+  "belov",
+  "Dogs are nesting at the dead wood. Put them down. Come back when it's done."
+ ],
+ [
+  "belov",
+  "Scouts report dogs at the dead wood. Kill them all. Short bursts, don't waste ammo."
+ ],
+ [
+  "belov",
+  "Not done yet. Some of them are still alive, at the dead wood."
+ ],
+ [
+  "belov",
+  "Husks are nesting at the dead wood. Put them down. Come back when it's done."
+ ],
+ [
+  "belov",
+  "Scouts report husks at the dead wood. Kill them all. Short bursts, don't waste ammo."
+ ],
+ [
+  "belov",
+  "Not done yet. Some of them are still alive, at the dead wood."
+ ],
+ [
+  "belov",
+  "Husks are nesting at the lair in the lab. Put them down. Come back when it's done."
+ ],
+ [
+  "belov",
+  "Scouts report husks at the lair in the lab. Kill them all. Short bursts, don't waste ammo."
+ ],
+ [
+  "belov",
+  "Not done yet. Some of them are still alive, at the lair in the lab."
+ ],
+ [
+  "belov",
+  "Dogs are nesting at the burnt playground. Put them down. Come back when it's done."
+ ],
+ [
+  "belov",
+  "Scouts report dogs at the burnt playground. Kill them all. Short bursts, don't waste ammo."
+ ],
+ [
+  "belov",
+  "Not done yet. Some of them are still alive, at the burnt playground."
+ ],
+ [
+  "belov",
+  "Tushkanos are nesting at the burnt playground. Put them down. Come back when it's done."
+ ],
+ [
+  "belov",
+  "Scouts report tushkanos at the burnt playground. Kill them all. Short bursts, don't waste ammo."
+ ],
+ [
+  "belov",
+  "Not done yet. Some of them are still alive, at the burnt playground."
+ ],
+ [
+  "belov",
+  "Dogs are nesting at the rusted tank yard. Put them down. Come back when it's done."
+ ],
+ [
+  "belov",
+  "Scouts report dogs at the rusted tank yard. Kill them all. Short bursts, don't waste ammo."
+ ],
+ [
+  "belov",
+  "Not done yet. Some of them are still alive, at the rusted tank yard."
+ ],
+ [
+  "belov",
+  "Tushkanos are nesting at the rusted tank yard. Put them down. Come back when it's done."
+ ],
+ [
+  "belov",
+  "Scouts report tushkanos at the rusted tank yard. Kill them all. Short bursts, don't waste ammo."
+ ],
+ [
+  "belov",
+  "Not done yet. Some of them are still alive, at the rusted tank yard."
+ ],
+ [
+  "belov",
+  "Dogs are nesting at the sunken orchard. Put them down. Come back when it's done."
+ ],
+ [
+  "belov",
+  "Scouts report dogs at the sunken orchard. Kill them all. Short bursts, don't waste ammo."
+ ],
+ [
+  "belov",
+  "Not done yet. Some of them are still alive, at the sunken orchard."
+ ],
+ [
+  "belov",
+  "Tushkanos are nesting at the sunken orchard. Put them down. Come back when it's done."
+ ],
+ [
+  "belov",
+  "Scouts report tushkanos at the sunken orchard. Kill them all. Short bursts, don't waste ammo."
+ ],
+ [
+  "belov",
+  "Not done yet. Some of them are still alive, at the sunken orchard."
+ ],
+ [
+  "belov",
+  "Dogs are nesting at the collapsed greenhouses. Put them down. Come back when it's done."
+ ],
+ [
+  "belov",
+  "Scouts report dogs at the collapsed greenhouses. Kill them all. Short bursts, don't waste ammo."
+ ],
+ [
+  "belov",
+  "Not done yet. Some of them are still alive, at the collapsed greenhouses."
+ ],
+ [
+  "belov",
+  "Tushkanos are nesting at the collapsed greenhouses. Put them down. Come back when it's done."
+ ],
+ [
+  "belov",
+  "Scouts report tushkanos at the collapsed greenhouses. Kill them all. Short bursts, don't waste ammo."
+ ],
+ [
+  "belov",
+  "Not done yet. Some of them are still alive, at the collapsed greenhouses."
+ ],
+ [
+  "belov",
+  "Dogs are nesting at the old quarry. Put them down. Come back when it's done."
+ ],
+ [
+  "belov",
+  "Scouts report dogs at the old quarry. Kill them all. Short bursts, don't waste ammo."
+ ],
+ [
+  "belov",
+  "Not done yet. Some of them are still alive, at the old quarry."
+ ],
+ [
+  "belov",
+  "Tushkanos are nesting at the old quarry. Put them down. Come back when it's done."
+ ],
+ [
+  "belov",
+  "Scouts report tushkanos at the old quarry. Kill them all. Short bursts, don't waste ammo."
+ ],
+ [
+  "belov",
+  "Not done yet. Some of them are still alive, at the old quarry."
+ ],
+ [
+  "belov",
+  "Dogs are nesting at the dead pond. Put them down. Come back when it's done."
+ ],
+ [
+  "belov",
+  "Scouts report dogs at the dead pond. Kill them all. Short bursts, don't waste ammo."
+ ],
+ [
+  "belov",
+  "Not done yet. Some of them are still alive, at the dead pond."
+ ],
+ [
+  "belov",
+  "Tushkanos are nesting at the dead pond. Put them down. Come back when it's done."
+ ],
+ [
+  "belov",
+  "Scouts report tushkanos at the dead pond. Kill them all. Short bursts, don't waste ammo."
+ ],
+ [
+  "belov",
+  "Not done yet. Some of them are still alive, at the dead pond."
+ ],
+ [
+  "grisha",
+  "Take this sensor to the burnt playground, stand there for five seconds and leave it. Don't poke the box, it is calibrated."
+ ],
+ [
+  "grisha",
+  "Not yet! Stand in the burnt playground with the sensor for five seconds."
+ ],
+ [
+  "grisha",
+  "Take this sensor to the rusted tank yard, stand there for five seconds and leave it. Don't poke the box, it is calibrated."
+ ],
+ [
+  "grisha",
+  "Not yet! Stand in the rusted tank yard with the sensor for five seconds."
+ ],
+ [
+  "grisha",
+  "Take this sensor to the sunken orchard, stand there for five seconds and leave it. Don't poke the box, it is calibrated."
+ ],
+ [
+  "grisha",
+  "Not yet! Stand in the sunken orchard with the sensor for five seconds."
+ ],
+ [
+  "grisha",
+  "Take this sensor to the collapsed greenhouses, stand there for five seconds and leave it. Don't poke the box, it is calibrated."
+ ],
+ [
+  "grisha",
+  "Not yet! Stand in the collapsed greenhouses with the sensor for five seconds."
+ ],
+ [
+  "grisha",
+  "Take this sensor to the old quarry, stand there for five seconds and leave it. Don't poke the box, it is calibrated."
+ ],
+ [
+  "grisha",
+  "Not yet! Stand in the old quarry with the sensor for five seconds."
+ ],
+ [
+  "grisha",
+  "Take this sensor to the dead pond, stand there for five seconds and leave it. Don't poke the box, it is calibrated."
+ ],
+ [
+  "grisha",
+  "Not yet! Stand in the dead pond with the sensor for five seconds."
+ ],
+ [
+  "tolik",
+  "Bolts. Two places that bite. Different. Throw. Do not walk."
+ ],
+ [
+  "tolik",
+  "No. Two more to go. Different places."
+ ],
+ [
+  "tolik",
+  "Bolts. Three places that bite. Different. Throw. Do not walk."
+ ],
+ [
+  "tolik",
+  "No. Three more to go. Different places."
+ ],
+ [
+  "tolik",
+  "No. One more to go. Different places."
+ ],
+ [
+  "newbie",
+  "I'm ready to go to the plant."
+ ],
+ [
+  "vera",
+  "[sigh] That's Sasha. That's my brother. Come and see me. Now."
+ ],
+ [
+  "belov",
+  "We held. That is the whole answer. Go. End it, and come back."
+ ],
+ [
+  "belov",
+  "Not yet. The road is not ready."
+ ],
+ [
+  "newbie",
+  "I'm new here. What is this place?"
+ ],
+ [
+  "belov",
+  "You're the new one. Listen. Every night they come from the south-east, from the plant, and every morning I count who is left. Nobody knows what drives them. The radio has been dead for a week, so we are deaf as well. Today, learn the camp: Kuzmich sells, Vera patches you up, Grisha fixes things. Tonight you hold the fence with us. Live till morning, and I'll have real work for you."
+ ],
+ [
+  "sasha",
+  "...krrk... this is... Orlov..."
+ ],
+ [
+  "sasha",
+  "...Unit Five... we are... in the tower..."
+ ],
+ [
+  "sasha",
+  "...the heart... it is calling them... every night..."
+ ],
+ [
+  "sasha",
+  "...don't come... do not... come..."
+ ],
+ [
+  "sasha",
+  "This is Sasha Orlov. If you are hearing this, you got further than we did."
+ ],
+ [
+  "sasha",
+  "I found it. The Heart. It sits in the middle of the tower and it beats. Every night it calls them."
+ ],
+ [
+  "sasha",
+  "The others are gone. I stayed, and kept the PDA running, so that somebody would know."
+ ],
+ [
+  "sasha",
+  "The dampener was my idea. Use it. Don't carry the Heart out of here, whatever it shows you."
+ ],
+ [
+  "sasha",
+  "Vera. I'm sorry. I should have told you where I was going."
+ ],
+ [
+  "sasha",
+  "It beats faster now. Go home."
+ ],
+ [
+  "grisha",
+  "Contact! north side!"
+ ],
+ [
+  "grisha",
+  "Contact! north-east side!"
+ ],
+ [
+  "grisha",
+  "Contact! east side!"
+ ],
+ [
+  "grisha",
+  "Contact! south-east side!"
+ ],
+ [
+  "grisha",
+  "Contact! south side!"
+ ],
+ [
+  "grisha",
+  "Contact! south-west side!"
+ ],
+ [
+  "grisha",
+  "Contact! west side!"
+ ],
+ [
+  "grisha",
+  "Contact! north-west side!"
+ ],
+ [
+  "grisha",
+  "Something's coming from the north!"
+ ],
+ [
+  "grisha",
+  "Something's coming from the north-east!"
+ ],
+ [
+  "grisha",
+  "Something's coming from the east!"
+ ],
+ [
+  "grisha",
+  "Something's coming from the south-east!"
+ ],
+ [
+  "grisha",
+  "Something's coming from the south!"
+ ],
+ [
+  "grisha",
+  "Something's coming from the south-west!"
+ ],
+ [
+  "grisha",
+  "Something's coming from the west!"
+ ],
+ [
+  "grisha",
+  "Something's coming from the north-west!"
+ ],
+ [
+  "grisha",
+  "I see them, north! Oh, I see them!"
+ ],
+ [
+  "grisha",
+  "I see them, north-east! Oh, I see them!"
+ ],
+ [
+  "grisha",
+  "I see them, east! Oh, I see them!"
+ ],
+ [
+  "grisha",
+  "I see them, south-east! Oh, I see them!"
+ ],
+ [
+  "grisha",
+  "I see them, south! Oh, I see them!"
+ ],
+ [
+  "grisha",
+  "I see them, south-west! Oh, I see them!"
+ ],
+ [
+  "grisha",
+  "I see them, west! Oh, I see them!"
+ ],
+ [
+  "grisha",
+  "I see them, north-west! Oh, I see them!"
+ ],
+ [
+  "grisha",
+  "Movement, north! Is that movement?"
+ ],
+ [
+  "grisha",
+  "Movement, north-east! Is that movement?"
+ ],
+ [
+  "grisha",
+  "Movement, east! Is that movement?"
+ ],
+ [
+  "grisha",
+  "Movement, south-east! Is that movement?"
+ ],
+ [
+  "grisha",
+  "Movement, south! Is that movement?"
+ ],
+ [
+  "grisha",
+  "Movement, south-west! Is that movement?"
+ ],
+ [
+  "grisha",
+  "Movement, west! Is that movement?"
+ ],
+ [
+  "grisha",
+  "Movement, north-west! Is that movement?"
+ ],
+ [
+  "vera",
+  "Contact, north side."
+ ],
+ [
+  "vera",
+  "Contact, north-east side."
+ ],
+ [
+  "vera",
+  "Contact, east side."
+ ],
+ [
+  "vera",
+  "Contact, south-east side."
+ ],
+ [
+  "vera",
+  "Contact, south side."
+ ],
+ [
+  "vera",
+  "Contact, south-west side."
+ ],
+ [
+  "vera",
+  "Contact, west side."
+ ],
+ [
+  "vera",
+  "Contact, north-west side."
+ ],
+ [
+  "vera",
+  "Company from the north."
+ ],
+ [
+  "vera",
+  "Company from the north-east."
+ ],
+ [
+  "vera",
+  "Company from the east."
+ ],
+ [
+  "vera",
+  "Company from the south-east."
+ ],
+ [
+  "vera",
+  "Company from the south."
+ ],
+ [
+  "vera",
+  "Company from the south-west."
+ ],
+ [
+  "vera",
+  "Company from the west."
+ ],
+ [
+  "vera",
+  "Company from the north-west."
+ ],
+ [
+  "vera",
+  "More of them, north. Try to look surprised."
+ ],
+ [
+  "vera",
+  "More of them, north-east. Try to look surprised."
+ ],
+ [
+  "vera",
+  "More of them, east. Try to look surprised."
+ ],
+ [
+  "vera",
+  "More of them, south-east. Try to look surprised."
+ ],
+ [
+  "vera",
+  "More of them, south. Try to look surprised."
+ ],
+ [
+  "vera",
+  "More of them, south-west. Try to look surprised."
+ ],
+ [
+  "vera",
+  "More of them, west. Try to look surprised."
+ ],
+ [
+  "vera",
+  "More of them, north-west. Try to look surprised."
+ ],
+ [
+  "tolik",
+  "North. Contact."
+ ],
+ [
+  "tolik",
+  "North East. Contact."
+ ],
+ [
+  "tolik",
+  "East. Contact."
+ ],
+ [
+  "tolik",
+  "South East. Contact."
+ ],
+ [
+  "tolik",
+  "South. Contact."
+ ],
+ [
+  "tolik",
+  "South West. Contact."
+ ],
+ [
+  "tolik",
+  "West. Contact."
+ ],
+ [
+  "tolik",
+  "North West. Contact."
+ ],
+ [
+  "tolik",
+  "Coming. North."
+ ],
+ [
+  "tolik",
+  "Coming. North East."
+ ],
+ [
+  "tolik",
+  "Coming. East."
+ ],
+ [
+  "tolik",
+  "Coming. South East."
+ ],
+ [
+  "tolik",
+  "Coming. South."
+ ],
+ [
+  "tolik",
+  "Coming. South West."
+ ],
+ [
+  "tolik",
+  "Coming. West."
+ ],
+ [
+  "tolik",
+  "Coming. North West."
+ ],
+ [
+  "tolik",
+  "North. Many."
+ ],
+ [
+  "tolik",
+  "North East. Many."
+ ],
+ [
+  "tolik",
+  "East. Many."
+ ],
+ [
+  "tolik",
+  "South East. Many."
+ ],
+ [
+  "tolik",
+  "South. Many."
+ ],
+ [
+  "tolik",
+  "South West. Many."
+ ],
+ [
+  "tolik",
+  "West. Many."
+ ],
+ [
+  "tolik",
+  "North West. Many."
+ ],
+ [
+  "grisha",
+  "Big one! Big one! north!"
+ ],
+ [
+  "grisha",
+  "Big one! Big one! north-east!"
+ ],
+ [
+  "grisha",
+  "Big one! Big one! east!"
+ ],
+ [
+  "grisha",
+  "Big one! Big one! south-east!"
+ ],
+ [
+  "grisha",
+  "Big one! Big one! south!"
+ ],
+ [
+  "grisha",
+  "Big one! Big one! south-west!"
+ ],
+ [
+  "grisha",
+  "Big one! Big one! west!"
+ ],
+ [
+  "grisha",
+  "Big one! Big one! north-west!"
+ ],
+ [
+  "grisha",
+  "That's huge! Coming from the north!"
+ ],
+ [
+  "grisha",
+  "That's huge! Coming from the north-east!"
+ ],
+ [
+  "grisha",
+  "That's huge! Coming from the east!"
+ ],
+ [
+  "grisha",
+  "That's huge! Coming from the south-east!"
+ ],
+ [
+  "grisha",
+  "That's huge! Coming from the south!"
+ ],
+ [
+  "grisha",
+  "That's huge! Coming from the south-west!"
+ ],
+ [
+  "grisha",
+  "That's huge! Coming from the west!"
+ ],
+ [
+  "grisha",
+  "That's huge! Coming from the north-west!"
+ ],
+ [
+  "vera",
+  "Big one, north side. Aim for the head."
+ ],
+ [
+  "vera",
+  "Big one, north-east side. Aim for the head."
+ ],
+ [
+  "vera",
+  "Big one, east side. Aim for the head."
+ ],
+ [
+  "vera",
+  "Big one, south-east side. Aim for the head."
+ ],
+ [
+  "vera",
+  "Big one, south side. Aim for the head."
+ ],
+ [
+  "vera",
+  "Big one, south-west side. Aim for the head."
+ ],
+ [
+  "vera",
+  "Big one, west side. Aim for the head."
+ ],
+ [
+  "vera",
+  "Big one, north-west side. Aim for the head."
+ ],
+ [
+  "vera",
+  "Brute from the north. Stand firm."
+ ],
+ [
+  "vera",
+  "Brute from the north-east. Stand firm."
+ ],
+ [
+  "vera",
+  "Brute from the east. Stand firm."
+ ],
+ [
+  "vera",
+  "Brute from the south-east. Stand firm."
+ ],
+ [
+  "vera",
+  "Brute from the south. Stand firm."
+ ],
+ [
+  "vera",
+  "Brute from the south-west. Stand firm."
+ ],
+ [
+  "vera",
+  "Brute from the west. Stand firm."
+ ],
+ [
+  "vera",
+  "Brute from the north-west. Stand firm."
+ ],
+ [
+  "tolik",
+  "Big one."
+ ],
+ [
+  "tolik",
+  "Brute. North."
+ ],
+ [
+  "tolik",
+  "Brute. North East."
+ ],
+ [
+  "tolik",
+  "Brute. East."
+ ],
+ [
+  "tolik",
+  "Brute. South East."
+ ],
+ [
+  "tolik",
+  "Brute. South."
+ ],
+ [
+  "tolik",
+  "Brute. South West."
+ ],
+ [
+  "tolik",
+  "Brute. West."
+ ],
+ [
+  "tolik",
+  "Brute. North West."
+ ],
+ [
+  "tolik",
+  "Big. Heavy."
+ ],
+ [
+  "belov",
+  "Brute at the north! Concentrate fire!"
+ ],
+ [
+  "belov",
+  "Brute at the north-east! Concentrate fire!"
+ ],
+ [
+  "belov",
+  "Brute at the east! Concentrate fire!"
+ ],
+ [
+  "belov",
+  "Brute at the south-east! Concentrate fire!"
+ ],
+ [
+  "belov",
+  "Brute at the south! Concentrate fire!"
+ ],
+ [
+  "belov",
+  "Brute at the south-west! Concentrate fire!"
+ ],
+ [
+  "belov",
+  "Brute at the west! Concentrate fire!"
+ ],
+ [
+  "belov",
+  "Brute at the north-west! Concentrate fire!"
+ ],
+ [
+  "belov",
+  "Big one on the north! Hold your ground!"
+ ],
+ [
+  "belov",
+  "Big one on the north-east! Hold your ground!"
+ ],
+ [
+  "belov",
+  "Big one on the east! Hold your ground!"
+ ],
+ [
+  "belov",
+  "Big one on the south-east! Hold your ground!"
+ ],
+ [
+  "belov",
+  "Big one on the south! Hold your ground!"
+ ],
+ [
+  "belov",
+  "Big one on the south-west! Hold your ground!"
+ ],
+ [
+  "belov",
+  "Big one on the west! Hold your ground!"
+ ],
+ [
+  "belov",
+  "Big one on the north-west! Hold your ground!"
+ ],
+ [
+  "grisha",
+  "Bloodsucker! It's invisible, watch the shadows!"
+ ],
+ [
+  "grisha",
+  "Bloodsucker! Watch the shadows, it's invisible!"
+ ],
+ [
+  "vera",
+  "Bloodsucker. You'll only see it move, watch the shadows."
+ ],
+ [
+  "tolik",
+  "Bloodsucker. Shadows."
+ ],
+ [
+  "tolik",
+  "Invisible one. Watch."
+ ],
+ [
+  "belov",
+  "Bloodsucker! Watch the shadows, don't let it close!"
+ ],
+ [
+  "grisha",
+  "Reloading!"
+ ],
+ [
+  "grisha",
+  "Changing mags, cover me!"
+ ],
+ [
+  "grisha",
+  "Reloading, reloading!"
+ ],
+ [
+  "vera",
+  "Reloading."
+ ],
+ [
+  "vera",
+  "Changing magazine."
+ ],
+ [
+  "vera",
+  "Reloading. Cover me."
+ ],
+ [
+  "tolik",
+  "Reloading."
+ ],
+ [
+  "tolik",
+  "Mag."
+ ],
+ [
+  "tolik",
+  "Cover."
+ ],
+ [
+  "grisha",
+  "Man down! Belov is down!"
+ ],
+ [
+  "grisha",
+  "Man down! Vera is down!"
+ ],
+ [
+  "grisha",
+  "Man down! Tolik is down!"
+ ],
+ [
+  "grisha",
+  "Belov is down! Somebody help!"
+ ],
+ [
+  "grisha",
+  "Vera is down! Somebody help!"
+ ],
+ [
+  "grisha",
+  "Tolik is down! Somebody help!"
+ ],
+ [
+  "grisha",
+  "Oh no, Belov! Belov is down!"
+ ],
+ [
+  "grisha",
+  "Oh no, Vera! Vera is down!"
+ ],
+ [
+  "grisha",
+  "Oh no, Tolik! Tolik is down!"
+ ],
+ [
+  "vera",
+  "Man down. Belov is down, I'm going."
+ ],
+ [
+  "vera",
+  "Man down. Grisha is down, I'm going."
+ ],
+ [
+  "vera",
+  "Man down. Tolik is down, I'm going."
+ ],
+ [
+  "vera",
+  "Belov is down. Cover me, I'm moving."
+ ],
+ [
+  "vera",
+  "Grisha is down. Cover me, I'm moving."
+ ],
+ [
+  "vera",
+  "Tolik is down. Cover me, I'm moving."
+ ],
+ [
+  "vera",
+  "Man down. Belov."
+ ],
+ [
+  "vera",
+  "Man down. Grisha."
+ ],
+ [
+  "vera",
+  "Man down. Tolik."
+ ],
+ [
+  "tolik",
+  "Belov down."
+ ],
+ [
+  "tolik",
+  "Vera down."
+ ],
+ [
+  "tolik",
+  "Grisha down."
+ ],
+ [
+  "tolik",
+  "Man down."
+ ],
+ [
+  "tolik",
+  "Belov. Down."
+ ],
+ [
+  "tolik",
+  "Vera. Down."
+ ],
+ [
+  "tolik",
+  "Grisha. Down."
+ ],
+ [
+  "belov",
+  "Man down! Vera is down! Cover him!"
+ ],
+ [
+  "belov",
+  "Man down! Grisha is down! Cover him!"
+ ],
+ [
+  "belov",
+  "Man down! Tolik is down! Cover him!"
+ ],
+ [
+  "belov",
+  "Vera is hit! Keep your heads, hold the line!"
+ ],
+ [
+  "belov",
+  "Grisha is hit! Keep your heads, hold the line!"
+ ],
+ [
+  "belov",
+  "Tolik is hit! Keep your heads, hold the line!"
+ ],
+ [
+  "grisha",
+  "Flare up, north!"
+ ],
+ [
+  "grisha",
+  "Flare up, north-east!"
+ ],
+ [
+  "grisha",
+  "Flare up, east!"
+ ],
+ [
+  "grisha",
+  "Flare up, south-east!"
+ ],
+ [
+  "grisha",
+  "Flare up, south!"
+ ],
+ [
+  "grisha",
+  "Flare up, south-west!"
+ ],
+ [
+  "grisha",
+  "Flare up, west!"
+ ],
+ [
+  "grisha",
+  "Flare up, north-west!"
+ ],
+ [
+  "grisha",
+  "The flare's gone up, north! Something's there!"
+ ],
+ [
+  "grisha",
+  "The flare's gone up, north-east! Something's there!"
+ ],
+ [
+  "grisha",
+  "The flare's gone up, east! Something's there!"
+ ],
+ [
+  "grisha",
+  "The flare's gone up, south-east! Something's there!"
+ ],
+ [
+  "grisha",
+  "The flare's gone up, south! Something's there!"
+ ],
+ [
+  "grisha",
+  "The flare's gone up, south-west! Something's there!"
+ ],
+ [
+  "grisha",
+  "The flare's gone up, west! Something's there!"
+ ],
+ [
+  "grisha",
+  "The flare's gone up, north-west! Something's there!"
+ ],
+ [
+  "grisha",
+  "Flare, north! They're at the wire!"
+ ],
+ [
+  "grisha",
+  "Flare, north-east! They're at the wire!"
+ ],
+ [
+  "grisha",
+  "Flare, east! They're at the wire!"
+ ],
+ [
+  "grisha",
+  "Flare, south-east! They're at the wire!"
+ ],
+ [
+  "grisha",
+  "Flare, south! They're at the wire!"
+ ],
+ [
+  "grisha",
+  "Flare, south-west! They're at the wire!"
+ ],
+ [
+  "grisha",
+  "Flare, west! They're at the wire!"
+ ],
+ [
+  "grisha",
+  "Flare, north-west! They're at the wire!"
+ ],
+ [
+  "vera",
+  "Flare up, north."
+ ],
+ [
+  "vera",
+  "Flare up, north-east."
+ ],
+ [
+  "vera",
+  "Flare up, east."
+ ],
+ [
+  "vera",
+  "Flare up, south-east."
+ ],
+ [
+  "vera",
+  "Flare up, south."
+ ],
+ [
+  "vera",
+  "Flare up, south-west."
+ ],
+ [
+  "vera",
+  "Flare up, west."
+ ],
+ [
+  "vera",
+  "Flare up, north-west."
+ ],
+ [
+  "vera",
+  "Flare on the north side. Something's out there."
+ ],
+ [
+  "vera",
+  "Flare on the north-east side. Something's out there."
+ ],
+ [
+  "vera",
+  "Flare on the east side. Something's out there."
+ ],
+ [
+  "vera",
+  "Flare on the south-east side. Something's out there."
+ ],
+ [
+  "vera",
+  "Flare on the south side. Something's out there."
+ ],
+ [
+  "vera",
+  "Flare on the south-west side. Something's out there."
+ ],
+ [
+  "vera",
+  "Flare on the west side. Something's out there."
+ ],
+ [
+  "vera",
+  "Flare on the north-west side. Something's out there."
+ ],
+ [
+  "tolik",
+  "Flare. North."
+ ],
+ [
+  "tolik",
+  "Flare. North East."
+ ],
+ [
+  "tolik",
+  "Flare. East."
+ ],
+ [
+  "tolik",
+  "Flare. South East."
+ ],
+ [
+  "tolik",
+  "Flare. South."
+ ],
+ [
+  "tolik",
+  "Flare. South West."
+ ],
+ [
+  "tolik",
+  "Flare. West."
+ ],
+ [
+  "tolik",
+  "Flare. North West."
+ ],
+ [
+  "tolik",
+  "North. Flare up."
+ ],
+ [
+  "tolik",
+  "North East. Flare up."
+ ],
+ [
+  "tolik",
+  "East. Flare up."
+ ],
+ [
+  "tolik",
+  "South East. Flare up."
+ ],
+ [
+  "tolik",
+  "South. Flare up."
+ ],
+ [
+  "tolik",
+  "South West. Flare up."
+ ],
+ [
+  "tolik",
+  "West. Flare up."
+ ],
+ [
+  "tolik",
+  "North West. Flare up."
+ ],
+ [
+  "tolik",
+  "Flare. Wire."
+ ],
+ [
+  "belov",
+  "Flare up, north! Eyes there!"
+ ],
+ [
+  "belov",
+  "Flare up, north-east! Eyes there!"
+ ],
+ [
+  "belov",
+  "Flare up, east! Eyes there!"
+ ],
+ [
+  "belov",
+  "Flare up, south-east! Eyes there!"
+ ],
+ [
+  "belov",
+  "Flare up, south! Eyes there!"
+ ],
+ [
+  "belov",
+  "Flare up, south-west! Eyes there!"
+ ],
+ [
+  "belov",
+  "Flare up, west! Eyes there!"
+ ],
+ [
+  "belov",
+  "Flare up, north-west! Eyes there!"
+ ],
+ [
+  "belov",
+  "Flare on the north! Watch your sectors!"
+ ],
+ [
+  "belov",
+  "Flare on the north-east! Watch your sectors!"
+ ],
+ [
+  "belov",
+  "Flare on the east! Watch your sectors!"
+ ],
+ [
+  "belov",
+  "Flare on the south-east! Watch your sectors!"
+ ],
+ [
+  "belov",
+  "Flare on the south! Watch your sectors!"
+ ],
+ [
+  "belov",
+  "Flare on the south-west! Watch your sectors!"
+ ],
+ [
+  "belov",
+  "Flare on the west! Watch your sectors!"
+ ],
+ [
+  "belov",
+  "Flare on the north-west! Watch your sectors!"
+ ],
+ [
+  "grisha",
+  "Got one!"
+ ],
+ [
+  "grisha",
+  "Got one. Did you see that?"
+ ],
+ [
+  "vera",
+  "Got one."
+ ],
+ [
+  "vera",
+  "One down."
+ ],
+ [
+  "tolik",
+  "Got one."
+ ],
+ [
+  "tolik",
+  "Down."
+ ],
+ [
+  "tolik",
+  "Dead."
+ ],
+ [
+  "grisha",
+  "Clear on my side."
+ ],
+ [
+  "grisha",
+  "Nothing on my side. Is it over?"
+ ],
+ [
+  "grisha",
+  "All clear here. I think."
+ ],
+ [
+  "vera",
+  "Clear on my side."
+ ],
+ [
+  "vera",
+  "Quiet here."
+ ],
+ [
+  "vera",
+  "Nothing on my side."
+ ],
+ [
+  "tolik",
+  "Clear."
+ ],
+ [
+  "tolik",
+  "Quiet."
+ ],
+ [
+  "tolik",
+  "Clear on my side."
+ ],
+ [
+  "belov",
+  "Hold your posts. Eyes open."
+ ],
+ [
+  "belov",
+  "Report if you see anything. Stay sharp."
+ ],
+ [
+  "sasha",
+  "...krrk... this is... Orlov..."
+ ],
+ [
+  "sasha",
+  "...the heart... it is calling them... every night..."
+ ],
+ [
+  "newbie",
+  "Easy... Just a dog. Just a dog."
+ ],
+ [
+  "newbie",
+  "Get back! Get back!"
+ ],
+ [
+  "newbie",
+  "Fuck!"
+ ],
+ [
+  "newbie",
+  "Get off me! Get off!"
+ ],
+ [
+  "vera",
+  "Get down, kid!"
+ ],
+ [
+  "belov",
+  "Contact! From the east!"
+ ],
+ [
+  "grisha",
+  "Mind the kid! Don't hit the kid!"
+ ],
+ [
+  "tolik",
+  "Dead."
+ ],
+ [
+  "vera",
+  "Got one."
+ ],
+ [
+  "belov",
+  "Cease fire! Cease fire."
+ ],
+ [
+  "vera",
+  "He's breathing. Lucky boy."
+ ],
+ [
+  "belov",
+  "Newbie. Report."
+ ],
+ [
+  "newbie",
+  "D-dogs... a wh-whole pack... F-from the highway!"
+ ],
+ [
+  "newbie",
+  "I'm new here. What is this place?"
+ ],
+ [
+  "belov",
+  "You're the new one. Listen. Every night they come from the south-east, from the plant, and every morning I count who is left. Nobody knows what drives them. The radio has been dead for a week, so we are deaf as well. Tonight, you rest. In the morning, learn the camp: Kuzmich sells, Vera patches you up, Grisha fixes things. Tomorrow night you hold the fence with us. Live till morning, and I'll have real work for you."
+ ],
+ [
+  "tolik",
+  "Zone is alive. It watches you. Respect it, and it lets you live."
+ ],
+ [
+  "grisha",
+  "Welcome to the outpost, newbie."
+ ]
 ]

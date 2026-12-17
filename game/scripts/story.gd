@@ -240,7 +240,7 @@ func _missions() -> Array:
 	for j in _jobs.offers:                       # offered: go and talk to them
 		if j.get("story", false):
 			var g := str(j["giver"])
-			out.append(_m(str(j["id"]), str(j["title"]), [[str(j.get("offer_step", "Talk to " + _jobs.NAMES.get(g, g))), false]], _at(g), g))
+			out.append(_m(str(j["id"]), str(j["title"]), [[(str(j["offer_step"]) if j.has("offer_step") else tr("Talk to %s") % tr(_jobs.NAMES.get(g, g))), false]], _at(g), g))
 	for j in _jobs.active:                       # taken: its own steps
 		if j.get("story", false):
 			var tg: Dictionary = _jobs.target(j)
@@ -249,11 +249,12 @@ func _missions() -> Array:
 
 func _m(id: String, title: String, steps: Array, pos: Vector3, who: String) -> Dictionary:
 	var step := ""
+	var shown: Array = []
 	for st in steps:
-		if not st[1]:
-			step = str(st[0])
-			break
-	return {"id": id, "title": title, "steps": steps, "step": step, "pos": pos, "who": who}
+		shown.append([tr(str(st[0])), st[1]])
+		if step == "" and not st[1]:
+			step = tr(str(st[0]))
+	return {"id": id, "title": tr(title), "steps": shown, "step": step, "pos": pos, "who": who}
 
 func _at(vid: String) -> Vector3:
 	var n = _jobs._npc(vid) if _jobs else null
@@ -274,7 +275,7 @@ func journal() -> Array:
 		var w := str(e["when"])
 		var seen := w == "start" or (chapter() >= int(w.substr(2)) if w.begins_with("ch") else flag(w))
 		if seen:
-			out.append([str(e["title"]), str(e["text"])])
+			out.append([tr(str(e["title"])), tr(str(e["text"]))])
 	return out
 
 # ------------------------------------------------------------------ save

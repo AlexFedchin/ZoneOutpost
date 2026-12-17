@@ -1,0 +1,50 @@
+# Texts that are shown but never appear as a plain literal at their display site (built from ids, capitalised keys...).
+# One per line; extract.py adds them to the texts to translate.
+ME
+ALL
+OUTPOST
+ITEMS
+MISSIONS
+MAP
+LOG
+SYSTEM
+Selling
+Buying
+Change
+Remaining
+Slow
+Walk
+Full
+Protection
+Radiation
+Damage
+Rate of fire
+Accuracy
+Steadiness
+Vignette
+Distortion
+Motion
+Head bob
+Language
+(radio)
+You
+Radio
+Newbie
+Major Belov
+Belov
+Kuzmich
+Grisha
+Grisha 'Lantern'
+Vera
+Tolik
+Tolik 'Mute'
+Trader
+Commander
+Stalker
+Medic
+Machine-gunner
+Low
+Medium
+High
+Ultra
+Someone behind you

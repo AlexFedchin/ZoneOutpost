@@ -56,7 +56,7 @@ func open() -> void:
 class Locker extends StaticBody3D:
 	var stash: Node
 	func prompt() -> String:
-		return "Open the stash"
+		return tr("Open the stash")
 	func interact(_player) -> void:
 		stash.open()
 

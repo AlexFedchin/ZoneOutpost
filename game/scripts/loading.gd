@@ -53,7 +53,7 @@ void fragment() {
 }"""
 	_photo.material = pm
 	ph.add_child(_photo)
-	var cap := PropUi.label("Pripyat. Before you go: remember the way back.", "hand", 44, Color(0.15, 0.14, 0.2))
+	var cap := PropUi.label(tr("Pripyat. Before you go: remember the way back."), "hand", 44, Color(0.15, 0.14, 0.2))
 	cap.position = Vector2(50, 480)
 	ph.add_child(cap)
 	_tape(ph, Vector2(350, -18), 0.05)
@@ -124,15 +124,15 @@ func _tape(on: Control, at: Vector2, rot: float) -> void:
 
 func begin() -> void:
 	var t: Array = TIPS[randi() % TIPS.size()]
-	_tip.text = t[0]
-	_tip2.text = t[1]
+	_tip.text = tr(t[0])
+	_tip2.text = tr(t[1])
 	var f: String = PHOTOS[randi() % PHOTOS.size()]
 	if ResourceLoader.exists(f):
 		_photo.texture = load(f)
 	progress(0.0, "Packing your things")
 
 func progress(part: float, text: String) -> void:
-	_status.text = text + "..."
+	_status.text = tr(text) + "..."
 	_marks.value = part
 	_marks.queue_redraw()
 

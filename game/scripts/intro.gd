@@ -370,7 +370,7 @@ func _s_plant() -> void:
 	_fog = 0.2          # thick enough to soften the plant's detail, not to lose its shape
 	_letterbox(1.0, 0.1)
 	_fade_black(0.0, 4.0)
-	_caption_show("CHERNOBYL EXCLUSION ZONE", 2.5, 6.5)
+	_caption_show(tr("CHERNOBYL EXCLUSION ZONE"), 2.5, 6.5)
 	_at(4.0, func() -> void: _snd3("cs_night_far", Vector3(300, 20, 320), -4.0, 60.0, 8.0))
 	_cam_fn = func(t: float) -> void:
 		# high over the misty forest and the power line, drifting towards the plant
@@ -1661,6 +1661,7 @@ func _unshock() -> void:
 ## when `from` is the player or null. From a person it is heard where they stand: quieter and duller
 ## with distance, and the yard answers it (the reverb bus). Shows the subtitle; returns how long it lasts.
 func _say(voice: String, from: Node3D, text: String, radio := false) -> float:
+	text = Loc.line(text)                 # the Russian line has its own recording
 	# a test film (sound off) still times each line by its recording
 	var path := Voice.recorded(voice, text) if Voice.enabled or capture != "" else ""
 	var dur := 1.4 + text.length() * 0.065
@@ -1678,7 +1679,7 @@ func _say(voice: String, from: Node3D, text: String, radio := false) -> float:
 				a.play()
 			else:
 				_spatial(s, from, Vector3(0, 1.6, 0), 4.0, 3.0, "Voice", 0.0)
-	_subtitle(WHO.get(voice, voice), text.replace("...krrk...", "").strip_edges(), dur, radio)
+	_subtitle(tr(WHO.get(voice, voice)), text.replace("...krrk...", "").replace("...кррк...", "").strip_edges(), dur, radio)
 	return dur
 
 func _wait_say(voice: String, from: Node3D, text: String) -> void:
@@ -1688,6 +1689,7 @@ func _wait_say(voice: String, from: Node3D, text: String) -> void:
 ## When `word` (its nth time) is heard in the recording of this line, in seconds from its start:
 ## game/data/film_marks.json (voice/film_marks.py reads it off the recording with Whisper), or `guess`.
 var _word_marks = null
+const CUES_RU := {"Every": "каждую", "Nobody": "что", "radio": "рация", "Tonight": "сегодня", "Kuzmich": "кузьмич", "Vera": "вера", "Grisha": "гриша"}
 
 func _word_at(voice: String, text: String, word: String, nth: int, guess: float) -> float:
 	if _word_marks == null:
@@ -1697,10 +1699,13 @@ func _word_at(voice: String, text: String, word: String, nth: int, guess: float)
 			var j = JSON.parse_string(f.get_as_text())
 			if j is Dictionary:
 				_word_marks = j
+	if Loc.ru():                 # the same cue in the Russian recording (its sentences match the English ones)
+		text = Loc.line(text)
+		word = CUES_RU.get(word, word)
 	var k := "%s_%s" % [voice, ("%s|%s" % [voice, text]).sha1_text().left(12)]
 	var seen := 0
 	for e in _word_marks.get(k, []):
-		var said := (e[0] as String).to_lower().strip_edges().trim_suffix(",").trim_suffix(".").trim_suffix(":")
+		var said := (e[0] as String).to_lower().strip_edges().trim_suffix(",").trim_suffix(".").trim_suffix(":").replace("ё", "е")
 		if said == word.to_lower():
 			if seen == nth:
 				return float(e[1])
@@ -2243,6 +2248,7 @@ void fragment() {
 """
 const TITLE_FONT := "res://assets/fonts/BigShouldersDisplay.ttf"          # Big Shoulders Display (OFL)
 const TITLE_WEIGHT := 780
+const TITLE_FONT_RU := "res://assets/fonts/Oswald.ttf"                     # Oswald (OFL), for the Russian title
 
 func _title_slam() -> void:
 	var vs := get_viewport().get_visible_rect().size
@@ -2257,15 +2263,15 @@ func _title_slam() -> void:
 	sv.size = size
 	sv.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var fv := FontVariation.new()
-	fv.base_font = load(TITLE_FONT)
-	fv.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): TITLE_WEIGHT}
+	fv.base_font = load(TITLE_FONT_RU if Loc.ru() else TITLE_FONT)          # Big Shoulders has no Cyrillic
+	fv.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): mini(TITLE_WEIGHT, 700) if Loc.ru() else TITLE_WEIGHT}
 	fv.spacing_glyph = int(vs.y * 0.034)
 	var ls := LabelSettings.new()
 	ls.font = fv
 	ls.font_size = int(vs.y * 0.2)
 	ls.font_color = Color.WHITE
 	var l := Label.new()
-	l.text = "ZONE OUTPOST"
+	l.text = tr("ZONE OUTPOST")
 	l.label_settings = ls
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

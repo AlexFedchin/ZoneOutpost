@@ -240,7 +240,7 @@ func update(p, info: Dictionary) -> void:
 	gore.visible = not p.dead
 	(vignette.material as ShaderMaterial).set_shader_parameter("hurt", maxf(p.hurt_flash * 2.0, p.hurting() * 0.4))
 	tint.color.a = info.get("tint", 0.0)
-	warn.text = info.get("warn", "") if not p.frozen else ""
+	warn.text = Loc.line(str(info.get("warn", ""))) if not p.frozen else ""
 	warn.modulate.a = 1.0 if int(Time.get_ticks_msec() / 350.0) % 2 == 0 else 0.35
 	if hands:
 		minimap.map = hands.amber
@@ -248,7 +248,7 @@ func update(p, info: Dictionary) -> void:
 	var rr: float = p.rad_rate
 	dose.visible = Game.rad > 0.05 or rr > 0.0
 	if dose.visible:
-		dose.text = "RAD  %d%s" % [int(Game.rad), ("   +%.1f/s" % rr) if rr > 0.0 else ""]
+		dose.text = tr("RAD  %d%s") % [int(Game.rad), (tr("   +%.1f/s") % rr) if rr > 0.0 else ""]
 		dose.add_theme_color_override("font_color", GunMark.HOT if Game.rad > 50.0 else GunMark.TONE)
 	# a name appears only for the person you look at, close up
 	var n = info.get("who")
@@ -268,8 +268,8 @@ func update(p, info: Dictionary) -> void:
 			role_tape.visible = false
 		else:
 			var q := cam.unproject_position(at)
-			name_tape.say(str(_who.npc_name).to_upper())
-			role_tape.say(str(_who.role).to_upper() + ("    [E]  TALK" if f == _who else ""))
+			name_tape.say(tr(str(_who.npc_name)).to_upper())
+			role_tape.say(tr(str(_who.role)).to_upper() + (tr("    [E]  TALK") if f == _who else ""))
 			var k := smoothstep(0.0, 1.0, _seen)
 			name_tape.position = q + Vector2(14.0 - (1.0 - k) * 22.0, -20)
 			role_tape.position = name_tape.position + Vector2(16, name_tape.size.y + 1)
@@ -326,7 +326,7 @@ func _wanted(n) -> int:
 
 func note(t: String) -> void:
 	var l := Tape.new(17)
-	l.say(t)
+	l.say(Loc.line(t))
 	l.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	l.set_meta("age", 0.0)
 	notes.add_child(l)
@@ -342,7 +342,7 @@ func subtitle(who: String, t: String, radio: bool) -> void:
 	l.custom_minimum_size = Vector2(920, 0)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var col := "#9fc7dd" if radio else "#f0c67e"
-	l.text = "[center][outline_size=8][outline_color=#000000dd][color=%s]%s%s:[/color] %s[/outline_color][/outline_size][/center]" % [col, who, " (radio)" if radio else "", t]
+	l.text = "[center][outline_size=8][outline_color=#000000dd][color=%s]%s%s:[/color] %s[/outline_color][/outline_size][/center]" % [col, Loc.line(who), (" " + tr("(radio)")) if radio else "", Loc.line(t)]
 	l.add_theme_font_size_override("normal_font_size", 24)
 	l.set_meta("age", 0.0)
 	l.set_meta("life", clampf(3.0 + t.length() * 0.06, 4.0, 10.0))
@@ -351,7 +351,7 @@ func subtitle(who: String, t: String, radio: bool) -> void:
 		subs.get_child(0).free()
 
 func big(t: String) -> void:
-	center.text = t
+	center.text = Loc.line(t)
 
 # ------------------------------------------------------------------ talking: an amber hologram of your answers
 const HOLO_W := 820.0
@@ -379,13 +379,13 @@ func _build_holo() -> void:
 	_opts = VBoxContainer.new()
 	_opts.add_theme_constant_override("separation", 0)
 	v.add_child(_opts)
-	var hint := PropUi.label("CLICK OR PRESS 1-9.  ESC TO LEAVE", "mono", 16, Color(Holo.TONE, 0.5))
+	var hint := PropUi.label(tr("CLICK OR PRESS 1-9.  ESC TO LEAVE"), "mono", 16, Color(Holo.TONE, 0.5))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	v.add_child(hint)
 
 func open_dialog(who: String) -> void:
 	_talk = who
-	_who_lab.text = "TALKING TO  " + who.to_upper()
+	_who_lab.text = tr("TALKING TO  %s") % tr(who).to_upper()
 	Sfx.ui("pda_on", -16.0)
 
 ## A line of the conversation: shown as a subtitle like any other speech.
@@ -404,7 +404,7 @@ func set_options(items: Array) -> void:
 	var rows := 0
 	for i in items.size():
 		var b := Button.new()
-		b.text = "%d.  %s" % [i + 1, items[i]["text"]]
+		b.text = "%d.  %s" % [i + 1, Loc.line(str(items[i]["text"]))]
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.custom_minimum_size.x = HOLO_W - 52.0
@@ -417,7 +417,7 @@ func set_options(items: Array) -> void:
 			Sfx.ui("pda_key", -16.0)
 			option_chosen.emit(i), CONNECT_DEFERRED)
 		_opts.add_child(b)
-		rows += 1 + int(str(items[i]["text"]).length() / 52)
+		rows += 1 + int(b.text.length() / 52)
 	var h := 76.0 + rows * 41.0
 	_holo.offset_top = -h - 28.0
 	_holo.offset_bottom = -28.0

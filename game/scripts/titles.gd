@@ -56,7 +56,7 @@ func play(ending: String) -> void:
 	_black.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_black.modulate.a = 0.0
 	_layer.add_child(_black)
-	var hint := _label("Esc: skip", 18, Color(TONE, 0.45), "mono")
+	var hint := _label(tr("Esc: skip"), 18, Color(TONE, 0.45), "mono")
 	hint.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	hint.position = Vector2(-150, -40)
 	_layer.add_child(hint)
@@ -68,19 +68,19 @@ func play(ending: String) -> void:
 	if not _skip_all:
 		await _credits()
 	if not _skip_all:
-		await _show(str(_d.get("end_line", "ZONE OUTPOST")) + "\n\n" + str(_d.get("thanks", "")), 5.0, 60)
+		await _show(tr(str(_d.get("end_line", "ZONE OUTPOST"))) + "\n\n" + tr(str(_d.get("thanks", ""))), 5.0, 60)
 	_on = false                           # the black stays: main goes to the menu
 	finished.emit()
 
 # ------------------------------------------------------------------ the pages
 func _pages(ending: String) -> Array:
 	var out: Array = []
-	out.append(str(_d.get("epilogue", {}).get(ending, "")))
+	out.append(tr(str(_d.get("epilogue", {}).get(ending, ""))))
 	var lines: Array[String] = []
 	for vid in FATES:
 		lines.append(_fate(vid, ending))
 	out.append("\n\n".join(lines))
-	out.append("DAYS AT THE OUTPOST\t%d\nMUTANTS KILLED\t%d\nARTIFACTS FOUND\t%d\nJOBS DONE\t%d" % [Game.day, Game.total_kills, Game.artifacts_found, Game.jobs_done])
+	out.append(tr("DAYS AT THE OUTPOST\t%d\nMUTANTS KILLED\t%d\nARTIFACTS FOUND\t%d\nJOBS DONE\t%d") % [Game.day, Game.total_kills, Game.artifacts_found, Game.jobs_done])
 	return out
 
 func _fate(vid: String, ending: String) -> String:
@@ -91,7 +91,7 @@ func _fate(vid: String, ending: String) -> String:
 	var key := "dead"
 	if n != null and n.alive:
 		key = "down" if "downed" in n and n.downed else "alive_" + ending
-	return str(_d.get("fates", {}).get(vid, {}).get(key, ""))
+	return tr(str(_d.get("fates", {}).get(vid, {}).get(key, "")))
 
 func _label(t: String, size: int, c: Color, font := "type") -> Label:
 	var l := Label.new()

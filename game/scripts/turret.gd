@@ -125,7 +125,7 @@ func _tripod() -> void:
 
 # ------------------------------------------------------------ the gun
 func prompt() -> String:
-	return "Leave the DShK" if mounted else "Man the DShK"
+	return tr("Leave the DShK") if mounted else tr("Man the DShK")
 
 func interact(player) -> void:
 	if mounted:
@@ -362,7 +362,7 @@ class Readout extends Control:
 		var w := 280.0
 		var at := Vector2(c.x - w * 0.5, size.y - 96.0)
 		draw_string(f, at + Vector2(0, -8), "DShK 12.7", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0.86, 0.83, 0.73))
-		draw_string(f, at + Vector2(0, -8), "OVERHEATED" if turret.hot else "HEAT", HORIZONTAL_ALIGNMENT_RIGHT, w, 20, col)
+		draw_string(f, at + Vector2(0, -8), tr("OVERHEATED") if turret.hot else tr("HEAT"), HORIZONTAL_ALIGNMENT_RIGHT, w, 20, col)
 		draw_rect(Rect2(at, Vector2(w, 12)), Color(0, 0, 0, 0.6))
 		draw_rect(Rect2(at + Vector2.ONE, Vector2((w - 2.0) * turret.heat, 10)), col)
-		draw_string(f, at + Vector2(0, 40), "Mouse turns it   Fire shoots   E leaves", HORIZONTAL_ALIGNMENT_CENTER, w, 17, Color(0.86, 0.83, 0.73, 0.6))
+		draw_string(f, at + Vector2(0, 40), tr("Mouse turns it   Fire shoots   E leaves"), HORIZONTAL_ALIGNMENT_CENTER, w, 17, Color(0.86, 0.83, 0.73, 0.6))

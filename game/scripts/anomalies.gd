@@ -33,7 +33,7 @@ class Art extends StaticBody3D:
 	var pivot: Node3D
 	var _t := randf() * TAU
 	func prompt() -> String:
-		return "Take the " + Items.title("art:" + id)
+		return tr("Take the %s") % Items.title("art:" + id)
 	func interact(_p) -> void:
 		mgr.take(self)
 	func _process(delta: float) -> void:
@@ -283,7 +283,7 @@ func take(a: Art) -> void:
 		return
 	Items.give("art:" + a.id)
 	Sfx.at("get_item", a.global_position, -2.0, 6.0)
-	Sfx.quiet_notify("Found: " + t)
+	Sfx.quiet_notify(tr("Found: %s") % t)
 	Game.log_event("Newbie took a %s out of %s." % [t, NAMES[a.field]])
 	var hands = get_tree().current_scene.get("hands")
 	if hands and a.pivot.get_child_count() > 0:

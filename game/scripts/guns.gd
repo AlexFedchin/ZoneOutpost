@@ -49,7 +49,7 @@ static func of(id: String) -> Dictionary:
 	return ALL.get(id, {})
 
 static func title(id: String) -> String:
-	return ALL[id]["name"] if ALL.has(id) else ("Knife" if id == "knife" else "Nothing")
+	return TranslationServer.translate(ALL[id]["name"] if ALL.has(id) else ("Knife" if id == "knife" else "Nothing"))
 
 ## How much fits into it, with the long magazine.
 static func mag(id: String) -> int:

@@ -133,7 +133,7 @@ func _input(e: InputEvent) -> void:
 # ------------------------------------------------------------ the PDA by the fire
 func _lap(root: Control, p: String) -> void:
 	var bd := Hands.Backdrop.new()
-	bd.head = "ZONE OUTPOST"
+	bd.head = tr("ZONE OUTPOST")
 	bd.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(bd)
 	var line := ColorRect.new()
@@ -149,7 +149,7 @@ func _lap(root: Control, p: String) -> void:
 	root.add_child(box)
 	match p:
 		"main":
-			box.add_child(PropUi.label("PRIPYAT OUTSKIRTS, 30 YEARS AFTER", "mono", 24, Color(PropUi.GLOW, 0.6)))
+			box.add_child(PropUi.label(tr("PRIPYAT OUTSKIRTS, 30 YEARS AFTER"), "mono", 24, Color(PropUi.GLOW, 0.6)))
 			_gap(box, 40)
 			if has_save():
 				_key(box, "Continue", func() -> void: play.emit(true))
@@ -160,9 +160,9 @@ func _lap(root: Control, p: String) -> void:
 			_key(box, "Controls", _sub.bind("controls", "main"))
 			_key(box, "Quit", func() -> void: quit_game.emit())
 		"confirm":
-			box.add_child(PropUi.label("START OVER?", "mono", 40, PropUi.BRIGHT))
+			box.add_child(PropUi.label(tr("START OVER?"), "mono", 40, PropUi.BRIGHT))
 			_gap(box, 10)
-			box.add_child(PropUi.label("Your saved game will be lost. Nobody will remember you.", "mono", 28, PropUi.GLOW, 620))
+			box.add_child(PropUi.label(tr("Your saved game will be lost. Nobody will remember you."), "mono", 28, PropUi.GLOW, 620))
 			_gap(box, 30)
 			_key(box, "Yes, start again", func() -> void: play.emit(false))
 			_key(box, "No, go back", func() -> void: show_page("main"))
@@ -207,7 +207,7 @@ func _screen(root: Control, p: String) -> void:
 	root.add_child(tabs)
 	for t in TABS:
 		var b := Button.new()
-		b.text = t[1]
+		b.text = tr(t[1])
 		b.custom_minimum_size = Vector2((root.size.x - 48 - 6 * (TABS.size() - 1)) / TABS.size(), 52)
 		b.add_theme_font_size_override("font_size", 24)
 		b.focus_mode = Control.FOCUS_NONE
@@ -251,7 +251,7 @@ func _screen(root: Control, p: String) -> void:
 
 func _key(box: Control, t: String, what: Callable) -> Button:
 	var b := Button.new()
-	b.text = "> " + t
+	b.text = "> " + tr(t)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.custom_minimum_size = Vector2(640, 64)
 	b.add_theme_font_size_override("font_size", 36)
@@ -267,6 +267,7 @@ func _settings(box: Control, paper: bool) -> void:
 		var cols := _cols(box, 2)
 		box = cols[0]
 		right = cols[1]
+	_choice(box, paper, "Language", Loc.NAMES.values(), Loc.NAMES.keys().find(Loc.lang), func(i: int) -> void: Settings.lang = Loc.NAMES.keys()[i])
 	_choice(box, paper, "Graphics", Settings.PRESETS, Settings.graphics, func(i: int) -> void: Settings.graphics = i)
 	_choice(box, paper, "Screen", ["Window", "Full screen"], 1 if Settings.fullscreen else 0, func(i: int) -> void: Settings.fullscreen = i == 1)
 	_choice(box, paper, "Improvised lines", ["Text only", "Voiced"], 1 if Settings.voices else 0, func(i: int) -> void: Settings.voices = i == 1)
@@ -275,7 +276,7 @@ func _settings(box: Control, paper: bool) -> void:
 	right.add_child(effects)
 	for key in ["vignette", "distortion", "motion", "head_bob"]:
 		var toggle := CheckButton.new()
-		toggle.text = "Head bob" if key == "head_bob" else key.capitalize()
+		toggle.text = tr("Head bob" if key == "head_bob" else key.capitalize())
 		toggle.add_theme_font_override("font", PropUi.font("stencil" if paper else "sign"))
 		toggle.add_theme_font_size_override("font_size", 19)
 		toggle.button_pressed = Settings.get(key)
@@ -289,7 +290,7 @@ func _settings(box: Control, paper: bool) -> void:
 	_slider(right, paper, "Mouse speed", Settings.mouse, 0.3, 2.5, func(v: float) -> void: Settings.mouse = v)
 
 func _name(box: Control, paper: bool, t: String) -> void:
-	box.add_child(PropUi.label(t, "type" if paper else "mono", 27 if paper else 26, Color(PropUi.INK, 0.7) if paper else Color(PropUi.GLOW, 0.7)))
+	box.add_child(PropUi.label(tr(t), "type" if paper else "mono", 27 if paper else 26, Color(PropUi.INK, 0.7) if paper else Color(PropUi.GLOW, 0.7)))
 
 func _choice(box: Control, paper: bool, name: String, options: Array, now: int, set_it: Callable) -> void:
 	_name(box, paper, name)
@@ -297,7 +298,7 @@ func _choice(box: Control, paper: bool, name: String, options: Array, now: int, 
 	h.add_theme_constant_override("separation", 14)
 	box.add_child(h)
 	for i in options.size():
-		var t := str(options[i])
+		var t: String = options[i] if name == "Language" else tr(str(options[i]))
 		var b: Button = PropUi.InkButton.new(t, 46) if paper else Button.new()
 		b.text = t if paper else ("[%s]" % t if i == now else " %s " % t)
 		if i == now:
@@ -335,13 +336,13 @@ func _controls(box: Control, paper: bool) -> void:
 		var r: Array = rows[i]
 		var col: Control = cols[i * cols.size() / rows.size()]
 		var h := HBoxContainer.new()
-		var k := PropUi.label(r[0], "type" if paper else "mono", 25, PropUi.RED if paper else PropUi.BRIGHT)
+		var k := PropUi.label(tr(r[0]), "type" if paper else "mono", 25, PropUi.RED if paper else PropUi.BRIGHT)
 		k.custom_minimum_size = Vector2(190, 41) if paper else Vector2(170, 32)
 		k.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		if not paper:
 			k.size_flags_vertical = Control.SIZE_SHRINK_BEGIN     # beside a wrapped line, at its top
 		h.add_child(k)
-		h.add_child(PropUi.label(r[1], "hand" if paper else "mono", 34 if paper else 25, PropUi.INK if paper else PropUi.GLOW, 0.0 if paper else col.custom_minimum_size.x - 180))
+		h.add_child(PropUi.label(tr(r[1]), "hand" if paper else "mono", 34 if paper else 25, PropUi.INK if paper else PropUi.GLOW, 0.0 if paper else col.custom_minimum_size.x - 180))
 		col.add_child(h)
 
 ## A pencil ring round the chosen word.

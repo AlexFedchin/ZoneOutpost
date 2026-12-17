@@ -87,7 +87,7 @@ func _panel(title: String, wide := 1.0, kg := false) -> Array:
 	p.add_child(v)
 	var h := HBoxContainer.new()
 	v.add_child(h)
-	var l := PropUi.label(title.to_upper(), "stencil", 25, BONE)
+	var l := PropUi.label(tr(title).to_upper(), "stencil", 25, BONE)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(l)
 	if kg:
@@ -215,7 +215,7 @@ func _build_trade(cols: Control) -> void:
 		var value := PropUi.label("", "sign", 18, BONE)
 		value.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		line.add_child(PropUi.label(key, "stencil", 20, DIM))
+		line.add_child(PropUi.label(tr(key), "stencil", 20, DIM))
 		line.add_child(value)
 		sv.add_child(line)
 		_labels[key] = value
@@ -312,7 +312,7 @@ void fragment() {
 
 func _button(t: String, px: int, f: Callable) -> Button:
 	var b := Button.new()
-	b.text = t
+	b.text = tr(t)
 	b.focus_mode = Control.FOCUS_NONE
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.custom_minimum_size.y = 50
@@ -387,18 +387,18 @@ func _fill() -> void:
 		if why != "":
 			b.text = why
 		elif give.is_empty() and take.is_empty():
-			b.text = "Nothing on the table yet"
+			b.text = tr("Nothing on the table yet")
 		elif t > g:
-			b.text = "You pay " + Credit.text(t - g)
+			b.text = tr("You pay %s") % Credit.text(t - g)
 		elif g > t:
-			b.text = "Kuzmich pays " + Credit.text(g - t)
+			b.text = tr("Kuzmich pays %s") % Credit.text(g - t)
 		else:
-			b.text = "An even trade"
+			b.text = tr("An even trade")
 	elif stashing:
 		var kg := 0.0
 		for id in Game.stash:
 			kg += Items.weight(id) * int(Game.stash[id])
-		_labels["his money"].text = "%.1f kg" % kg
+		_labels["his money"].text = tr("%.1f kg") % kg
 		_labels["his money"].get_meta("badge").visible = false
 	else:
 		for c in _labels["slots"].get_children():
@@ -414,7 +414,7 @@ func _weigh() -> void:
 	var kg := Items.carried()
 	_labels["gauge"].queue_redraw()
 	var l: Label = _labels["kg"]
-	l.text = "%.1f / %d kg" % [kg, int(Items.CARRY_MAX)]
+	l.text = tr("%.1f / %d kg") % [kg, int(Items.CARRY_MAX)]
 	l.add_theme_color_override("font_color", BAD if kg > Items.CARRY_HEAVY else (PropUi.AMBER if kg > Items.CARRY_EASY else BONE))
 
 ## How many of these still fit in the pack (for anything that picks things up).
@@ -431,12 +431,12 @@ func _why_not() -> String:
 	for id in give:
 		after -= Items.weight(id) * int(give[id])
 	if after > Items.CARRY_MAX and after > Items.carried():
-		return "Too heavy to carry"
+		return tr("Too heavy to carry")
 	var diff := Items.worth(take, false) - Items.worth(give, true)
 	if diff > Game.money:
-		return "You are %s short" % Credit.text(diff - Game.money)
+		return tr("You are %s short") % Credit.text(diff - Game.money)
 	if -diff > Game.trader_money:
-		return "Kuzmich can't pay that much"
+		return tr("Kuzmich can't pay that much")
 	return ""
 
 ## A click on something, or it was dragged: move it to the other side.
@@ -570,7 +570,7 @@ func wear(k: String) -> void:
 	if Items.count("suit:" + k) <= 0:
 		return
 	if Game.suit != "" and Items.weight("suit:" + Game.suit) - Items.weight("suit:" + k) > Items.CARRY_MAX - Items.carried():
-		Game.notify.emit("No room in the backpack for the %s." % Items.title("suit:" + Game.suit))
+		Game.notify.emit(tr("No room in the backpack for the %s.") % Items.title("suit:" + Game.suit))
 		Sfx.ui("pda_deny", -12.0)
 		return
 	Items.give("suit:" + k, -1)
@@ -622,7 +622,7 @@ func point(id: String) -> void:
 		_info.remove_child(c)
 		c.queue_free()
 	if id == "":
-		var hint := "Click puts one thing (or one box of rounds) on the other side; Shift + click moves all of it. You can also drag.\nNo one touches what is in here but you. Story things can't be left." if stashing else "Click puts one thing (or one box of rounds) on the table; Shift + click puts all of it. You can also drag.\nHe buys guns and rounds for about half of what he asks. Mutant parts he takes at full price." if trading else "Left click a rifle: it becomes your main gun, the one every other is weighed against. Right click: your second. A pistol goes in place 3. Click a suit to put it on; click the one you wear to take it off. Or drag.\nIn the field: 1, 2, 3, the knife on 4, Q or the wheel to change over. Click a medkit, food, an anti-rad or vodka to use it; right click it to put it on H or X."
+		var hint := tr("Click puts one thing (or one box of rounds) on the other side; Shift + click moves all of it. You can also drag.\nNo one touches what is in here but you. Story things can't be left.") if stashing else tr("Click puts one thing (or one box of rounds) on the table; Shift + click puts all of it. You can also drag.\nHe buys guns and rounds for about half of what he asks. Mutant parts he takes at full price.") if trading else tr("Left click a rifle: it becomes your main gun, the one every other is weighed against. Right click: your second. A pistol goes in place 3. Click a suit to put it on; click the one you wear to take it off. Or drag.\nIn the field: 1, 2, 3, the knife on 4, Q or the wheel to change over. Click a medkit, food, an anti-rad or vodka to use it; right click it to put it on H or X.")
 		var l := PropUi.label(hint, "mono", 21, DIM, 100)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -645,15 +645,15 @@ func point(id: String) -> void:
 	var pr: PackedStringArray = []
 	var kg := Items.weight(id) * lot
 	if stashing:
-		v.add_child(PropUi.label("%.2f kg%s" % [kg, " each" if lot == 1 else " for %d" % lot], "mono", 20, PropUi.AMBER))
+		v.add_child(PropUi.label(tr("%.2f kg each") % kg if lot == 1 else tr("%.2f kg for %d") % [kg, lot], "mono", 20, PropUi.AMBER))
 	else:
 		if Items.kind(id) not in ["up", "def", "quest"]:
-			pr.append("Kuzmich gives %d" % int(Items.price(id, true) * lot))
+			pr.append(tr("Kuzmich gives %d") % int(Items.price(id, true) * lot))
 		if trading and Items.kind(id) != "quest":
-			pr.append("Kuzmich asks %d" % ceili(Items.price(id, false) * lot))
-		var txt := "  /  ".join(pr) + (" %s for %d" % [Credit.SIGN, lot] if lot > 1 else " " + Credit.SIGN) if not pr.is_empty() else "Not for sale"
+			pr.append(tr("Kuzmich asks %d") % ceili(Items.price(id, false) * lot))
+		var txt := "  /  ".join(pr) + (" " + tr("%s for %d") % [Credit.SIGN, lot] if lot > 1 else " " + Credit.SIGN) if not pr.is_empty() else tr("Not for sale")
 		if kg > 0.0:
-			txt += "    %.2f kg" % kg
+			txt += "    " + tr("%.2f kg") % kg
 		v.add_child(PropUi.label(txt, "mono", 20, PropUi.AMBER))
 	_info.add_child(v)
 	if gun:
@@ -666,7 +666,7 @@ func point(id: String) -> void:
 		if main != "" and main != name:             # weighed against your main gun
 			bars.base = stats(main)
 			bars.base_name = Guns.title(main)
-		bars.foot = "%s    holds %d%s" % [g["cal"], Guns.mag(name), "    silent" if g.get("quiet", false) else ""]
+		bars.foot = "%s    %s%s" % [g["cal"], tr("holds %d") % Guns.mag(name), "    " + tr("silent") if g.get("quiet", false) else ""]
 		_info.add_child(bars)
 	elif Items.kind(id) == "suit":
 		var k := Items.rest(id)
@@ -676,7 +676,7 @@ func point(id: String) -> void:
 		if Game.suit != "" and Game.suit != k:        # weighed against the one you wear
 			bars.base = suit_stats(Game.suit)
 			bars.base_name = Items.title("suit:" + Game.suit)
-		bars.foot = "prot. %d %%  rad %d %%%s" % [roundi(bars.rows[0][1] * 100.0), roundi(bars.rows[1][1] * 100.0), "    worn now" if Game.suit == k else ""]
+		bars.foot = tr("prot. %d %%  rad %d %%") % [roundi(bars.rows[0][1] * 100.0), roundi(bars.rows[1][1] * 100.0)] + ("    " + tr("worn now") if Game.suit == k else "")
 		_info.add_child(bars)
 
 ## A suit's two bars, each 0…1: how much less a blow hurts, how much less radiation gets in.
@@ -702,7 +702,7 @@ class LoadGauge extends Control:
 			var width := (end - start) * scale_x - 2
 			draw_rect(Rect2(start * scale_x, 0, width, 5), Color(band[1], 0.28))
 			draw_rect(Rect2(start * scale_x, 0, width * clampf((kg - start) / (end - start), 0, 1), 5), band[1])
-			draw_string(PropUi.font("sign"), Vector2(start * scale_x, 23), "%s %d" % [band[2], end], HORIZONTAL_ALIGNMENT_RIGHT, width, 14, Bag.DIM)
+			draw_string(PropUi.font("sign"), Vector2(start * scale_x, 23), "%s %d" % [tr(band[2]), end], HORIZONTAL_ALIGNMENT_RIGHT, width, 14, Bag.DIM)
 			start = end
 
 class Plate extends PanelContainer:
@@ -833,7 +833,7 @@ class Cell extends Control:
 			_small(Items.rest(id), Vector2(6, 17), Bag.BONE, 15)
 		if kind == "gun" and key == "mine" and Items.rest(id) in Game.slots:
 			draw_rect(Rect2(1, 1, 56, 20), Color("45341c"))
-			_small("EQP %d" % (Game.slots.find(Items.rest(id)) + 1), Vector2(6, 16), PropUi.AMBER, 14, "sign")
+			_small(tr("EQP %d") % (Game.slots.find(Items.rest(id)) + 1), Vector2(6, 16), PropUi.AMBER, 14, "sign")
 		if n > 1:
 			var w := f.get_string_size(str(n), HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
 			_small(str(n), Vector2(size.x - w - 6, size.y - 7), Color.WHITE, 19)
@@ -865,11 +865,11 @@ class SlotBox extends Control:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.11, 0.105, 0.09, 0.9))
 		draw_rect(Rect2(Vector2.ONE, size - Vector2.ONE * 2), PropUi.AMBER if held else Color(Bag.METAL, 0.35), false, 2.0)
 		var f := PropUi.font("mono")
-		draw_string(f, Vector2(12, 28), "%d   %s" % [slot + 1, ["MAIN GUN", "SECOND GUN", "PISTOL", "KNIFE"][slot]], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Bag.DIM)
+		draw_string(f, Vector2(12, 28), "%d   %s" % [slot + 1, [tr("MAIN GUN"), tr("SECOND GUN"), tr("PISTOL"), tr("KNIFE")][slot]], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Bag.DIM)
 		if held:
-			draw_string(f, Vector2(0, 28), "IN HAND", HORIZONTAL_ALIGNMENT_RIGHT, size.x - 12, 18, PropUi.AMBER)
+			draw_string(f, Vector2(0, 28), tr("IN HAND"), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 12, 18, PropUi.AMBER)
 		if g == "":
-			draw_string(f, Vector2(0, size.y * 0.5 + 8), "drag a pistol here" if slot == 2 else "drag a rifle here", HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, Color(Bag.DIM, 0.6))
+			draw_string(f, Vector2(0, size.y * 0.5 + 8), tr("drag a pistol here") if slot == 2 else tr("drag a rifle here"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, Color(Bag.DIM, 0.6))
 			return
 		var t := Bag.icon("gun:" + g)
 		if t:                          # as large as the place allows (the pictures have room around them)
@@ -901,8 +901,8 @@ class SuitBox extends Control:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.11, 0.105, 0.09, 0.9))
 		draw_rect(Rect2(Vector2.ONE, size - Vector2.ONE * 2), Color(Bag.METAL, 0.35), false, 2.0)
 		if Game.suit == "":
-			draw_string(f, Vector2(0, size.y * 0.45), "nothing but a shirt", HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, Color(Bag.DIM, 0.8))
-			draw_string(f, Vector2(0, size.y * 0.45 + 30), "drag a suit here", HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, Color(Bag.DIM, 0.6))
+			draw_string(f, Vector2(0, size.y * 0.45), tr("nothing but a shirt"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 20, Color(Bag.DIM, 0.8))
+			draw_string(f, Vector2(0, size.y * 0.45 + 30), tr("drag a suit here"), HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, Color(Bag.DIM, 0.6))
 			return
 		var foot := 150.0                   # room under the figure for the name and the bars
 		var t := Bag.icon("body:" + Game.suit)
@@ -916,7 +916,7 @@ class SuitBox extends Control:
 		for i in rows.size():
 			var by := y + 34.0 + i * 44.0
 			var v := float(rows[i][1])
-			draw_string(f, Vector2(14, by), str(rows[i][0]).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Bag.DIM)
+			draw_string(f, Vector2(14, by), tr(str(rows[i][0])).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Bag.DIM)
 			draw_string(f, Vector2(0, by), "%d %%" % roundi(v * 100.0), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 14, 18, PropUi.AMBER)
 			draw_rect(Rect2(14, by + 8, size.x - 28, 9), Color(0, 0, 0, 0.6))
 			draw_rect(Rect2(15, by + 9, (size.x - 30) * v, 7), Color(Bag.GOOD, 0.85))
@@ -973,7 +973,7 @@ class Bars extends Control:
 		for i in rows.size():
 			var y := 20.0 + i * 25.0
 			var v := float(rows[i][1])
-			draw_string(f, Vector2(0, y), rows[i][0], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Bag.DIM)
+			draw_string(f, Vector2(0, y), tr(rows[i][0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Bag.DIM)
 			draw_rect(Rect2(140, y - 13, size.x - 150, 13), Color(0, 0, 0, 0.6))
 			if base.is_empty():
 				draw_rect(Rect2(141, y - 12, full * v, 11), Color(Bag.GOOD, 0.85))
@@ -988,5 +988,5 @@ class Bars extends Control:
 			draw_rect(Rect2(mx - 1.5, y - 16, 3, 19), PropUi.AMBER)
 		if not base.is_empty():
 			draw_rect(Rect2(0, 103, 3, 14), PropUi.AMBER)
-			draw_string(f, Vector2(9, 116), "your %s" % base_name, HORIZONTAL_ALIGNMENT_LEFT, size.x * 0.5, 16, Color(PropUi.AMBER, 0.85))
+			draw_string(f, Vector2(9, 116), tr("your %s") % base_name, HORIZONTAL_ALIGNMENT_LEFT, size.x * 0.5, 16, Color(PropUi.AMBER, 0.85))
 		draw_string(f, Vector2(0 if base.is_empty() else size.x * 0.5, 124 if base.is_empty() else 116), foot, HORIZONTAL_ALIGNMENT_LEFT, -1, 19 if base.is_empty() else 16, PropUi.AMBER)

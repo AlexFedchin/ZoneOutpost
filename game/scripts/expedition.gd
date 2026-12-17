@@ -1244,7 +1244,7 @@ func _heart_build() -> void:
 	add_child(ll)
 
 func _pda_prompt() -> String:
-	return "Take Sasha's PDA"
+	return tr("Take Sasha's PDA")
 
 func _pda_build() -> void:
 	var c := Vector3(TOWER.x, _floor, TOWER.z)
@@ -1267,7 +1267,7 @@ func missions() -> Array:
 		return []
 	var steps: Array = []
 	for i in CHECKPOINTS.size() - 1:                 # (the last one is the plant's gate)
-		steps.append(["Get through %s" % CP_NAMES[i], _reached > i])
+		steps.append([tr("Get through %s") % tr(CP_NAMES[i]), _reached > i])
 	steps.append(["Reach the cooling tower", _arrived])
 	steps.append(["Find the Heart: use the dampener on it, or take it", false])
 	var pos := _heart_pos if _arrived else (CHECKPOINTS[_reached] if _reached < CHECKPOINTS.size() else TOWER)
@@ -1283,8 +1283,8 @@ func missions() -> Array:
 	return out
 
 func heart_prompt() -> String:
-	var a := str(_story_d.get("heart_use", "use the dampener")) if int(Game.loot.get("q:dampener", 0)) > 0 else str(_story_d.get("heart_none", "no dampener"))
-	return "%s  ·  %s" % [a, str(_story_d.get("heart_take", "hold E: take the Heart"))]
+	var a := tr(str(_story_d.get("heart_use", "use the dampener"))) if int(Game.loot.get("q:dampener", 0)) > 0 else tr(str(_story_d.get("heart_none", "no dampener")))
+	return "%s  ·  %s" % [a, tr(str(_story_d.get("heart_take", "hold E: take the Heart")))]
 
 func _scale() -> float:
 	return 0.05 if Game.test_mode else 1.0
@@ -1482,7 +1482,7 @@ func _process(delta: float) -> void:
 		_best_t = maxf(_best_t, wt.x if wt.y < 40.0 else 0.0)
 		while _reached < CHECKPOINTS.size() and _best_t >= _way_at(Vector2(CHECKPOINTS[_reached].x, CHECKPOINTS[_reached].z)).x - 1.0:
 			_reached += 1
-			Game.notify.emit("You got through %s." % CP_NAMES[_reached - 1])
+			Game.notify.emit(tr("You got through %s.") % tr(CP_NAMES[_reached - 1]))
 		if not _arrived and q.distance_to(Vector2(TOWER.x, TOWER.z)) < TOWER_R + 6.0:
 			_arrived = true
 			Game.notify.emit(str(_story_d.get("arrive", "")))

@@ -100,38 +100,44 @@ static func rest(id: String) -> String:
 static func title(id: String) -> String:
 	match kind(id):
 		"gun": return Guns.title(rest(id))
-		"ammo": return rest(id) + (" shells" if "gauge" in id else " rounds")
+		"ammo": return TranslationServer.translate("%s shells" if "gauge" in id else "%s rounds") % TranslationServer.translate(rest(id))
 		"up":
 			if UP_MAX[rest(id)] == 1:
-				return UPS[rest(id)][0]
-			return "%s %s" % [UPS[rest(id)][0], ["I", "II", "III", ""][mini(3, int(Game.upg[rest(id)]))]]
-		"art": return ARTS[rest(id)][0]
-		"suit": return SUITS[rest(id)][0]
-		"def": return DEFS[rest(id)][0] + (" (rearm)" if rest(id) == "flares" and Game.defences.has("flares") else "")
-		"quest": return QUEST[rest(id)][0]
-		"medkit": return "Anti-rad" if id == "anti-rad" else "Medkit"
+				return TranslationServer.translate(UPS[rest(id)][0])
+			return "%s %s" % [TranslationServer.translate(UPS[rest(id)][0]), ["I", "II", "III", ""][mini(3, int(Game.upg[rest(id)]))]]
+		"art": return TranslationServer.translate(ARTS[rest(id)][0])
+		"suit": return TranslationServer.translate(SUITS[rest(id)][0])
+		"def":
+			if rest(id) == "flares" and Game.defences.has("flares"):
+				return TranslationServer.translate("%s (rearm)") % TranslationServer.translate(DEFS[rest(id)][0])
+			return TranslationServer.translate(DEFS[rest(id)][0])
+		"quest": return TranslationServer.translate(QUEST[rest(id)][0])
+		"medkit": return TranslationServer.translate("Anti-rad" if id == "anti-rad" else "Medkit")
+	var tr_id: String = TranslationServer.translate(id)
+	if tr_id != id:                          # translated: the table holds the whole name, capital letter included
+		return tr_id.substr(0, 1).to_upper() + tr_id.substr(1)
 	return id.capitalize() if id[0] != id[0].to_upper() else id
 
 static func about(id: String) -> String:
 	match kind(id):
-		"gun": return Guns.of(rest(id))["about"]
+		"gun": return TranslationServer.translate(Guns.of(rest(id))["about"])
 		"ammo":
 			var l := PackedStringArray()
 			for g in Guns.ALL:
 				if Guns.ALL[g]["cal"] == rest(id):
-					l.append(Guns.ALL[g]["name"])
-			return "For: %s." % ", ".join(l)
-		"up": return UPS[rest(id)][2]
-		"suit": return SUITS[rest(id)][7]
-		"art": return ARTS[rest(id)][2]
-		"def": return DEFS[rest(id)][2]
-		"quest": return QUEST[rest(id)][1]
-		"medkit": return "Flushes out the radiation. Press X." if id == "anti-rad" else "Puts back 55 health. Press H."
+					l.append(TranslationServer.translate(Guns.ALL[g]["name"]))
+			return TranslationServer.translate("For: %s.") % ", ".join(l)
+		"up": return TranslationServer.translate(UPS[rest(id)][2])
+		"suit": return TranslationServer.translate(SUITS[rest(id)][7])
+		"art": return TranslationServer.translate(ARTS[rest(id)][2])
+		"def": return TranslationServer.translate(DEFS[rest(id)][2])
+		"quest": return TranslationServer.translate(QUEST[rest(id)][1])
+		"medkit": return TranslationServer.translate("Flushes out the radiation. Press X.") if id == "anti-rad" else TranslationServer.translate("Puts back 55 health. Press H.")
 	match id:
-		"canned food": return THINGS[id][1] + " Puts back 25 health: right click it in the backpack to eat it on H."
-		"vodka": return THINGS[id][1] + " Takes a little radiation: right click it in the backpack to drink it on X."
-		"part": return PARTS[id][1]
-	return THINGS.get(id, [0, ""])[1]
+		"canned food": return TranslationServer.translate(THINGS[id][1]) + " " + TranslationServer.translate("Puts back 25 health: right click it in the backpack to eat it on H.")
+		"vodka": return TranslationServer.translate(THINGS[id][1]) + " " + TranslationServer.translate("Takes a little radiation: right click it in the backpack to drink it on X.")
+		"part": return TranslationServer.translate(PARTS[id][1])
+	return TranslationServer.translate(THINGS.get(id, [0, ""])[1]) if THINGS.has(id) else TranslationServer.translate(PARTS.get(id, [0, ""])[1])
 
 ## How many change hands at a time.
 static func lot(id: String) -> int:
@@ -257,7 +263,7 @@ static func restock() -> void:
 			s[id] = int(Game.stock[id])
 	for k in next_suits():
 		if not s.has("suit:" + k) and not Game.stock.has("suit:" + k) and Game.day > 1:
-			Game.notify.emit("Kuzmich has a new suit: " + SUITS[k][0])
+			Game.notify.emit(TranslationServer.translate("Kuzmich has a new suit: %s") % title("suit:" + k))
 		s["suit:" + k] = 1
 	for d in DEFS:
 		if not Game.defences.has(d) or d == "flares":

@@ -247,7 +247,7 @@ func alive_npc_names() -> String:
 
 func add_money(v: int, why: String) -> void:
 	money += v
-	notify.emit("+%s  %s" % [Credit.text(v), why])
+	notify.emit("+%s  %s" % [Credit.text(v), tr(why)])
 
 # ---------------------------------------------------------------- assets
 var _tex_cache := {}

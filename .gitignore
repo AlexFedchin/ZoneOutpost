@@ -40,3 +40,8 @@ __pycache__/
 
 # report videos (large, generated)
 dev/pages/*.mp4
+
+# Translation work files (the table is game/data/i18n/)
+/dev/i18n/todo/
+/dev/i18n/done/
+/voice/refs/ru/cand/

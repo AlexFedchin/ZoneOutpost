@@ -62,14 +62,14 @@ func _draw() -> void:
 		draw_line(Vector2(x, y), Vector2(x, y + (9.0 if big else 5.0)), Color(0, 0, 0, k * 0.6), 4.0)
 		draw_line(Vector2(x, y), Vector2(x, y + (9.0 if big else 5.0)), Color(0.92, 0.9, 0.82, k * 0.85), 1.6)
 		if big:
-			_text(["N", "NE", "E", "SE", "S", "SW", "W", "NW"][i / 3], Vector2(x, y - 6), 21 if i % 6 == 0 else 15, Color(0.92, 0.9, 0.82, k))
+			_text([tr("N"), tr("NE"), tr("E"), tr("SE"), tr("S"), tr("SW"), tr("W"), tr("NW")][i / 3], Vector2(x, y - 6), 21 if i % 6 == 0 else 15, Color(0.92, 0.9, 0.82, k))
 	draw_line(Vector2(mid.x, y + 12), Vector2(mid.x, y + 18), Color(1, 1, 1, _a), 2.0)
 	# the camp
 	var cx := INF
 	if pl.global_position.distance_to(Game.camp) > 14.0:
 		cx = _x(_turn(Game.camp))
 		Minimap.home(self, Vector2(cx, y + 20), 7.0, Color(PropUi.AMBER, _a))
-		_text("%d m" % int(pl.global_position.distance_to(Game.camp)), Vector2(cx, y + 40), 13, Color(PropUi.AMBER, _a * 0.9))
+		_text(tr("%d m") % int(pl.global_position.distance_to(Game.camp)), Vector2(cx, y + 40), 13, Color(PropUi.AMBER, _a * 0.9))
 	# the missions (filled) and the tracked job (hollow), as on the map
 	if pl.global_position.y > -2.0:
 		var feats = get_tree().current_scene.get("features")
@@ -92,7 +92,7 @@ func _draw() -> void:
 				mx = cx + 17.0
 			Minimap.rhomb(self, Vector2(mx, y + 20), 6.5, Color(Minimap.TONE, _a), e[1])
 			if not by_camp:
-				_text("%d m" % int(d), Vector2(mx, y + 40), 13, Color(Minimap.TONE, _a * 0.9))
+				_text(tr("%d m") % int(d), Vector2(mx, y + 40), 13, Color(Minimap.TONE, _a * 0.9))
 	# the mutants
 	var near := 999.0
 	var near_a := 0.0
@@ -118,7 +118,7 @@ func _draw() -> void:
 			var w := lerpf(0.34, 0.12, d / 16.0)
 			draw_arc(mid, 205.0, a - PI * 0.5 - w, a - PI * 0.5 + w, 12, Color(RED, lerpf(0.75, 0.15, d / 16.0)), 5.0, true)
 	if near < 900.0:
-		_text("%d m" % int(near), Vector2(_x(near_a), y + 52), 16, RED)
+		_text(tr("%d m") % int(near), Vector2(_x(near_a), y + 52), 16, RED)
 	# where it hurt
 	for h in _hits:
 		var a := _turn(h[0]) - PI * 0.5

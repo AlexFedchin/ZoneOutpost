@@ -128,8 +128,8 @@ func prompt() -> String:
 	if not alive:
 		return ""
 	if downed:
-		return "Get Vera up (medkit)" if npc_name == "Vera" else ""
-	return "Talk to " + npc_name + (" / trade" if is_trader else "")
+		return tr("Get Vera up (medkit)") if npc_name == "Vera" else ""
+	return (tr("Talk to %s / trade") if is_trader else tr("Talk to %s")) % tr(npc_name)
 
 func interact(_player) -> void:
 	if downed:
@@ -185,7 +185,7 @@ func _fall(by: String) -> void:
 	hp = 0.0
 	Blackbox.note("stalker_down", {"who": npc_name, "by": by})
 	Game.log_event("%s went down, hurt by %s. Someone has to get them up before night." % [npc_name, by])
-	Game.notify.emit("%s is down!" % npc_name)
+	Game.notify.emit(tr("%s is down!") % tr(npc_name))
 	Sfx.at("death", global_position + Vector3(0, 1.4, 0), -6.0, 8.0)
 	Sfx.at("bodyfall", global_position, 0.0, 5.0)
 	model.death = ["death-a", "death-b", "death-d"][randi() % 3]
@@ -219,7 +219,7 @@ func get_up(frac := 0.4) -> void:
 	model.revive()
 	Blackbox.note("stalker_up", {"who": npc_name})
 	Game.log_event("%s is on their feet again." % npc_name)
-	Game.notify.emit("%s is up" % npc_name)
+	Game.notify.emit(tr("%s is up") % tr(npc_name))
 
 ## Not got up before night: gone for good.
 func _die_for_good() -> void:
@@ -228,7 +228,7 @@ func _die_for_good() -> void:
 	collision_layer = 0
 	Blackbox.note("stalker_died", {"who": npc_name, "by": "their wounds"})
 	Game.log_event("%s died of their wounds: nobody got them up in time. The outpost lost a friend." % npc_name)
-	Game.notify.emit("%s is dead" % npc_name)
+	Game.notify.emit(tr("%s is dead") % tr(npc_name))
 
 ## The fallen: groan now and then, and die if the day went by without help.
 func _lie(delta: float) -> void:

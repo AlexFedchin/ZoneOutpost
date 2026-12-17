@@ -104,8 +104,8 @@ func _line(y: float, action: String, id: String, want: bool) -> void:
 	var f := PropUi.font("mono")                   # in columns: [key] picture NAME   count
 	var name_x := edge - 150.0
 	var nc := Color(c, c.a * 0.8)
-	draw_string_outline(f, Vector2(name_x, y - 2), SHORT.get(id, id.to_upper()), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 7, Color(0, 0, 0, 0.75 * nc.a))
-	draw_string(f, Vector2(name_x, y - 2), SHORT.get(id, id.to_upper()), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, nc)
+	draw_string_outline(f, Vector2(name_x, y - 2), tr(SHORT.get(id, id.to_upper())), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 7, Color(0, 0, 0, 0.75 * nc.a))
+	draw_string(f, Vector2(name_x, y - 2), tr(SHORT.get(id, id.to_upper())), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, nc)
 	var at := Vector2(name_x - 44.0, y - 24.0)
 	match id:
 		"medkit": _case(at, c)

@@ -14,6 +14,7 @@ var volume := 1.0
 var music := 0.8
 var mouse := 1.0
 var intro := true             # the opening film on a new game (intro.gd)
+var lang := "ru"               # the game's language (loc.gd); Russian unless chosen otherwise
 var voices := false           # live voices: off, they do not fit next to the game on an 8 GB card
 
 func _ready() -> void:
@@ -28,6 +29,7 @@ func _ready() -> void:
 		mouse = c.get_value("s", "mouse", mouse)
 		voices = c.get_value("s", "voices", voices)
 		intro = c.get_value("s", "intro", intro)
+	lang = Loc.lang
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--graphics="):
 			graphics = int(a.substr(11))
@@ -41,11 +43,12 @@ func _ready() -> void:
 func apply_and_save() -> void:
 	apply()
 	var c := ConfigFile.new()
-	for k in ["graphics", "fullscreen", "volume", "music", "mouse", "voices", "intro", "vignette", "distortion", "motion", "head_bob"]:
+	for k in ["graphics", "fullscreen", "volume", "music", "mouse", "voices", "intro", "lang", "vignette", "distortion", "motion", "head_bob"]:
 		c.set_value("s", k, get(k))
 	c.save(FILE)
 
 func apply() -> void:
+	Loc.set_lang(lang)
 	Sfx.apply_volumes()
 	Voice.set_live(voices)
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume, 0.0001)))

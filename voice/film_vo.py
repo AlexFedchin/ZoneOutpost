@@ -18,7 +18,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from bake_vo import FFMPEG, OUT, key, norm_words, spoken  # noqa: E402
+from bake_vo import FFMPEG, LANG, OUT, REFS, key, norm_words, spoken, translate  # noqa: E402
 
 FILM = os.path.join(HERE, "film.json")
 TAKES = os.path.join(HERE, "takes", "film")
@@ -26,7 +26,8 @@ LUFS = {"loud": -13, "normal": -16, "quiet": -20}
 
 
 def lines():
-    return json.load(open(FILM, encoding="utf-8"))
+    """[voice, text, direction, level]; with --lang=ru the text is the Russian one (the direction stays English)."""
+    return translate([tuple(x) for x in json.load(open(FILM, encoding="utf-8"))])
 
 
 def record(n_takes, only=None):
@@ -45,7 +46,7 @@ def record(n_takes, only=None):
             if os.path.exists(f):
                 continue
             torch.manual_seed(2000 + t)
-            wav = m.generate(text=f"({how}){spoken(s)}", reference_wav_path=os.path.join(HERE, "refs", v + ".wav"),
+            wav = m.generate(text=f"({how}){spoken(s)}", reference_wav_path=os.path.join(REFS, v + ".wav"),
                              cfg_value=2.2, inference_timesteps=12)
             sf.write(f, np.asarray(wav, dtype=np.float32), sr)
         print(f"[record] {i + 1}/{len(todo)} {v}: {s[:60]}", flush=True)
@@ -78,7 +79,7 @@ def pick(only=None):
             continue
         scored = []
         for f in takes:
-            heard = wm.transcribe(f, language="en")["text"].strip()
+            heard = wm.transcribe(f, language=LANG)["text"].strip()
             sc = difflib.SequenceMatcher(None, norm_words(spoken(s)), norm_words(heard)).ratio()
             scored.append((sc, force(f), f, heard))
         best_sc = max(x[0] for x in scored)

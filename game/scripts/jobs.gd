@@ -73,12 +73,12 @@ class Pickup extends StaticBody3D:
 		add_child(l)
 
 	func prompt() -> String:
-		return "Take the " + Items.title(item).to_lower()
+		return TranslationServer.translate("Take the %s") % TranslationServer.translate(Items.title(item)).to_lower()
 
 	func interact(_player) -> void:
 		Items.give(item, 1)
 		Sfx.at("get_item", global_position, -3.0, 3.0)
-		Sfx.quiet_notify("Found: " + Items.title(item))
+		Sfx.quiet_notify(TranslationServer.translate("Found: %s") % TranslationServer.translate(Items.title(item)))
 		taken.call(job)
 		queue_free()
 
@@ -141,18 +141,32 @@ func add_offer(j: Dictionary, story := true) -> Dictionary:
 	if story:
 		var n = _npc(str(j["giver"]))
 		if n:
-			Game.notify.emit("%s wants a word with you" % NAMES[j["giver"]])
+			Game.notify.emit(tr("%s wants a word with you") % tr(NAMES[j["giver"]]))
 	return j
 
 func _tpl(key: String, rep: Dictionary) -> Dictionary:
 	var list: Array = _d.get("ordinary", {}).get(key, [])
 	if list.is_empty():
-		return {"title": "Job", "text": "Work."}
+		return {"title": "Job", "text": "Work.", "pat": "Job", "rep": {}}
 	var t: Dictionary = list.pick_random()
 	var aloud := rep.duplicate()
 	if aloud.has("say"):
 		aloud["what"] = aloud["say"]
-	return {"title": _fill(t["title"], rep), "text": _fill(t["text"], aloud)}
+	return {"title": _fill(t["title"], rep), "text": _fill(t["text"], aloud), "pat": t["title"], "rep": rep}
+
+## The title of a job as shown: the pattern translated, then filled with the translated names.
+func title_of(j: Dictionary) -> String:
+	if not j.has("pat"):
+		return tr(str(j["title"]))
+	var rep := {}
+	var r: Dictionary = j["rep"]
+	for k in r:
+		rep[k] = tr(str(r[k])) if r[k] is String else r[k]
+	if r.has("what") and not j.get("need", {}).is_empty():
+		rep["what"] = _need_text(j["need"])
+	if r.has("place"):
+		rep["place"] = tr(_label(str(j.get("place", r["place"]))))
+	return _fill(tr(str(j["pat"])), rep)
 
 func _cap(s: String) -> String:
 	return s.left(1).to_upper() + s.substr(1)
@@ -166,7 +180,7 @@ func _fill(s: String, rep: Dictionary) -> String:
 
 func _job(vid: String, kind: String, key: String, rep: Dictionary) -> Dictionary:
 	var t := _tpl(key, rep)
-	return {"giver": vid, "to": vid, "kind": kind, "title": t["title"], "text": t["text"], "need": {}, "place": "",
+	return {"giver": vid, "to": vid, "kind": kind, "title": t["title"], "text": t["text"], "pat": t["pat"], "rep": t["rep"], "need": {}, "place": "",
 		"reward": {"money": 0, "items": {}}, "story": false}
 
 func _money(value: float, lo := 150, hi := 900) -> int:
@@ -290,8 +304,8 @@ func _b_bolts(vid: String) -> Dictionary:
 func _need_text(need: Dictionary) -> String:
 	var out: PackedStringArray = []
 	for k in need:
-		var t := "artifacts (any kind)" if k == "art:*" else Items.title(k)
-		out.append("%d x %s" % [int(need[k]), t])
+		var t := tr("artifacts (any kind)") if k == "art:*" else tr(Items.title(k))
+		out.append(tr("%d x %s") % [int(need[k]), t])
 	return ", ".join(out)
 
 ## The same, the way a stalker says it: "three dog claws".
@@ -440,10 +454,10 @@ func seed_crates(j: Dictionary) -> void:
 
 func _progress(j: Dictionary) -> String:
 	if is_ready(j):
-		return "report to " + NAMES[j["to"]]
+		return tr("report to %s") % tr(NAMES[j["to"]])
 	match str(j["kind"]):
-		"hunt": return "%d left" % int(j["left"])
-		"bolts": return "%d of %d" % [j["seen"].size(), int(j["n"])]
+		"hunt": return tr("%d left") % int(j["left"])
+		"bolts": return tr("%d of %d") % [j["seen"].size(), int(j["n"])]
 		"fetch":
 			if not j.get("need", {}).is_empty():
 				return _need_text(j["need"])
@@ -472,7 +486,7 @@ func track(id: String) -> void:
 	tracked = id
 	var j := tracked_job()
 	if not j.is_empty():
-		Sfx.quiet_notify("Following: " + str(j["title"]))
+		Sfx.quiet_notify(tr("Following: %s") % title_of(j))
 
 ## The steps of a job for the PDA: [[text, done], ...]. The last one is always going back.
 func steps(j: Dictionary) -> Array:
@@ -481,22 +495,22 @@ func steps(j: Dictionary) -> Array:
 	match str(j["kind"]):
 		"hunt":
 			var n := int(j.get("n", 1))
-			out.append(["Kill %d %s at %s  (%d of %d)" % [n, PLURAL.get(str(j.get("mob", "")), "mutants"), place, n - maxi(0, int(j.get("left", 0))), n], int(j.get("left", 1)) <= 0])
+			out.append([tr("Kill %d %s at %s  (%d of %d)") % [n, tr(PLURAL.get(str(j.get("mob", "")), "mutants")), tr(place), n - maxi(0, int(j.get("left", 0))), n], int(j.get("left", 1)) <= 0])
 		"measure":
-			out.append(["Stand in %s with the sensor until it has read the field" % place, bool(j.get("measured", false))])
+			out.append([tr("Stand in %s with the sensor until it has read the field") % tr(place), bool(j.get("measured", false))])
 		"bolts":
-			out.append(["Throw bolts into %d different anomalies  (%d of %d)" % [int(j.get("n", 3)), j.get("seen", []).size(), int(j.get("n", 3))], is_ready(j)])
+			out.append([tr("Throw bolts into %d different anomalies  (%d of %d)") % [int(j.get("n", 3)), j.get("seen", []).size(), int(j.get("n", 3))], is_ready(j)])
 		"goto":
-			out.append([str(j.get("find", "Find the package at %s" % place)), is_ready(j)])
+			out.append([tr(str(j["find"])) if j.has("find") else tr("Find the package at %s") % tr(place), is_ready(j)])
 		_:
 			var need: Dictionary = j.get("need", {})
 			for k in need:
 				var n := int(need[k])
-				var t := "artifacts (any kind)" if k == "art:*" else Items.title(k)
-				out.append(["Get %d x %s  (%d of %d)" % [n, t, mini(_count(k), n), n] + str(j.get("how", {}).get(k, "")), _count(k) >= n])
+				var t := tr("artifacts (any kind)") if k == "art:*" else tr(Items.title(k))
+				out.append([tr("Get %d x %s  (%d of %d)") % [n, t, mini(_count(k), n), n] + tr(str(j.get("how", {}).get(k, ""))), _count(k) >= n])
 			if need.is_empty():
-				out.append([str(j.get("text", j["title"])), is_ready(j)])
-	out.append([str(j.get("back", "Go back to %s" % NAMES.get(str(j["to"]), str(j["to"])))), false])
+				out.append([tr(str(j.get("text", j["title"]))), is_ready(j)])
+	out.append([tr(str(j["back"])) if j.has("back") else tr("Go back to %s") % tr(NAMES.get(str(j["to"]), str(j["to"]))), false])
 	return out
 
 ## The first step not done yet.
@@ -514,7 +528,7 @@ func markers() -> Array:
 	var t := target(j)
 	if t["pos"] == Vector3.INF:
 		return []
-	return [{"pos": t["pos"], "label": str(j["title"]), "who": t["who"]}]
+	return [{"pos": t["pos"], "label": title_of(j), "who": t["who"]}]
 
 ## The tracked ordinary job and the step you are on, for the corner of the screen.
 func task_line() -> String:
@@ -522,7 +536,7 @@ func task_line() -> String:
 	if j.is_empty():
 		return ""
 	var step := current_step(j)
-	return str(j["title"]) + ("\n" + step if step != "" else "")
+	return title_of(j) + ("\n" + step if step != "" else "")
 
 func _sync() -> void:
 	var ts: PackedStringArray = []
@@ -589,7 +603,7 @@ func accept(j: Dictionary) -> void:
 		"fetch":
 			if j.get("story", false):
 				seed_crates(j)
-	Game.notify.emit(("New mission: " if j.get("story", false) else "New side quest: ") + str(j["title"]))
+	Game.notify.emit((tr("New mission: %s") if j.get("story", false) else tr("New side quest: %s")) % title_of(j))
 	if not j.get("story", false) and not active.any(func(a: Dictionary) -> bool: return str(a["id"]) == tracked and not a.get("story", false)):
 		tracked = str(j["id"])
 	Game.log_event("Newbie took a job from %s: %s." % [NAMES[j["giver"]], j["title"]])
@@ -655,10 +669,10 @@ func hand_in(j: Dictionary) -> String:
 	_take(j.get("need", {}))
 	var r: Dictionary = j["reward"]
 	if int(r.get("money", 0)) > 0:
-		Game.add_money(int(r["money"]), str(j["title"]))
+		Game.add_money(int(r["money"]), title_of(j))
 	for k in r.get("items", {}):
 		Items.give(k, int(r["items"][k]))
-		Sfx.quiet_notify("Got: %d x %s" % [int(r["items"][k]), Items.title(k)])
+		Sfx.quiet_notify(tr("Got: %d x %s") % [int(r["items"][k]), tr(Items.title(k))])
 	active.erase(j)
 	_drop(str(j["id"]))
 	Game.jobs_done += 1
@@ -727,7 +741,7 @@ func _count_kill(m) -> void:
 			m.set_meta("job_counted", true)
 			j["left"] = int(j["left"]) - 1
 			if int(j["left"]) <= 0:
-				Game.notify.emit("Hunt done. Report to %s." % NAMES[j["to"]])
+				Game.notify.emit(tr("Hunt done. Report to %s.") % tr(NAMES[j["to"]]))
 			_sync()
 
 ## The player threw a bolt into this anomaly (anomaly.gd calls it).
@@ -737,9 +751,9 @@ func bolt_in(a: Node3D) -> void:
 		if str(j["kind"]) == "bolts" and not j["seen"].has(key):
 			j["seen"].append(key)
 			if is_ready(j):
-				Game.notify.emit("Bolts done. Report to %s." % NAMES[j["to"]])
+				Game.notify.emit(tr("Bolts done. Report to %s.") % tr(NAMES[j["to"]]))
 			else:
-				Game.notify.emit("Anomaly %d of %d" % [j["seen"].size(), int(j["n"])])
+				Game.notify.emit(tr("Anomaly %d of %d") % [j["seen"].size(), int(j["n"])])
 
 func _process(delta: float) -> void:
 	var pl = Game.player
@@ -790,7 +804,7 @@ func _finish_measure(j: Dictionary) -> void:
 	j["measured"] = true
 	Items.give("q:sensor", -1)
 	_leave_sensor(j)
-	Game.notify.emit("The sensor is measuring. Report to %s." % NAMES[j["to"]])
+	Game.notify.emit(tr("The sensor is measuring. Report to %s.") % tr(NAMES[j["to"]]))
 	_sync()
 
 func _leave_sensor(j: Dictionary) -> void:

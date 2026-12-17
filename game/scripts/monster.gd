@@ -282,7 +282,7 @@ func middle() -> Vector3:
 	return global_position + Vector3(0, 0.25, 0)
 
 func prompt() -> String:
-	return ("Cut up " + label) if left and _fallen == null else ""
+	return (tr("Cut up %s") % tr(label)) if left and _fallen == null else ""
 
 func interact(who: Node) -> void:
 	if left and who.has_method("skin"):
@@ -299,7 +299,7 @@ func skinned() -> void:
 	for g in got:
 		Items.give(g)
 	Sfx.later(0.25, "get_item", -5.0)
-	Game.notify.emit("Cut off: " + ", ".join(got))
+	Game.notify.emit(tr("Cut off: %s") % ", ".join(got.map(func(g: String) -> String: return tr(g))))
 	Blackbox.note("skinned", {"kind": kind, "got": got})
 	Game.bodies.erase(self)
 	var tw := create_tween()          # what is left sinks into the grass

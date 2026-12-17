@@ -22,32 +22,45 @@ MODELS = os.environ.get("CB_MODELS", r"F:\LastBastion\last-bastion\scripts\audio
 PORT = 8090
 TAGS = {"sigh", "laugh", "chuckle", "cough", "gasp", "groan", "sniff", "clear throat", "shush"}
 
-state = {"model": None, "conds": {}, "ready": False}
+state = {"model": None, "conds": {}, "ready": False, "lang": ""}
 gpu = threading.Lock()
 
 
-def load():
+def load(lang="en"):
+    """English: Chatterbox Turbo with voice/refs/<id>.wav. Russian: Chatterbox Multilingual with voice/refs/ru/<id>.wav
+    (the same voices cloned into Russian, voice/design_voices_ru.py). One model at a time: they don't both fit."""
     import torch
     import perth
     if getattr(perth, "PerthImplicitWatermarker", None) is None:   # native part fails to load on this machine
         perth.PerthImplicitWatermarker = perth.DummyWatermarker
-    from chatterbox.tts_turbo import ChatterboxTurboTTS, Conditionals
     t = time.time()
-    m = ChatterboxTurboTTS.from_local(os.path.join(MODELS, "chatterbox-turbo"), "cuda")
+    state["model"] = None
+    state["conds"] = {}
+    torch.cuda.empty_cache()
+    if lang == "ru":
+        from chatterbox.mtl_tts import ChatterboxMultilingualTTS, Conditionals
+        m = ChatterboxMultilingualTTS.from_local(os.path.join(MODELS, "chatterbox"), "cuda")
+        refs = os.path.join(REFS, "ru")
+    else:
+        from chatterbox.tts_turbo import ChatterboxTurboTTS, Conditionals
+        m = ChatterboxTurboTTS.from_local(os.path.join(MODELS, "chatterbox-turbo"), "cuda")
+        refs = REFS
     for f in sorted(os.listdir(REFS)):
         if not f.endswith(".wav"):
             continue
         vid = f[:-4]
-        pt = os.path.join(CACHE, f"cond_{vid}.pt")
-        if os.path.exists(pt) and os.path.getmtime(pt) > os.path.getmtime(os.path.join(REFS, f)):
+        src = os.path.join(refs, f) if os.path.exists(os.path.join(refs, f)) else os.path.join(REFS, f)
+        pt = os.path.join(CACHE, f"cond_{vid}.pt" if lang == "en" else f"cond_{lang}_{vid}.pt")
+        if os.path.exists(pt) and os.path.getmtime(pt) > os.path.getmtime(src):
             state["conds"][vid] = Conditionals.load(pt).to("cuda")
         else:
-            m.prepare_conditionals(os.path.join(REFS, f))
+            m.prepare_conditionals(src)
             m.conds.save(pt)
             state["conds"][vid] = m.conds
     state["model"] = m
+    state["lang"] = lang
     state["ready"] = True
-    print(f"[voice] Chatterbox Turbo ready in {time.time() - t:.1f}s, voices: {', '.join(state['conds'])}", flush=True)
+    print(f"[voice] Chatterbox {'Multilingual' if lang == 'ru' else 'Turbo'} ready in {time.time() - t:.1f}s, voices: {', '.join(state['conds'])}", flush=True)
 
 
 def clean(text):
@@ -56,22 +69,28 @@ def clean(text):
     return re.sub(r"\s+", " ", text).strip()
 
 
-def speak(voice, text):
+def speak(voice, text, lang="en"):
     """Returns (pcm_bytes, sample_rate, seconds_taken, cached)."""
     import numpy as np
     import torch
-    m = state["model"]
-    text = clean(text)
-    key = hashlib.sha1(f"{voice}|{text}".encode("utf-8")).hexdigest()[:20]
+    text = clean(text) if lang == "en" else re.sub(r"\s+", " ", re.sub(r"\[[^\]]*\]", "", text)).strip()
+    key = hashlib.sha1((f"{voice}|{text}" if lang == "en" else f"{lang}|{voice}|{text}").encode("utf-8")).hexdigest()[:20]
     f = os.path.join(CACHE, key + ".pcm")
     if os.path.exists(f):
         with open(f, "rb") as fh:
-            return fh.read(), m.sr, 0.0, True
+            return fh.read(), state["model"].sr, 0.0, True
     t = time.time()
     with gpu:
+        if state["lang"] != lang:          # the player changed the language: swap the model
+            state["ready"] = False
+            load(lang)
+        m = state["model"]
         m.conds = state["conds"].get(voice) or next(iter(state["conds"].values()))
         with torch.inference_mode():
-            wav = m.generate(text, temperature=0.8, top_p=0.95, repetition_penalty=1.2)
+            if lang == "en":
+                wav = m.generate(text, temperature=0.8, top_p=0.95, repetition_penalty=1.2)
+            else:
+                wav = m.generate(text, language_id=lang, temperature=0.8)
     y = wav.squeeze(0).cpu().numpy().astype(np.float32)
     peak = float(np.abs(y).max()) or 1.0
     y = y * min(0.9 / peak, 4.0)
@@ -100,7 +119,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             req = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-            pcm, sr, took, cached = speak(req.get("voice", ""), req.get("text", ""))
+            pcm, sr, took, cached = speak(req.get("voice", ""), req.get("text", ""), req.get("lang", "en"))
             print(f"[voice] {req.get('voice')}: {took:.2f}s{' (cache)' if cached else ''} | {req.get('text', '')[:70]}", flush=True)
         except Exception as e:  # never take the server down for one bad line
             print("[voice] error:", e, flush=True)
@@ -136,6 +155,7 @@ if __name__ == "__main__":
         bench()
         sys.exit(0)
     srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
-    threading.Thread(target=load, daemon=True).start()
+    lang = next((a[7:] for a in sys.argv if a.startswith("--lang=")), "en")
+    threading.Thread(target=load, args=(lang,), daemon=True).start()
     print(f"[voice] listening on {PORT}, loading model…", flush=True)
     srv.serve_forever()

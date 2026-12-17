@@ -141,26 +141,26 @@ func _open() -> void:
 	box.offset_top = -190
 	box.add_theme_constant_override("separation", 14)
 	dim.add_child(box)
-	box.add_child(PropUi.label("What is wrong?", "stencil", 44, PropUi.GLOW))
+	box.add_child(PropUi.label(tr("What is wrong?"), "stencil", 44, PropUi.GLOW))
 	_text = TextEdit.new()
 	_text.custom_minimum_size = Vector2(760, 190)
 	_text.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	_text.add_theme_font_override("font", PropUi.font("mono"))
 	_text.add_theme_font_size_override("font_size", 24)
-	_text.placeholder_text = "Describe the problem. A screenshot and the state of the game are saved with it."
+	_text.placeholder_text = tr("Describe the problem. A screenshot and the state of the game are saved with it.")
 	box.add_child(_text)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 14)
 	box.add_child(h)
 	for b in [["Save (Enter)", _save], ["Cancel (Esc)", _close]]:
 		var n := Button.new()
-		n.text = b[0]
+		n.text = tr(b[0])
 		n.add_theme_font_override("font", PropUi.font("mono"))
 		n.add_theme_font_size_override("font_size", 24)
 		n.focus_mode = Control.FOCUS_NONE
 		n.pressed.connect(b[1], CONNECT_DEFERRED)
 		h.add_child(n)
-	h.add_child(PropUi.label("Shift+Enter: new line", "mono", 20, Color(1, 1, 1, 0.5)))
+	h.add_child(PropUi.label(tr("Shift+Enter: new line"), "mono", 20, Color(1, 1, 1, 0.5)))
 	_text.grab_focus.call_deferred()
 
 func _close() -> void:

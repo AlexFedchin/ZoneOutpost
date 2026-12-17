@@ -18,6 +18,7 @@ general/text_to_speech=true
 
 [autoload]
 
+Loc="*res://scripts/loc.gd"
 Game="*res://scripts/game.gd"
 Brain="*res://scripts/brain.gd"
 Voice="*res://scripts/voice.gd"

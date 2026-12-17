@@ -337,13 +337,13 @@ func _testing() -> bool:
 
 ## Let the navigation finish and the shaders compile behind the loading screen.
 func _warm_up() -> void:
-	menu.progress(0.94, "Checking your magazine")
+	menu.progress(0.94, tr("Checking your magazine"))
 	var t0 := Time.get_ticks_msec()
 	while not nav_ready and Time.get_ticks_msec() - t0 < 15000:
 		await get_tree().process_frame
 	for i in 25:
 		await get_tree().process_frame
-	menu.progress(1.0, "Opening your eyes")
+	menu.progress(1.0, tr("Opening your eyes"))
 	for i in 5:
 		await get_tree().process_frame
 
@@ -855,9 +855,9 @@ func _process(delta: float) -> void:
 
 	var info := {"focus": player.focus_target() if not player.frozen else null, "who": player.person_ahead() if not player.frozen else null}
 	if Game.emission == 1:
-		info["warn"] = "EMISSION!  GET INSIDE" if player.shelter <= 0 else "UNDER COVER.  WAIT"
+		info["warn"] = tr("EMISSION!  GET INSIDE") if player.shelter <= 0 else tr("UNDER COVER.  WAIT")
 	elif Game.emission == 2:
-		info["warn"] = "EMISSION!  FIND COVER" if player.shelter <= 0 else "UNDER COVER"
+		info["warn"] = tr("EMISSION!  FIND COVER") if player.shelter <= 0 else tr("UNDER COVER")
 	info["tint"] = 0.06 * Game.em_vis if Game.emission != 1 else 0.0
 	_tick_edge(delta, info)
 	hud.update(player, info)
@@ -907,7 +907,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		_pause("controls")
 	elif e.is_action_pressed("tts"):
 		Voice.enabled = not Voice.enabled
-		Game.notify.emit("Voices " + ("on" if Voice.enabled else "off (subtitles only)"))
+		Game.notify.emit(tr("Voices on") if Voice.enabled else tr("Voices off (subtitles only)"))
 	elif game_over and e is InputEventKey and e.pressed and e.keycode in [KEY_ENTER, KEY_KP_ENTER]:
 		Game.reset()
 		Game.launch = "continue" if FileAccess.file_exists(menu.SAVE) else "new"
@@ -1167,7 +1167,7 @@ func damage_base(d: float, who: String) -> void:
 	_base_warn_cd -= 1.0
 	if _base_warn_cd <= 0.0:
 		_base_warn_cd = 12.0
-		Game.notify.emit("They're at the bunker door! (door %d%%)" % int(100.0 * Game.base_hp / Game.base_hp_max()))
+		Game.notify.emit(tr("They're at the bunker door! (door %d%%)") % int(100.0 * Game.base_hp / Game.base_hp_max()))
 		var n = _nearest_npc(WorldScript.BUNKER_DOOR, 40.0)
 		if n and _bark_cd <= 0.0:
 			_bark_cd = 8.0
@@ -1198,8 +1198,8 @@ func _outpost_fallen(who: String) -> void:
 	under.add_child(shade)
 	under.move_child(shade, hud.center.get_index())
 	create_tween().tween_property(shade, "color:a", 0.82, 2.5)
-	var again := "Enter: go back to the last dawn" if FileAccess.file_exists(menu.SAVE) else "Enter: start a new game"
-	hud.big("THE OUTPOST HAS FALLEN\n\n%s broke into the bunker and killed Kuzmich.\nWithout him the outpost can't be held: the game is lost.\nKeep the mutants busy outside, and mend the bunker door by day.\n\n%s" % [(who.left(1).to_upper() + who.substr(1)) if who != "" else "The mutants", again])
+	var again := tr("Enter: go back to the last dawn") if FileAccess.file_exists(menu.SAVE) else tr("Enter: start a new game")
+	hud.big(tr("THE OUTPOST HAS FALLEN\n\n%s broke into the bunker and killed Kuzmich.\nWithout him the outpost can't be held: the game is lost.\nKeep the mutants busy outside, and mend the bunker door by day.\n\n%s") % [(tr(who).left(1).to_upper() + tr(who).substr(1)) if who != "" else tr("The mutants"), again])
 	Sfx.fight(10.0)
 
 ## A bullet strikes something: what you see and hear there.
@@ -1321,7 +1321,7 @@ func open_dialogue(npc) -> void:
 func _show_options() -> void:
 	var items: Array = []
 	for t in _topics(_dialog_npc):
-		items.append({"text": t["ask"], "dim": _dialog_npc.asked.has(t["id"]) and t.get("action", "") == ""})
+		items.append({"text": tr(str(t["ask"])), "dim": _dialog_npc.asked.has(t["id"]) and t.get("action", "") == ""})
 	hud.set_options(items)
 
 func _npc_greet(t: String, npc, token: int) -> void:
@@ -1334,7 +1334,7 @@ func _npc_reply(t: String, npc) -> void:
 		return
 	var reveal := func() -> void:
 		if _dialog_npc == npc:
-			hud.add_line(npc.npc_name, Voice.strip_tags(t))
+			hud.add_line(npc.npc_name, tr(Voice.strip_tags(t)))
 	Voice.say(npc, npc.voice_id, t, false, reveal, true)
 
 func _on_option(i: int) -> void:
@@ -1371,7 +1371,7 @@ func _on_option(i: int) -> void:
 		Voice.say(player, "newbie", ask, false, func() -> void: Game.say.emit("You", ask, false), true,
 			func() -> void: npc.speak(str(reply), false, true))
 		return
-	hud.add_line("You", ask, true)
+	hud.add_line(tr("You"), tr(ask), true)
 	_show_options()
 	Voice.say(player, "newbie", ask, false, func() -> void: pass, true, _answer.bind(npc, str(reply), action))
 
@@ -1380,7 +1380,7 @@ func _answer(npc, reply: String, action: String) -> void:
 		return
 	var reveal := func() -> void:
 		if _dialog_npc == npc:
-			hud.add_line(npc.npc_name, reply)
+			hud.add_line(npc.npc_name, tr(reply))
 			if action == "trade":
 				hud.show_trade(true)
 	Voice.say(npc, npc.voice_id, reply, false, reveal, true)
@@ -1439,7 +1439,7 @@ func _on_player_died() -> void:
 	player.respawn(WorldScript.BUNKER + Vector3(0, 0.3, 0))
 	player.rotation.y = PI * 0.5      # facing the shop
 	hud.big("")
-	Game.notify.emit("The others dragged you to the bunker. Kuzmich took %s for the bandages." % Credit.text(lost))
+	Game.notify.emit(tr("The others dragged you to the bunker. Kuzmich took %s for the bandages.") % Credit.text(lost))
 	var v = _npc("Vera")
 	if v and v.alive:
 		Talk.bark(v, "Newbie just woke up in the bunker after being knocked out; you patched them up", "Welcome back. Try not to do that again.")
@@ -1460,7 +1460,7 @@ func _tick_edge(_delta: float, info: Dictionary) -> void:
 		_deserting = 0
 		return
 	if not info.has("pda"):
-		info["warn"] = "TURN BACK"
+		info["warn"] = tr("TURN BACK")
 	if _deserting == 0:
 		_deserting = 1
 		Game.notify.emit("This is as far as the outpost's people go. Deserters get shot.")

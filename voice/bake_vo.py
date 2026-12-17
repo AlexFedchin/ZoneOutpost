@@ -13,6 +13,10 @@ Step 2 (Qwen venv, has Whisper):  python bake_vo.py pick
     game/assets/vo/<voice>_<key>.ogg. Prints lines whose best take still reads poorly.
 
 <key> = first 12 hex chars of sha1("<voice>|<text>"); the game computes the same key.
+
+--lang=ru (after the step): the same lines in Russian, from game/data/i18n/ru.json, cloned from voice/refs/ru/
+(voice/design_voices_ru.py) and checked by Whisper in Russian. The game hashes the translated text, so both
+languages' recordings sit side by side in game/assets/vo/.
 """
 import difflib
 import glob
@@ -32,6 +36,26 @@ FFMPEG = r"C:\ffmpeg\bin\ffmpeg.exe" if os.path.exists(r"C:\ffmpeg\bin\ffmpeg.ex
 
 
 LINES = os.path.join(HERE, "lines.json")
+LANG = next((a[7:] for a in sys.argv if a.startswith("--lang=")), "en")
+sys.argv = [a for a in sys.argv if not a.startswith("--lang=")]
+REFS = os.path.join(HERE, "refs") if LANG == "en" else os.path.join(HERE, "refs", LANG)
+TABLE = os.path.join(ROOT, "game", "data", "i18n", f"{LANG}.json")
+
+
+def translate(pairs):
+    """[(voice, English)] -> [(voice, text in LANG)]; lines with no translation yet are left out (and listed)."""
+    if LANG == "en":
+        return pairs
+    table = json.load(open(TABLE, encoding="utf-8"))
+    out, miss = [], []
+    for p in pairs:
+        if p[1] in table:
+            out.append((p[0], table[p[1]], *p[2:]))
+        else:
+            miss.append(p[1])
+    if miss:
+        print(f"[{LANG}] {len(miss)} lines have no translation yet (python dev/i18n/extract.py): {miss[:3]}")
+    return out
 
 
 def list_lines():
@@ -64,7 +88,7 @@ def lines():
     if os.path.exists(LINES):
         out += [tuple(x) for x in json.load(open(LINES, encoding="utf-8"))]
     seen, uniq = set(), []
-    for v, s in out:
+    for v, s in translate(out):
         if (v, s) not in seen:
             seen.add((v, s))
             uniq.append((v, s))
@@ -83,7 +107,7 @@ def record(n_takes):
     import torch
     from voxcpm import VoxCPM
     os.makedirs(TAKES, exist_ok=True)
-    tx = json.load(open(os.path.join(HERE, "refs", "transcripts.json"), encoding="utf-8"))
+    tx = json.load(open(os.path.join(REFS, "transcripts.json"), encoding="utf-8"))
     todo = [(v, s) for v, s in lines() if not os.path.exists(os.path.join(OUT, f"{v}_{key(v, s)}.ogg"))]
     print(f"[record] {len(todo)} lines to record, {n_takes} takes each", flush=True)
     m = VoxCPM.from_pretrained("openbmb/VoxCPM2", load_denoiser=False, local_files_only=True)
@@ -95,7 +119,7 @@ def record(n_takes):
             if os.path.exists(f):
                 continue
             torch.manual_seed(1000 + t)
-            wav = m.generate(text=spoken(s), prompt_wav_path=os.path.join(HERE, "refs", v + ".wav"),
+            wav = m.generate(text=spoken(s), prompt_wav_path=os.path.join(REFS, v + ".wav"),
                              prompt_text=tx[v], cfg_value=2.0, inference_timesteps=10)
             sf.write(f, np.asarray(wav, dtype=np.float32), sr)
         print(f"[record] {i + 1}/{len(todo)} {v}: {s[:60]}", flush=True)
@@ -107,10 +131,11 @@ NUMERALS = {"5.45": "five forty five", "545": "five forty five", "7.62": "seven 
 
 def norm_words(t):
     """The letters alone: Whisper writes "Northeast" for "north-east", "Mmm" for "Mm", 7 for seven."""
-    t = t.lower()
-    for k, v in NUMERALS.items():
-        t = re.sub(rf"\b{re.escape(k)}\b", v, t)
-    return re.sub(r"(.)\1+", r"\1", re.sub(r"[^a-z]", "", t))
+    t = t.lower().replace("ё", "е")
+    if LANG == "en":
+        for k, v in NUMERALS.items():
+            t = re.sub(rf"\b{re.escape(k)}\b", v, t)
+    return re.sub(r"(.)\1+", r"\1", re.sub(r"[^a-zа-я0-9]", "", t))
 
 
 def pick():
@@ -129,7 +154,7 @@ def pick():
             continue
         best, best_score, best_heard = None, -1.0, ""
         for f in takes:
-            heard = wm.transcribe(f, language="en")["text"].strip()
+            heard = wm.transcribe(f, language=LANG)["text"].strip()
             score = difflib.SequenceMatcher(None, norm_words(spoken(s)), norm_words(heard)).ratio()
             if score > best_score:
                 best, best_score, best_heard = f, score, heard

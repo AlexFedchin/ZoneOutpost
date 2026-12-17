@@ -173,8 +173,8 @@ func _draw() -> void:
 		var p := Vector2(0, -1).rotated(turn + i * PI / 2.0)
 		if i == 0:
 			var at := p * (R - 13.0)
-			draw_string_outline(f, at + Vector2(-5, 6), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Color(0, 0, 0, 0.8))
-			draw_string(f, at + Vector2(-5, 6), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.95, 0.92, 0.82))
+			draw_string_outline(f, at + Vector2(-5, 6), tr("N"), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, 5, Color(0, 0, 0, 0.8))
+			draw_string(f, at + Vector2(-5, 6), tr("N"), HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(0.95, 0.92, 0.82))
 		else:
 			draw_line(p * (R - 7.0), p * R, Color(TONE, 0.7), 2.0, true)
 	# the time
@@ -186,10 +186,10 @@ func _draw() -> void:
 	# no backing, so that several fit without getting in the way.
 	var rows: Array = []
 	for m in ms:
-		rows.append([str(m["title"]), str(m["step"]), true])
+		rows.append([tr(str(m["title"])), tr(str(m["step"])), true])
 	var tj: Dictionary = jobs.tracked_job() if jobs else {}
 	if not tj.is_empty():
-		rows.append([str(tj["title"]), jobs.current_step(tj), false])
+		rows.append([jobs.title_of(tj), tr(jobs.current_step(tj)), false])
 	var tf := PropUi.font("type")
 	var x0 := 8.0 - global_position.x - _c.x                # 8 px inside the screen
 	var y := R + 62.0
