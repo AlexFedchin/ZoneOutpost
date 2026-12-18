@@ -32,6 +32,7 @@ var ground: Ground
 var streets: Array = []      # [from, to, width, kind]
 var footprints: Array = []   # [centre, half size, yaw]
 var _blocked: Array[Rect2] = []   # footprints where trees must not grow
+var _ragged: Array = []           # [Rect2, band]: clearings whose edge the forest reaches into, up to band metres, unevenly
 
 var m_wall: Material
 var m_wall2: Material
@@ -535,7 +536,7 @@ func building(pos: Vector3, w: float, d: float, h: float, rot_y: float, wall: Ma
 		if rng.randf() >= 0.6:
 			rng.randf_range(0.0, 1.0)
 		rng.randf_range(0.0, 1.0)
-	if dressed and h > 7.0 and look != "tower16":
+	if dressed and h > 7.0 and look != "tower16" and look != "church_ruin":       # (the church has no roof to stand them on)
 		_roof_clutter(b, w, d, h, label)
 		if label.begins_with("Block "):
 			b.set_meta("roof", h)
@@ -631,6 +632,11 @@ const FACADES := {
 	# the outlands (outlands.gd): the camp's dormitories, and the church on the bog at twice the scan's size round a room
 	"barrack_dayz": {"fit": true, "wx": 1.171, "wz": 0.532, "yaw": 0.0, "dirt": 0.7, "sat": 0.6, "bright": 0.8},
 	"church_ruin": {"fit": true, "wx": 0.437, "wz": 0.520, "yaw": 90.0, "shift": 0.0829, "dirt": 0.5, "sat": 0.9, "bright": 0.9, "skip": ["Plane"]},
+	# the camp's office: the hall's walls (x -4.49..3.79, z -5.64..-0.23 of a model 5.77 tall) round the room, the tower
+	# and porch outside it behind; turned so that the door side faces away from the tower. "shiftx": like "shift", across.
+	"camp_office": {"fit": true, "wx": 0.7175, "wz": 0.4688, "yaw": 180.0, "shift": -0.3874, "shiftx": 0.0685, "dirt": 0.7, "sat": 0.7, "bright": 0.85},
+	# the camp's boiler house: a brick shed (a scan: walls x -123.5..189.1, z -130.3..157.0 of 320 tall, its ground patch below 0)
+	"brick_shed": {"fit": true, "wx": 0.4886, "wz": 0.449, "yaw": 0.0, "shift": 0.0333, "shiftx": 0.0053, "lift": -39.5, "dirt": 0.5, "sat": 0.85, "bright": 0.9},
 }
 
 func _facade(b: Node3D, w: float, d: float, h: float, look: String, doors: Array) -> bool:
@@ -1151,13 +1157,15 @@ func _whole(f: Dictionary, w: float, d: float, h: float, parts: Array, pre: Basi
 	var c := bb.get_center()
 	var sc := Vector3.ONE
 	var shift := 0.0
+	var shiftx := 0.0
 	var xs := [0.0]
 	var drop := -0.05
 	if f.has("fit"):
 		var tall := bb.size.y
 		sc = Vector3((w + 0.15) / (2.0 * float(f["wx"]) * tall), (h + 0.5) / tall, (d + 0.15) / (2.0 * float(f["wz"]) * tall))
 		shift = float(f.get("shift", 0.0)) * tall * sc.z
-		drop = -0.02
+		shiftx = float(f.get("shiftx", 0.0)) * tall * sc.x
+		drop = -0.02 + float(f.get("lift", 0.0)) * sc.y
 	else:
 		var k: float = h / float(f["roof"])          # taller copies of the same model
 		var s: float = float(f["full"]) * k / bb.size.y
@@ -1172,7 +1180,7 @@ func _whole(f: Dictionary, w: float, d: float, h: float, parts: Array, pre: Basi
 				xs.append((i + 0.5) * w / n - w / 2.0)
 	var out := []
 	for x in xs:
-		out.append([Transform3D(Basis.from_scale(sc), Vector3(-c.x * sc.x + x, -bb.position.y * sc.y + drop, -c.z * sc.z + shift)), Vector4(-999, 999, -999, 999)])
+		out.append([Transform3D(Basis.from_scale(sc), Vector3(-c.x * sc.x + x + shiftx, -bb.position.y * sc.y + drop, -c.z * sc.z + shift)), Vector4(-999, 999, -999, 999)])
 	return out
 
 ## Creepers hanging down the walls.
@@ -2735,7 +2743,17 @@ func _free(p: Vector2, margin := 0.0) -> bool:
 	for r in _blocked:
 		if r.grow(margin).has_point(p):
 			return false
+	for e in _ragged:
+		var r: Rect2 = e[0]
+		if r.grow(margin).has_point(p):
+			var depth := minf(minf(p.x - r.position.x, r.end.x - p.x), minf(p.y - r.position.y, r.end.y - p.y)) + margin
+			if depth > float(e[1]) * ragged_edge(p):
+				return false
 	return true
+
+## 0..1, slowly over the ground: how far the forest reaches into a clearing here (see _ragged).
+static func ragged_edge(p: Vector2) -> float:
+	return clampf(0.5 + 0.32 * sin(p.x * 0.23 + p.y * 0.07) * cos(p.y * 0.19 - p.x * 0.05) + 0.2 * sin((p.x - p.y) * 0.11), 0.0, 1.0)
 
 func _cyl_mesh(top: float, bottom: float, h: float) -> CylinderMesh:
 	var m := CylinderMesh.new()

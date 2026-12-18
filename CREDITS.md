@@ -20,6 +20,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | abandoned railroad | gav | CC Attribution | https://sketchfab.com/3d-models/abandoned-railroad-4c2803efa7eb4a21bc66df35e7cbd24a |
 | Abandoned Soviet Garages Pack Game-Ready | olegolegperepelica | CC Attribution | https://sketchfab.com/3d-models/abandoned-soviet-garages-pack-game-ready-fcf453872c2d4cfbad12197d072fbfc4 |
 | Abandoned Soviet Generator (Game Ready UE5 Prop) | olegolegperepelica | CC Attribution | https://sketchfab.com/3d-models/abandoned-soviet-generator-game-ready-ue5-prop-0f11d8e9b59b431295e42ddf579c38ce |
+| Abounded military house | _NotyGuy_ (open for work) | CC Attribution | https://sketchfab.com/3d-models/abounded-military-house-55da3c3054ca47a79aad95938cf6e02e |
 | AKMN | suspensy | CC Attribution | https://sketchfab.com/3d-models/akmn-8a32337fe2eb4d528f82021d44e13bc8 |
 | AKS-74U / Minimal Wear Condition | Argentavisss | CC Attribution | https://sketchfab.com/3d-models/aks-74u-minimal-wear-condition-02fcc4ffb75d468ea303a21a8d634022 |
 | Antenna_Roof_TV - 5MB | Mehdi Shahsavan | CC Attribution | https://sketchfab.com/3d-models/antenna-roof-tv-5mb-2bcae1a760d641339eb1ad63e1f7cf89 |
@@ -37,6 +38,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Booth | Vebis_V_stolb_GT | CC Attribution | https://sketchfab.com/3d-models/booth-ca8a8780279a46e0baedbcde27a91d48 |
 | Boy with a rocket | matousekfoto | CC Attribution | https://sketchfab.com/3d-models/boy-with-a-rocket-7b763758f2f1496fad68fc01f2cb9260 |
 | Bread | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/bread-131fadb7e5e0417598f203a0f5b96ffd |
+| Brick Building #free | Abandoned Scans | CC Attribution | https://sketchfab.com/3d-models/brick-building-free-e48dc73afd864eac9b5a5c73a7ee74ff |
 | Broken Slab | Akimkhan | CC Attribution | https://sketchfab.com/3d-models/broken-slab-0061f67f72a740debe33433c709fcba2 |
 | Broken Zil 131 3D model | Dzikus | CC Attribution | https://sketchfab.com/3d-models/broken-zil-131-3d-model-4af3e43c916a4011b3b7e8a8ad897800 |
 | Brutalist Building Apartment | SnowziN2 | CC Attribution | https://sketchfab.com/3d-models/brutalist-building-apartment-0e81d3364afe42388376f7001dc94519 |
@@ -95,6 +97,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Gym Props. Mat and push-up equipment | draakon_4d | CC Attribution | https://sketchfab.com/3d-models/gym-props-mat-and-push-up-equipment-4bd89c4f43374912b9421b2b127108b4 |
 | Heap of rubble Куча щебня | Mike | CC Attribution | https://sketchfab.com/3d-models/heap-of-rubble-602a2925df8747f59467083f713adac0 |
 | Hermetic protective door / LastLine game | Vladislav Horiainov | CC Attribution | https://sketchfab.com/3d-models/hermetic-protective-door-lastline-game-95f6f7d8904f4a719eabff7d38e022ee |
+| Industrial Smoke Stack | PolyDavid | CC Attribution | https://sketchfab.com/3d-models/industrial-smoke-stack-b654f1c2ec574c859d1e30ad755c27c5 |
 | Industrial Toolbox | LuddePudde | CC Attribution | https://sketchfab.com/3d-models/industrial-toolbox-5037b5bea4bf4bd7bf53d581d478bd90 |
 | Ivy | Daniel Gryningstjerna | CC Attribution | https://sketchfab.com/3d-models/ivy-d8991bd2a8c84e96b15a721a833bd4c3 |
 | Jersey Barrier | bilgehan.korkmaz | CC Attribution | https://sketchfab.com/3d-models/jersey-barrier-0c5443577a07489694fa295d01478388 |
@@ -273,6 +276,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Tools Pack | MadeByYeshe | CC Attribution | https://sketchfab.com/3d-models/tools-pack-9b5b474257fd4a789353556bf8134b14 |
 | Tower crane KB-674 | Randonavt | CC Attribution | https://sketchfab.com/3d-models/tower-crane-kb-674-0667cfae11e44969978ab28eea512d84 |
 | TRADER FROM TRUE STALKER | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/trader-from-true-stalker-c0cb9478efcf41f485ab7967e5c73b1b |
+| Train boxcar | zairiq zairiq | CC Attribution | https://sketchfab.com/3d-models/train-boxcar-1b6187fe9fdf443a9579e1775cc3343e |
 | Transformer Substation | Ivan-Kanaev | CC Attribution | https://sketchfab.com/3d-models/transformer-substation-e490057f56e14d00adca63abdaf459ec |
 | Trash bags | Bohdan Lvov | CC Attribution | https://sketchfab.com/3d-models/trash-bags-cd134204748b4e28a9e3494638cc595f |
 | Tree Roots | falk lochmann | CC Attribution | https://sketchfab.com/3d-models/tree-roots-961841eefc0c4896a42648cc8d480482 |
@@ -291,6 +295,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | WARDROBE FROM STALKER | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/wardrobe-from-stalker-3918571bf271407eb4c35d19e9815328 |
 | Warn Notice Board | cjmitchell | CC Attribution | https://sketchfab.com/3d-models/warn-notice-board-3dc81b6579e346ee8bfc73d5c287d1ec |
 | Water | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/water-934e5df46d044f51bcd95654e5fb9864 |
+| water pump motor | lulu the black dog | CC Attribution | https://sketchfab.com/3d-models/water-pump-motor-7d2b0c4edb994e0fbda174037f3ea514 |
 | Water Tower Water Tanker_14_MB | Mehdi Shahsavan | CC Attribution | https://sketchfab.com/3d-models/water-tower-water-tanker-14-mb-69811beb5b2d4c31901b3c99e1fcf219 |
 | Weathered Concrete Barriers | Guy in a Poncho | CC Attribution | https://sketchfab.com/3d-models/weathered-concrete-barriers-58b198cf6f054a68882852924c6a2a2c |
 | Weathered Wall Objects / Game Ready / 4K | bralunit | CC Attribution | https://sketchfab.com/3d-models/weathered-wall-objects-game-ready-4k-8e4d09438dfb4df7a28f457fada6bef6 |

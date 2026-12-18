@@ -11,10 +11,11 @@ CLI = ROOT / "tools/gltf/node_modules/@gltf-transform/cli/bin/cli.js"
 SIMPLIFY = {"claw": (0.012, 0.02), "ferris_src": (0.12, 0.01), "energetik": (0.25, 0.004),
             "vaz2104": (0.4, 0.003), "brutal": (0.4, 0.002),
             "viktor": (0.5, 0.001), "gray": (0.4, 0.001), "lukyanych": (0.5, 0.001), "vera": (0.5, 0.001), "insurgent": (0.5, 0.001), "mutdog": (0.3, 0.0008),
-            "boy_rocket": (0.04, 0.004), "gondola": (0.5, 0.002), "tank_wagon": (0.6, 0.002), "merc_hood": (0.5, 0.001)}
+            "boy_rocket": (0.04, 0.004), "gondola": (0.5, 0.002), "tank_wagon": (0.6, 0.002), "merc_hood": (0.5, 0.001),
+            "water_pump": (0.3, 0.002), "brick_shed": (0.4, 0.002)}
 # facades are seen from close by: keep their textures sharper
 TEX = {"roots": 512, "crow_flight": 512, "yard_dish": 512, "panel12": 2048, "fpsak": 2048, "fppm": 2048, "pm": 2048,
-       **dict.fromkeys("panelapt panelka brick9 oldbrick factory khrush2 tower16".split(), 2048)}
+       **dict.fromkeys("panelapt panelka brick9 oldbrick factory khrush2 tower16 camp_office brick_shed".split(), 2048)}
 # several objects in one file: keep them as separate nodes
 PACKS = set("""wall_fittings crow_flight lightpoles treepack tallgrass birches zhiguli grasspack undergrowth fence_old vegpack garages debris
 panel12 pallets barrels barrels2 streetlights sandbags cratesbarrels tires drygrass foliage ivy trash barrier sticks panelpair stacks playground

@@ -212,6 +212,8 @@ func furnish(node: Node3D, w: float, d: float, h: float, t: float, high: float, 
 		_canteen(all)
 	elif label == "Church":
 		_church(all)
+	elif label == "Camp boiler house":
+		_camp_boiler(all)
 	else:
 		_office(all)
 	finish(Vector2(w, d).length() * 0.5 + 34.0)
@@ -1213,6 +1215,19 @@ func _grocery(all: Rect2) -> void:
 	_spot(0.0, 2.2, "shop")
 	_spot(store.get_center().x, 0.0, "store-room")
 
+## The pioneer camp's little boiler house (outlands.gd): two boilers, a bench, coal dust.
+func _camp_boiler(all: Rect2) -> void:
+	_room(all, painted(Color(0.16, 0.15, 0.13), 1.4, Color(0.42, 0.38, 0.33)), bare())
+	_against(all, "boiler", "N", 0.3)
+	_against(all, "boiler2", "N", 0.78)
+	_against(all, "workbench", "E", 0.45, "workbench")
+	_against(all, "toolbox", "W", 0.3, "toolbox")
+	_against(all, "barrel", "W", 0.75)
+	_against(all, "gascyl", "S", 0.85)
+	var pipe: MeshInstance3D = world.cyl(b, Vector3(0, 2.9, all.position.y + 0.35), 0.1, all.size.x, world.m_rust, false)
+	pipe.rotation_degrees.z = 90.0
+	_mess(all, 8, 1)
+
 func _boiler(all: Rect2) -> void:
 	_room(all, painted(Color(0.20, 0.23, 0.22), 1.3, Color(0.5, 0.45, 0.4)), bare())
 	var o := {"curtains": 0.0, "sill": 1.5, "h": 1.2, "radiator": false, "boards": 0.3}
@@ -1417,7 +1432,24 @@ func _church(all: Rect2) -> void:
 	var gold := Game.flat(Color(0.40, 0.30, 0.11), 0.45)
 	var dark := Game.flat(Color(0.09, 0.07, 0.05), 0.9)
 	var wax := Game.flat(Color(0.80, 0.74, 0.60), 0.7)
-	_room(all, painted(Color(0.26, 0.20, 0.13), 1.7, Color(0.50, 0.47, 0.40)), stone())
+	# whitewash gone grey over a band of soot and damp; worn stone flags; the nave open to the ruin above (only the
+	# sanctuary behind the screen keeps a ceiling); faded saints on the side walls
+	_room(all, painted(Color(0.27, 0.24, 0.2), 1.05, Color(0.64, 0.61, 0.55)), flooring("Concrete044C", 1.4, Color(0.44, 0.42, 0.39)), all.end.y)
+	_quad(ceiling(), Vector3(all.position.x, deep + 0.055 + minf(ih, 3.3) - 0.085, all.position.y), Vector3(all.size.x, 0, 0), Vector3(0, 0, zi - all.position.y + 0.1), Vector3.DOWN)
+	var fresco := [Color(0.62, 0.5, 0.36), Color(0.46, 0.52, 0.56), Color(0.6, 0.4, 0.32), Color(0.56, 0.53, 0.4)]
+	var frame_m := Game.flat(Color(0.42, 0.33, 0.22), 0.9)
+	var halo := Game.flat(Color(0.78, 0.63, 0.32), 0.7)
+	for sx in [-1.0, 1.0]:
+		var wx: float = (all.end.x - 0.012) * sx
+		for k in 3:
+			var z: float = zi + 1.6 + k * (all.end.y - zi - 2.6) / 2.0
+			if r.randf() < 0.2:
+				continue                                         # flaked off to the plaster
+			var turn := Basis(Vector3.UP, PI / 2.0 * sx)
+			_box(frame_m, Vector3(wx, 2.25, z), Vector3(1.2, 1.6, 0.01), turn)
+			_box(Game.flat(fresco[(k + int(sx > 0)) % 4], 0.95), Vector3(wx - 0.004 * sx, 2.2, z), Vector3(1.05, 1.45, 0.01), turn)
+			_box(halo, Vector3(wx - 0.008 * sx, 2.62, z), Vector3(0.34, 0.34, 0.01), turn)
+			_box(Game.flat(Color(0.5, 0.42, 0.34), 0.95), Vector3(wx - 0.01 * sx, 2.1, z), Vector3(0.3, 0.75, 0.01), turn)
 	# the iconostasis: a wooden screen, three tiers of icons, the royal doors gone, its north end fallen
 	var top := 3.0
 	_taken.append(Rect2(all.position.x, zi - 0.3, all.size.x, 0.6))

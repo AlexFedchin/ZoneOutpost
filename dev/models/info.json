@@ -2734,5 +2734,45 @@
   "licence": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/old-wooden-house-46a06fe6dbbe4be6999c5c51dde9ec4b",
   "faces": 34769
+ },
+ "army_boxcar": {
+  "uid": "1b6187fe9fdf443a9579e1775cc3343e",
+  "title": "Train boxcar",
+  "author": "zairiq zairiq",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/train-boxcar-1b6187fe9fdf443a9579e1775cc3343e",
+  "faces": 7689
+ },
+ "water_pump": {
+  "uid": "7d2b0c4edb994e0fbda174037f3ea514",
+  "title": "water pump motor",
+  "author": "lulu the black dog",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/water-pump-motor-7d2b0c4edb994e0fbda174037f3ea514",
+  "faces": 99432
+ },
+ "camp_office": {
+  "uid": "55da3c3054ca47a79aad95938cf6e02e",
+  "title": "Abounded military house",
+  "author": "_NotyGuy_ (open for work)",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/abounded-military-house-55da3c3054ca47a79aad95938cf6e02e",
+  "faces": 2779
+ },
+ "brick_shed": {
+  "uid": "e48dc73afd864eac9b5a5c73a7ee74ff",
+  "title": "Brick Building #free",
+  "author": "Abandoned Scans",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/brick-building-free-e48dc73afd864eac9b5a5c73a7ee74ff",
+  "faces": 50000
+ },
+ "brick_stack": {
+  "uid": "b654f1c2ec574c859d1e30ad755c27c5",
+  "title": "Industrial Smoke Stack",
+  "author": "PolyDavid",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/industrial-smoke-stack-b654f1c2ec574c859d1e30ad755c27c5",
+  "faces": 1020
  }
 }
