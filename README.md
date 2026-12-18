@@ -1,177 +1,129 @@
-# Zone Outpost (proof of concept)
+<p align="center">
+  <img src="docs/media/title.jpg" alt="Zone Outpost" width="100%">
+</p>
 
-**Map:** a small Soviet panel microdistrict, about 200 × 220 m.
+<h3 align="center">Hold the fence. Live till morning.</h3>
 
-**The outpost** is an ordinary yard the stalkers took over, between Blocks 6, 8, 10 and 12:
-- **Barricades:** wrecked cars, toppled slabs, rubbish containers, tyres and sheet metal close the gaps between the buildings. There are two gates where the yard driveway comes in, north and east.
-- **Trader:** Kuzmich trades from the yard kiosk.
-- **Shelter:** the brick heating substation.
-- **Floodlights:** bolted onto the yard lamp posts.
-- **Campfire:** by the playground, with yard benches, tents and a tarp over the radio table.
-- **District:** 16 residential blocks of 5, 9, 12 and 16 storeys at varied angles, forming separate yards.
-- **Other buildings:** a school and gym, a kindergarten, a grocery, a boiler house with a tall chimney, two garage rows, a substation, a kiosk and a bus depot office.
-- **Streets:** a main street off the highway, plus side streets, lanes and driveways.
-- **Highway:** runs along the east side, littered with abandoned trucks.
-- **Forest:** mixed pine and birch all around. The edge of the world is inside it, about 50–60 m deep.
-- **Ways out:** the highway to the north and south, and a dirt track west into the forest.
-- **Beyond the forest:** the world keeps going.
-  - The Chernobyl NPP sits about 700 m to the south-east: reactor units, the New Safe Confinement arch, the red-and-white stack with aviation lights and two unfinished cooling towers. Boggy clearings open a view of it.
-  - Pripyat's high-rises and the ferris wheel stand about 450 m to the north.
-  - The Duga radar is a faint silhouette about a kilometre to the west.
-  - A high-voltage line runs through a cleared corridor south of the district.
-  - Heating pipes leave the boiler house, arch over the lane and the highway, and run on into the forest.
-  - Concrete poles carry wires along the main street.
-- **Shelter and loot:** every building's ground floor can be entered and used as cover. Blocks of flats have stairwells and furnished apartments (29 stand open), and the school, gym, kindergarten, shop, boiler house and the rest have rooms of their own (`interiors.gd`). Furniture and crates can be searched.
-- **At night:** mutants come out of the forest and along the highway.
+<p align="center">
+  A first-person survival shooter set in an abandoned Soviet microdistrict inside the Chernobyl Exclusion Zone.<br>
+  By day you scavenge, trade and take jobs. By night you hold a stalker outpost against whatever comes out of the forest.
+</p>
 
+<p align="center">
+  <b>Windows</b> · <b>Godot 4.7</b> · <b>Russian / English</b> · <b>fully voiced</b> · <b>stalkers who talk back</b>
+</p>
 
-A playable prototype: an abandoned Soviet microdistrict with a stalker outpost in one of its yards.
+---
 
-- **Day:** talk to the stalkers, take their jobs, loot crates in the buildings, hunt for artifacts in the anomaly fields, sell what you find and buy upgrades and defences.
-- **Night (21:00–05:30):** mutants come from the edges of the map and attack the outpost. Kills don't pay: cut up the bodies and sell the parts. Some nights are special (a dog pack, a horde down the highway, brutes in fog), and from night 5 a bloodsucker may come.
-- **Emissions:** some days the siren goes off. You have about 50 seconds to get inside any building before the storm hits. The first one comes on day 1 at 12:30. Afterwards new artifacts grow in the anomaly fields.
-- **The story:** fix the outpost's radio, and you'll hear a voice from the plant. It leads to a crashed helicopter, a lab under the school, a siege, and finally a trip to Unit 5's cooling tower. Then the end titles. The design is in `docs/campaign.md`.
-- **Stalkers** who fall aren't dead: Vera gets them up by day. Anyone still down at the next dusk dies. If Vera is down, get her up yourself with a medkit.
-- **Radiation:** hot spots, artifacts in your backpack, and the plant. X takes anti-rad (or vodka). Kuzmich sells a radiation suit once you know where you're going.
-- **Weight:** above 30 kg you slow down, above 50 kg you can't run or jump, 60 kg is the limit. Leave things in the stash, the locker in the bunker.
+## The pitch
 
-The only time display is the clock: 24 in-game hours take 16 real minutes.
+Five stalkers have turned an ordinary courtyard into a fortress. There are wrecked cars and toppled concrete slabs across the gaps, floodlights bolted to the lamp posts, a trader in the yard kiosk and a bunker in the old heating substation. Their radio has been dead for a week.
 
-**Run it from VS Code:** press **F5** (or **Ctrl+Shift+B**). The first start prepares models and textures, which takes about a minute. `Play.cmd` does the same thing outside VS Code.
+You come in from the highway at dawn with a dog pack on your heels, and they let you stay.
 
-**The opening film:** a new game starts with a film of about two and a half minutes, played by the game itself (`intro.gd`). It shows the newbie walking in from the highway at dawn, a dog pack on the east lane, the outpost's guns at the east gate, and Belov's welcome. Then comes the title. Hold **Space**, **Enter** or **Esc** to skip it. You can turn it off with "Opening film" in the settings.
-- Every line in it is a recorded game line.
-- The camera is a physical one: each shot has a real focal length, aperture and focus distance, so the depth of field is what that lens would give.
-- To film it for a check: `--intro=<folder>` with `--fixed-fps 20`. Add `--intro-from=<shot>` and `--intro-to=<shot>` to film only part of it.
+What follows is a loop that gets tighter every day. Go out into the district and the forest beyond it, bring back what you find, spend it on guns, suits and defences, and be inside the fence by nine in the evening. Then fix the radio, and follow the voice on the other end all the way to the reactor.
 
-**Saving:** the game saves when you pause, at dawn, and when you quit. It doesn't save during an emission.
+<p align="center">
+  <img src="docs/media/campfire.jpg" width="49%"> <img src="docs/media/vera.jpg" width="49%">
+</p>
 
-**Graphics settings** (main menu or pause menu): Low, Medium, High, Ultra. High is the default.
+## Features
 
-## Language
-The game is in **Russian** by default; **English** can be chosen under Settings, Language, at any time.
+### 🌗 Day and night
+- **Days are for the Zone.** Search flats, cellars and abandoned camps for supplies. Take jobs from the stalkers, hunt artifacts in the anomaly fields, and sell everything to Kuzmich.
+- **Nights are for the fence.** From 21:00 to 05:30 mutants come out of the forest and down the highway. Some nights are worse than others: a dog pack, a horde along the road, brutes in the fog. And from the fifth night on, something that hunts unseen.
+- **Kills don't pay.** Cut up the bodies and sell the parts.
+- **Emissions.** When the siren goes, you have about fifty seconds to get under a roof. Afterwards, new artifacts have grown in the anomaly fields.
 
-- **Text:** the code and data are written in English. `game/data/i18n/ru.json` maps every English text to Russian, and `loc.gd` (autoload `Loc`) loads it into Godot's TranslationServer. Visible strings are marked with `tr()`; spoken lines are translated whole just before they are voiced and shown (`Loc.line`). The rules are in `dev/i18n/RULES.md`, and the names and terms in `dev/i18n/GLOSSARY.md`.
-- **New or changed text:** run `python dev/i18n/extract.py`. It writes what is still untranslated to `dev/i18n/todo/`. Put the translations in `dev/i18n/done/*.json` (`{"English": "Russian"}`), then run `python dev/i18n/extract.py merge` and `python dev/i18n/extract.py check`.
-- **Voices:** every recorded line has a Russian recording too. A recording is found by a hash of the text it speaks, so both languages sit side by side in `game/assets/vo/`. The stalkers' Russian voices (`voice/refs/ru/`) are their English voices, cloned into Russian by Qwen3-TTS (`voice/design_voices_ru.py`). Record new lines with `voice/bake_vo.py record --lang=ru` and `pick --lang=ru`, and the film with `voice/film_vo.py` and `voice/film_marks.py`, each with `--lang=ru`.
-- **Improvised lines:** when the game is in Russian, the LLM answers in Russian, and live voices use Chatterbox Multilingual.
-- **Fonts:** fonts without Cyrillic get a fallback for it (Oswald, PT Mono).
-- `--lang=en` or `--lang=ru` on the command line overrides the setting (for tests).
+### 🗺️ A place worth exploring
+- **A whole microdistrict:** sixteen blocks of flats, a school, a kindergarten, a boiler house, garages and a bus depot. Every ground floor can be entered. Stairwells lead up to furnished apartments, and every cupboard and crate can be searched.
+- **The outlands** past the city: an abandoned **pioneer camp** overrun by snorks, a **derailed freight train** with an army wagon, a **church on the bog** in the village of Dubrovka with a graveyard that doesn't stay quiet, and a **pump house** over a hundred-metre flooded collector where smugglers kept a den.
+- **The horizon is real.** The plant and its cooling towers stand in the south-east, Pripyat's high-rises and the Ferris wheel in the north, and the Duga radar is a silhouette to the west.
 
-## Controls
-WASD move · Shift sprint · Space jump · LMB shoot · R reload · F flashlight · H medkit · G throw a bolt · X anti-rad ·
-E talk / search / trade · Tab PDA · V voices on/off · T (hold) fast-forward time · Esc pause
+<p align="center">
+  <img src="docs/media/church.jpg" width="32.5%"> <img src="docs/media/collector.jpg" width="32.5%"> <img src="docs/media/village.jpg" width="32.5%">
+</p>
+<p align="center">
+  <img src="docs/media/stairwell.jpg" width="32.5%"> <img src="docs/media/dorm.jpg" width="32.5%"> <img src="docs/media/barricade.jpg" width="32.5%">
+</p>
 
-## Improvised speech
-The stalkers' lines are written on the fly by a local LLM:
+### 🗣️ Stalkers who talk back
+- **Five people with their own voices:** Major Belov the commander, Kuzmich the trader, Vera the medic, Grisha "Lantern" and Tolik "Mute".
+- **They remember what you did.** A local language model writes their remarks from what actually happened: the crate you emptied, the dog you dropped by the fence, the emission you got caught in. They notice when you come back hurt.
+- **Everything is spoken,** in English or Russian: every scripted line, plus improvised speech if your graphics card has room for it.
+- **Fallen stalkers aren't dead.** Vera gets them up by day, but anyone still down at the next dusk is gone. If Vera falls, it's on you.
 
-- **Model:** Qwen3-4B-Instruct, run by llama.cpp from `llm/`.
-- **Startup:** the game starts the server itself and stops it on exit. It needs about 3 GB of VRAM and takes a few seconds to load.
-- **Fallback:** until the model is ready, or if it's missing, the stalkers use written lines.
+<p align="center">
+  <img src="docs/media/chat.jpg" width="49%"> <img src="docs/media/pda.jpg" width="49%">
+</p>
 
-How it works:
+### 🔫 Gear
+- **Sixteen firearms,** from the Makarov and a sawn-off to the Mosin, the AS Val and the SVD, plus a knife that never runs out.
+- **Ten wearable suits,** from a leather jacket to the SEVA and an exoskeleton. Each protects against bullets, claws and radiation differently, and you see your own body wearing it.
+- **Artifacts** you take out of the anomalies with your own hand, and throw bolts to find the way through.
+- **Radiation, weight and a stash:** hot spots, a backpack that slows you down past 30 kg, and a locker in the bunker for everything you can't carry.
+- **Defences** to buy for the outpost: guns on the barricades, and steel plates for the bunker door.
 
-1. Everything you do goes into an event log: crates you search and what was in them, kills, trades, deaths, emissions, the nightly summary, and what you asked people.
-2. Each request sends the stalker's persona, the current situation and the last 12 events, so they comment on what actually happened.
-3. They speak up by themselves when:
-   - you kill a mutant near them;
-   - you come back from a looting trip;
-   - you're badly hurt;
-   - you're outside while an emission is coming;
-   - night falls, at dawn, and after an emission.
-4. Press **E** on a stalker to talk. Their opening line is improvised: it reacts to what you've been doing. Then you pick from 4–6 options with the mouse or keys **1–9**. Your lines and their answers are scripted and pre-recorded in `game/data/dialogue.json`. Some options do things: Kuzmich's **Let's trade** opens the shop, and Vera's **Can you patch me up?** heals you. Options you've already asked are dimmed.
+<p align="center">
+  <img src="docs/media/artifact.jpg" width="49%"> <img src="docs/media/leap.jpg" width="49%">
+</p>
+<p align="center">
+  <img src="docs/media/suits.jpg" width="98%">
+</p>
 
-## Voices
-Every line is spoken, by one of two systems:
+### 🎬 Atmosphere
+- **An opening film** of about two and a half minutes, played live by the engine with real lenses and depth of field. You can skip it.
+- **Real-time global illumination, volumetric fog and soft shadows,** with drifting cloud shadows and a warm, worn-out autumn palette.
+- **A dark, guitar-and-bass soundtrack** that follows the mood, real field recordings and an outdoor reverb.
+- **A story** that starts with a broken radio and ends at the cooling tower of Unit 5.
 
-- **Scripted lines are pre-recorded with VoxCPM2.** This covers your options, the stalkers' answers, the fallback greetings and the emission announcements. You have a voice too.
-  - The campaign's lines come from the game itself: run `voice/bake_vo.py list` first (it writes `voice/lines.json`).
-  - To record: run `voice/bake_vo.py record` in the VoxCPM venv, then `voice/bake_vo.py pick` in the Qwen venv.
-  - The recorder makes two takes of each line by cloning the speaker's reference clip. Whisper then keeps the take that matches the script best.
-  - The chosen takes are saved to `game/assets/vo/` and play straight from disk.
-  - To change a line, edit `dialogue.json` and run both steps again. Only new lines are recorded.
-- **Improvised lines are spoken live by Chatterbox Turbo** (`voice/voice_server.py`). It clones the same reference clips, so each stalker keeps the same voice:
+<p align="center">
+  <img src="docs/media/plant.jpg" width="49%"> <img src="docs/media/pack.jpg" width="49%">
+</p>
 
-- **Environment:** it uses LastBastion's existing Chatterbox install (`voice/voice.json`).
-- **Startup:** the game starts it and stops it on exit. It takes about 20 s to load and about 2.9 GB of VRAM.
-- **Voices:** each stalker has their own voice, cloned from a reference clip in `voice/refs/`. The clips were made with Qwen3-TTS VoiceDesign (`voice/design_voices.py`). To change a voice, replace the clip.
-- **Speed:** a line is split into sentences. The first sentence plays about 1.5–2 s after the line is written, and the rest are generated while it plays.
-- **Subtitles:** a subtitle appears when its audio starts.
-- **Sound tags:** the LLM may add tags such as [sigh] or [chuckle], which Chatterbox performs.
-- **Radio:** radio calls go through a band-pass "radio" filter with a squelch.
-- **Cache:** generated lines are kept in `voice/cache/`, so repeated and pre-generated lines (such as the emission alarm) play instantly.
-- **Fallback:** if the voice server is missing, too slow (over 9 s) or out of memory, the line is shown as a subtitle only.
+---
 
-Video memory on an 8 GB card, measured at 1600 x 900:
+## Playing
 
-| What | VRAM |
-|---|---|
-| Desktop | 1.3 GB |
-| Game (High) | 1.5 GB |
-| LLM | 3.1 GB |
-| **Total** | **5.9 GB** |
-| Live voices, if turned on | 2.9 GB |
+**Start:** double-click `Play.cmd`. The first start prepares models and textures, which takes about a minute.
 
-Live voices don't fit next to everything else, so they are **off by default**: improvised lines appear as text, and recorded lines are still spoken. Turn them on under Settings, Improvised speech.
+**Language:** Russian by default. Switch to English under **Settings → Language** at any time.
 
-The five stalkers:
-- Major Belov, the commander
-- Kuzmich, the trader
-- Grisha "Lantern"
-- Vera, the medic
-- Tolik "Mute"
+**Graphics:** Low, Medium, High (the default) or Ultra, from the main menu or the pause menu.
 
-## Why Godot 4
-It's the engine with the best graphics that can still be built **entirely from code and text files**. Scenes, scripts and materials are plain text, and the whole map is generated by a script.
+**Saving** is automatic: when you pause, at dawn and when you quit. The game never saves during an emission.
 
-This project uses its Forward+ renderer:
-- SDFGI real-time global illumination
-- volumetric fog
-- soft shadows
-- SSAO
-- TAA
+### Controls
 
-Unreal 5 has better graphics, but its maps and Blueprints are binary files made in the editor, which I can't author directly.
+| Key | Action | Key | Action |
+|---|---|---|---|
+| **W A S D** | Move | **E** | Talk / search / trade |
+| **Shift** | Sprint | **Tab** | PDA (story, missions, map, log) |
+| **Space** | Jump | **H** | Medkit |
+| **Left mouse** | Shoot | **X** | Anti-rad (or vodka) |
+| **R** | Reload | **G** | Throw a bolt |
+| **F** | Flashlight | **V** | Voices on / off |
+| **T** (hold) | Fast-forward time | **Esc** | Pause |
+| **1 – 9** | Dialogue choices | **F8** | Report a problem |
 
-## Layout
-```
-engine/   Godot 4.7.2 (portable)
-llm/      llama.cpp server + models/qwen3-4b-instruct-q4km.gguf
-voice/    Chatterbox Turbo voice server, reference voices, line cache
-game/     the Godot project
-  scripts/main.gd     clock, sky, nights, emissions, remarks, dialogue, trading
-  scripts/world.gd    the map: buildings, streets, props, plants + navmesh bake
-  scripts/ground.gd   uneven ground: one height function for mesh, collision and props
-  scripts/kit.gd      loads Sketchfab models and draws them in batches
-  scripts/menu.gd     main menu, pause, settings;  scripts/settings.gd  graphics presets
-  shaders/            ground, and the weathering on every model
-dev/models/           which Sketchfab models are used, and scripts to fetch and shrink them
-  scripts/player.gd   first-person controller and rifle
-  scripts/npc.gd      stalkers (day / guard post / bunker behaviour)
-  scripts/monster.gd  mutants (dog, husk, brute)
-  scripts/brain.gd    local LLM client;  scripts/talk.gd  prompts
-  scripts/voice.gd    voice client: sentence streaming, 3D / radio playback
-  scripts/hud.gd      clock, subtitles, dialogue and trade panels
-```
+### First-day tips
+- Talk to everyone in the yard. Their jobs pay better than random looting.
+- Watch the clock: a full day lasts 16 real minutes, and night starts at 21:00.
+- The first emission comes on day 1 at 12:30. Know where the nearest doorway is.
+- Above 50 kg you can't run. Leave things in the bunker's stash before a long trip.
+- A dead mutant is worth nothing whole. Cut it up with your knife and sell the parts.
 
-## Sound and music
-- `game/scripts/sfx.gd` plays everything except speech; `weather.gd` runs the weather and works out where you are; `mood.gd` grades the picture for it.
-- `dev/audio/build.py` cuts the sounds from the recordings in `tools/audio` (not in git).
-- `dev/music/fetch.py` downloads the soundtrack (credits in `CREDITS.md`). The game plays `game/assets/music/<mood>_<n>.ogg`; delete a file to drop a piece.
-- `--soundtest=<folder>` (headless) records each situation; `python dev/audio/levels.py <folder>` shows how loud each one is.
+### What you need
+- Windows 10 or 11.
+- A graphics card with **8 GB of video memory** is recommended. The game itself needs about 1.5 GB. Improvised speech (the local language model) needs about 3 GB more. Live improvised voices are off by default, because they need another 3 GB.
+- Without the language model, the stalkers use written lines. Everything else works the same.
 
-## Testing switches
-These go after `--` on the Godot command line:
-- `--no-llm`: use written lines only.
-- `--no-voice`: subtitles only.
-- `--voicetest`: speak a few test lines and print the timings.
-- `--no-autostart`: don't launch llama-server.
-- `--selftest`: run the automated gameplay check.
-- `--nightsim [--day=<n>] [--logs=<folder>]`: play through a night, twice as fast.
-- `--battle=<folder> [--only=gun|fx|wave|bunker|report]`: pictures of the weapons, effects and bunker.
-- `--shots=<folder> --views=<file>`: save screenshots from fixed cameras, with GPU timings (see `dev/views`).
-- `--menushots=<folder>`: save screenshots of the menus and check saving.
-- `--graphics=<0-3>`: graphics preset.
+---
 
-## Known problem
-Godot 4.7.2 sometimes crashes on start while it compiles shaders for the first time (heap corruption, 0xC0000374); it happens even in an almost empty scene. `play.ps1` starts it again when that happens.
+## Credits
+
+Zone Outpost is a non-commercial fan project, inspired by the Zone and the games set in it.
+
+Models come from Sketchfab, sounds and music from Freesound and the Sonniss archives, textures from ambientCG and animations from Mesh2Motion. Every author and licence is listed in [CREDITS.md](CREDITS.md).
+
+**For developers:** how the game is built, tested, voiced and translated is in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). The engine, model and tool downloads are in [REPOS.md](REPOS.md).
