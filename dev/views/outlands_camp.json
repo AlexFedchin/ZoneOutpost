@@ -1,0 +1,12 @@
+[
+ {"name": "camp_vortex", "hour": 12, "from": [-156, 1.7, -171], "look": [-194, 3, -170]},
+ {"name": "camp_avenue", "hour": 10, "from": [-170, 1.7, -150], "look": [-170, 1, -185]},
+ {"name": "camp_office", "hour": 10, "from": [-180, 1.7, -160], "look": [-195, 5, -160]},
+ {"name": "camp_flags", "hour": 15, "from": [-170, 1.7, -195], "look": [-170, 7, -199]},
+ {"name": "camp_fence", "hour": 13, "from": [-150, 1.7, -152], "look": [-170, 1.5, -146]},
+ {"name": "camp_mosaic", "hour": 11, "from": [-148, 1.7, -215], "look": [-160, 1.5, -215]},
+ {"name": "camp_stage", "hour": 15, "from": [-156, 1.7, -163], "look": [-150, 1, -162]},
+ {"name": "camp_air", "hour": 10, "from": [-170, 70, -110], "look": [-170, 0, -185]},
+ {"name": "camp_dorm_in", "hour": 12, "from": [-192, 1.7, -189], "look": [-199, 1.2, -189]},
+ {"name": "camp_canteen_in", "hour": 12, "from": [-170, 1.7, -214], "look": [-163, 1.4, -215]}
+]
