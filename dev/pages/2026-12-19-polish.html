@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Zone Outpost: dogs, hands, sunsets and a round of polish</title>
+<meta name="claude:search" content="Zone Outpost report: a round of fixes and polish. Before and after sliders of the mutant dogs' remade animations and barking mouths, the guitarist's hands, stalkers' rifles clearing thick suits, an artifact held in the hand, the shop screen, real particles, longer sunrises and sunsets, PBR textures, anti-tiling and new prop models.">
+<link rel="stylesheet" href="kit.css">
+</head><body><main>
+<h1>Zone Outpost: dogs, hands, sunsets and a round of polish</h1>
+<p>Everything from your list is done, plus a few things I found on the way. The dogs move like dogs now and open their mouths to bark. Hands no longer go through guitars, rifles or bodies. An artifact sits in your palm. The day is longer, and sunrise and sunset last about three minutes each and look like one. Every change is committed and pushed.</p>
+
+<h2>Dogs</h2>
+<p>Two things broke the legs. The dog model's skeleton was saved in a crouch that isn't the pose its mesh was made in, so every movement started from a squat. And it has three bones a leg where the fox clips have four, so the elbow and knee had nothing to aim at. The skeleton now starts from the mesh's own pose. The legs no longer copy the fox's joint angles: an unseen fox plays the same clip beside the dog, and each dog leg reaches for where that fox's paw is (IK), with elbows bending back and knees forward, as in a real dog. The paws plant, push off and swing the way a dog's do.</p>
+<figure class="compare"><img src="1219_dog_walk_before.jpg" alt="Before"><img src="1219_dog_walk_after.jpg" alt="Now"><figcaption>Walk. Before: legs folding sideways and crossing. Now: a four-beat walk, each paw set down under the body.</figcaption></figure>
+<figure class="compare"><img src="1219_dog_trot_before.jpg" alt="Before"><img src="1219_dog_trot_after.jpg" alt="Now"><figcaption>Trot: diagonal pairs of legs together.</figcaption></figure>
+<figure class="compare"><img src="1219_dog_run_before.jpg" alt="Before"><img src="1219_dog_run_after.jpg" alt="Now"><figcaption>Gallop: the body stretches and gathers, the hind legs reach under it.</figcaption></figure>
+<figure class="compare"><img src="1219_dog_bark_before.jpg" alt="Before"><img src="1219_dog_bark_after.jpg" alt="Now"><figcaption>Barking stance. Before: crouched on folded legs. Now: standing square.</figcaption></figure>
+<figure class="shot"><img src="1219_dog_jaw.jpg" alt="The dog's mouth open"><figcaption>The model had no jaw, and its mouth was sculpted shut. It now has a jaw bone with the lower jaw's skin on it, and a row of lower fangs, so its mouth opens when it barks, bites or howls, wider for the bark.</figcaption></figure>
+<figure class="shot"><img src="1219_dog_film.jpg" alt="A dog in action, frame by frame"><figcaption>In action: trotting in, the leap, the attack, hit and falling dead. The snork and tushkano use the same clips on their own rigs: I filmed them too and their movement was already sound.</figcaption></figure>
+
+<h2>Hands</h2>
+<figure class="compare"><img src="1219_guitar_front_before.jpg" alt="Before"><img src="1219_guitar_front_after.jpg" alt="Now"><figcaption>The guitarist in the main menu. Before: his strumming forearm sank into the guitar's body, and the other hand hovered by the headstock. Now the forearm lies over the top of the body, the hand strums over the sound hole, and the left hand frets the neck by the low frets, fingers over the fretboard.</figcaption></figure>
+<figure class="compare"><img src="1219_guitar_side_before.jpg" alt="Before"><img src="1219_guitar_side_after.jpg" alt="Now"><figcaption>From the other side.</figcaption></figure>
+<figure class="compare"><img src="1219_grip_front_before.jpg" alt="Before"><img src="1219_grip_front_after.jpg" alt="Now"><figcaption>Rifles were placed at the same distance from every chest, so in thick suits and coats the rifle and the right hand went into the body (fourth from the left). The game now measures how far each body sticks out in front and holds the rifle out by that much.</figcaption></figure>
+<figure class="compare"><img src="1219_grip_side_before.jpg" alt="Before"><img src="1219_grip_side_after.jpg" alt="Now"><figcaption>From the side: the heavy suit's rifle was inside his chest. (The two stalkers on the right hold the barrel across their front, away from the camera.)</figcaption></figure>
+<figure class="compare"><img src="1219_art_before.jpg" alt="Before"><img src="1219_art_after.jpg" alt="Now"><figcaption>Picking up an artifact. Before: it hung off the outside of the fingers. Now the hand turns palm-up to your eyes as it comes up, and the artifact lies in the cup of the hand, between thumb and fingers.</figcaption></figure>
+
+<h2>Day and night</h2>
+<p>The day is 15 real minutes instead of 10. Sunrise and sunset each last about 3 real minutes of colour instead of 1: the clock slows down while the sun is near the horizon. The night keeps its length (it runs slightly faster in the dead hours), so the waves feel the same. The sky now has a warm band low under the sun, rose higher up, the pink belt opposite the sun over the blue band of the earth's shadow, and clouds lit from below. The haze lets these colours through. Dawn is pinker and cooler, dusk redder.</p>
+<figure class="compare"><img src="1219_dawn_before.jpg" alt="Before"><img src="1219_dawn_after.jpg" alt="Now"><figcaption>05:30, the sun just up.</figcaption></figure>
+<figure class="compare"><img src="1219_sunset_before.jpg" alt="Before"><img src="1219_sunset_after.jpg" alt="Now"><figcaption>20:15, low sun.</figcaption></figure>
+<figure class="compare"><img src="1219_dusk_before.jpg" alt="Before"><img src="1219_dusk_after.jpg" alt="Now"><figcaption>21:00, the sun on the horizon: it was already a grey night, now it glows.</figcaption></figure>
+<figure class="compare"><img src="1219_dusk_away_before.jpg" alt="Before"><img src="1219_dusk_away_after.jpg" alt="Now"><figcaption>21:00, looking away from the sun: the rose band over the dark.</figcaption></figure>
+
+<h2>The shop</h2>
+<figure class="compare"><img src="1219_shop_before.jpg" alt="Before"><img src="1219_shop_after.jpg" alt="Now"><figcaption>No more pictures of you and Kuzmich. TRADE moved to the right, is the size of the other buttons and lit amber; it dims while there is nothing to trade. The buttons are in Russian now when the game is.</figcaption></figure>
+<figure class="compare"><img src="1219_filter_before.jpg" alt="Before"><img src="1219_filter_after.jpg" alt="Now"><figcaption>The gas mask filter's icon showed a whole gas mask; it is just the filter now.</figcaption></figure>
+
+<h2>Particles</h2>
+<figure class="compare"><img src="1219_sparks_before.jpg" alt="Before"><img src="1219_sparks_after.jpg" alt="Now"><figcaption>Sparks off metal were hard flat strips. They are tapering streaks of light now, as are the burner's flame jet, the electro's sparks, the collector's blue sparks and its drips.</figcaption></figure>
+<figure class="compare"><img src="1219_electro_before.jpg" alt="Before"><img src="1219_electro_after.jpg" alt="Now"><figcaption>The electro anomaly.</figcaption></figure>
+<figure class="compare"><img src="1219_leaves_before.jpg" alt="Before"><img src="1219_leaves_after.jpg" alt="Now"><figcaption>The fallen leaves in the collector's hatch were coloured squares; they are real leaf shapes now.</figcaption></figure>
+
+<h2>Models and textures</h2>
+<figure class="compare"><img src="1219_lamp_before.jpg" alt="Before"><img src="1219_lamp_after.jpg" alt="Now"><figcaption>The outlands' street and road lamps are a real model now, in worn dark painted metal with a frosted globe. The camp's piano and the collector's dead rat are real models too. The playground, benches, hedgehogs and barbed wire already were.</figcaption></figure>
+<figure class="shot"><img src="1219_piano.jpg" alt="The piano on the camp stage"><figcaption>The piano on the camp's stage.</figcaption></figure>
+<figure class="compare"><img src="1219_door_before.jpg" alt="Before"><img src="1219_door_after.jpg" alt="Now"><figcaption>Plain-coloured surfaces got real PBR textures: doors (worn boards), window frames, bedding and blankets, a suitcase, the stairwell's rail, the church's wood, altar and gilt.</figcaption></figure>
+<figure class="compare"><img src="1219_turret_before.jpg" alt="Before"><img src="1219_turret_after.jpg" alt="Now"><figcaption>The turret's tripod: painted metal instead of flat grey.</figcaption></figure>
+<h3>Visible tiling</h3>
+<p>The ground and the plaster and asphalt walls showed the same patch over and over. Each now mixes a second, turned copy of its texture, blended by slow noise across the world, and adds large patches of grime and colour drift. None of it is brighter than before. Bricks and concrete get only the drift, because a turned copy bent their courses.</p>
+<figure class="compare"><img src="1219_t_ground_before.jpg" alt="Before"><img src="1219_t_ground_after.jpg" alt="Now"><figcaption>A yard and street: the dirt and grass no longer repeat in a grid.</figcaption></figure>
+<figure class="compare"><img src="1219_t_main_street_before.jpg" alt="Before"><img src="1219_t_main_street_after.jpg" alt="Now"><figcaption>The main street's asphalt and verges.</figcaption></figure>
+<figure class="compare"><img src="1219_t_garages_before.jpg" alt="Before"><img src="1219_t_garages_after.jpg" alt="Now"><figcaption>Garage bricks: straight courses with uneven grime.</figcaption></figure>
+<figure class="shot"><img src="1219_t_window.jpg" alt="Living room window"><figcaption>The windows indoors still show glass and the outdoors with the new wall material.</figcaption></figure>
+
+<h2>Smaller fixes</h2>
+<ul>
+<li><b>Cutting up mutants:</b> looking at a dead mutant now shows the "[E] Cut up dog" hint, like crates and stashes. The HUD hid every hint on anything that moves on its own, which was meant only for people.</li>
+<li><b>"Back in one piece":</b> said only after at least three minutes out of the camp, not when you step out of the gate and back.</li>
+<li><b>Russian:</b> the stash's ammo box and the shop buttons were missing translations.</li>
+<li><b>Background tasks:</b> none were running when you asked; the only old helper had finished a day before.</li>
+</ul>
+
+<h2>For you to check in play</h2>
+<ul>
+<li>A dog fight up close: how the new legs and the bark look at speed.</li>
+<li>A whole sunset at the camp: whether three minutes feels right.</li>
+<li>Pick up an artifact and watch the hand.</li>
+</ul>
+<script src="kit.js"></script>
+</main></body></html>
