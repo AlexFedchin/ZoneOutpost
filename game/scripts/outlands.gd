@@ -2205,9 +2205,10 @@ func _coll_drip(n: Node3D, at: Vector3, fall: float) -> void:
 	m.albedo_color = Color(0.75, 0.8, 0.82, 0.7)
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.roughness = 0.05
+	m.albedo_texture = Fx.streak_tex()
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	var q := QuadMesh.new()
-	q.size = Vector2(0.012, 0.035)
+	q.size = Vector2(0.014, 0.05)
 	q.material = m
 	var p := GPUParticles3D.new()
 	p.amount = 1
@@ -2378,10 +2379,11 @@ func _coll_sparks(n: Node3D, amount: int, life: float, flat: float) -> GPUPartic
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = Fx.streak_tex()
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.billboard_keep_scale = true
 	var q := QuadMesh.new()
-	q.size = Vector2(0.012, 0.1)
+	q.size = Vector2(0.03, 0.14)
 	q.material = m
 	var p := GPUParticles3D.new()
 	p.amount = amount
@@ -2461,7 +2463,7 @@ func _coll_hatch(n: Node3D, g2: float, fx: Dictionary) -> void:
 	w._mm(st, BoxMesh.new(), w.m_metal)
 	# leaves blown in: thick on the top steps, a few all the way down, more on the roof
 	var q := QuadMesh.new()
-	q.size = Vector2(0.08, 0.06)
+	q.size = Vector2(0.13, 0.13)
 	var lists: Array = [[], [], []]
 	for k in 140:
 		var lx := r.randf_range(62.15, 64.85)
@@ -2476,7 +2478,11 @@ func _coll_hatch(n: Node3D, g2: float, fx: Dictionary) -> void:
 	for i in 3:
 		var xf: Array[Transform3D] = []
 		xf.assign(lists[i])
-		w._mm(xf, q, Game.flat(cols[i], 0.9))
+		var lm := ShaderMaterial.new()                # real leaves from the atlas, one of eight per leaf
+		lm.shader = load("res://shaders/litter_leaf.gdshader")
+		lm.set_shader_parameter("atlas", load("res://assets/tex/flying_leaves.png"))
+		lm.set_shader_parameter("tint", Vector3(cols[i].r, cols[i].g, cols[i].b) * 0.6)
+		w._mm(xf, q, lm)
 	_coll_sky(n, Vector3(63.5, g2 + 2.4, -248.6), Vector3(63.5, FL + 0.4, -238.0), 30.0, 14.0, 3.0, true, fx)
 
 ## One steel leaf of the hatch, hinged along z at `hinge`, reaching toward `s` x (+1 or -1) when shut, swung `deg` about z.
