@@ -227,6 +227,7 @@ func _prop(model: String, o: Dictionary) -> Node3D:
 func _stalkers() -> void:
 	var f := FIRE
 	var a := _person("bandit", "guitar", f.x - 0.75, f.z - 1.82)
+	guitarist = a
 	var gt := _prop("guitar", _o(1.02, "y", {"dirt": 0.35, "moss": 0.0}))
 	# across the lap: neck to the left hand, strings towards the fire
 	gt.transform = Transform3D(Basis(Vector3(0, 0, 1), PI * 0.5 - 0.34) * Basis(Vector3(0, 1, 0), PI), Vector3(0.30, 0.70, -0.245))
@@ -378,6 +379,8 @@ func _talk(delta: float) -> void:
 			at = people[(i + 1) % people.size()].joint("head")
 		people[i].look = at
 
+var guitarist: Node3D
+
 func _shots(file: String) -> void:
 	for i in 3:
 		for f in 130:
@@ -393,4 +396,17 @@ func _shots(file: String) -> void:
 	for f in 30:
 		await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_jpg(file.replace(".jpg", "_x.jpg"), 0.92)
+	if "--closeups" in OS.get_cmdline_user_args():     # the guitarist up close, around him, as he plays
+		var c := Camera3D.new()
+		add_child(c)
+		c.current = true
+		c.fov = 40.0
+		var at := guitarist.global_transform * Vector3(0.05, 0.85, -0.2)
+		for i in 4:
+			var turn := guitarist.global_basis * Basis(Vector3.UP, [0.0, 0.9, -0.9, 0.35][i]) * Vector3(0, 0.25, -1.3)
+			c.global_position = at + turn
+			c.look_at(at)
+			for f in 23:
+				await get_tree().process_frame
+			get_viewport().get_texture().get_image().save_jpg(file.replace(".jpg", "_g%d.jpg" % i), 0.92)
 	get_tree().quit()

@@ -728,13 +728,13 @@ func _by_hand(delta: float) -> void:
 				hip_rot.x = 0.06
 				spine.x = 0.2
 				spine.y = sin(t * 0.9) * 0.05
-				hand["R"] = Vector3(0.14, 0.80 + beat * 0.045, -0.30)
+				hand["R"] = Vector3(0.12, 0.79 + beat * 0.04, -0.375 - absf(beat) * 0.01)     # in front of the strings, over the sound hole
 				# the left hand slides to another chord, then rests on it
 				var chord := fmod(floorf(t / 1.8) * 1.7, 3.0) - 1.5
 				_fret = lerpf(_fret, chord, clampf(delta * 6.0, 0.0, 1.0))
 				var lift := absf(chord - _fret)
-				hand["L"] = Vector3(-0.43 + 0.045 * _fret, 1.02 + 0.012 * _fret, -0.26 - 0.015 * minf(lift, 1.0))
-				elbow = {"L": Vector3(-0.6, -1, 0.2), "R": Vector3(1, 0.1, 0.3)}
+				hand["L"] = Vector3(-0.34 + 0.04 * _fret, 0.86 + 0.013 * _fret, -0.19 - 0.015 * minf(lift, 1.0))     # around the neck from behind, by the low frets
+				elbow = {"L": Vector3(-0.6, -1, 0.2), "R": Vector3(0.8, 0.75, -0.1)}      # the forearm over the top of the body, not through it
 				head = Vector3(0.28 + sin(t * 1.75) * 0.05, -0.2, 0.06)
 				gaze *= 0.3
 				foot["R"] = Vector3(0.2, ANKLE + 0.02 * maxf(0.0, sin(t * 3.5)), -0.3)
@@ -837,7 +837,10 @@ func _by_hand(delta: float) -> void:
 		if _id.has("toe" + s):
 			_move("toe" + s, "foot" + s, (_x["foot" + s] as Transform3D).basis)
 		_limb("arm" + s, "fore" + s, "hand" + s, "chest", hand[s], elbow[s])
-		_move("hand" + s, "fore" + s, (_x["fore" + s] as Transform3D).basis)
+		var wrist: Basis = (_x["fore" + s] as Transform3D).basis
+		if pose == "guitar" and s == "L" and _hands.has("L"):     # the fingers come up over the neck from behind it, the knuckles along it
+			wrist = _hand_basis(Vector3(0.1, 0.3, -1), Vector3(-1, 0.35, 0), "L") * (_hands["L"] as Basis).inverse()
+		_move("hand" + s, "fore" + s, wrist)
 
 func _finish() -> void:
 	_write()
