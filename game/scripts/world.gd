@@ -2357,18 +2357,11 @@ func _site_grass_prepare(low: Array, high: Array, weeds: Array, fern: Dictionary
 	for f in footprints:
 		if _site_at(Vector2(f[0].x, f[0].z))[0] != "":
 			_gwalls.append([Vector2(f[0].x, f[0].z), f[1], f[2]])
-	# the bog's black water (outlands._church left it on the ground as patches): nothing grows in it
+	# the bog's water (outlands.CHURCH_POOLS: x, z, radius, depth): nothing grows in it, rushes and sedge round it
 	_gpools.clear()
 	var ch: Vector3 = outlands.CHURCH
-	for c in get_children():
-		if c is MeshInstance3D and c.material_override is StandardMaterial3D and (c.material_override as StandardMaterial3D).vertex_color_use_as_albedo and c.mesh is ArrayMesh:
-			var bb: AABB = c.mesh.get_aabb()
-			var mid := bb.get_center()
-			if Vector2(mid.x - ch.x, mid.z - ch.z).length() > 45.0:
-				continue
-			var cols: PackedColorArray = (c.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_COLOR]
-			if not cols.is_empty() and cols[0].r < 0.03 and cols[0].a > 0.9:
-				_gpools.append([Vector2(mid.x, mid.z), bb.size.x * 0.5])
+	for e in outlands.CHURCH_POOLS:
+		_gpools.append([Vector2(e.x, e.y), e.z])
 	_bog_ground(ch)
 
 ## A darker, mossy floor on the bog: big soft stains (the world's own dice for stains are left as they were).
