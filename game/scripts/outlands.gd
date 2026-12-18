@@ -3301,15 +3301,19 @@ func _camp_growth(o: Vector2, runs: Array) -> void:
 ## The camp as it was meant to be: a mosaic on the canteen's end wall, plywood pioneers, the swings, the band's things
 ## left on the stage after the last line-up.
 func _camp_soviet(n: Node3D, o: Vector2, c: Vector3, conc: Material) -> void:
-	# the mosaic (a sun, a rocket, children) on the canteen's east gable, a few of its tiles in the grass below
+	# the mosaic (a sun, a rocket, children) on a wall of its own off the canteen's east end, facing the avenue (the
+	# gable has its door in the middle, and a slab against it sank into the scan's wall), its tiles in the grass below
 	var mo: Dictionary = Kit.item("mosaic", {"size": 6.0, "axis": "x", "dirt": 0.6, "moss": 0.3, "sat": 0.9, "range": 120.0})
-	var mx := Vector3(o.x + 10.2, 0, o.y - 30.0)
+	var mx := Vector3(o.x + 15.0, 0, o.y - 30.0)
 	if mo.get("ok", false):
-		Kit.add(mo, Transform3D(Basis(Vector3.UP, PI / 2.0) * Basis.from_scale(Vector3(1.0, 1.8, 0.4)), _on(mx, 0.55)))
+		var foot := _on(mx)
+		w.box(n, foot + Vector3(-0.3, 0.25, 0), Vector3(0.9, 0.7, 6.4), conc)                          # its plinth
+		Kit.add(mo, Transform3D(Basis(Vector3.UP, PI / 2.0) * Basis.from_scale(Vector3(1.0, 1.8, 1.0)), foot + Vector3(0, 0.55, 0)))
+		w._solid(foot + Vector3(-0.2, 1.5, 0), Vector3(0.6, 3.0, 6.0))
 	for col in [Color(0.62, 0.2, 0.12), Color(0.2, 0.36, 0.55), Color(0.75, 0.6, 0.2)]:
 		var tiles: Array[Transform3D] = []
 		for k in 9:
-			var q := _on(mx + Vector3(_r.randf_range(0.2, 1.4), 0, _r.randf_range(-2.8, 2.8)), 0.008)
+			var q := _on(mx + Vector3(_r.randf_range(0.4, 1.6), 0, _r.randf_range(-2.8, 2.8)), 0.008)
 			tiles.append(Transform3D(Basis(Vector3.UP, _r.randf() * TAU).scaled(Vector3(0.05, 0.012, 0.05)), q))
 		w._mm(tiles, w._unit_box(), Game.flat(col, 0.5))
 	# plywood pioneers by the avenue: one saluting still, one blown down; "Be prepared!" across from him

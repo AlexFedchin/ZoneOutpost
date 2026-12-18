@@ -1,9 +1,9 @@
 [
  {"name": "rail_bank", "hour": 11, "from": [214, 1.7, 180], "look": [205, 0.5, 200]},
  {"name": "halt", "hour": 13, "from": [208.6, 1.7, 105], "look": [207, 0.8, 135]},
- {"name": "crossing", "hour": 13, "from": [186, 1.7, 72.5], "look": [212, 1.0, 74]},
+ {"name": "crossing", "hour": 13, "from": [186, 2.4, 72.5], "look": [212, 1.0, 74]},
  {"name": "acid_pool", "hour": 14, "from": [196, 1.7, -21], "look": [194.5, 0.2, -29]},
- {"name": "tank_scrape", "hour": 15, "from": [206, 1.7, -44], "look": [198, 0.6, -34]},
+ {"name": "tank_scrape", "hour": 15, "from": [192, 1.7, -42], "look": [198, 0.6, -33]},
  {"name": "crash_loco", "hour": 14, "from": [200, 1.7, -50], "look": [212, 0.8, -60]},
  {"name": "hot_dead", "hour": 17, "from": [196, 1.7, -24], "look": [205, 1.5, -21]},
  {"name": "hot_night", "hour": 22, "from": [196, 1.7, -24], "look": [205, 2.5, -21]},
