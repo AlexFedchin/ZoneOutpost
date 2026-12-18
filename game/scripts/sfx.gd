@@ -261,6 +261,9 @@ func surface(pos: Vector3, inside: bool) -> String:
 	var w = get_tree().current_scene.get("world")
 	if w == null or w.ground == null:
 		return "step_grass"
+	if absf(pos.x - 205.0) < 5.5 and absf(pos.z) < 260.0 and pos.y - w.ground.at(pos.x, pos.z) < 1.0 \
+			and get_tree().current_scene.get("expedition") != true:
+		return "step_gravel"                             # the railway's crushed-stone bank (outlands.gd RAIL_X; marked built-on to keep plants off it)
 	if pos.y - w.ground.at(pos.x, pos.z) > 0.45:       # on top of something
 		return "step_metal" if int(pos.x * 3.0 + pos.z) % 2 == 0 else "step_wood"
 	match w.ground.kind(pos.x, pos.z):
