@@ -2289,35 +2289,8 @@ func _coll_den(n: Node3D, crate_h: float, fx: Dictionary) -> void:
 
 ## A dead rat on its side.
 func _coll_rat(n: Node3D, at: Vector3, yaw: float) -> void:
-	var rat := Node3D.new()
-	n.add_child(rat)
-	rat.position = at
-	rat.rotation_degrees.y = yaw
-	var fur := Game.flat(Color(0.17, 0.15, 0.13), 0.95)
-	var body := MeshInstance3D.new()
-	var cm := CapsuleMesh.new()
-	cm.radius = 0.042
-	cm.height = 0.2
-	body.mesh = cm
-	body.material_override = fur
-	body.rotation_degrees = Vector3(0, 0, 90)
-	body.scale = Vector3(0.8, 1.0, 1.0)
-	body.position = Vector3(0, 0.034, 0)
-	rat.add_child(body)
-	var head := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.03
-	sm.height = 0.05
-	head.mesh = sm
-	head.material_override = fur
-	head.scale = Vector3(1.5, 1.0, 1.0)
-	head.position = Vector3(0.12, 0.03, 0.0)
-	rat.add_child(head)
-	var pink := Game.flat(Color(0.45, 0.32, 0.3), 0.8)
-	_coll_rod(rat, Vector3(-0.1, 0.014, 0), Vector3(-0.2, 0.008, 0.05), 0.005, pink)
-	_coll_rod(rat, Vector3(-0.2, 0.008, 0.05), Vector3(-0.28, 0.006, 0.02), 0.004, pink)
-	for lx in [0.05, -0.05]:
-		_coll_rod(rat, Vector3(lx, 0.035, 0.03), Vector3(lx + 0.02, 0.04, 0.08), 0.006, pink)
+	# the Sketchfab rat ("rat"), 0.3 m with its tail, rolled onto its side
+	w.put("rat", w._o(0.3, "z", {"dirt": 0.5, "range": 60.0}), at + Vector3(0, 0.03, 0), yaw, false, Vector3(0, 0, PI / 2.0 * 0.92))
 
 ## The drowned stretch: sparks skating over the water with blue flashes, the hum, the torn cable, a body.
 func _coll_drowned(n: Node3D, deep: Vector2, fx: Dictionary) -> void:
@@ -2721,45 +2694,54 @@ func _lamp(p: Vector3, yaw: float, kind := 0) -> void:
 			root.add_child(post)
 			post.rotation = Vector3(_r.randf_range(0.16, 0.24), 0, _r.randf_range(-0.06, 0.06))
 		w._solid(g + Vector3(0, 1.9, 0), Vector3(0.3, 3.8, 0.3))
-	var y0 := 0.85 if kind == 3 else 0.3
-	w.cyl(post, Vector3(0, y0 + 1.6, 0), 0.1, 3.2, conc, false, 0.065)
-	w.cyl(post, Vector3(0, y0 + 3.25, 0), 0.08, 0.12, steel, false)              # the steel cap, the crook out over the path
-	var arm: MeshInstance3D = w.cyl(post, Vector3(0, y0 + 3.45, 0.22), 0.025, 0.5, steel, false)
-	arm.rotation_degrees.x = 62.0
-	var head := Vector3(0, y0 + 3.5, 0.45)
-	w.cyl(post, head + Vector3(0, -0.04, 0), 0.05, 0.1, steel, false)
-	if kind == 1 or (kind == 3 and not cone):     # smashed: the socket and a ring of glass teeth; the rest in the grass
-		for k in 5:
-			var t: MeshInstance3D = w.box(post, head + Vector3(cos(k * 1.26) * 0.08, -0.12, sin(k * 1.26) * 0.08), Vector3(0.05, _r.randf_range(0.04, 0.1), 0.01), Game.flat(Color(0.72, 0.72, 0.66), 0.25), false)
-			t.rotation.y = -k * 1.26
+	var tilt := Basis.IDENTITY
+	if kind == 3:
+		tilt = Basis(Vector3.RIGHT, -PI / 2.0 + 0.05) * Basis(Vector3.FORWARD, 0.1)
+	elif kind == 2:
+		tilt = Basis.from_euler(Vector3(_r.randf_range(0.16, 0.24), 0, _r.randf_range(-0.06, 0.06)))
+	var foot := Vector3(0, 0.34, -0.35) if kind == 3 else Vector3(0, 0.3, 0)
+	_lamp_model(g + root.basis * foot, yaw, 3.8, tilt, 0 if kind == 1 or kind == 3 else 1)
+	if kind == 1 or kind == 3:                    # smashed: the glass in the grass
 		var shards: Array[Transform3D] = []
 		for k in 14:
 			var q := _on(g + root.basis * Vector3(_r.randf_range(-0.9, 0.9), 0, (-4.3 if kind == 3 else 0.45) + _r.randf_range(-0.9, 0.9)), 0.01)
 			shards.append(Transform3D(Basis(Vector3.UP, _r.randf() * TAU).scaled(Vector3(_r.randf_range(0.03, 0.09), 0.006, _r.randf_range(0.03, 0.07))), q))
 		w._mm(shards, w._unit_box(), Game.flat(Color(0.75, 0.75, 0.7), 0.2))
-	elif cone:
-		var sh := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.06
-		cm.bottom_radius = 0.26
-		cm.height = 0.24
-		cm.radial_segments = 14
-		cm.cap_bottom = false
-		sh.mesh = cm
-		sh.material_override = Game.flat(Color(0.2, 0.3, 0.22), 0.7)
-		sh.position = head + Vector3(0, -0.18, 0)
-		if kind == 3:
-			sh.rotation.z = 0.5
-		post.add_child(sh)
-	else:
+
+## The Sketchfab street lamp (a pole with one crook arm, "streetlamp"), `h` m tall, its foot on `foot`, the arm out along local +z
+## (turned by `yaw`), leaned by `tilt`. Its box is centred on pole and arm together, so it is shifted back onto the pole. The
+## model's own flat grey is swapped for weathered dark painted metal (world-space PBR); `head`: 1 a frosted globe, 2 a dead
+## cobra-head box, 0 none (the globe smashed) hung under the end of the arm.
+func _lamp_model(foot: Vector3, yaw: float, h: float, tilt := Basis.IDENTITY, head := 0) -> void:
+	var it: Dictionary = Kit.item("streetlamp", {"size": h, "axis": "y", "dirt": 0.35, "moss": 0.1, "range": 220.0})
+	if not it.get("ok", false):
+		return
+	if not it.get("painted", false):
+		it["painted"] = true
+		var paint := Game.mat("Metal032", 0.8, Color(0.26, 0.3, 0.27))
+		for part in it["parts"]:
+			var mesh: Mesh = part[0]
+			for si in mesh.get_surface_count():
+				mesh.surface_set_material(si, paint)
+	var b := Basis(Vector3.UP, deg_to_rad(yaw)) * tilt * Basis(Vector3.UP, -PI / 2.0)
+	Kit.add(it, Transform3D(b, foot + b * Vector3(1.635 * h / 13.3, 0, 0)))
+	if head == 0:
+		return
+	var arm := 3.52 * h / 13.3                 # (how far the arm reaches out from the pole)
+	var pivot: Node3D = w._node(foot, yaw, "LampHead")
+	pivot.basis = Basis(Vector3.UP, deg_to_rad(yaw)) * tilt
+	if head == 1:
 		var gl := MeshInstance3D.new()
 		var sm := SphereMesh.new()
-		sm.radius = 0.2
-		sm.height = 0.4
+		sm.radius = 0.17
+		sm.height = 0.34
 		gl.mesh = sm
-		gl.material_override = Game.flat(Color(0.8, 0.78, 0.7), 0.3)
-		gl.position = head + Vector3(0, -0.26, 0)
-		post.add_child(gl)
+		gl.material_override = Game.flat(Color(0.7, 0.68, 0.6), 0.35)
+		gl.position = Vector3(0, h - 0.3, arm * 0.93)
+		pivot.add_child(gl)
+	else:
+		w.box(pivot, Vector3(0, h - 0.12, arm * 0.9), Vector3(0.26, 0.12, 0.6), Game.flat(Color(0.2, 0.22, 0.2), 0.6), false)
+		w.box(pivot, Vector3(0, h - 0.19, arm * 0.9), Vector3(0.2, 0.03, 0.46), Game.flat(Color(0.5, 0.5, 0.46), 0.25), false)
 
 ## A lamp on the road in: a tarred wooden pole, a steel arm out over the road, a dead lamp-head.
 func _camp_road_lamp(p: Vector3, yaw: float) -> void:
@@ -2767,17 +2749,7 @@ func _camp_road_lamp(p: Vector3, yaw: float) -> void:
 	var pole: Node3D = w._node(g, yaw, "RoadLamp")
 	pole.rotation.x = _r.randf_range(-0.035, 0.035)
 	pole.rotation.z = _r.randf_range(-0.035, 0.035)
-	var wood := Game.mat("Planks033B", 1.0, Color(0.3, 0.26, 0.22))
-	var steel := Game.flat(Color(0.22, 0.2, 0.18), 0.8)
-	w.cyl(pole, Vector3(0, 3.8, 0), 0.13, 7.6, wood, false, 0.1)
-	var arm: MeshInstance3D = w.cyl(pole, Vector3(0, 6.9, 0.7), 0.035, 1.5, steel, false)
-	arm.rotation_degrees.x = 75.0
-	var brace: MeshInstance3D = w.cyl(pole, Vector3(0, 6.45, 0.35), 0.025, 0.9, steel, false)
-	brace.rotation_degrees.x = 45.0
-	for y in [6.55, 7.0]:
-		w.cyl(pole, Vector3(0, y, 0), 0.14, 0.06, steel, false)            # the straps
-	w.box(pole, Vector3(0, 7.04, 1.5), Vector3(0.26, 0.12, 0.55), Game.flat(Color(0.3, 0.32, 0.3), 0.6), false, Vector3(-8, 0, 0))
-	w.box(pole, Vector3(0, 6.96, 1.52), Vector3(0.2, 0.04, 0.4), Game.flat(Color(0.55, 0.55, 0.5), 0.2), false, Vector3(-8, 0, 0))
+	_lamp_model(g, yaw, 7.6, Basis.from_euler(pole.rotation), 2)
 	w._solid(g + Vector3(0, 3.8, 0), Vector3(0.3, 7.6, 0.3))
 
 ## A board on two posts with words painted on it (a slogan, a timetable).
@@ -3409,34 +3381,8 @@ func _camp_swing(n: Node3D, at: Vector3, yaw: float) -> void:
 ## An upright piano left on the stage, its back to the wall (`at`: the floor under its middle; its keys face -x): the
 ## lid thrown back, the fallboard on the boards, keys missing.
 func _camp_piano(n: Node3D, at: Vector3) -> void:
-	var pn := Node3D.new()
-	n.add_child(pn)
-	pn.position = at
-	var wood := Game.flat(Color(0.13, 0.075, 0.05), 0.45)
-	var worn := Game.flat(Color(0.24, 0.15, 0.1), 0.8)
-	var ivory := Game.flat(Color(0.78, 0.74, 0.62), 0.5)
-	var ebony := Game.flat(Color(0.05, 0.045, 0.04), 0.5)
-	w.box(pn, Vector3(0.08, 0.66, 0), Vector3(0.46, 1.22, 1.46), wood, false)            # the case
-	w.box(pn, Vector3(-0.17, 0.98, 0), Vector3(0.08, 0.6, 1.46), wood, false)            # the upper front
-	w.box(pn, Vector3(-0.32, 0.7, 0), Vector3(0.34, 0.05, 1.42), wood, false)            # the key bed
-	for z in [-0.68, 0.68]:
-		w.box(pn, Vector3(-0.3, 0.68, z), Vector3(0.38, 0.12, 0.06), wood, false)         # the cheeks
-		w.cyl(pn, Vector3(-0.38, 0.33, z), 0.035, 0.66, worn, false)                     # the front posts
-	w.box(pn, Vector3(-0.34, 0.735, 0), Vector3(0.24, 0.02, 1.28), ivory, false)
-	var gaps: Array[Transform3D] = []
-	var blacks: Array[Transform3D] = []
-	for k in 36:
-		var z := -0.62 + k * 0.0355
-		if k % 7 in [0, 1, 3, 4, 5]:
-			blacks.append(Transform3D(Basis.from_scale(Vector3(0.13, 0.022, 0.016)), pn.position + Vector3(-0.3, 0.755, z + 0.017)))
-		if _r.randf() < 0.18:
-			gaps.append(Transform3D(Basis.from_scale(Vector3(0.24, 0.024, 0.03)), pn.position + Vector3(-0.34, 0.74, z)))
-	w._mm(blacks, w._unit_box(), ebony)
-	w._mm(gaps, w._unit_box(), Game.flat(Color(0.08, 0.06, 0.05), 0.9))
-	var lid: MeshInstance3D = w.box(pn, Vector3(0.34, 1.36, 0.05), Vector3(0.5, 0.03, 1.48), wood, false, Vector3(0, 0, 58))
-	lid.position += Vector3(0.05, 0, 0)
-	var fall: MeshInstance3D = w.box(n, at + Vector3(-0.9, 0.02, -0.3), Vector3(0.18, 0.025, 1.3), wood, false, Vector3(0, 23, 0))  # the fallboard, on the boards
-	fall.rotation_degrees.x = 3.0
+	# the Sketchfab piano ("piano"), keys facing -x; its lid, fallboard and keys are in the model
+	w.put("piano", w._o(1.6, "x", {"dirt": 0.5, "moss": 0.0, "bright": 1.15, "range": 120.0}), at, -90.0, false)
 	w._solid(at + Vector3(-0.05, 0.65, 0), Vector3(0.75, 1.3, 1.5))
 
 # ---- the railway: telegraph poles all along it, a level crossing with its keeper's house, a halt,

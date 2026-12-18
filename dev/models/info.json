@@ -2774,5 +2774,29 @@
   "licence": "CC Attribution",
   "url": "https://sketchfab.com/3d-models/industrial-smoke-stack-b654f1c2ec574c859d1e30ad755c27c5",
   "faces": 1020
+ },
+ "streetlamp": {
+  "uid": "152055979ddd48669529f5d4f5f3543c",
+  "title": "Street Lamp",
+  "author": "Yni Viar",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/street-lamp-152055979ddd48669529f5d4f5f3543c",
+  "faces": 800
+ },
+ "piano": {
+  "uid": "62a09b0a7c094e5585f2057d64ee31f9",
+  "title": "Old piano.",
+  "author": "Aid",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/old-piano-62a09b0a7c094e5585f2057d64ee31f9",
+  "faces": 15993
+ },
+ "rat": {
+  "uid": "bc142f713e3e46599e4b4974eebfa846",
+  "title": "Low Poly Rat",
+  "author": "Tsar Games",
+  "licence": "CC Attribution",
+  "url": "https://sketchfab.com/3d-models/low-poly-rat-bc142f713e3e46599e4b4974eebfa846",
+  "faces": 1160
  }
 }

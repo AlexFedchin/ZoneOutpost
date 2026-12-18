@@ -356,3 +356,8 @@ water_pump 7d2b0c4edb994e0fbda174037f3ea514
 camp_office 55da3c3054ca47a79aad95938cf6e02e
 brick_shed e48dc73afd864eac9b5a5c73a7ee74ff
 brick_stack b654f1c2ec574c859d1e30ad755c27c5
+
+# box-built things replaced (street lamp, piano, rat)
+streetlamp 152055979ddd48669529f5d4f5f3543c
+piano 62a09b0a7c094e5585f2057d64ee31f9
+rat bc142f713e3e46599e4b4974eebfa846

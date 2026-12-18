@@ -36,6 +36,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Birch trees | Igor_K. | CC Attribution | https://sketchfab.com/3d-models/birch-trees-de6263e5400b4a52a795decf84f06575 |
 | Blackboard | barism09 | CC Attribution | https://sketchfab.com/3d-models/blackboard-34e922aab07a47df9f6032a8ac700cfd |
 | Booth | Vebis_V_stolb_GT | CC Attribution | https://sketchfab.com/3d-models/booth-ca8a8780279a46e0baedbcde27a91d48 |
+| box ammo 7.62 54 ЛПС цинк патронов LOW POLY | RomGER | CC Attribution | https://sketchfab.com/3d-models/box-ammo-762-54-low-poly-65462356b7164f949f2927e77c5d14a6 |
 | Boy with a rocket | matousekfoto | CC Attribution | https://sketchfab.com/3d-models/boy-with-a-rocket-7b763758f2f1496fad68fc01f2cb9260 |
 | Bread | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/bread-131fadb7e5e0417598f203a0f5b96ffd |
 | Brick Building #free | Abandoned Scans | CC Attribution | https://sketchfab.com/3d-models/brick-building-free-e48dc73afd864eac9b5a5c73a7ee74ff |
@@ -92,6 +93,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | GP-5 gas mask | Mirai | CC Attribution | https://sketchfab.com/3d-models/gp-5-gas-mask-d46e51606d4447f3b2127b3386799460 |
 | GP-5 Gask Mask Kit | Kane Griffiths | CC Attribution | https://sketchfab.com/3d-models/gp-5-gask-mask-kit-e7e4b068a7f54e14aa0dd7a41ad292a8 |
 | Grass pack (lowpoly, game-ready) | LOLIPOP | CC Attribution | https://sketchfab.com/3d-models/grass-pack-lowpoly-game-ready-422f42f618d342c6958b02613dc57403 |
+| Grass patches | DJMaesen | CC Attribution | https://sketchfab.com/3d-models/grass-patches-6952780b80594a31aab2dedf7249a47a |
 | Graveyard props | max_imum | CC Attribution | https://sketchfab.com/3d-models/graveyard-props-ae35b6086e0b45d3941a61086b5e3d10 |
 | Gun Rack | Javier_Fernandez | CC Attribution | https://sketchfab.com/3d-models/gun-rack-394e6e2958e04c3bbc8bc7c305e48f4c |
 | Gym Props. Mat and push-up equipment | draakon_4d | CC Attribution | https://sketchfab.com/3d-models/gym-props-mat-and-push-up-equipment-4bd89c4f43374912b9421b2b127108b4 |
@@ -112,6 +114,8 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Low Poly Dirty Plastic Bottle - Game Ready | -Arthur- | CC Attribution | https://sketchfab.com/3d-models/low-poly-dirty-plastic-bottle-game-ready-8c86a495c46c4b30b0ea42a61b417d05 |
 | Low Poly Forest Tree Pack | 99.Miles | CC Attribution | https://sketchfab.com/3d-models/low-poly-forest-tree-pack-5ff5a51e74324845a4e4905f182dfb2b |
 | Low Poly Pedal Moskvich | Apollo_3d | CC Attribution | https://sketchfab.com/3d-models/low-poly-pedal-moskvich-5d112e752a174a849c6383821b63f2a4 |
+| Low Poly Rat | Tsar Games | CC Attribution | https://sketchfab.com/3d-models/low-poly-rat-bc142f713e3e46599e4b4974eebfa846 |
+| Low poly vegetation for games | denoises | CC Attribution | https://sketchfab.com/3d-models/low-poly-vegetation-for-games-cdac82eb61ab4d83bf162b4c44b44d6d |
 | Low Poly / Pallets | Anna Denisova | CC Attribution | https://sketchfab.com/3d-models/low-poly-pallets-18fbfb830f294b44aa8dff530cc2ea12 |
 | Lowpoly Abandoned Soviet Billboard | AspectStudios | CC Attribution | https://sketchfab.com/3d-models/lowpoly-abandoned-soviet-billboard-c8c3a42b415f4444b326372563042046 |
 | Lowpoly Sticks - Free Download | Loïc Norgeot | CC Attribution | https://sketchfab.com/3d-models/lowpoly-sticks-free-download-ca6179af591c417fb4a124f605b6e63d |
@@ -155,6 +159,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Old Office Desk | Hugo Hesseling | CC Attribution | https://sketchfab.com/3d-models/old-office-desk-0606394d21a24ef2891903cad678493c |
 | OLD PAINTED WOODEN WINDOWS | Colin.Greenall | CC Attribution | https://sketchfab.com/3d-models/old-painted-wooden-windows-c60a6fe181e1482d96f9412a20c4a390 |
 | Old Paper & Cardboard Boxes | TooManyDemons | CC Attribution | https://sketchfab.com/3d-models/old-paper-cardboard-boxes-72a4804f8a4d4de18e59abb60b81c54f |
+| Old piano. | Aid | CC Attribution | https://sketchfab.com/3d-models/old-piano-62a09b0a7c094e5585f2057d64ee31f9 |
 | Old Railway semaphore | Padre_UA.dn | CC Attribution | https://sketchfab.com/3d-models/old-railway-semaphore-39f5936ef592439d833f2a51937d0ce9 |
 | Old russian house | akiprensky | CC Attribution | https://sketchfab.com/3d-models/old-russian-house-857186ff54fd45ae85618c02ddd762c0 |
 | Old Russian House | Vodum Games | CC Attribution | https://sketchfab.com/3d-models/old-russian-house-5545835e67164fb49900a9aee589feee |
@@ -263,6 +268,7 @@ Plugins: [Terrain3D](https://github.com/TokisanGames/Terrain3D) by Cory Petkovse
 | Stool USSR (табуретка СССР) | VVMGames | CC Attribution | https://sketchfab.com/3d-models/stool-ussr-9cc06f257c5a4031b618000aa91e342b |
 | Stop Bus USSR | gloomDelusion | CC Attribution | https://sketchfab.com/3d-models/stop-bus-ussr-807007d34e1244c4a9abbe5f002840e1 |
 | Stoyanka from STALKER | 3dmodelsst | CC Attribution | https://sketchfab.com/3d-models/stoyanka-from-stalker-b2a65a57967a4b34976aba5deed93245 |
+| Street Lamp | Yni Viar | CC Attribution | https://sketchfab.com/3d-models/street-lamp-152055979ddd48669529f5d4f5f3543c |
 | Stump in the meadow 3 | 3dhdscan | CC Attribution | https://sketchfab.com/3d-models/stump-in-the-meadow-3-e5317637f57d48b6ba0668cc7c074498 |
 | SVD (Dragunov sniper rifle) | LeroyCake | CC Attribution | https://sketchfab.com/3d-models/svd-dragunov-sniper-rifle-2ac78fb5a0eb40f5a02a5b0a9f566abf |
 | Switchboard | 2met7cen | CC Attribution | https://sketchfab.com/3d-models/switchboard-cbfb7619885c43a092712ae83bcf1be9 |
@@ -329,7 +335,7 @@ Attacks, flinches and deaths of the four-legged mutants (only the movements are 
 
 ## Textures
 
-Asphalt025C, Asphalt026C, Asphalt031, Bricks060, Bricks070, Concrete032, Concrete035, Concrete042C, Concrete044C, Concrete044D, Grass001, Grass004, Gravel024, Ground023, Ground037, Ground067, Moss002, PaintedPlaster016, PaintedPlaster018, Planks033B, Planks037A, Plaster007, Rocks006, Rust009, ScatteredLeaves009, SurfaceImperfections017, Terrazzo012, Tiles133A, Wallpaper002C, WoodFloor052: [ambientCG](https://ambientcg.com) (CC0).
+Asphalt025C, Asphalt026C, Asphalt031, Bricks060, Bricks070, Concrete032, Concrete035, Concrete042C, Concrete044C, Concrete044D, Fabric030, Grass001, Grass004, Gravel024, Ground023, Ground037, Ground067, Leather011, Metal032, Moss002, PaintedPlaster016, PaintedPlaster018, Planks033B, Planks037A, Plaster007, Rocks006, Rust009, ScatteredLeaves009, SurfaceImperfections017, Terrazzo012, Tiles133A, Wallpaper002C, WoodFloor052: [ambientCG](https://ambientcg.com) (CC0).
 
 ## Sounds (Freesound)
 

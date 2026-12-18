@@ -34,6 +34,7 @@ BATTLER OF CLEAR SKY FROM STALKER - 3dmodelsst - CC Attribution
 Birch trees - Igor_K. - CC Attribution
 Blackboard - barism09 - CC Attribution
 Booth - Vebis_V_stolb_GT - CC Attribution
+box ammo 7.62 54 ЛПС цинк патронов LOW POLY - RomGER - CC Attribution
 Boy with a rocket - matousekfoto - CC Attribution
 Bread - 3dmodelsst - CC Attribution
 Brick Building #free - Abandoned Scans - CC Attribution
@@ -90,6 +91,7 @@ Game Ready - Dirty Old Toilet - Allan-Jay Branscombe - CC Attribution
 GP-5 gas mask - Mirai - CC Attribution
 GP-5 Gask Mask Kit - Kane Griffiths - CC Attribution
 Grass pack (lowpoly, game-ready) - LOLIPOP - CC Attribution
+Grass patches - DJMaesen - CC Attribution
 Graveyard props - max_imum - CC Attribution
 Gun Rack - Javier_Fernandez - CC Attribution
 Gym Props. Mat and push-up equipment - draakon_4d - CC Attribution
@@ -110,6 +112,8 @@ Low Poly - Power Pole - tadeus - CC Attribution
 Low Poly Dirty Plastic Bottle - Game Ready - -Arthur- - CC Attribution
 Low Poly Forest Tree Pack - 99.Miles - CC Attribution
 Low Poly Pedal Moskvich - Apollo_3d - CC Attribution
+Low Poly Rat - Tsar Games - CC Attribution
+Low poly vegetation for games - denoises - CC Attribution
 Low Poly / Pallets - Anna Denisova - CC Attribution
 Lowpoly Abandoned Soviet Billboard - AspectStudios - CC Attribution
 Lowpoly Sticks - Free Download - Loïc Norgeot - CC Attribution
@@ -153,6 +157,7 @@ Old Industrial Building - Hrvoje Wächter - CC Attribution
 Old Office Desk - Hugo Hesseling - CC Attribution
 OLD PAINTED WOODEN WINDOWS - Colin.Greenall - CC Attribution
 Old Paper & Cardboard Boxes - TooManyDemons - CC Attribution
+Old piano. - Aid - CC Attribution
 Old Railway semaphore - Padre_UA.dn - CC Attribution
 Old russian house - akiprensky - CC Attribution
 Old Russian House - Vodum Games - CC Attribution
@@ -261,6 +266,7 @@ Stechkin Automatic pistol - Tuuttipingu - CC Attribution
 Stool USSR (табуретка СССР) - VVMGames - CC Attribution
 Stop Bus USSR - gloomDelusion - CC Attribution
 Stoyanka from STALKER - 3dmodelsst - CC Attribution
+Street Lamp - Yni Viar - CC Attribution
 Stump in the meadow 3 - 3dhdscan - CC Attribution
 SVD (Dragunov sniper rifle) - LeroyCake - CC Attribution
 Switchboard - 2met7cen - CC Attribution
@@ -649,21 +655,18 @@ Person Rolling on Floor Clothing Rustle (opening film, night chase) - KoimeMatsu
 Dog Aggressive (opening film, night chase) - EminYILDIRIM - CC BY
 Wolf & Dog Aggressive (opening film, night chase) - EminYILDIRIM - CC BY
 Attacking Dog 1.wav (opening film, night chase) - SpaceJoe - CC0
-
-The outlands (crows, the bog, the pioneer camp, the church):
-
-crow_1, crow_3, crows_amb - Hooded crow.wav - straget - CC0
-crow_2 - CrowOrRaven1.wav - iwanPlays - CC0
-crows_amb - 1206countryside_crow.wav - reinsamba - CC BY
-frogs_loop - Swamp at night ambiance (pond) in Southern Bohemia (Czech Republic, Europe, Nezarka) - J.Zazvurek - CC BY
-bittern - Booming Bitterns - acs272 - CC BY
-wires_wind - SFX-WiresWhistlingInWind-VikingLineFerry-HelsinkiToTallinn-05Jul2026,20H - soundandmelodies - CC0
-pigeons_flap - 121003 Pigeon flock fly away, wing flaps, Toronto.wav - TRP - CC0
-hum_electric - Electric Power Transformer.wav - tosha73 - CC0
-hum_electric - Buzzing Faulty and Sparking Fluorescent Light - iainmccurdy - CC BY
-pioneer_song - 240625_2767-3_FR_Children_singing - kevp888 - CC BY
-pioneer_song - 78rpm surface noise.wav - FreqMan - CC BY
-water_drip_big - Water drips in the cave HQ.wav - tosha73 - CC BY
+Hooded crow.wav (crow_1, crow_3, crows_amb) - straget - CC0
+CrowOrRaven1.wav (crow_2) - iwanPlays - CC0
+1206countryside_crow.wav (crows_amb) - reinsamba - CC BY
+Swamp at night ambiance (pond) in Southern Bohemia (Czech Republic, Europe, Nezarka) (frogs_loop) - J.Zazvurek - CC BY
+Booming Bitterns (bittern) - acs272 - CC BY
+SFX-WiresWhistlingInWind-VikingLineFerry-HelsinkiToTallinn-05Jul2026,20H (wires_wind) - soundandmelodies - CC0
+121003 Pigeon flock fly away, wing flaps, Toronto.wav (pigeons_flap) - TRP - CC0
+Electric Power Transformer.wav (hum_electric) - tosha73 - CC0
+Buzzing Faulty and Sparking Fluorescent Light (hum_electric) - iainmccurdy - CC BY
+240625_2767-3_FR_Children_singing (pioneer_song) - kevp888 - CC BY
+78rpm surface noise.wav (pioneer_song) - FreqMan - CC BY
+Water drips in the cave HQ.wav (water_drip_big) - tosha73 - CC BY
 
 MUSIC
 
