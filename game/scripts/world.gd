@@ -2337,12 +2337,12 @@ func _site_grass_prepare(low: Array, high: Array, weeds: Array, fern: Dictionary
 		"rush": ok.call([one.call("reeds", {"size": 1.5, "range": 60.0, "tint": Color(0.62, 0.74, 0.48)}),
 			one.call("cattail", {"size": 1.8, "range": 60.0, "tint": Color(0.85, 0.9, 0.75)})]),
 		# round ruins: nettle (a tall leafy stalk), burdock (big broad leaves), willowherb (tall stalks gone pink)
-		"nettle": ok.call([one.call("undergrowth", {"pick": "Lactuca_001", "size": 1.05, "range": 50.0, "tint": Color(0.62, 0.8, 0.55)}),
-			one.call("undergrowth", {"pick": "Lactuca_003", "size": 0.9, "range": 50.0, "tint": Color(0.6, 0.78, 0.52)})]),
-		"burdock": ok.call([one.call("undergrowth", {"pick": "Plantain_002", "size": 0.7, "range": 50.0, "tint": Color(0.68, 0.8, 0.58)}),
-			one.call("undergrowth", {"pick": "Plantain_004", "size": 0.6, "range": 50.0, "tint": Color(0.66, 0.78, 0.55)})]),
+		"nettle": ok.call([one.call("undergrowth", {"pick": "Lactuca_001", "size": 1.05, "range": 50.0, "tint": Color(0.5, 0.62, 0.4), "bright": 0.55}),
+			one.call("undergrowth", {"pick": "Lactuca_003", "size": 0.9, "range": 50.0, "tint": Color(0.48, 0.6, 0.38), "bright": 0.55})]),
+		"burdock": ok.call([one.call("undergrowth", {"pick": "Plantain_002", "size": 0.7, "range": 50.0, "tint": Color(0.52, 0.62, 0.42), "bright": 0.6}),
+			one.call("undergrowth", {"pick": "Plantain_004", "size": 0.6, "range": 50.0, "tint": Color(0.5, 0.6, 0.4), "bright": 0.6})]),
 		"willow": ok.call([one.call("vegpack", {"pick": "/9/", "size": 1.35, "range": 60.0, "tint": Color(1.45, 0.62, 1.05), "sat": 1.05}),
-			one.call("undergrowth", {"pick": "Lactuca_002", "size": 1.25, "range": 60.0, "tint": Color(0.85, 0.66, 0.72), "sat": 0.9})]),
+			one.call("undergrowth", {"pick": "Lactuca_002", "size": 1.25, "range": 60.0, "tint": Color(0.7, 0.5, 0.55), "sat": 0.9, "bright": 0.6})]),
 	}
 	for k in ["fresh", "dry"]:
 		if (_gp[k] as Array).is_empty():
@@ -2430,6 +2430,8 @@ func _site_tuft(x: float, z: float, v: float, kind: String, cell: float) -> int:
 		want = 0.32 if off < 8.5 else 0.4
 		pick = "dry" if r < 0.62 else ("burdock" if r < 0.74 else ("nettle" if r < 0.84 else "high"))
 	elif site == "bog" and wall > 3.0 and p.distance_to(Vector2(outlands.CHURCH.x + 22.0, outlands.CHURCH.z)) > 8.0:
+		if outlands._church_on_walk(p, 1.0):
+			return 0                    # the boardwalks' planks
 		for w in _gpools:
 			var dd: float = p.distance_to(w[0]) / float(w[1])
 			if dd < 0.8:
@@ -2443,6 +2445,8 @@ func _site_tuft(x: float, z: float, v: float, kind: String, cell: float) -> int:
 			pick = "sedge" if r < 0.34 else ("tussock" if r < 0.52 else ("wet" if r < 0.82 else ("rush" if r < 0.86 else "fresh")))
 		size = _gr.randf_range(0.75, 1.3)
 	elif site == "strip":
+		if Rect2(61.2, -248.4, 4.6, 8.4).has_point(p):
+			return 0                    # the hatch's collar and the steps down (outlands.gd _coll_hatch)
 		pick = "high" if r < 0.45 else ("nettle" if r < 0.58 else ("fresh" if r < 0.85 else "low"))
 	else:
 		# ruins: weeds crowd the walls, willowherb comes up in drifts, tall grass the rest

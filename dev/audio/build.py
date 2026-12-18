@@ -404,7 +404,7 @@ def main():
     layers("wires_wind", [("f:862594", 5, 0, 1.0, 0, None, "highpass=f=250,highpass=f=250")], 50, rms=-26, xf=4)       # wires singing on a ferry's mast
     one("pigeons_flap", "f:616623", 0.9, 6.4, 2.5, v=-2, pre="highpass=f=150,apad=pad_dur=1.8,aecho=0.8:0.55:40|90|150|230:0.4|0.3|0.2|0.12,lowpass=f=7000")  # a flock goes up, echoing in a hall
     layers("hum_electric", [("f:495710", 1, 0, 1.0, 0), ("f:737060", 20, -13, 1.0, 0, None, "highpass=f=2500")], 26, rms=-26, xf=2)   # a transformer, a failing tube crackling
-    worn("pioneer_song", "f:744694", 93.9, 71.4, "f:24961")             # children sing the Cossack lullaby, through the camp loudspeaker
+    worn("pioneer_song", "f:744694", 139.6, 23.6, "f:24961")            # children sing the Cossack lullaby (only its Russian verse, 140-162 s), through the camp loudspeaker
     one("water_drip_big", "f:546359", 9.98, 5.6, 1.5, v=-3, pre="alimiter=limit=0.15:attack=0.1:release=50")           # one drop, a long ring in a big space
 
 main()

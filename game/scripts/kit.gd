@@ -7,6 +7,9 @@ extends RefCounted
 ## so far-off cells are culled, faded out and drawn with simpler meshes.
 
 const CELL := 32.0
+## Models that are a whole pack in one mesh: the triangles kept (between two x, the model's own). The cattail pack
+## has a comb of bare straight stalks beside its cattails, which stood in the bog like fence stakes.
+const TRIM := {"cattail": Vector2(-110.0, 200.0)}
 static var _items := {}
 static var _batches := {}
 static var _mats := {}
@@ -72,6 +75,10 @@ static func item(name: String, opts := {}) -> Dictionary:
 		found = found.filter(func(e: Array) -> bool:
 			var mid: float = ((e[1] as Transform3D) * (e[0] as Mesh).get_aabb()).get_center().z
 			return mid > cut.x and mid < cut.y)
+	var trim = opts.get("keep_x", TRIM.get(name))
+	if trim != null:               # one mesh holding several plants: only the triangles between two x (the model's own)
+		for f in found:
+			f[0] = _keep_x(f[0], f[1], trim)
 	var pre := Basis.from_euler(Vector3(opts.get("rot", Vector3.ZERO)) * PI / 180.0)
 	pre = Basis(Vector3.UP, deg_to_rad(opts.get("yaw", 0.0))) * pre
 	var bb := AABB()
@@ -101,6 +108,46 @@ static func item(name: String, opts := {}) -> Dictionary:
 	it["ok"] = true
 	root.free()
 	return it
+
+## A copy of a mesh with only the triangles whose middle lies between two x (in xf's space).
+static func _keep_x(src: Mesh, xf: Transform3D, r: Vector2) -> Mesh:
+	var out := ArrayMesh.new()
+	for si in src.get_surface_count():
+		var a := src.surface_get_arrays(si)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+		var used := {}
+		var keep := PackedInt32Array()
+		for t in range(0, idx.size(), 3):
+			var mx := (xf * v[idx[t]] + xf * v[idx[t + 1]] + xf * v[idx[t + 2]]).x / 3.0
+			if mx > r.x and mx < r.y:
+				for j in 3:
+					keep.append(idx[t + j])
+					used[idx[t + j]] = true
+		if keep.is_empty():
+			continue
+		# squeeze out the vertices no triangle uses (the bounds are taken from the vertices)
+		var remap := {}
+		var order: Array = used.keys()
+		order.sort()
+		for i in order.size():
+			remap[order[i]] = i
+		for k in Mesh.ARRAY_MAX:
+			if k == Mesh.ARRAY_INDEX or a[k] == null:
+				continue
+			var per: int = a[k].size() / v.size()          # (tangents: 4 numbers a vertex)
+			var arr = a[k].duplicate()
+			arr.resize(order.size() * per)
+			for i in order.size():
+				for j in per:
+					arr[i * per + j] = a[k][int(order[i]) * per + j]
+			a[k] = arr
+		for i in keep.size():
+			keep[i] = remap[keep[i]]
+		a[Mesh.ARRAY_INDEX] = keep
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		out.surface_set_material(out.get_surface_count() - 1, src.surface_get_material(si))
+	return out
 
 ## Middle of the lowest part of a mesh (where a post meets the ground).
 static func _foot(mesh: Mesh, xf: Transform3D, low: float) -> Vector3:

@@ -19,10 +19,10 @@ const RAIL_BED := 0.42                          # the ballast's top over the gro
 const RAIL_TOP := RAIL_BED + 0.19               # the rails' heads, where wheels stand
 const TORN := Vector2(-66.0, -34.0)             # z between which the rails were torn up (WRECK.z - 36 .. - 4)
 ## The pools by the tank wagon: oily, dark yellow-green, rust and black round them, a sickly haze (acid.gdshader)
-const ACID_LOOK := {"deep_col": Vector3(0.025, 0.03, 0.004), "shallow_col": Vector3(0.11, 0.12, 0.015),
+const ACID_LOOK := {"deep_col": Vector3(0.01, 0.012, 0.003), "shallow_col": Vector3(0.04, 0.045, 0.01),
 	"salt_lo": Vector3(0.05, 0.04, 0.025), "salt_hi": Vector3(0.24, 0.13, 0.05), "dead_out": Vector3(0.42, 0.37, 0.25),
-	"dead_in": Vector3(0.07, 0.06, 0.04), "reach": 1.55, "spec": 0.3, "gloss": 0.14, "sheen": Vector3(0.2, 0.26, 0.02),
-	"glow_col": Vector3(0.45, 0.6, 0.04), "fume": Color(0.52, 0.6, 0.22, 0.13)}
+	"dead_in": Vector3(0.07, 0.06, 0.04), "reach": 1.55, "spec": 0.06, "gloss": 0.32, "sheen": Vector3(0.03, 0.04, 0.004),
+	"glow_col": Vector3(0.25, 0.33, 0.03), "fume": Color(0.4, 0.44, 0.24, 0.05)}
 
 var w                                           # the World
 var sites := {"guards": [], "caches": [], "notes": [], "arts": [], "anoms": []}
@@ -416,7 +416,7 @@ func _pump_set(n: Node3D, at: Vector3, len: float, riser := -INF, yaw := 90.0) -
 	var plinth := 0.3
 	w.box(n, at + Vector3(0, plinth / 2.0, 0), (turn * Vector3(1.554 * k + 0.3, 0, 0)).abs() + Vector3(0, plinth, 0) + (turn * Vector3(0, 0, 1.57 * k + 0.2)).abs(), conc)
 	# Soviet machine paint, dark green-grey gone matte, flaking to rust, oily
-	w.put("water_pump", w._o(len, "x", {"tint": Color(0.5, 0.6, 0.5), "sat": 0.45, "bright": 0.62, "rust": 1.0, "dirt": 1.0, "moss": 0.0}), at + Vector3(0, plinth + 0.532 * k, 0), yaw, false)
+	w.put("water_pump", w._o(len, "x", {"tint": Color(0.5, 0.6, 0.5), "sat": 0.45, "bright": 0.62, "rust": 0.55, "dirt": 1.0, "moss": 0.0}), at + Vector3(0, plinth, 0), yaw, false)        # (put() stands a model on its lowest point)
 	w._solid(at + Vector3(0, plinth + 0.5 * k, 0), (turn * Vector3(1.554 * k, 0, 0)).abs() + Vector3(0, 1.0 * k, 0) + (turn * Vector3(0, 0, 1.2 * k)).abs())
 	var paint := Game.mat("Rust009", 1.4, Color(0.34, 0.42, 0.35))
 	var iron := Game.mat("Rust009", 1.0, Color(0.42, 0.4, 0.36))
@@ -1261,9 +1261,11 @@ func _church_on_walk(q: Vector2, r: float) -> bool:
 
 ## The roof over the middle of the nave has fallen in, and the floor of the dome's drum with it: cut out of the scan
 ## (building space: +Z west; the scan's roof lies at 4.1 m, the drum's floor at 3.7 between z -6 and -1, the tower
-## from z 3). The hole's edge is ragged: it follows the scan's own triangles.
+## from z 3). The scan's roof is a fan of long thin triangles: every one that reaches into the hole goes, and the
+## roof round the hole is laid again in blocks of brick and lime, its edge broken (_church_roof_rim).
 func _church_roof(b: Node3D) -> void:
 	var hole: Vector2 = Interiors.CHURCH_HOLE
+	var gone: Array = []                # the roof's triangles taken out: [p0, p1, p2] in building space
 	for mi in b.get_children():
 		if not (mi is MeshInstance3D) or not (mi.mesh is ArrayMesh) or mi.mesh.get_surface_count() == 0 or mi.get_surface_override_material(0) == null:
 			continue
@@ -1283,12 +1285,17 @@ func _church_roof(b: Node3D) -> void:
 				var m := (p0 + p1 + p2) / 3.0
 				var lo := minf(p0.y, minf(p1.y, p2.y))
 				var hi := maxf(p0.y, maxf(p1.y, p2.y))
-				var jag := 1.0 + 0.22 * sin(m.x * 4.1 + m.z * 2.3) * cos(m.z * 3.7 - m.x * 1.3)
-				var e := Vector2((m.x - hole.x) / 3.6, (m.z - hole.y) / 2.2).length() * jag
+				var e := INF                         # (anywhere on it: long slivers cross the hole with all three corners outside)
+				if lo > 3.3 and hi < 4.7:
+					for i in 9:
+						for j in 9 - i:
+							e = minf(e, _church_hole_e(p0 + (p1 - p0) * (i / 8.0) + (p2 - p0) * (j / 8.0), hole))
 				var nave := lo > 3.3 and hi < 4.7 and e < 1.0
 				var drum := lo > 3.3 and hi < 3.95 and m.x > -3.6 and m.x < 2.6 and m.z > -6.3 and m.z < -0.6
 				if nave or drum:
 					cut += 1
+					if nave and not drum:
+						gone.append([p0, p1, p2])
 					continue
 				keep.append(idx[t])
 				keep.append(idx[t + 1])
@@ -1303,6 +1310,68 @@ func _church_roof(b: Node3D) -> void:
 		mi.mesh = out
 		for si in mats.size():
 			mi.set_surface_override_material(si, mats[si])
+	_church_roof_rim(b, gone, hole)
+
+## How far out of the hole in the nave's roof a point is (under 1: inside), its edge made ragged by a wobble.
+func _church_hole_e(p: Vector3, hole: Vector2) -> float:
+	var jag := 1.0 + 0.2 * sin(p.x * 3.1 + p.z * 1.7) * cos(p.z * 2.9 - p.x * 1.1) + 0.08 * sin(p.x * 9.0 - p.z * 7.0)
+	return Vector2((p.x - hole.x) / 3.6, (p.z - hole.y) / 2.2).length() * jag
+
+## The roof again where the scan's triangles were taken out, but for the hole: blocks of brick and lime 0.3 m
+## thick, each at the height the scan's roof had there; towards the hole they sag, tilt and thin, and the last
+## ones hang broken off over the edge. Brick from below, lime-washed above.
+func _church_roof_rim(b: Node3D, gone: Array, hole: Vector2) -> void:
+	if gone.is_empty():
+		return
+	var lo := Vector2(INF, INF)
+	var hi := -lo
+	for t in gone:
+		for p in t:
+			lo = Vector2(minf(lo.x, p.x), minf(lo.y, p.z))
+			hi = Vector2(maxf(hi.x, p.x), maxf(hi.y, p.z))
+	var step := 0.34
+	var xfs: Array[Transform3D] = []
+	var x := lo.x + step / 2.0
+	while x < hi.x:
+		var z := lo.y + step / 2.0
+		while z < hi.y:
+			var q := Vector2(x, z)
+			z += step
+			for t in gone:
+				var a := Vector2(t[0].x, t[0].z)
+				var bb := Vector2(t[1].x, t[1].z)
+				var c := Vector2(t[2].x, t[2].z)
+				if not Geometry2D.point_is_inside_triangle(q, a, bb, c):
+					continue
+				# the scan's roof height here (barycentric)
+				var den := (bb.y - c.y) * (a.x - c.x) + (c.x - bb.x) * (a.y - c.y)
+				if absf(den) < 1e-6:
+					break
+				var wa := ((bb.y - c.y) * (q.x - c.x) + (c.x - bb.x) * (q.y - c.y)) / den
+				var wb := ((c.y - a.y) * (q.x - c.x) + (a.x - c.x) * (q.y - c.y)) / den
+				var y: float = wa * t[0].y + wb * t[1].y + (1.0 - wa - wb) * t[2].y
+				var e := _church_hole_e(Vector3(q.x, y, q.y), hole)
+				if e < 1.0 or (e < 1.12 and _r.randf() < 0.5):
+					break                           # the hole, and a few blocks gone from its edge
+				var edge := 1.0 - smoothstep(1.0, 1.45, e)
+				var th := lerpf(0.3, 0.16, edge) * _r.randf_range(0.8, 1.15)
+				var sag := edge * edge * _r.randf_range(0.05, 0.3)
+				var bs := Basis.from_euler(Vector3(_r.randf_range(-0.2, 0.2), _r.randf_range(-0.3, 0.3), _r.randf_range(-0.2, 0.2)) * (0.15 + edge * 1.3))
+				xfs.append(Transform3D(bs.scaled(Vector3(step * _r.randf_range(1.0, 1.12), th, step * _r.randf_range(1.0, 1.12))), Vector3(x, y - th / 2.0 + 0.04 - sag, q.y)))
+				break
+		x += step
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = BoxMesh.new()
+	mm.instance_count = xfs.size()
+	for i in xfs.size():
+		mm.set_instance_transform(i, xfs[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "RoofRim"
+	mmi.multimesh = mm
+	mmi.material_override = Game.mat("Bricks060", 0.7, Color(0.36, 0.3, 0.26))
+	b.add_child(mmi)
+	print("[church] roof: %d scan triangles out, %d blocks round the hole" % [gone.size(), xfs.size()])
 
 ## The west door, in the cut World.building makes through the scan (2.6 x 2.5 at x 0, z 6.2): brick jambs and a
 ## round arch inside it, and the old double door, plank leaves on iron straps: one hangs open on its last hinge, the
@@ -1887,13 +1956,10 @@ func _coll_fx() -> Dictionary:
 	sky.emission_enabled = true
 	sky.emission = Color(0.78, 0.84, 0.92)
 	sky.emission_energy_multiplier = 2.5
-	var beam := StandardMaterial3D.new()         # a shaft of it in the damp air
-	beam.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	beam.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	beam.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	beam.cull_mode = BaseMaterial3D.CULL_DISABLED
-	beam.albedo_color = Color(0.8, 0.86, 0.95, 0.045)
-	return {"r": rng, "t": 0.0, "flick": [], "flame": [], "sky_l": [], "sky_m": [[sky, 2.5]], "shaft": [[beam, 0.045]],
+	var beam := ShaderMaterial.new()             # a shaft of it in the damp air (soft-edged, faint: the dark tunnel's exposure lifts it)
+	beam.shader = load("res://shaders/shaft.gdshader")
+	beam.set_shader_parameter("amount", 0.03)
+	return {"r": rng, "t": 0.0, "flick": [], "flame": [], "sky_l": [], "sky_m": [[sky, 2.5]], "shaft": [[beam, 0.03]],
 		"sky": sky, "beam": beam, "drips": [], "drip": 3.0, "big": Sfx.has("water_drip_big"), "crackle": []}
 
 ## A caged bulb: on an angle bracket out of a wall (mount: the way to the wall) or on a cord (mount UP).
@@ -2474,8 +2540,7 @@ func _coll_run(n: Node3D, fx: Dictionary) -> void:
 		for e in fx["sky_m"]:
 			(e[0] as StandardMaterial3D).emission_energy_multiplier = float(e[1]) * f
 		for e in fx["shaft"]:
-			var m: StandardMaterial3D = e[0]
-			m.albedo_color = Color(m.albedo_color, float(e[1]) * f)
+			(e[0] as ShaderMaterial).set_shader_parameter("amount", float(e[1]) * f)
 		fx["drip"] = float(fx["drip"]) - 0.5
 		if float(fx["drip"]) <= 0.0:
 			fx["drip"] = randf_range(2.0, 7.0)
@@ -3013,19 +3078,19 @@ func _camp_chunk(st: SurfaceTool, a: Vector2, dir: Vector2, side: Vector2, q: Re
 	for k in 4:
 		var p0: Vector2 = corners[k]
 		var p1: Vector2 = corners[(k + 1) % 4]
-		pts.append(p0 + (mid - p0).normalized() * _r.randf_range(0.05, 0.22))
+		pts.append(p0 + (mid - p0).normalized() * _r.randf_range(0.03, 0.13))
 		for f in [0.33, 0.67]:
 			var e := p0.lerp(p1, f + _r.randf_range(-0.12, 0.12))
-			pts.append(e + (mid - e).normalized() * _r.randf_range(0.03, 0.1))
+			pts.append(e + (mid - e).normalized() * _r.randf_range(0.01, 0.05))
 	var roll := _r.randf()
 	var lift := _r.randf_range(0.012, 0.028)
 	var tilt := Vector2(_r.randf_range(-0.02, 0.02), _r.randf_range(-0.02, 0.02))
 	var hue := _r.randf()
-	var base := Color(0.80, 0.78, 0.74).lerp(Color(0.82, 0.72, 0.6), hue) * _r.randf_range(0.7, 1.05)
-	var rim := base * Color(0.62, 0.66, 0.46)          # dirt and moss gather in the cracks
+	var base := Color(0.6, 0.59, 0.57).lerp(Color(0.64, 0.58, 0.5), hue) * _r.randf_range(0.75, 1.05)
+	var rim := base * Color(0.8, 0.78, 0.7)            # dirt gathers at the cracks (a little: a green rim made every piece a cushion)
 	if roll < 0.22:                                   # sunk: the earth has come over its edges
 		lift = _r.randf_range(-0.022, 0.0)
-		rim = base * Color(0.5, 0.5, 0.36)
+		rim = base * Color(0.62, 0.6, 0.5)
 	elif roll < 0.32:                                 # heaved up by a root
 		lift = _r.randf_range(0.035, 0.06)
 		tilt *= 3.5
