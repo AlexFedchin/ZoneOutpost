@@ -28,6 +28,7 @@ var w                                           # the World
 var sites := {"guards": [], "caches": [], "notes": [], "arts": [], "anoms": []}
 var spots: Array = []                           # dirt patches for the ground
 var flats: Array = []                           # levelled plots for the ground
+var hollows: Array = []                         # bowls pressed into the ground (the bog's pools)
 var _r := RandomNumberGenerator.new()
 var _water: StandardMaterial3D
 var _tr := RandomNumberGenerator.new()          # the train's own dice for what it added later (_r's stay as they were)
@@ -80,6 +81,8 @@ func plan() -> void:
 		w._blocked.append(Rect2(p.x - 11, p.y - 11, 22, 22))
 		spots.append([p, 7.0])
 	w._ragged.append([Rect2(CHURCH.x - 46, CHURCH.z - 40, 92, 80), 12.0])        # (the bog's edge: the forest comes and goes)
+	for e in CHURCH_POOLS:                                                    # the bog's pools, filled with water by _church_bog
+		hollows.append([Vector2(e.x, e.y), e.z, e.w])
 	# the collector: a strip levelled along it (no ground pokes into the tunnel), a path to the pump house
 	flats.append([Vector3(63.5, 0, -183), Vector2(9, 70), 0.0])
 	w._street(Vector2(64, -80), Vector2(61, -110), 3.4, "drive")
@@ -1172,6 +1175,7 @@ func _train_life(n: Node3D) -> void:
 
 # ============================================================ the church on the bog
 func _church() -> void:
+	var dice := [_r.state, w.rng.state, w.rh.state]      # (the church's dice are its own: what is built after it stays as it was)
 	var n: Node3D = w._node(Vector3.ZERO, 0, "Church")
 	n.set_meta("label", "Church")
 	var c := _on(CHURCH)
@@ -1185,51 +1189,18 @@ func _church() -> void:
 		elif k is MeshInstance3D and k.mesh is BoxMesh and absf(k.position.y - 3.35) < 0.02 and (k.mesh as BoxMesh).size.y < 0.15:
 			k.queue_free()                               # nor a ceiling over the nave (Interiors._church covers the sanctuary)
 	_no_patch(ch, Vector2(6.8, 7.8), 0.35)
+	_church_roof(ch)
 	var sz := Vector3(14.0, 12.0, 12.0)
 	for e in [[Vector3(-155.75, 2.2, 210.35), Vector3(1.1, 4.4, 4.7)], [Vector3(-155.75, 2.2, 217.65), Vector3(1.1, 4.4, 4.7)],
 			[Vector3(-149.0, 2.2, 208.3), Vector3(14.0, 4.4, 1.0)], [Vector3(-149.0, 2.2, 219.7), Vector3(14.0, 4.4, 1.0)], [Vector3(-142.3, 2.2, 214.0), Vector3(1.0, 4.4, 12.4)]]:
 		w._solid(c + e[0] - Vector3(CHURCH.x, 0, CHURCH.z), e[1])     # the ruin's own walls, outside the room's
 	Sfx.source(n, "bells_far", -16.0, 8.0, c + Vector3(-4.0, 12.0, -1.0))
-	# the bog all round: black water in the hollows, reeds, drowned trees
-	var grey := {"tint": Color(0.5, 0.48, 0.44), "bright": 0.7, "moss": 0.3}
-	for k in 16:
-		var a := _r.randf() * TAU
-		var d := _r.randf_range(18.0, 34.0)
-		var q := c + Vector3(cos(a) * d, 0, sin(a) * d * 0.85)
-		if Vector2(q.x, q.z).distance_to(Vector2(-136, 210)) < 7.0:
-			continue                                 # the track comes in from the north-east
-		var r := _r.randf_range(2.5, 5.5)
-		w._patch(q, r * 1.3, Color(0.06, 0.065, 0.045, 0.7), 0.0, 0.04)      # wet ground round it
-		w._patch(q, r, Color(0.015, 0.02, 0.014, 0.95), 0.0, 0.05)           # and the black water
-		for j in _r.randi_range(3, 6):
-			var b := _r.randf() * TAU
-			w.put("reeds", w._o(_r.randf_range(1.3, 2.0), "y", {"tint": Color(0.75, 0.68, 0.5), "sway": true, "gi": false}), (q + Vector3(cos(b), 0, sin(b)) * r * _r.randf_range(0.7, 1.1)) * WorldScript_FLAT(), _r.randf() * 360.0, false)
-		if k % 3 == 0:
-			var t: String = w.dead_tree(_r)
-			w.put(t, w.tree_o(t, _r.randf_range(4.5, 7.5), grey), (q + Vector3(_r.randf_range(-2, 2), 0, _r.randf_range(-2, 2))) * WorldScript_FLAT(), _r.randf() * 360.0, false)
+	_church_door(ch)
+	# the bog all round: peat water in the hollows plan() pressed into the ground, reeds, drowned trees
+	_church_bog(n)
 	# the graveyard east of the church
 	var yard := c + Vector3(22.0, 0, 0)
-	var crosses := ["pCube39", "polySurface7", "pCube47"]
-	var earth := Game.flat(Color(0.12, 0.1, 0.07), 1.0)
-	for i in 5:
-		for j in 4:
-			if _r.randf() < 0.18:
-				continue
-			var g: Vector3 = yard + Vector3(i * 2.6 - 5.2 + _r.randf_range(-0.3, 0.3), 0, j * 3.2 - 4.8 + _r.randf_range(-0.3, 0.3))
-			var mound := MeshInstance3D.new()
-			var sm := SphereMesh.new()
-			sm.radius = 0.5
-			sm.height = 1.0
-			sm.radial_segments = 8
-			sm.rings = 4
-			mound.mesh = sm
-			mound.material_override = earth
-			mound.scale = Vector3(0.9, 0.28, 1.9)
-			mound.position = _on(g + Vector3(0, 0, 0.9), -0.02)
-			n.add_child(mound)
-			w.put("grave_props", w._o(1.5, "y", {"pick": crosses[(i + j) % 3], "dirt": 0.8, "moss": 0.4}), g * WorldScript_FLAT(), _r.randf_range(-12, 12), false, Vector3(_r.randf_range(-0.12, 0.12), 0, _r.randf_range(-0.15, 0.15)))
-			if (i * 4 + j) % 5 == 1:
-				w.put("grave_fence", w._o(2.2, "x", {"tint": Color(0.3, 0.26, 0.22), "rust": 1.0, "dirt": 0.8}), (g + Vector3(0, 0, -0.4)) * WorldScript_FLAT(), 0.0, false)
+	_church_graves(n, yard)
 	# the porch burns: fire anomalies at the west door, a glass ember between them
 	var porch := c + Vector3(-7.7, 0, 0)               # in front of the west door
 	for e in [Vector3(0, 0, -2.6), Vector3(-2.2, 0, 1.8)]:
@@ -1247,6 +1218,509 @@ func _church() -> void:
 		"mobs": [["husk", 3]], "spots": [_on(yard + Vector3(-3, 0, -3)), _on(yard + Vector3(3, 0, 2)), _on(yard + Vector3(0, 0, 6))]})
 	w._place("out_church", _on(porch + Vector3(-4.0, 0, 0)), "the church on the bog", 34.0)          # (at its door: the church itself is solid)
 	_church_dress(n, c, sz, yard)
+	# crows round the tower, frogs, the bittern, the birds in the nave (church_life.gd)
+	var life = load("res://scripts/church_life.gd").new()
+	life.name = "Life"
+	life.tower = ch.global_transform * Vector3(-0.5, 12.5, 4.5)
+	life.yard = _on(yard, 0.0)
+	life.nave = ch.global_transform * Vector3(Interiors.CHURCH_HOLE.x, 0.05, Interiors.CHURCH_HOLE.y)
+	life.nave_box = Vector3(6.5, 3.2, 6.0)
+	life.reeds = _church_reeds
+	for p in _pools:
+		if float(p[1]) >= 7.5:
+			life.pools.append([Vector3(p[0].x, p[2], p[0].y), p[1]])
+	n.add_child(life)
+	_r.state = dice[0]
+	w.rng.state = dice[1]
+	w.rh.state = dice[2]
+
+## The bog's pools (plan() presses them into the ground: x, z, radius, depth). Shallow: you wade, you don't swim.
+const CHURCH_POOLS := [Vector4(-146, 193, 7.5, 0.5), Vector4(-167, 199, 7.0, 0.5), Vector4(-177, 215, 8.5, 0.55), Vector4(-168, 234, 7.5, 0.5),
+	Vector4(-149, 238, 8.0, 0.55), Vector4(-129, 237, 6.0, 0.45), Vector4(-110, 214, 5.0, 0.45), Vector4(-158, 186, 4.0, 0.4)]
+## The boardwalks: one from the track over the north pool round to the porch, one from the porch west over the bog.
+const CHURCH_WALKS := [[Vector2(-132.5, 202.5), Vector2(-140.0, 197.5), Vector2(-150.0, 196.5), Vector2(-156.5, 201.5), Vector2(-160.5, 208.0), Vector2(-161.0, 211.0)],
+	[Vector2(-163.0, 213.5), Vector2(-169.0, 218.0), Vector2(-176.5, 221.5), Vector2(-186.0, 219.5)]]
+## A tree come down across the churchyard's east fence: its two ends.
+const CHURCH_FALLEN := [Vector2(-114.0, 221.0), Vector2(-127.0, 216.5)]
+var _pools: Array = []                  # [centre Vector2, radius, the water's level], once the ground is made
+var _church_reeds: Array = []           # where reeds stand (the bittern calls from them)
+
+## The water's level at (x, z) if there is water there (a pool, and the ground under its level), else -INF.
+func _church_water(x: float, z: float) -> float:
+	for p in _pools:
+		if Vector2(x, z).distance_to(p[0]) < float(p[1]) * 1.5 and w.ground.at(x, z) < float(p[2]):
+			return p[2]
+	return -INF
+
+func _church_on_walk(q: Vector2, r: float) -> bool:
+	for walk in CHURCH_WALKS:
+		for i in walk.size() - 1:
+			if Geometry2D.get_closest_point_to_segment(q, walk[i], walk[i + 1]).distance_to(q) < r:
+				return true
+	return false
+
+## The roof over the middle of the nave has fallen in, and the floor of the dome's drum with it: cut out of the scan
+## (building space: +Z west; the scan's roof lies at 4.1 m, the drum's floor at 3.7 between z -6 and -1, the tower
+## from z 3). The hole's edge is ragged: it follows the scan's own triangles.
+func _church_roof(b: Node3D) -> void:
+	var hole: Vector2 = Interiors.CHURCH_HOLE
+	for mi in b.get_children():
+		if not (mi is MeshInstance3D) or not (mi.mesh is ArrayMesh) or mi.mesh.get_surface_count() == 0 or mi.get_surface_override_material(0) == null:
+			continue
+		var src: ArrayMesh = mi.mesh
+		var out := ArrayMesh.new()
+		var mats: Array[Material] = []
+		var cut := 0
+		for si in src.get_surface_count():
+			var a := src.surface_get_arrays(si)
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+			var keep := PackedInt32Array()
+			for t in range(0, idx.size(), 3):
+				var p0: Vector3 = mi.transform * v[idx[t]]
+				var p1: Vector3 = mi.transform * v[idx[t + 1]]
+				var p2: Vector3 = mi.transform * v[idx[t + 2]]
+				var m := (p0 + p1 + p2) / 3.0
+				var lo := minf(p0.y, minf(p1.y, p2.y))
+				var hi := maxf(p0.y, maxf(p1.y, p2.y))
+				var jag := 1.0 + 0.22 * sin(m.x * 4.1 + m.z * 2.3) * cos(m.z * 3.7 - m.x * 1.3)
+				var e := Vector2((m.x - hole.x) / 3.6, (m.z - hole.y) / 2.2).length() * jag
+				var nave := lo > 3.3 and hi < 4.7 and e < 1.0
+				var drum := lo > 3.3 and hi < 3.95 and m.x > -3.6 and m.x < 2.6 and m.z > -6.3 and m.z < -0.6
+				if nave or drum:
+					cut += 1
+					continue
+				keep.append(idx[t])
+				keep.append(idx[t + 1])
+				keep.append(idx[t + 2])
+			if keep.is_empty():
+				continue
+			a[Mesh.ARRAY_INDEX] = keep
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+			mats.append(mi.get_surface_override_material(si))
+		if cut == 0:
+			continue
+		mi.mesh = out
+		for si in mats.size():
+			mi.set_surface_override_material(si, mats[si])
+
+## The west door, in the cut World.building makes through the scan (2.6 x 2.5 at x 0, z 6.2): brick jambs and a
+## round arch inside it, and the old double door, plank leaves on iron straps: one hangs open on its last hinge, the
+## other lies torn off in the porch.
+func _church_door(ch: Node3D) -> void:
+	var brick := Game.mat("Bricks060", 1.6, Color(0.42, 0.32, 0.28))
+	var zc := 6.45                                       # (the jambs reach through the scan's wall: z 5.75..7.15)
+	for sx in [-1.0, 1.0]:
+		w.box(ch, Vector3(sx * 1.15, 1.25, zc), Vector3(0.3, 2.5, 1.4), brick)
+		var y := 1.5
+		while y < 2.5:
+			var half := sqrt(maxf(0.0, 1.0 - pow(y + 0.0625 - 1.5, 2.0)))      # the arch: a half circle of 1 m
+			w.box(ch, Vector3(sx * (half + (1.3 - half) / 2.0), y + 0.0625, zc), Vector3(1.3 - half + 0.02, 0.13, 1.4), brick, false)
+			y += 0.125
+	var hang := _church_leaf(ch, 1.0)
+	hang.position = Vector3(-1.0, 0.04, 7.2)
+	hang.basis = Basis(Vector3.UP, deg_to_rad(-104.0)) * Basis(Vector3.RIGHT, 0.05) * Basis(Vector3.BACK, -0.035)
+	w._solid(ch.global_transform * (hang.transform * Vector3(0.5, 1.2, 0.03)), Vector3(1.0, 2.4, 0.08), ch.global_basis * hang.basis)
+	var torn := _church_leaf(ch, -1.0)
+	torn.position = Vector3(1.0, 0.08, 10.2)
+	torn.basis = Basis(Vector3.UP, 0.55) * Basis(Vector3.RIGHT, -PI / 2.0 + 0.1) * Basis(Vector3.BACK, 0.05)
+
+## One leaf of the church door: upright planks cut to the arch, iron straps across, its hinge side at x 0 and the
+## leaf along +x (side -1: along -x).
+func _church_leaf(parent: Node3D, side: float) -> Node3D:
+	var leaf := Node3D.new()
+	parent.add_child(leaf)
+	var plank := Game.mat("Planks033B", 1.0, Color(0.36, 0.29, 0.23))
+	var k := 0
+	while k < 7:
+		var u := 0.07 + k * 0.143
+		var top := 1.5 + sqrt(maxf(0.0, 1.0 - pow(1.0 - u, 2.0))) - 0.04
+		if k == 5 and side < 0.0:
+			top -= 0.45                                     # split off when it was torn down
+		w.box(leaf, Vector3(u * side, top / 2.0, 0), Vector3(0.138, top, 0.05), plank, false, Vector3(0, 0, _r.randf_range(-0.4, 0.4)))
+		k += 1
+	for y in [0.35, 1.2, 1.95]:
+		var reach := 0.98 if y < 1.9 else 0.72
+		w.box(leaf, Vector3(reach / 2.0 * side, y, 0.034), Vector3(reach, 0.055, 0.014), w.m_rust, false)
+		w.box(leaf, Vector3(0.02 * side, y, 0.0), Vector3(0.05, 0.075, 0.075), w.m_rust, false)     # the hinge's eye
+	w.box(leaf, Vector3(0.82 * side, 1.05, 0.05), Vector3(0.05, 0.12, 0.03), w.m_rust, false)       # the ring's plate
+	return leaf
+
+## The bog round the church: the pools filled with peat water, mud round them, reeds and cattails at the edges,
+## sedge tussocks, birches drowned standing in the water, trunks fallen into it. Keeps clear of the boardwalks.
+func _church_bog(n: Node3D) -> void:
+	var sh := load("res://shaders/bogwater.gdshader") as Shader
+	var grey := {"tint": Color(0.5, 0.48, 0.44), "bright": 0.7, "moss": 0.3}
+	var reed_o := {"tint": Color(0.75, 0.68, 0.5), "sway": true, "gi": false}
+	var tuft: Dictionary = w._o(0.75, "y", {"pick": "Medium_bush_1", "sway": true, "gi": false, "shadow": false, "sat": 0.75, "bright": 0.8})
+	var hump_m := Game.mat("Moss002", 0.8, Color(0.42, 0.42, 0.3))
+	var hump := SphereMesh.new()
+	hump.radius = 0.34
+	hump.height = 0.4
+	hump.radial_segments = 10
+	hump.rings = 4
+	for i in CHURCH_POOLS.size():
+		var e: Vector4 = CHURCH_POOLS[i]
+		var c2 := Vector2(e.x, e.y)
+		# the water stands a little under the lowest point of the rim (rays out from the middle)
+		var level := INF
+		for k in 32:
+			var dir := Vector2.from_angle(TAU * k / 32.0)
+			var top := -INF
+			var t := 0.3 * e.z
+			while t < 1.7 * e.z:
+				top = maxf(top, w.ground.at(c2.x + dir.x * t, c2.y + dir.y * t))
+				t += 0.5
+			level = minf(level, top)
+		level = maxf(level - 0.07, w.ground.at(c2.x, c2.y) + 0.15)
+		_pools.append([c2, e.z, level])
+		var mi := MeshInstance3D.new()
+		var pm := PlaneMesh.new()
+		pm.size = Vector2.ONE * e.z * 3.0
+		mi.mesh = pm
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		m.set_shader_parameter("noise_tex", Kit.noise())
+		m.set_shader_parameter("centre", c2)
+		m.set_shader_parameter("radius", e.z)
+		m.set_shader_parameter("duckweed", _r.randf_range(0.25, 0.85))
+		mi.material_override = m
+		mi.position = Vector3(c2.x, level, c2.y)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visibility_range_end = 300.0
+		n.add_child(mi)
+		w._patch(Vector3(c2.x, 0, c2.y), e.z * 1.45, Color(0.05, 0.04, 0.028, 0.7), 0.0, 0.03)    # black wet mud to past the rim
+		# round the edge, where the water thins out: reeds, cattails, tussocks of sedge
+		for k in 26:
+			var dir := Vector2.from_angle(TAU * (k + _r.randf_range(-0.35, 0.35)) / 26.0)
+			var t := 0.25 * e.z
+			while t < 1.6 * e.z and w.ground.at(c2.x + dir.x * t, c2.y + dir.y * t) < level - 0.1:
+				t += 0.25
+			var q := c2 + dir * (t + _r.randf_range(-0.9, 0.3))
+			if _church_on_walk(q, 1.3):
+				continue
+			var roll := _r.randf()
+			if roll < 0.42:
+				for j in _r.randi_range(2, 4):
+					var p := q + Vector2.from_angle(_r.randf() * TAU) * _r.randf_range(0.1, 0.7)
+					w.put("reeds", w._o(_r.randf_range(1.3, 2.1), "y", reed_o), Vector3(p.x, 0, p.y), _r.randf() * 360.0, false)
+				_church_reeds.append(_on(Vector3(q.x, 0, q.y)))
+			elif roll < 0.68:
+				for j in _r.randi_range(3, 6):
+					var p := q + Vector2.from_angle(_r.randf() * TAU) * _r.randf_range(0.05, 0.6)
+					w.put("cattail", w._o(_r.randf_range(1.3, 1.9), "y", reed_o), Vector3(p.x, 0, p.y), _r.randf() * 360.0, false, Vector3(_r.randf_range(-0.1, 0.1), 0, _r.randf_range(-0.1, 0.1)))
+				_church_reeds.append(_on(Vector3(q.x, 0, q.y)))
+			elif roll < 0.88:
+				var top := maxf(w.ground.at(q.x, q.y), level - 0.04)
+				var hm := MeshInstance3D.new()
+				hm.mesh = hump
+				hm.material_override = hump_m
+				hm.position = Vector3(q.x, top - 0.04, q.y)
+				hm.scale = Vector3(_r.randf_range(0.8, 1.3), _r.randf_range(0.7, 1.1), _r.randf_range(0.8, 1.3))
+				hm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				n.add_child(hm)
+				w.put("tallgrass", tuft, Vector3(q.x, top + 0.1, q.y), _r.randf() * 360.0, false)
+		# birches that drowned standing when the water came up; a few other dead trunks
+		for k in (2 if e.z > 6.5 else 1):
+			var q := c2 + Vector2.from_angle(_r.randf() * TAU) * e.z * _r.randf_range(0.15, 0.55)
+			if _church_on_walk(q, 2.2):
+				continue
+			if _r.randf() < 0.65:
+				w.put("birches", w._o(_r.randf_range(4.5, 9.0), "y", {"pick": "birch-%d" % _r.randi_range(1, 4), "skip": ["leaves"], "moss": 0.5, "dirt": 0.3, "sat": 0.6}),
+					Vector3(q.x, 0, q.y), _r.randf() * 360.0, false, Vector3(_r.randf_range(-0.14, 0.14), 0, _r.randf_range(-0.14, 0.14)))
+			else:
+				var tr: String = w.dead_tree(_r)
+				w.put(tr, w.tree_o(tr, _r.randf_range(4.5, 7.5), grey), Vector3(q.x, 0, q.y), _r.randf() * 360.0, false)
+			w._solid(_on(Vector3(q.x, 0, q.y), 1.5), Vector3(0.3, 3.0, 0.3))
+	# trunks fallen into the two biggest pools, half under the water
+	for i in [2, 4]:
+		var p: Array = _pools[i]
+		var q: Vector2 = p[0] + Vector2.from_angle(_r.randf() * TAU) * 1.5
+		w.put("fallentree", w._o(_r.randf_range(7.0, 9.0), "z", {"moss": 1.0, "dirt": 0.6}), Vector3(q.x, float(p[2]) - 0.12, q.y), _r.randf_range(0.0, 360.0), false, Vector3(0.04, 0, -0.05))
+
+## The churchyard: rows of graves, most sunk and grassed over, crosses leaning or fallen, some kept up longer (a
+## railing, a headstone, an enamel photograph), a few Soviet obelisks with their stars; lilac and elder grown up.
+func _church_graves(n: Node3D, yard: Vector3) -> void:
+	var crosses := ["pCube39", "polySurface7", "pCube47"]
+	var earth := Game.mat("Ground037", 1.4, Color(0.5, 0.44, 0.37))
+	var turf := Game.mat("Grass004", 1.2, Color(0.5, 0.48, 0.38))
+	var stone := Game.mat("Concrete042C", 0.8, Color(0.55, 0.53, 0.5))
+	var rail := {"tint": Color(0.3, 0.26, 0.22), "rust": 1.0, "dirt": 0.8}
+	var gates: Array[Vector2] = [Vector2(yard.x - 3.4, yard.z - 6.5), Vector2(yard.x - 7.0, yard.z - 3.5)]
+	var hump := SphereMesh.new()
+	hump.radius = 0.5
+	hump.height = 1.0
+	hump.radial_segments = 10
+	hump.rings = 5
+	var photo := 0
+	for i in 5:
+		for j in 4:
+			if _r.randf() < 0.18:
+				continue
+			var g: Vector3 = yard + Vector3(i * 2.6 - 5.2 + _r.randf_range(-0.3, 0.3), 0, j * 3.2 - 4.8 + _r.randf_range(-0.3, 0.3))
+			var g2 := Vector2(g.x, g.z)
+			if g2.distance_to(gates[0]) < 2.8 or g2.distance_to(gates[1]) < 2.8 or Geometry2D.get_closest_point_to_segment(g2, CHURCH_FALLEN[0], CHURCH_FALLEN[1]).distance_to(g2) < 1.2:
+				continue                                  # (clear of the gate and of the fallen tree)
+			var age := _r.randf()                          # how far gone: sunk, grassed over, the cross down
+			var mound := MeshInstance3D.new()
+			mound.mesh = hump
+			mound.material_override = turf if age > 0.4 else earth
+			mound.scale = Vector3(0.95, 0.3 if age < 0.4 else (0.16 if age < 0.75 else 0.07), 1.95)
+			mound.rotation.y = _r.randf_range(-0.1, 0.1)
+			mound.position = _on(g + Vector3(0, 0, 0.95), -0.03 if age < 0.75 else -0.02)
+			n.add_child(mound)
+			if age > 0.75:                                 # sunk: a hollow where the coffin gave way
+				w._patch(g + Vector3(0, 0, 0.95), 0.75, Color(0.04, 0.035, 0.025, 0.55), 0.0, 0.02)
+			var kind := (i * 4 + j) % 7
+			if kind == 0 or kind == 4:
+				_church_obelisk(n, g, _r.randf_range(-5, 5), photo)
+				photo += 1
+			elif kind == 2:
+				var yaw := _r.randf_range(-6, 6)
+				var lean := Basis(Vector3.UP, deg_to_rad(yaw)) * Basis(Vector3.RIGHT, _r.randf_range(-0.12, 0.05))
+				var base := _on(g, -0.15)
+				var slab: MeshInstance3D = w.box(n, base + lean * Vector3(0, 0.45, 0), Vector3(0.52, 0.9, 0.09), stone, false)
+				slab.basis = lean
+				_church_plate(n, base + lean * Vector3(0, 0.62, -0.05), lean * Basis(Vector3.UP, PI), photo)
+				photo += 1
+			else:
+				var tilt := Vector3(_r.randf_range(-0.08, 0.08), 0, _r.randf_range(-0.1, 0.1))
+				if age > 0.82:
+					w.put("grave_props", w._o(1.5, "y", {"pick": crosses[(i + j) % 3], "dirt": 0.9, "moss": 0.8}), _on(g + Vector3(0.2, 0, 0.6), 0.06), _r.randf_range(-30, 30), false, Vector3(-1.5, 0, 0))
+					continue
+				if age > 0.5:
+					tilt = Vector3(_r.randf_range(-0.35, 0.3), 0, _r.randf_range(-0.3, 0.3))
+				w.put("grave_props", w._o(1.5, "y", {"pick": crosses[(i + j) % 3], "dirt": 0.8, "moss": 0.4 + age * 0.4}), g * WorldScript_FLAT(), _r.randf_range(-12, 12), false, tilt)
+			if (i * 4 + j) % 5 == 1 or kind == 2:            # a low railing round it, a side or two gone
+				for s in [[Vector3(0, 0, -0.3), 0.0, 1.3], [Vector3(0, 0, 2.2), 0.0, 1.3], [Vector3(-0.68, 0, 0.95), 90.0, 2.5], [Vector3(0.68, 0, 0.95), 90.0, 2.5]]:
+					if _r.randf() < 0.2:
+						continue
+					var fall := Vector3(_r.randf_range(-0.06, 0.06), 0, 0) if _r.randf() < 0.8 else Vector3(_r.randf_range(0.5, 1.1), 0, 0)
+					w.put("grave_fence", w._o(s[2], "x", rail), (g + s[0]) * WorldScript_FLAT(), s[1], false, fall)
+	# lilac and elder grown up along the fence and between the graves
+	var leaf := {"sway": true, "gi": false, "moss": 0.0, "dirt": 0.25, "sat": 0.7, "shadow": true}
+	for e in [[Vector3(-5.8, 0, 6.2), "DeciduousShrub_", 2.8], [Vector3(5.6, 0, -5.2), "DeciduousShrub_", 2.4], [Vector3(6.2, 0, 5.8), "RaspberryShrub", 1.9],
+			[Vector3(-1.4, 0, 6.6), "RaspberryShrub", 1.6], [Vector3(8.5, 0, 1.5), "DeciduousShrub_", 3.0], [Vector3(-8.6, 0, 3.4), "HollyShrub", 1.7]]:
+		w.put("forestpack", w._o(e[2], "y", leaf.merged({"pick": e[1]})), (yard + e[0]) * WorldScript_FLAT(), _r.randf() * 360.0, false)
+	# the tree that came down across the east fence in a storm
+	var fd: Vector2 = CHURCH_FALLEN[1] - CHURCH_FALLEN[0]
+	var fm: Vector2 = (CHURCH_FALLEN[0] + CHURCH_FALLEN[1]) / 2.0
+	w.put("fallentree", w._o(fd.length() * 0.85, "z", {"moss": 1.0, "sink": 0.1}), Vector3(fm.x, 0, fm.y), rad_to_deg(atan2(fd.x, fd.y)), false)
+	w._solid(_on(Vector3(fm.x, 0, fm.y), 0.35), Vector3(0.6, 0.7, fd.length() * 0.8), Basis(Vector3.UP, atan2(fd.x, fd.y)))
+
+## A Soviet grave marker: a tapering pyramid of painted sheet iron on a concrete plinth, a red star on top, an enamel
+## photograph on its face (towards -Z, the way in).
+func _church_obelisk(n: Node3D, g: Vector3, yaw: float, k: int) -> void:
+	var base := _on(g)
+	var o: Node3D = w._node(base, yaw, "Obelisk")
+	o.rotation.x = _r.randf_range(-0.05, 0.05)
+	o.rotation.z = _r.randf_range(-0.05, 0.05)
+	w.box(o, Vector3(0, 0.07, 0), Vector3(0.52, 0.2, 0.52), Game.mat("Concrete042C", 0.8, Color(0.5, 0.49, 0.46)), false)
+	var paint := Game.mat("Rust009", 0.7, Color(0.62, 0.68, 0.74) if k % 2 == 0 else Color(0.55, 0.62, 0.55))
+	var p := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.bottom_radius = 0.24
+	cm.top_radius = 0.07
+	cm.height = 1.25
+	cm.radial_segments = 4
+	cm.rings = 1
+	p.mesh = cm
+	p.material_override = paint
+	p.position = Vector3(0, 0.17 + 0.625, 0)
+	p.rotation.y = PI / 4.0
+	o.add_child(p)
+	w.cyl(o, Vector3(0, 1.48, 0), 0.008, 0.12, w.m_rust, false)
+	var st := MeshInstance3D.new()
+	st.mesh = _church_star()
+	var red := StandardMaterial3D.new()
+	red.albedo_color = Color(0.42, 0.09, 0.06)
+	red.roughness = 0.55
+	red.cull_mode = BaseMaterial3D.CULL_DISABLED
+	st.material_override = red
+	st.position = Vector3(0, 1.6, 0)
+	st.rotation.y = _r.randf_range(-0.3, 0.3)
+	o.add_child(st)
+	var y := 0.78
+	var face := (0.24 + (0.07 - 0.24) * (y - 0.17) / 1.25) * 0.7071 + 0.006
+	_church_plate(o, Vector3(0, y, -face), Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, -atan2(0.17 * 0.7071, 1.25)), k, true)
+	w._solid(base + Vector3(0, 0.6, 0), Vector3(0.4, 1.2, 0.4))
+
+## A five-pointed star, flat, 0.25 m across, facing ±Z.
+var _star: ArrayMesh
+func _church_star() -> ArrayMesh:
+	if _star:
+		return _star
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for side in [1.0, -1.0]:
+		st.set_normal(Vector3(0, 0, side))
+		for k in 10:
+			var a0 := PI / 2.0 + TAU * k / 10.0
+			var a1 := PI / 2.0 + TAU * (k + 1) / 10.0
+			var r0 := 0.125 if k % 2 == 0 else 0.05
+			var r1 := 0.05 if k % 2 == 0 else 0.125
+			var v := [Vector3(0, 0, 0.012 * side), Vector3(cos(a0) * r0, sin(a0) * r0, 0.006 * side), Vector3(cos(a1) * r1, sin(a1) * r1, 0.006 * side)]
+			for i in ([0, 1, 2] if side > 0.0 else [0, 2, 1]):
+				st.add_vertex(v[i])
+	_star = st.commit()
+	return _star
+
+## An enamel photograph (an oval 11 x 14 cm) at `at` facing along the basis' +Z; local: in the parent's space.
+func _church_plate(parent: Node3D, at: Vector3, bs: Basis, k: int, local := false) -> void:
+	var mi := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(0.11, 0.14)
+	mi.mesh = q
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/enamel.gdshader")
+	m.set_shader_parameter("photo", Game.tex("res://assets/ui/photo%d.jpg" % (k % 6 + 1)))
+	m.set_shader_parameter("noise_tex", Kit.noise())
+	m.set_shader_parameter("seed", k * 0.37)
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 30.0
+	parent.add_child(mi)
+	if local:
+		mi.transform = Transform3D(bs, at)
+	else:
+		mi.global_transform = Transform3D(bs, at)
+
+## A churchyard gate post: old soft brick, the lime render mostly flaked off, its top courses crumbled, moss.
+func _church_post(n: Node3D, at: Vector3) -> void:
+	var brick := Game.mat("Bricks060", 1.4, Color(0.44, 0.33, 0.28))
+	var lime := Game.mat("Plaster007", 0.8, Color(0.74, 0.71, 0.64))
+	var moss := Game.mat("Moss002", 0.5, Color(0.62, 0.68, 0.5))
+	var g := _on(at, -0.05)
+	var p: Node3D = w._node(g, _r.randf_range(-5, 5), "Gate post")
+	p.rotation.x = _r.randf_range(-0.03, 0.03)
+	p.rotation.z = _r.randf_range(-0.045, 0.045)
+	w.box(p, Vector3(0, 0.5, 0), Vector3(0.38, 1.0, 0.38), brick, false)
+	w.box(p, Vector3(0.03, 1.05, -0.02), Vector3(0.31, 0.12, 0.33), brick, false, Vector3(0, 0, 4))
+	w.box(p, Vector3(-0.07, 1.14, 0.05), Vector3(0.17, 0.07, 0.2), brick, false, Vector3(0, 23, -7))
+	for k in 4:                                          # what is left of the render, a patch on each face
+		var face := Basis(Vector3.UP, PI / 2.0 * k)
+		var h := _r.randf_range(0.25, 0.7)
+		var y := _r.randf_range(0.15, 0.95 - h / 2.0)
+		var mi: MeshInstance3D = w.box(p, face * Vector3(_r.randf_range(-0.08, 0.08), y, 0.194), Vector3(_r.randf_range(0.12, 0.3), h, 0.012), lime, false)
+		mi.basis = face
+	w.box(p, Vector3(0.02, 1.1, 0), Vector3(0.3, 0.03, 0.3), moss, false, Vector3(0, 0, 3))
+	w.box(p, Vector3(0, 0.03, 0), Vector3(0.46, 0.07, 0.46), moss, false)
+	w._solid(g + Vector3(0, 0.55, 0), Vector3(0.38, 1.1, 0.38))
+
+## The gate's one leaf: a rusty frame of bars hanging open from its top hinge only, its far corner down in the grass.
+func _church_gate(n: Node3D, hinge: Vector3, yaw: float) -> void:
+	var g := _on(hinge)
+	var leaf: Node3D = w._node(g, 0.0, "Gate leaf")
+	leaf.basis = Basis(Vector3.UP, deg_to_rad(yaw)) * Basis(Vector3.BACK, -0.14) * Basis(Vector3.RIGHT, 0.05)
+	var r: Material = w.m_rust
+	for y in [0.18, 0.62, 1.02]:
+		w.box(leaf, Vector3(0.62, y, 0), Vector3(1.24, 0.035, 0.03), r, false)
+	var x := 0.0
+	while x < 1.25:
+		w.box(leaf, Vector3(x, 0.62, 0), Vector3(0.018, 0.92 if x > 0.01 and x < 1.2 else 0.98, 0.018), r, false)
+		w.box(leaf, Vector3(x, 1.1, 0), Vector3(0.03, 0.06, 0.012), r, false, Vector3(0, 0, 45))     # a spike on each bar
+		x += 0.124
+	w.box(leaf, Vector3(0.62, 0.4, 0), Vector3(1.25, 0.025, 0.02), r, false, Vector3(0, 0, 19))      # the brace
+	w._solid(g + leaf.basis * Vector3(0.62, 0.6, 0), Vector3(1.24, 0.9, 0.06), leaf.basis)
+
+## The wayside cross where the track meets the bog: Orthodox (a short bar above the arms, the foot bar slanting up
+## on the right hand of the crucified), adzed oak beams gone silver, a little gabled roof over its head, an
+## embroidered towel over each arm, plastic flowers in a jar at its foot.
+func _church_cross(n: Node3D, at: Vector3, yaw: float) -> void:
+	var oak := Game.mat("Planks037A", 0.8, Color(0.52, 0.5, 0.46))
+	var g := _on(at)
+	var x: Node3D = w._node(g, yaw, "Wayside cross")
+	x.rotation.x = 0.03
+	x.rotation.z = -0.03
+	var across := Basis(Vector3.BACK, PI / 2.0)
+	_church_beam(x, Vector3(0, 1.55, 0), 3.7, 0.17, Basis(), oak)
+	_church_beam(x, Vector3(0, 2.5, 0.0), 1.45, 0.14, across, oak)
+	_church_beam(x, Vector3(0, 2.98, 0.0), 0.62, 0.11, across, oak)
+	_church_beam(x, Vector3(0, 1.32, 0.0), 0.86, 0.12, Basis(Vector3.BACK, PI / 2.0 - 0.4), oak)
+	for s in [-1.0, 1.0]:                                # the roof: two boards meeting over its head
+		w.box(x, Vector3(s * 0.14, 3.42, 0), Vector3(0.36, 0.024, 0.34), oak, false, Vector3(0, 0, -s * 36.0))
+	w.box(x, Vector3(0, 3.52, 0), Vector3(0.05, 0.05, 0.36), oak, false)
+	w.box(x, Vector3(0, 2.74, 0.1), Vector3(0.13, 0.17, 0.02), Game.flat(Color(0.3, 0.24, 0.12), 0.5), false)    # a little tin icon
+	_church_towel(x, Vector3(-0.5, 2.5, 0), 0.14, 0.62, 0.48, 0.0)
+	_church_towel(x, Vector3(0.52, 2.5, 0), 0.14, 0.78, 0.55, 2.1)
+	# plastic flowers, faded, in a jar half sunk in the grass
+	var jar := g + x.basis * Vector3(0.3, 0, 0.32)
+	w.put("jar", w._o(0.2, "y", {"dirt": 0.8}), Vector3(jar.x, 0, jar.z), 0.0, false, Vector3.ZERO, -0.06)
+	var petal := [Game.flat(Color(0.62, 0.38, 0.42), 0.6), Game.flat(Color(0.5, 0.52, 0.66), 0.6), Game.flat(Color(0.7, 0.62, 0.36), 0.6), Game.flat(Color(0.66, 0.66, 0.62), 0.6)]
+	var stem := Game.flat(Color(0.18, 0.3, 0.14), 0.7)
+	for k in 6:
+		var a := TAU * k / 6.0 + 0.3
+		var lean := Vector3(cos(a), 2.6, sin(a)).normalized()
+		var top := _on(jar, 0.08) + lean * 0.42
+		var s: MeshInstance3D = w.box(n, (_on(jar, 0.08) + top) / 2.0, Vector3(0.008, 0.42, 0.008), stem, false)
+		s.basis = Basis(Quaternion(Vector3.UP, lean))
+		w.box(n, top, Vector3(0.07, 0.035, 0.07), petal[k % 4], false, Vector3(_r.randf_range(-30, 30), _r.randf() * 90.0, _r.randf_range(-30, 30)))
+	w._solid(g + Vector3(0, 1.5, 0), Vector3(0.2, 3.0, 0.2))
+
+## A hewn beam: an octagon (a square with its edges taken off), `len` long along the basis' Y.
+func _church_beam(parent: Node3D, c: Vector3, len: float, t: float, bs: Basis, m: Material) -> void:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = t * 0.54
+	cm.bottom_radius = t * 0.54
+	cm.height = len
+	cm.radial_segments = 8
+	cm.rings = 1
+	mi.mesh = cm
+	mi.material_override = m
+	mi.transform = Transform3D(bs * Basis(Vector3.UP, PI / 8.0), c)
+	parent.add_child(mi)
+
+## A rushnyk over a beam that runs along X at `c` (`bar` thick): down the front `front` m, over the top, down the
+## back `back` m, in soft folds; it hangs free at the ends (rushnyk.gdshader sways those).
+func _church_towel(parent: Node3D, c: Vector3, bar: float, front: float, back: float, phase: float) -> void:
+	var R := bar * 0.5 + 0.012
+	var path: Array = []                              # [z, y, how free it hangs]
+	for k in 9:                                       # up the front
+		var t := 1.0 - k / 8.0
+		path.append([R + 0.06 * t * t, c.y - front * t, t])
+	for k in range(1, 8):                             # over the top
+		var a := PI * k / 8.0
+		path.append([R * cos(a), c.y + R * sin(a), 0.0])
+	for k in 9:                                       # down the back
+		var t := k / 8.0
+		path.append([-R - 0.05 * t * t, c.y - back * t, t])
+	var length := 0.0
+	var at: Array[float] = [0.0]
+	for i in range(1, path.size()):
+		length += Vector2(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]).length()
+		at.append(length)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cols := 6
+	var wd := 0.24
+	for i in path.size():
+		var fr: float = path[i][2]
+		for j in cols + 1:
+			var u := float(j) / cols
+			var fold := sin(u * TAU * 1.5 + phase + i * 0.15) * 0.018 * fr          # soft folds down the hanging parts
+			var spread := 1.0 + 0.12 * fr
+			var out := signf(path[i][0]) if absf(path[i][0]) > R * 0.5 else 0.0
+			st.set_color(Color(fr, 0, 0))
+			st.set_uv(Vector2(u, at[i] / length))
+			st.add_vertex(Vector3(c.x + (u - 0.5) * wd * spread, path[i][1], c.z + path[i][0] + fold * out))
+	for i in path.size() - 1:
+		for j in cols:
+			var a := i * (cols + 1) + j
+			var b := a + cols + 1
+			for v in [a, b, a + 1, a + 1, b, b + 1]:
+				st.add_index(v)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/rushnyk.gdshader")
+	m.set_shader_parameter("noise_tex", Kit.noise())
+	m.set_shader_parameter("phase", phase)
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	mi.visibility_range_end = 60.0
+	parent.add_child(mi)
 
 # ============================================================ the storm collector
 ## Pump house at PUMP (z -127..-115), its hall below with the stairs down the east side; the
@@ -2976,8 +3450,25 @@ func _church_dress(n: Node3D, c: Vector3, sz: Vector3, yard: Vector3) -> void:
 	w.box(n, b3 + Vector3(0, 4.0, 0), Vector3(0.6, 1.4, 0.6), brick, false)
 	var char_m := Game.flat(Color(0.05, 0.045, 0.04), 0.95)
 	for k in 7:
-		var q := b3 + Vector3(_r.randf_range(-4, 4), 0.15, _r.randf_range(-3.5, 3.5))
-		w.box(n, q, Vector3(_r.randf_range(2.5, 5.0), 0.22, 0.22), char_m, false, Vector3(_r.randf_range(-8, 8), _r.randf() * 180.0, _r.randf_range(-8, 8)))
+		# each charred beam lies on the ground under both its ends (the slope tips it), two propped on the stove
+		var q := Vector2(h3.x + _r.randf_range(-4, 4), h3.y + _r.randf_range(-3.5, 3.5))
+		var len := _r.randf_range(2.5, 5.0)
+		var yaw := _r.randf() * TAU
+		var along := Vector2(cos(yaw), -sin(yaw))
+		var e0 := q - along * len / 2.0
+		var e1 := q + along * len / 2.0
+		var y0: float = w.ground.at(e0.x, e0.y) + 0.1
+		var y1: float = w.ground.at(e1.x, e1.y) + 0.1
+		if k < 2:                                        # its upper end on the stove's shoulder
+			e1 = Vector2(h3.x, h3.y) + (q - Vector2(h3.x, h3.y)).normalized() * 0.75
+			along = (e1 - e0).normalized()
+			yaw = atan2(-along.y, along.x)
+			len = e0.distance_to(e1) + 0.3
+			y1 = b3.y + _r.randf_range(1.0, 1.6)
+		var mid := Vector3((e0.x + e1.x) / 2.0, (y0 + y1) / 2.0, (e0.y + e1.y) / 2.0)
+		var pitch := atan2(y1 - y0, e0.distance_to(e1))
+		var beam: MeshInstance3D = w.box(n, mid, Vector3(len, 0.22, 0.22), char_m, false)
+		beam.basis = Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, pitch) * Basis(Vector3.RIGHT, _r.randf_range(-0.5, 0.5))
 	w._patch(b3, 5.0, Color(0.04, 0.035, 0.03, 0.85), 0.0, 0.04)
 	_pickets(at.call(42.0, -5.0), at.call(54.0, -5.0))
 	# the well with its sweep between the houses
@@ -2999,44 +3490,39 @@ func _church_dress(n: Node3D, c: Vector3, sz: Vector3, yard: Vector3) -> void:
 	var car: Vector2 = at.call(15.0, 2.8)
 	w.put("moskvich", w._o(4.2, "z", {"dirt": 1.0, "rust": 0.7, "sat": 0.6}), Vector3(car.x, 0, car.y), -25.0)
 	_power([Vector2(-47, 106), at.call(0.0, 4.5), at.call(70.0, 4.5), Vector2(-127, 206)], 28.0, 0.15)
-	# the wayside cross where the track meets the bog, with its little roof
-	var wc := _on(Vector3(-131.0, 0, 203.5))
-	var oak := Game.mat("Planks033B", 1.0, Color(0.26, 0.23, 0.2))
-	w.box(n, wc + Vector3(0, 1.8, 0), Vector3(0.16, 3.6, 0.16), oak)
-	w.box(n, wc + Vector3(0, 2.7, 0), Vector3(1.3, 0.14, 0.14), oak, false, Vector3(0, -40, 0))
-	w.box(n, wc + Vector3(0, 2.05, 0), Vector3(0.7, 0.12, 0.12), oak, false, Vector3(0, -40, -18))
-	var towel := Game.flat(Color(0.56, 0.52, 0.45), 0.95)              # an embroidered towel over each arm, gone grey
-	var stitch := Game.flat(Color(0.42, 0.1, 0.07), 0.9)
-	var arm := Basis(Vector3.UP, deg_to_rad(-40))
-	for s in [-1.0, 1.0]:
-		var hang := 0.62 if s < 0.0 else 0.78
-		var tp := wc + Vector3(0, 2.77, 0) + arm * Vector3(s * 0.5, 0, 0)       # (over the top of the arm, 2.7 + 0.07)
-		w.box(n, tp + Vector3(0, -hang / 2.0, 0), Vector3(0.15, hang, 0.17), towel, false, Vector3(0, -40, s * 3.0))
-		w.box(n, tp + Vector3(0, -hang + 0.1, 0), Vector3(0.152, 0.05, 0.172), stitch, false, Vector3(0, -40, s * 3.0))
-	# the boardwalk over the bog round the north side to the porch
-	var zn := CHURCH.z - sz.z * 0.5 - 2.2
-	var xw := CHURCH.x - sz.x * 0.5 - 2.5
-	_walk([Vector2(-137.5, 208.0), Vector2(-140.0, zn), Vector2(xw, zn), Vector2(xw - 1.0, CHURCH.z - 4.5)])
-	# a few birches out on the bog, the forest's first steps into the clearing
-	_lone_trees(Vector2(CHURCH.x, CHURCH.z), Vector2(20, 16), Vector2(36, 30), 5, [[Vector2(-128, 214.75), 11.0], [Vector2(-163, 214), 6.0]],
-		[[Vector2(-120, 196), Vector2(-136, 210), 3.5], [Vector2(-137.5, 208), Vector2(-160, 205), 2.0]])
+	# the wayside cross where the track meets the bog
+	_church_cross(n, Vector3(-131.0, 0, 203.5), -40.0)
+	# the boardwalks over the pools: from the track round the north side to the porch, and from the porch out west
+	for walk in CHURCH_WALKS:
+		_walk(walk)
+	# a few birches out on the bog, the forest's first steps into the clearing (not in the water)
+	var off: Array = [[Vector2(-128, 214.75), 11.0], [Vector2(-163, 214), 6.0]]
+	for p in _pools:
+		off.append([p[0], float(p[1]) * 1.3])
+	_lone_trees(Vector2(CHURCH.x, CHURCH.z), Vector2(20, 16), Vector2(36, 30), 5, off,
+		[[Vector2(-120, 196), Vector2(-136, 210), 3.5], [CHURCH_WALKS[0][0], CHURCH_WALKS[0][2], 2.0], [CHURCH_WALKS[1][0], CHURCH_WALKS[1][3], 2.0]])
 	# the churchyard fence, its gate towards the track
 	var gf := {"tint": Color(0.3, 0.26, 0.22), "rust": 1.0, "dirt": 0.8}
 	var yr := Rect2(yard.x - 7.0, yard.z - 6.5, 14.0, 14.5)
 	# (the track comes in across the north-west corner, x -136..-132, z 207..210: the corner stands open there, a gap
-	# in each side, with the gate posts either side of it)
+	# in each side, with the gate posts either side of it; the east side is broken where the tree came down on it)
 	var gx := yr.position.x + 3.6
 	var gz := yr.position.y + 3.0
+	var cut = Geometry2D.segment_intersects_segment(CHURCH_FALLEN[0], CHURCH_FALLEN[1], Vector2(yr.end.x, yr.position.y), yr.end)
+	var hit: Vector2 = cut if cut != null else Vector2(yr.end.x, yr.get_center().y)
 	_fence(Vector2(gx, yr.position.y), Vector2(yr.end.x, yr.position.y), "grave_fence", 2.2, "x", gf, 0.12, false)
-	_fence(Vector2(yr.end.x, yr.position.y), Vector2(yr.end.x, yr.end.y), "grave_fence", 2.2, "x", gf, 0.12, false)
+	_fence(Vector2(yr.end.x, yr.position.y), Vector2(yr.end.x, hit.y - 1.6), "grave_fence", 2.2, "x", gf, 0.12, false)
+	_fence(Vector2(yr.end.x, hit.y + 2.0), Vector2(yr.end.x, yr.end.y), "grave_fence", 2.2, "x", gf, 0.0, false)
+	w.put("grave_fence", w._o(2.2, "x", gf), Vector3(yr.end.x - 0.3, 0, hit.y + 0.2), -90.0, false, Vector3(1.15, 0, 0.12))     # flattened under it
 	_fence(Vector2(yr.end.x, yr.end.y), Vector2(yr.position.x, yr.end.y), "grave_fence", 2.2, "x", gf, 0.12, false)
 	_fence(Vector2(yr.position.x, yr.end.y), Vector2(yr.position.x, yr.get_center().y + 1.2), "grave_fence", 2.2, "x", gf, 0.12, false)
 	_fence(Vector2(yr.position.x, yr.get_center().y - 1.2), Vector2(yr.position.x, gz), "grave_fence", 2.2, "x", gf, 0.12, false)
-	var post := Game.mat("Bricks060", 2.6, Color(0.42, 0.3, 0.26))
-	for q in [Vector3(gx, 0, yr.position.y), Vector3(yr.position.x, 0, gz)]:
-		w.box(n, _on(q, 0.7), Vector3(0.45, 1.4, 0.45), post)
+	_church_post(n, Vector3(gx, 0, yr.position.y))
+	_church_post(n, Vector3(yr.position.x, 0, gz))
+	_church_gate(n, Vector3(gx - 0.25, 0, yr.position.y - 0.05), 112.0)
 
-## Planks laid across on short posts, from point to point.
+## Planks laid across on short posts, from point to point. Over a pool (_church_water) the deck stands a hand above
+## the water on taller posts, and there boards are gone, broken short or sunk at an angle into it.
 func _walk(pts: Array) -> void:
 	for i in pts.size() - 1:
 		var a: Vector2 = pts[i]
@@ -3045,20 +3531,45 @@ func _walk(pts: Array) -> void:
 		var d := (b - a) / L
 		var d3 := Vector3(d.x, 0, d.y)
 		var frame := Basis(d3, Vector3.UP, d3.cross(Vector3.UP))
+		var deck := func(t: float) -> float:
+			var x := a.x + d.x * t
+			var z := a.y + d.y * t
+			return maxf(w.ground.at(x, z) + 0.18, _church_water(x, z) + 0.15)
 		var t := 0.0
 		while t < L:
-			if _r.randf() > 0.06:
-				var p := _on(Vector3(a.x + d.x * t, 0, a.y + d.y * t), 0.18 + _r.randf_range(-0.02, 0.02))
-				_board_xf.append(Transform3D(frame * Basis(Vector3.UP, _r.randf_range(-0.06, 0.06)) * Basis.from_scale(Vector3(0.24, 0.05, 1.3)), p))
+			var x := a.x + d.x * t
+			var z := a.y + d.y * t
+			var wet := _church_water(x, z) > -INF
+			var y: float = deck.call(t) + _r.randf_range(-0.02, 0.02)
+			var roll := _r.randf()
+			var bs := frame * Basis(Vector3.UP, _r.randf_range(-0.06, 0.06))
+			if roll < (0.12 if wet else 0.06):
+				pass                                        # gone
+			elif wet and roll < 0.2:                        # sunk at an angle, one end under the water
+				var tip := _r.randf_range(0.22, 0.42) * (1.0 if _r.randf() < 0.5 else -1.0)
+				_board_xf.append(Transform3D(Basis(d3, tip) * bs * Basis.from_scale(Vector3(0.24, 0.05, 1.3)), Vector3(x, y - 0.14, z)))
+			elif wet and roll < 0.27:                       # broken short
+				var s := 1.0 if _r.randf() < 0.5 else -1.0
+				_board_xf.append(Transform3D(bs * Basis.from_scale(Vector3(0.24, 0.05, 0.62)), Vector3(x, y, z) + frame.z * 0.34 * s))
+			else:
+				_board_xf.append(Transform3D(bs * Basis.from_scale(Vector3(0.24, 0.05, 1.3)), Vector3(x, y, z)))
 			t += 0.3
 		var k := 0.0
 		while k < L:
 			for s in [-0.55, 0.55]:
-				var q := _on(Vector3(a.x + d.x * k, 0, a.y + d.y * k) + frame.z * s, 0.0)
-				_board_xf.append(Transform3D(Basis.from_scale(Vector3(0.12, 0.5, 0.12)), q))
-			k += 2.0
-		var mid := _on(Vector3((a.x + b.x) / 2.0, 0, (a.y + b.y) / 2.0))
-		w._solid(mid + Vector3(0, 0.05, 0), Vector3(L, 0.26, 1.3), frame)
+				var q: Vector3 = Vector3(a.x + d.x * k, 0, a.y + d.y * k) + frame.z * s
+				var g: float = w.ground.at(q.x, q.z)
+				var top: float = deck.call(k) - 0.03
+				var h: float = top - g + 0.25                         # (from a quarter metre down in the mud)
+				var lean := Basis.from_euler(Vector3(_r.randf_range(-0.05, 0.05), 0, _r.randf_range(-0.05, 0.05))) if top - g > 0.25 else Basis()
+				_board_xf.append(Transform3D(lean * Basis.from_scale(Vector3(0.12, h, 0.12)), Vector3(q.x, g - 0.25 + h / 2.0, q.z)))
+			k += 1.6 if _church_water(a.x + d.x * k, a.y + d.y * k) > -INF else 2.0
+		var u := 0.0
+		while u < L:                                        # its floor to walk on, piece by piece
+			var piece := minf(1.5, L - u)
+			var mt := u + piece / 2.0
+			w._solid(Vector3(a.x + d.x * mt, float(deck.call(mt)) - 0.1, a.y + d.y * mt), Vector3(piece + 0.05, 0.2, 1.3), frame)
+			u += 1.5
 
 # ---- the pump house: a yard behind chain-link, the power coming in, the van, the manholes that
 ## give away the collector under the forest, the hatch fenced off

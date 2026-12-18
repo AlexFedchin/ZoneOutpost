@@ -102,7 +102,7 @@ func build() -> void:
 		var front: Vector3 = Basis(Vector3.UP, f[2]) * Vector3(0, 0, (f[1] as Vector2).y + 2.0)
 		spots.append([Vector2(f[0].x + front.x, f[0].z + front.z), 4.5])
 	spots.append_array(outlands.spots)
-	ground.prepare(footprints, streets, spots, outlands.flats)
+	ground.prepare(footprints, streets, spots, outlands.flats, outlands.hollows)
 	add_child(ground)
 	ground.build(_body)
 	_cut_land(Rect2(-86, 40, 4, 4))              # in the school's library: the way down to the lab

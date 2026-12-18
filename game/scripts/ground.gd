@@ -31,7 +31,8 @@ func _init() -> void:
 ## buildings: [[center Vector3, half Vector2, yaw rad]], streets: [[a, b, width, kind]]
 ## kind: "road" (with pavements), "drive" (no pavements), "dirt"
 ## flats: [[center Vector3, half Vector2, yaw rad]] levelled like a building's plot, without a building on them
-func prepare(buildings: Array, streets: Array, dirt_spots: Array, flats: Array = []) -> void:
+## hollows: [[center Vector2, radius, depth]] bowls with ragged edges pressed into the ground (bog pools), muddy to the rim
+func prepare(buildings: Array, streets: Array, dirt_spots: Array, flats: Array = [], hollows: Array = []) -> void:
 	h.resize(N * N); _flat.resize(N * N); _flat.fill(1.0)
 	mask.resize(M * M * 3); mask.fill(0)
 	blocked.resize(M * M); blocked.fill(0)
@@ -54,6 +55,8 @@ func prepare(buildings: Array, streets: Array, dirt_spots: Array, flats: Array =
 		_raster_street(s[0], s[1], s[2], s[3])
 	for s in dirt_spots:
 		_raster_spot(s[0], s[1])
+	if not hollows.is_empty():
+		_raster_hollows(hollows)
 
 func _raster_building(c: Vector3, half: Vector2, yaw: float) -> void:
 	var r := half.length() + 7.0
@@ -133,6 +136,38 @@ func _raster_spot(c: Vector2, r: float) -> void:
 			var d := Vector2(ix * 0.5 - HALF, iz * 0.5 - HALF).distance_to(c)
 			var i := (iz * M + ix) * 3 + 2
 			mask[i] = maxi(mask[i], int(clampf(1.0 - d / r, 0.0, 1.0) * 190.0))
+
+## Bowls pressed into the ground, their rims made ragged by a noise of their own (the rest of the ground keeps its
+## shape). Where two overlap the deeper one wins. Mud (the dirt mask) to a little past the rim.
+func _raster_hollows(list: Array) -> void:
+	var rag := FastNoiseLite.new()
+	rag.seed = 23
+	rag.frequency = 0.11
+	rag.fractal_octaves = 2
+	var low := PackedFloat32Array()
+	low.resize(N * N)
+	for e in list:
+		var c: Vector2 = e[0]
+		var r: float = e[1]
+		var dp: float = e[2]
+		var reach := r * 1.5 + 2.0
+		for iz in range(clampi(int(c.y - reach) + HALF, 0, N), clampi(int(c.y + reach) + HALF + 1, 0, N)):
+			for ix in range(clampi(int(c.x - reach) + HALF, 0, N), clampi(int(c.x + reach) + HALF + 1, 0, N)):
+				var x := float(ix - HALF)
+				var z := float(iz - HALF)
+				var f := Vector2(x, z).distance_to(c) / (r * (1.0 + 0.32 * rag.get_noise_2d(x, z)))
+				var k := 1.0 - smoothstep(0.5, 1.0, f)
+				var i := iz * N + ix
+				low[i] = maxf(low[i], dp * k * (0.88 + 0.24 * _fine.get_noise_2d(x * 2.0, z * 2.0)))
+		for iz in range(clampi(int((c.y - reach + HALF) * 2), 0, M), clampi(int((c.y + reach + HALF) * 2), 0, M)):
+			for ix in range(clampi(int((c.x - reach + HALF) * 2), 0, M), clampi(int((c.x + reach + HALF) * 2), 0, M)):
+				var x := ix * 0.5 - HALF
+				var z := iz * 0.5 - HALF
+				var f := Vector2(x, z).distance_to(c) / (r * (1.0 + 0.32 * rag.get_noise_2d(x, z)))
+				var j := (iz * M + ix) * 3 + 2
+				mask[j] = maxi(mask[j], int((1.0 - smoothstep(0.95, 1.3, f)) * 235.0))
+	for i in N * N:
+		h[i] -= low[i]
 
 ## Height at a world position.
 func at(x: float, z: float) -> float:

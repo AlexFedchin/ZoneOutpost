@@ -1545,56 +1545,114 @@ func _camp_hats(rc: Rect2, side: String, share: float, y: float, n: int) -> void
 ## Father Mikhail's table in the church (his diary lies on it: outlands.gd), and where the thing sleeps.
 const CHURCH_PRIEST := Vector2(3.9, -0.6)
 const CHURCH_LAIR := Vector2(-2.2, -4.6)
+const CHURCH_HOLE := Vector2(0.3, 1.1)          # under the hole in the nave's roof (outlands._church_roof cuts it)
+const CHURCH_EAVES := 4.15                      # where the scan's roof lies on the walls
 
-## The church on the bog: one room inside the ruin. The west door is +Z; the iconostasis stands
-## across the east end, the altar behind it.
+## The church on the bog: one room inside the ruin. The west door is +Z; the iconostasis stood across the east
+## end, the altar behind it. The middle of the nave's roof has fallen in: the sky, leaves and bricks come in.
 func _church(all: Rect2) -> void:
 	var zi := all.position.y + 2.3
-	var wood := Game.flat(Color(0.20, 0.13, 0.08), 0.8)
-	var gold := Game.flat(Color(0.40, 0.30, 0.11), 0.45)
-	var dark := Game.flat(Color(0.09, 0.07, 0.05), 0.9)
+	var gilt := StandardMaterial3D.new()
+	gilt.albedo_color = Color(0.42, 0.31, 0.12)
+	gilt.metallic = 0.6
+	gilt.roughness = 0.5
+	var wood := Game.mat("Planks033B", 1.2, Color(0.36, 0.27, 0.2))
+	var dark := Game.flat(Color(0.07, 0.055, 0.04), 0.9)
 	var wax := Game.flat(Color(0.80, 0.74, 0.60), 0.7)
-	# whitewash gone grey over a band of soot and damp; worn stone flags; the nave open to the ruin above (only the
-	# sanctuary behind the screen keeps a ceiling); faded saints on the side walls
-	_room(all, painted(Color(0.27, 0.24, 0.2), 1.05, Color(0.64, 0.61, 0.55)), flooring("Concrete044C", 1.4, Color(0.44, 0.42, 0.39)), all.end.y)
-	_quad(ceiling(), Vector3(all.position.x, deep + 0.055 + minf(ih, 3.3) - 0.085, all.position.y), Vector3(all.size.x, 0, 0), Vector3(0, 0, zi - all.position.y + 0.1), Vector3.DOWN)
-	var fresco := [Color(0.62, 0.5, 0.36), Color(0.46, 0.52, 0.56), Color(0.6, 0.4, 0.32), Color(0.56, 0.53, 0.4)]
-	var frame_m := Game.flat(Color(0.42, 0.33, 0.22), 0.9)
-	var halo := Game.flat(Color(0.78, 0.63, 0.32), 0.7)
-	for sx in [-1.0, 1.0]:
-		var wx: float = (all.end.x - 0.012) * sx
-		for k in 3:
-			var z: float = zi + 1.6 + k * (all.end.y - zi - 2.6) / 2.0
-			if r.randf() < 0.2:
-				continue                                         # flaked off to the plaster
-			var turn := Basis(Vector3.UP, PI / 2.0 * sx)
-			_box(frame_m, Vector3(wx, 2.25, z), Vector3(1.2, 1.6, 0.01), turn)
-			_box(Game.flat(fresco[(k + int(sx > 0)) % 4], 0.95), Vector3(wx - 0.004 * sx, 2.2, z), Vector3(1.05, 1.45, 0.01), turn)
-			_box(halo, Vector3(wx - 0.008 * sx, 2.62, z), Vector3(0.34, 0.34, 0.01), turn)
-			_box(Game.flat(Color(0.5, 0.42, 0.34), 0.95), Vector3(wx - 0.01 * sx, 2.1, z), Vector3(0.3, 0.75, 0.01), turn)
-	# the iconostasis: a wooden screen, three tiers of icons, the royal doors gone, its north end fallen
-	var top := 3.0
+	var fresco := _church_mat(0, 0.0)
+	var icons := [_church_mat(1, 0.13), _church_mat(1, 0.57), _church_mat(1, 0.91)]
+	# brick under lime and faded saints up to the eaves (no ceiling: the sanctuary behind the screen keeps one),
+	# the worn stone flags
+	_room(all, fresco, flooring("Concrete044C", 1.4, Color(0.44, 0.42, 0.39)), all.end.y)
+	for side in ["N", "S", "W", "E"]:
+		var l := _line(all, side)
+		var o: Vector2 = l[0] + l[2] * G
+		var dir: Vector2 = l[1] - l[0]
+		_quad(fresco, Vector3(o.x, deep + ih, o.y), Vector3(dir.x, 0, dir.y), Vector3(0, CHURCH_EAVES - ih, 0), Vector3(l[2].x, 0, l[2].y))
+	_quad(fresco, Vector3(all.position.x, deep + 0.055 + minf(ih, 3.3) - 0.085, all.position.y), Vector3(all.size.x, 0, 0), Vector3(0, 0, zi - all.position.y + 0.1), Vector3.DOWN)
+	# daylight down through the hole (a window light: it follows the hour, see _process)
+	var sun := SpotLight3D.new()
+	sun.position = Vector3(CHURCH_HOLE.x, deep + CHURCH_EAVES + 0.6, CHURCH_HOLE.y)
+	sun.spot_range = 7.5
+	sun.spot_angle = 52.0
+	sun.spot_angle_attenuation = 0.8
+	sun.spot_attenuation = 0.7
+	sun.light_specular = 0.1
+	sun.light_volumetric_fog_energy = 3.0
+	sun.distance_fade_enabled = true
+	sun.distance_fade_begin = 30.0
+	sun.distance_fade_length = 10.0
+	b.add_child(sun)
+	sun.basis = Basis.looking_at(Vector3(0.18, -1.0, 0.12).normalized(), Vector3.BACK)
+	_windows.append(sun)
+	# what came down with the roof: drifts of leaves, bricks, two rafters
+	var litter := ShaderMaterial.new()
+	litter.shader = load("res://shaders/litter.gdshader")
+	litter.set_shader_parameter("leaves", Game.tex("res://assets/tex/ScatteredLeaves009_Color.jpg"))
+	litter.set_shader_parameter("noise_tex", Kit.noise())
+	for k in 9:
+		var a := r.randf() * TAU
+		var s := r.randf_range(1.0, 2.2)
+		var q := Vector3(CHURCH_HOLE.x + r.randf_range(-3.2, 3.2), deep + 0.062 + k * 0.002, CHURCH_HOLE.y + r.randf_range(-2.0, 2.6))
+		var ex := Vector3(cos(a), 0, sin(a)) * s
+		var ey := Vector3(-sin(a), 0, cos(a)) * s * r.randf_range(0.6, 1.0)
+		_quad(litter, q - (ex + ey) * 0.5, ex, ey, Vector3.UP)
+	for e in [Vector2(-3.9, -2.4), Vector2(-4.2, 4.6), Vector2(4.2, 4.8)]:      # and in the corners
+		_quad(litter, Vector3(e.x - 0.8, deep + 0.06, e.y - 0.8), Vector3(1.6, 0, 0), Vector3(0, 0, 1.6), Vector3.UP)
+	var brick := Game.mat("Bricks060", 1.0, Color(0.5, 0.36, 0.3))
+	for k in 34:
+		var a := r.randf() * TAU
+		var d := r.randf_range(0.0, 1.0)
+		var heap := Vector2(-1.6, 2.4) if k % 2 == 0 else Vector2(1.5, 1.8)
+		var q := heap + Vector2(cos(a), sin(a)) * d * d * 1.6
+		_box(brick, Vector3(q.x, deep + 0.09 + (1.0 - d) * 0.12 * float(k % 3), q.y), Vector3(0.25, 0.065, 0.12), Basis(Vector3.UP, r.randf() * TAU) * Basis(Vector3.RIGHT, r.randf_range(-0.4, 0.4)))
+	for e in [[Vector3(-2.8, 1.0, 1.4), Vector3(0.0, 0.6, 0.5)], [Vector3(2.0, 0.9, -1.4), Vector3(0.0, -0.9, -0.45)]]:
+		var bs := Basis.from_euler(e[1])
+		_box(wood, e[0], Vector3(0.24, 0.24, 5.0), bs)
+		_solid(e[0], Vector3(0.24, 0.24, 5.0), bs)
+	# the iconostasis: the south half still stands, its upper tiers broken off, frames empty or with an icon left
+	# in them; the north half has fallen forward on its face; the royal doors lie between
 	_taken.append(Rect2(all.position.x, zi - 0.3, all.size.x, 0.6))
-	for seg in [[all.position.x, -1.0], [1.0, all.end.x - 2.2]]:
-		var a: float = seg[0]
-		var e: float = seg[1]
-		_box(wood, Vector3((a + e) / 2.0, top / 2.0, zi), Vector3(e - a, top, 0.16))
-		_solid(Vector3((a + e) / 2.0, top / 2.0, zi), Vector3(e - a, top, 0.16))
-		var x := a + 0.12
-		while x < e - 0.55:
-			for tier in 3:
-				var hgt: float = [1.0, 0.6, 0.45][tier]
-				var y: float = [1.25, 2.15, 2.7][tier]
-				if r.randf() < 0.12:
-					continue                                    # torn out
-				_box(gold, Vector3(x + 0.27, y, zi + 0.085), Vector3(0.5, hgt, 0.02))
-				_box(dark, Vector3(x + 0.27, y, zi + 0.097), Vector3(0.4, hgt - 0.1, 0.01))
-			x += 0.62
-	_box(wood, Vector3(0, top - 0.12, zi), Vector3(2.1, 0.24, 0.16))
-	var fallen := Basis(Vector3.UP, 0.35) * Basis(Vector3.RIGHT, -PI / 2.0 + 0.08)
-	_box(wood, Vector3(all.end.x - 1.3, 0.12, zi + 1.6), Vector3(2.0, top, 0.16), fallen)
-	_solid(Vector3(all.end.x - 1.3, 0.12, zi + 1.6), Vector3(2.0, top, 0.2), fallen)
-	_taken.append(Rect2(all.end.x - 2.6, zi, 2.6, 3.2))
+	var a0 := all.position.x
+	var e0 := -1.0
+	_box(wood, Vector3((a0 + e0) / 2.0, 1.0, zi), Vector3(e0 - a0, 2.0, 0.16))
+	_solid(Vector3((a0 + e0) / 2.0, 1.0, zi), Vector3(e0 - a0, 2.0, 0.16))
+	var x := a0 + 0.12
+	var col := 0
+	while x < e0 - 0.55:
+		_box(gilt, Vector3(x + 0.27, 1.2, zi + 0.085), Vector3(0.5, 1.0, 0.02))
+		var ic: Material = icons[col % 3] if r.randf() < 0.45 else dark
+		_box(ic, Vector3(x + 0.27, 1.2, zi + 0.097), Vector3(0.4, 0.9, 0.01))
+		if col % 2 == 0:                                  # the posts between them, snapped off at uneven heights
+			var up := r.randf_range(0.3, 1.0)
+			_box(gilt, Vector3(x - 0.03, 2.0 + up / 2.0, zi), Vector3(0.08, up, 0.12))
+			if up > 0.7:
+				_box(gilt, Vector3(x + 0.27, 2.0 + up - 0.35, zi + 0.085), Vector3(0.44, 0.5, 0.02))
+				_box(dark, Vector3(x + 0.27, 2.0 + up - 0.35, zi + 0.097), Vector3(0.34, 0.4, 0.01))
+		_box(gilt, Vector3(x + 0.27, 2.02, zi + 0.09), Vector3(0.6, 0.06, 0.04))      # the carved cornice, chipped
+		x += 0.62
+		col += 1
+	var stub := Vector2(1.0, all.end.x - 0.4)
+	_box(wood, Vector3((stub.x + stub.y) / 2.0, 0.45, zi), Vector3(stub.y - stub.x, 0.9, 0.16))
+	_solid(Vector3((stub.x + stub.y) / 2.0, 0.45, zi), Vector3(stub.y - stub.x, 0.9, 0.16))
+	var fall := Basis(Vector3.RIGHT, deg_to_rad(66.0)) * Basis(Vector3.UP, 0.04)
+	var fc := Vector3(2.1, 0.47, zi + 1.04)
+	_box(wood, fc, Vector3(2.0, 2.1, 0.14), fall)
+	for k in 4:                                       # the frames on its back side show through the boards
+		_box(gilt, fc + fall * Vector3(-0.7 + k * 0.47, 0.1, -0.085), Vector3(0.06, 1.9, 0.03), fall)
+	_solid(fc, Vector3(2.0, 2.1, 0.2), fall)
+	_taken.append(Rect2(1.0, zi, 2.3, 2.2))
+	var rd := Basis(Vector3.UP, 0.4) * Basis(Vector3.RIGHT, -PI / 2.0)
+	var rc := Vector3(-0.2, deep + 0.08, zi + 1.4)
+	for e in [[Vector3(-0.33, 0, 0), Vector3(0.05, 1.7, 0.04)], [Vector3(0.33, 0, 0), Vector3(0.05, 1.7, 0.04)], [Vector3(0, 0.83, 0), Vector3(0.7, 0.05, 0.04)],
+			[Vector3(0, -0.83, 0), Vector3(0.7, 0.05, 0.04)], [Vector3(0, 0.3, 0), Vector3(0.66, 0.04, 0.03)], [Vector3(0, -0.2, 0), Vector3(0.04, 1.2, 0.03)]]:
+		_box(gilt, rc + rd * e[0], e[1], rd)
+	_box(icons[1], rc + rd * Vector3(0, 0.58, 0.005), Vector3(0.5, 0.42, 0.01), rd)
+	# icons fallen out of it, face up on the flags, one leaning on the screen
+	for k in 6:
+		var q := Vector2(r.randf_range(-3.6, 0.6), zi + r.randf_range(0.6, 2.4))
+		_box(icons[k % 3], Vector3(q.x, deep + 0.075, q.y), Vector3(0.34, 0.02, 0.46), Basis(Vector3.UP, r.randf_range(-0.8, 0.8)))
+	_box(icons[2], Vector3(-2.6, deep + 0.32, zi + 0.32), Vector3(0.4, 0.55, 0.025), Basis(Vector3.RIGHT, -0.3))
 	# behind it: the altar, the vestry cupboard, and the lair of what lives here
 	var stone_m := Game.flat(Color(0.46, 0.44, 0.40), 0.9)
 	_box(stone_m, Vector3(0, 0.5, all.position.y + 0.6), Vector3(1.3, 1.0, 0.8))
@@ -1606,13 +1664,17 @@ func _church(all: Rect2) -> void:
 		var q := Vector3(CHURCH_LAIR.x + r.randf_range(-1.0, 1.0), 0.07, CHURCH_LAIR.y + r.randf_range(-0.5, 0.6))
 		_box(bone, q, Vector3(0.04, 0.04, r.randf_range(0.2, 0.4)), Basis(Vector3.UP, r.randf() * TAU))
 	_at("mattress", CHURCH_LAIR + Vector2(0.3, 0.2), 80.0, "", false)
-	# the nave: candle stands, a lectern, benches along the walls, a fallen chandelier, beams down from the roof
+	# the nave: candle stands with their stubs, the lectern, the chandelier come down
 	for e in [Vector2(-3.0, zi + 1.3), Vector2(3.0, zi + 1.3), Vector2(-2.2, 2.6), Vector2(2.4, 3.2)]:
-		_box(gold, Vector3(e.x, 0.55, e.y), Vector3(0.05, 1.1, 0.05))
-		_box(gold, Vector3(e.x, 1.1, e.y), Vector3(0.42, 0.03, 0.42))
+		if Rect2(1.0, zi, 2.3, 2.2).has_point(e):
+			continue                                      # (under the fallen screen)
+		_box(gilt, Vector3(e.x, 0.55, e.y), Vector3(0.05, 1.1, 0.05))
+		_box(gilt, Vector3(e.x, 0.03, e.y), Vector3(0.3, 0.06, 0.3))
+		_box(gilt, Vector3(e.x, 1.1, e.y), Vector3(0.42, 0.03, 0.42))
 		_solid(Vector3(e.x, 0.55, e.y), Vector3(0.3, 1.1, 0.3))
-		for k in 4:
-			_box(wax, Vector3(e.x + r.randf_range(-0.15, 0.15), 1.16, e.y + r.randf_range(-0.15, 0.15)), Vector3(0.022, r.randf_range(0.04, 0.12), 0.022))
+		for k in 6:
+			var s := r.randf_range(0.02, 0.1)
+			_box(wax, Vector3(e.x + r.randf_range(-0.16, 0.16), 1.115 + s / 2.0, e.y + r.randf_range(-0.16, 0.16)), Vector3(0.02, s, 0.02))
 		_taken.append(Rect2(e - Vector2(0.3, 0.3), Vector2(0.6, 0.6)))
 	for e in [Vector2(-3.0, zi + 1.3), Vector2(2.4, 3.2)]:          # somebody still lights two of them
 		var l := OmniLight3D.new()
@@ -1622,34 +1684,36 @@ func _church(all: Rect2) -> void:
 		l.position = Vector3(e.x, 1.35, e.y)
 		b.add_child(l)
 		world._flicker.append([l, 0.7, r.randf() * 6.0])
-	var lec := Vector3(1.7, 0, zi + 1.6)            # the lectern, its book still open
+	var lec := Vector3(1.7, 0, zi + 2.6)            # the lectern, its book still open
 	_box(wood, lec + Vector3(0, 0.55, 0), Vector3(0.09, 1.1, 0.09))
+	_box(wood, lec + Vector3(0, 0.03, 0), Vector3(0.36, 0.06, 0.36))
 	_box(wood, lec + Vector3(0, 1.12, 0), Vector3(0.5, 0.04, 0.4), Basis(Vector3.RIGHT, 0.45))
 	_box(Game.flat(Color(0.62, 0.56, 0.44), 0.8), lec + Vector3(0, 1.15, 0.02), Vector3(0.42, 0.03, 0.3), Basis(Vector3.RIGHT, 0.45))
 	_solid(lec + Vector3(0, 0.55, 0), Vector3(0.4, 1.1, 0.4))
 	_taken.append(Rect2(lec.x - 0.4, lec.z - 0.4, 0.8, 0.8))
+	# the chandelier (a ring of candle cups) on the floor where it fell, bent, a gap where it broke, its chain beside it
 	var ring := Vector2(-0.6, 0.6)
-	for k in 18:
-		var a := TAU * k / 18.0
-		_box(gold, Vector3(ring.x + cos(a) * 1.0, 0.07 + 0.05 * sin(a * 3.0), ring.y + sin(a) * 1.0), Vector3(0.05, 0.05, 0.36), Basis(Vector3.UP, -a))
+	var tilt := Basis(Vector3(1, 0, 0.4).normalized(), 0.12)
+	for k in 24:
+		if k == 7 or k == 8:
+			continue
+		var a := TAU * k / 24.0
+		var rr := 1.0 + 0.08 * sin(a * 2.0)
+		var p := tilt * Vector3(cos(a) * rr, 0.0, sin(a) * rr)
+		_box(gilt, Vector3(ring.x, 0.1, ring.y) + p, Vector3(0.045, 0.045, 0.27), tilt * Basis(Vector3.UP, -a))
 		if k % 3 == 0:
-			_box(gold, Vector3(ring.x + cos(a) * 1.0, 0.14, ring.y + sin(a) * 1.0), Vector3(0.03, 0.12, 0.03))
-	_box(dark, Vector3(ring.x, 2.5, ring.y), Vector3(0.025, 1.4, 0.025))
-	for e in [[Vector3(-2.8, 1.0, 1.4), Vector3(0.0, 0.6, 0.5)], [Vector3(2.0, 0.9, -1.4), Vector3(0.0, -0.9, -0.45)]]:
-		var bs := Basis.from_euler(e[1])
-		_box(dark, e[0], Vector3(0.24, 0.24, 5.0), bs)
-		_solid(e[0], Vector3(0.24, 0.24, 5.0), bs)
-	_against(all, "bench", "W", 0.6)
-	_against(all, "bench", "E", 0.75)
-	for side in ["W", "E"]:                                     # icons left on the walls
+			_box(gilt, Vector3(ring.x, 0.18, ring.y) + p, Vector3(0.06, 0.08, 0.06), tilt)
+			_box(wax, Vector3(ring.x, 0.25, ring.y) + p, Vector3(0.02, 0.06, 0.02), tilt)
+	for k in 14:
+		var t := k / 13.0
+		_box(dark, Vector3(ring.x + 1.1 + t * 1.4, 0.07, ring.y - 0.3 + sin(t * 5.0) * 0.35), Vector3(0.06, 0.025, 0.04), Basis(Vector3.UP, t * 4.0))
+	_taken.append(Rect2(ring - Vector2(1.2, 1.2), Vector2(2.4, 2.4)))
+	for side in ["W", "E"]:                                     # two icons still hang on the walls, askew
 		var l := _line(all, side)
-		for k in 3:
-			var u: float = [0.3, 0.5, 0.88][k]
-			var p: Vector2 = (l[0] as Vector2).lerp(l[1], u) + (l[2] as Vector2) * (G + 0.02)
-			var n := Vector3(l[2].x, 0, l[2].y)
-			var along := Vector3(absf(n.z), 0, absf(n.x))
-			_box(gold, Vector3(p.x, 1.9, p.y), along * 0.6 + Vector3(0, 0.8, 0) + n.abs() * 0.03)
-			_box(dark, Vector3(p.x, 1.9, p.y) + n * 0.02, along * 0.48 + Vector3(0, 0.68, 0) + n.abs() * 0.01)
+		var p: Vector2 = (l[0] as Vector2).lerp(l[1], 0.62 if side == "W" else 0.35) + (l[2] as Vector2) * (G + 0.03)
+		var turn := Basis(Vector3.UP, PI / 2.0 if side == "W" else -PI / 2.0) * Basis(Vector3.BACK, r.randf_range(-0.12, 0.12))
+		_box(gilt, Vector3(p.x, 1.85, p.y), Vector3(0.52, 0.7, 0.03), turn)
+		_box(icons[0 if side == "W" else 2], Vector3(p.x, 1.85, p.y) + Vector3(l[2].x, 0, l[2].y) * 0.02, Vector3(0.42, 0.6, 0.01), turn)
 	# Father Mikhail's corner: his table, his bedding, his chest
 	var t := _at("table", CHURCH_PRIEST, 90.0)
 	_on(t, "lantern", 0.2, 0.25)
@@ -1660,9 +1724,25 @@ func _church(all: Rect2) -> void:
 		[{"kind": "item", "name": "old icon"}, {"kind": "medkit", "n": 1}, {"kind": "medkit", "n": 1}, {"kind": "money", "n": 350}])
 	_at("rubble", Vector2(all.position.x + 1.0, 3.6), 30.0, "", false)
 	_at("rubble", Vector2(all.end.x - 1.1, 4.4), 200.0, "", false)
-	_mess(all, 14, 1)
+	_mess(all, 8, 1)
 	_spot(0.0, 3.5, "nave")
 	_spot(-1.4, all.position.y + 1.65, "altar")
+
+## The church's walls (mode 0: brick, lime and frescoes) and its icons (mode 1, one look per `s`).
+func _church_mat(mode: int, s: float) -> ShaderMaterial:
+	var key := "church|%d|%s|%s" % [mode, s, deep]
+	if _mats.has(key):
+		return _mats[key]
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/fresco.gdshader")
+	m.set_shader_parameter("mode", mode)
+	m.set_shader_parameter("seed", s)
+	m.set_shader_parameter("floor_y", deep)
+	m.set_shader_parameter("brick", Game.tex("res://assets/tex/Bricks060_Color.jpg"))
+	m.set_shader_parameter("plaster", Game.tex("res://assets/tex/Plaster007_Color.jpg"))
+	m.set_shader_parameter("noise_tex", Kit.noise())
+	_mats[key] = m
+	return m
 
 func _kiosk(all: Rect2) -> void:
 	_room(all, painted(Color(0.22, 0.28, 0.34), 1.1), lino())
