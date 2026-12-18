@@ -49,6 +49,8 @@ func ready_world() -> void:
 	for a in s.get("anoms", []):
 		var an := Anomaly.make(a["kind"], a["pos"], a["label"])
 		an.lens = float(a.get("lens", 1.0))
+		if a.has("look"):
+			an.set_meta("look", a["look"])          # (read when it builds itself, on entering the tree)
 		if am:
 			am._add(an)
 		else:

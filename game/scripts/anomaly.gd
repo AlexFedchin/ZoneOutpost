@@ -980,6 +980,10 @@ func _build_acid() -> void:
 	_ground_mat.set_shader_parameter("seed", randf() * 50.0)
 	_ground_mat.set_shader_parameter("soil", Game.tex("res://assets/tex/Ground037_Color.jpg"))
 	_ground_mat.set_shader_parameter("soil_n", Game.tex("res://assets/tex/Ground037_NormalGL.jpg"))
+	var look: Dictionary = get_meta("look", {})      # a place's own colours for it (acid.gdshader's uniforms; "fume": the haze)
+	for k in look:
+		if k != "fume":
+			_ground_mat.set_shader_parameter(k, look[k])
 	pm.material_override = _ground_mat
 	pm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(pm)
@@ -1030,7 +1034,8 @@ func _build_acid() -> void:
 	fp.angular_velocity_min = -6.0
 	fp.angular_velocity_max = 6.0
 	fp.scale_curve = _grow(0.6, 1.6)
-	fp.color_ramp = _ramp([Color(0.6, 0.62, 0.45, 0), Color(0.62, 0.64, 0.46, 0.16), Color(0.6, 0.62, 0.48, 0)])
+	var fc: Color = look.get("fume", Color(0.62, 0.64, 0.46, 0.16))
+	fp.color_ramp = _ramp([Color(fc.r * 0.97, fc.g * 0.97, fc.b * 0.98, 0), fc, Color(fc.r * 0.97, fc.g * 0.97, fc.b * 1.04, 0)])
 	var fumes := _parts(12, 7.0, 1.6, _cloud_mat(), fp)
 	fumes.position.y = 0.3
 	# what a bolt throws up: drops of it, and a sour cloud with a hiss

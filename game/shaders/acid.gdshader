@@ -10,6 +10,18 @@ uniform float pool = 0.55;          // pool radius as a fraction of the plane's 
 uniform float seed = 0.0;
 uniform vec2 hit = vec2(0.0);       // where a bolt fell in (world xz)
 uniform float hit_t = 99.0;         // seconds since
+// a place can give its pool a look of its own (anomaly.gd: the "look" meta); the defaults are the usual pool
+uniform vec3 deep_col = vec3(0.01, 0.014, 0.003);
+uniform vec3 shallow_col = vec3(0.07, 0.075, 0.012);
+uniform vec3 salt_lo = vec3(0.38, 0.37, 0.26);      // the crust round the edge
+uniform vec3 salt_hi = vec3(0.66, 0.64, 0.48);
+uniform vec3 dead_out = vec3(0.75, 0.65, 0.4);      // the killed ground, outer edge to the crust
+uniform vec3 dead_in = vec3(0.3, 0.27, 0.15);
+uniform float reach = 1.4;                          // how far the stain goes, in pool radii
+uniform float spec = 0.9;
+uniform float gloss = 0.03;                         // the liquid's roughness
+uniform vec3 sheen = vec3(0.0);                     // a coloured shine at a glancing angle, so the sky's reflection doesn't wash it pale
+uniform vec3 glow_col = vec3(0.35, 0.45, 0.02);
 varying vec3 wpos;
 
 // no sin(): it loses its precision on the GPU far from the origin, and the noise turns to blocks
@@ -42,7 +54,7 @@ void fragment() {
 	float d = length(q) * (0.9 + n0 * 0.3);                // noise only shrinks the shape: it never reaches the quad's border
 	float body = 1.0 - smoothstep(pool * 0.86, pool * 0.98, d);
 	float crust = smoothstep(pool * 0.8, pool * 0.97, d) * (1.0 - smoothstep(pool * 1.02, pool * 1.14, d));
-	float stain = 1.0 - smoothstep(pool * 1.05, pool * 1.4, d);
+	float stain = 1.0 - smoothstep(pool * 1.05, pool * reach, d);
 	float t = TIME;
 	vec2 p = wpos.xz;
 	float e = 0.05;
@@ -72,8 +84,8 @@ void fragment() {
 	// the liquid: murky, darker deep in the middle, with slow clouds turning in it
 	float mid = smoothstep(pool * 0.9, 0.0, d);
 	float cloud = fbm(p * 1.2 + vec2(t * 0.03, -t * 0.02) + fbm(p * 0.8 - t * 0.02) * 1.5);
-	vec3 deep = vec3(0.01, 0.014, 0.003);
-	vec3 shallow = vec3(0.07, 0.075, 0.012);
+	vec3 deep = deep_col;
+	vec3 shallow = shallow_col;
 	vec3 liquid = mix(shallow, deep, mid) * (0.65 + 0.7 * cloud);
 	liquid = mix(liquid, vec3(0.3, 0.32, 0.06), smoothstep(0.62, 0.8, cloud) * 0.35);
 	// scum adrift, thicker towards the edge
@@ -83,8 +95,8 @@ void fragment() {
 	// the crystallised crust and the dead ground
 	vec3 earth = texture(soil, p * 0.33).rgb;
 	float grains = vnoise(p * 40.0) * vnoise(p * 13.0 + 2.0);
-	vec3 salt = mix(vec3(0.38, 0.37, 0.26), vec3(0.66, 0.64, 0.48), grains) * (0.7 + 0.4 * fbm(p * 6.0));
-	vec3 dead = earth * mix(vec3(0.75, 0.65, 0.4), vec3(0.3, 0.27, 0.15), stain);
+	vec3 salt = mix(salt_lo, salt_hi, grains) * (0.7 + 0.4 * fbm(p * 6.0));
+	vec3 dead = earth * mix(dead_out, dead_in, stain);
 	vec3 ground = mix(dead, salt, crust * smoothstep(0.35, 0.6, fbm(p * 7.0 + seed)));
 	vec3 V = normalize(VIEW);
 	vec3 nv = normalize((VIEW_MATRIX * vec4(nw, 0.0)).xyz);
@@ -100,9 +112,10 @@ void fragment() {
 	vec3 n_ground = texture(soil_n, p * 0.33).rgb;
 	NORMAL = normalize((VIEW_MATRIX * vec4(mix(vec3(0, 1, 0), nw, body * (1.0 - scum * 0.7)), 0.0)).xyz);
 	NORMAL_MAP = mix(n_ground, vec3(0.5, 0.5, 1.0), body);
-	ROUGHNESS = mix(mix(0.9, 0.55, crust), mix(0.03, 0.75, scum), body);
-	SPECULAR = mix(0.35, 0.9, body);
+	ROUGHNESS = mix(mix(0.9, 0.55, crust), mix(gloss, 0.75, scum), body);
+	SPECULAR = mix(0.35, spec, body);
 	METALLIC = 0.0;
 	// a faint sickly glow from within, strongest in the thin edge, and in the bursting bubbles
-	EMISSION = vec3(0.35, 0.45, 0.02) * body * ((1.0 - mid) * 0.05 + bub * 0.5 + dome * 0.06) * (1.0 - scum);
+	EMISSION = glow_col * body * ((1.0 - mid) * 0.05 + bub * 0.5 + dome * 0.06) * (1.0 - scum)
+		+ sheen * body * fres * (1.0 - scum * 0.6);
 }

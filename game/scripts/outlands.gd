@@ -15,6 +15,14 @@ const CHURCH := Vector3(-150, 0, 214)
 const CHURCH_ROOM := Vector3(-149, 0, 214)        # the room inside the church (World.building)
 const PUMP := Vector3(62, 0, -121)              # the pump house over the collector
 const FL := -5.0                                # the collector's floor (the ground over it is levelled to 0)
+const RAIL_BED := 0.42                          # the ballast's top over the ground
+const RAIL_TOP := RAIL_BED + 0.19               # the rails' heads, where wheels stand
+const TORN := Vector2(-66.0, -34.0)             # z between which the rails were torn up (WRECK.z - 36 .. - 4)
+## The pools by the tank wagon: oily, dark yellow-green, rust and black round them, a sickly haze (acid.gdshader)
+const ACID_LOOK := {"deep_col": Vector3(0.025, 0.03, 0.004), "shallow_col": Vector3(0.11, 0.12, 0.015),
+	"salt_lo": Vector3(0.05, 0.04, 0.025), "salt_hi": Vector3(0.24, 0.13, 0.05), "dead_out": Vector3(0.42, 0.37, 0.25),
+	"dead_in": Vector3(0.07, 0.06, 0.04), "reach": 1.55, "spec": 0.3, "gloss": 0.14, "sheen": Vector3(0.2, 0.26, 0.02),
+	"glow_col": Vector3(0.45, 0.6, 0.04), "fume": Color(0.52, 0.6, 0.22, 0.13)}
 
 var w                                           # the World
 var sites := {"guards": [], "caches": [], "notes": [], "arts": [], "anoms": []}
@@ -22,6 +30,8 @@ var spots: Array = []                           # dirt patches for the ground
 var flats: Array = []                           # levelled plots for the ground
 var _r := RandomNumberGenerator.new()
 var _water: StandardMaterial3D
+var _tr := RandomNumberGenerator.new()          # the train's own dice for what it added later (_r's stay as they were)
+var _bare: PackedByteArray                      # Ground.blocked while the train is built: where no plant may grow
 
 # ------------------------------------------------------------ before the ground
 func plan() -> void:
@@ -44,9 +54,9 @@ func plan() -> void:
 		w.footprints.append([b[0], Vector2(10.3, 3.8), deg_to_rad(b[1])])
 	w.footprints.append([CAMP + Vector3(-21, 0, 23.5), Vector2(4.6, 6.2), 0.0])   # the office
 	# the train: the railway bed the whole way, a track from the highway, the wreck's plot
-	w._street(Vector2(RAIL_X, -258), Vector2(RAIL_X, 258), 4.6, "dirt")
+	w._street(Vector2(RAIL_X, -258), Vector2(RAIL_X, 258), 12.0, "dirt")        # (the bank and its ditches: sparse grass, no ferns)
 	w._street(Vector2(116, -35), Vector2(RAIL_X - 4, -35), 4.0, "dirt")
-	flats.append([Vector3(RAIL_X, 0, 0), Vector2(3.5, 262), 0.0])
+	flats.append([Vector3(RAIL_X, 0, 0), Vector2(5.0, 262), 0.0])               # (level out past the ditches: the bank is built on it, _train_bed)
 	flats.append([WRECK + Vector3(0, 0, -8), Vector2(14, 40), 0.0])
 	w._street(Vector2(116, 70), Vector2(262, 74), 4.0, "dirt")               # the level crossing's road
 	w.footprints.append([Vector3(RAIL_X + 13.0, 0, 83.3), Vector2(4.6, 4.0), deg_to_rad(90.0)])   # the keeper's house
@@ -467,65 +477,82 @@ static func WorldScript_FLAT() -> Vector3:
 
 # ============================================================ the derailed train
 func _train() -> void:
+	_tr.seed = 2214
+	_bare = w.ground.blocked
 	var n: Node3D = w._node(Vector3.ZERO, 0, "Train")
 	n.set_meta("label", "Derailed train")
 	var wood := Game.mat("Planks033B", 1.2, Color(0.35, 0.3, 0.26))
 	var steel := Game.mat("Rust009", 1.6, Color(0.5, 0.45, 0.4))
-	# the line: sleepers and rails, torn up where the train came off
+	# the bed: ballast heaped on a low bank the whole way, a ditch either side
+	_train_bed(n)
+	# the line: sleepers bedded in the ballast (only their tops show) and rails, torn up where the train came off
 	var sleepers: Array[Transform3D] = []
 	var rails: Array[Transform3D] = []
 	var z := -258.0
 	while z < 258.0:
-		var torn := z > WRECK.z - 36 and z < WRECK.z - 4
+		var torn := z > TORN.x and z < TORN.y
 		if not torn or _r.randf() < 0.25:
-			var p := _on(Vector3(RAIL_X, 0, z), 0.04)
+			var p := Vector3(RAIL_X, w.ground.at(RAIL_X, z) + RAIL_BED - 0.02, z)
 			sleepers.append(Transform3D(Basis(Vector3.UP, _r.randf_range(-0.04, 0.04) + (0.5 if torn else 0.0)).scaled(Vector3(2.6, 0.14, 0.24)), p))
 		z += 0.62 + _r.randf_range(-0.05, 0.05)
 	for side in [-0.76, 0.76]:
-		for seg in [[-258.0, WRECK.z - 36], [WRECK.z - 4, 258.0]]:        # (the ground ends at 260)
-			var a := Vector3(RAIL_X + side, 0.2, seg[0])
-			var b := Vector3(RAIL_X + side, 0.2, seg[1])
-			rails.append(Transform3D(Basis().scaled(Vector3(0.08, 0.14, b.z - a.z)), (a + b) / 2.0))
-	for k in 5:                                  # rails ripped out and flung: lying on the ground along their length
+		for seg in [[-258.0, TORN.x], [TORN.y, 258.0]]:        # (the ground ends at 260; in 40 m lengths, so they're culled)
+			var a: float = seg[0]
+			while a < seg[1] - 0.01:
+				var b := minf(a + 40.0, seg[1])
+				var y: float = w.ground.at(RAIL_X, (a + b) / 2.0) + RAIL_TOP - 0.07
+				rails.append(Transform3D(Basis().scaled(Vector3(0.08, 0.14, b - a)), Vector3(RAIL_X + side, y, (a + b) / 2.0)))
+				a = b
+	for k in 5:                                  # rails ripped out and flung: lying along their length, over the bank where they cross it
 		var yaw := _r.randf_range(-0.9, 0.9)
 		var c := Vector3(RAIL_X + _r.randf_range(-5, 6), 0, WRECK.z - 32 + k * 6.5)
 		var along := Vector3(sin(yaw), 0, cos(yaw)) * 5.5
-		var ha: float = w.ground.at(c.x - along.x, c.z - along.z)
-		var hb: float = w.ground.at(c.x + along.x, c.z + along.z)
-		var p := Vector3(c.x, (ha + hb) / 2.0 + 0.05, c.z)
+		var ha := _bed_y(c.x - along.x, c.z - along.z)
+		var hb := _bed_y(c.x + along.x, c.z + along.z)
+		var p := Vector3(c.x, maxf((ha + hb) / 2.0, _bed_y(c.x, c.z)) + 0.05, c.z)
 		rails.append(Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -atan2(hb - ha, 11.0)) * Basis(Vector3.FORWARD, _r.randf_range(-0.3, 0.3)) * Basis().scaled(Vector3(0.08, 0.14, 11.0)), p))
 	for k in 4:                                  # spare sections, thrown off the flat wagon
-		w.put("rail_old", w._o(2.6, "x", {"dirt": 0.9, "moss": 0.4}), WRECK + Vector3(_r.randf_range(-7, 7), 0, -30 + k * 6.0), _r.randf() * 360.0, false, Vector3(_r.randf_range(-0.2, 0.2), 0, _r.randf_range(-0.3, 0.3)))
-	w._mm(sleepers, w._unit_box(), wood)
-	w._mm(rails, w._unit_box(), steel)
+		var q := WRECK + Vector3(_r.randf_range(-7, 7), 0, -30 + k * 6.0)
+		var yaw := _r.randf() * 360.0
+		var tilt := Vector3(_r.randf_range(-0.2, 0.2), 0, _r.randf_range(-0.3, 0.3))
+		w.put("rail_old", w._o(2.6, "x", {"dirt": 0.9, "moss": 0.4}), Vector3(q.x, _bed_y(q.x, q.z), q.z), yaw, false, tilt)
+	_train_crash(n, sleepers, rails)
+	w._mm(sleepers, w._unit_box(), wood, 40.0)
+	w._mm(rails, w._unit_box(), steel, 40.0)
 	var rusty := {"dirt": 0.8, "rust": 0.6, "sat": 0.55, "bright": 0.75, "moss": 0.2}
 	# the locomotive, on its side in the trees
 	w.put("loco_chme3", w._o(17.0, "x", rusty), WRECK + Vector3(9.5, 0, -34), 82.0, true, Vector3(-1.32, 0, 0), 1.1)       # (rolled about its length, onto its side)
 	_paper("train_log", _on(WRECK + Vector3(5.6, 0, -28.5), 0.05), "Driver's log, ChME3-2214", TRAIN_LOG)
 	# a gondola thrown across, a tank wagon tipped and leaking
 	w.put("gondola", w._o(13.8, "x", rusty.merged({"skip": ["Sleepers", "Rails", "Stone", "Power"]})), WRECK + Vector3(2.5, 0, -16), 62.0, true, Vector3(0.14, 0, 0.03))
-	# (its 12 m are along the model's z: this rolls it onto its side, and lifts it till the tank rests on the ground)
-	w.put("tank_wagon", w._o(12.0, "z", {"dirt": 0.3, "rust": 0.1, "moss": 0.0, "sat": 0.45, "bright": 0.5}), WRECK + Vector3(-6.5, 0, -2), 108.0, true, Vector3(0, 0, -1.45), 1.27)
+	# (its 12 m are along the model's z: this rolls it onto its side, and lifts it till the tank rests on the ground, then
+	# a little less: it lies half a frame deep in the earth it ploughed up)
+	w.put("tank_wagon", w._o(12.0, "z", {"dirt": 0.3, "rust": 0.1, "moss": 0.0, "sat": 0.45, "bright": 0.5}), WRECK + Vector3(-6.5, 0, -2), 108.0, true, Vector3(0, 0, -1.45), 0.97)
 	var leak := _on(WRECK + Vector3(-11, 0, -4))
-	w._patch(leak, 4.5, Color(0.22, 0.6, 0.1, 0.8), 1.4, 0.06)
-	_light(n, leak + Vector3(0, 0.6, 0), Color(0.4, 1.0, 0.25), 0.9, 8.0, false, false)
+	# (rust and black seepage where it ran out under the tank, clear of the pools: the pools kill the ground round themselves)
+	w._patch(_on(Vector3(199.8, 0, -36.6)), 1.9, Color(0.13, 0.075, 0.03, 0.85), 0.0, 0.05)
+	_light(n, leak + Vector3(0, 0.5, 0), Color(0.62, 0.85, 0.18), 0.35, 6.0, false, false)
 	for e in [Vector3(-12.5, 0, -6.5), Vector3(-10.5, 0, 1.5)]:
-		sites["anoms"].append({"kind": "acid", "pos": _on(WRECK + e), "label": "the leaking tank wagon"})
+		sites["anoms"].append({"kind": "acid", "pos": _on(WRECK + e), "label": "the leaking tank wagon", "dress": true, "look": ACID_LOOK})
 	sites["arts"].append({"id": "train_acid", "art": "thorns", "pos": _on(WRECK + Vector3(-12.0, 0, -2.0)), "where": "the leaking tank wagon"})
+	_train_tank(n)
 	# the second gondola, still on the rails: its load is hot
 	var hot := WRECK + Vector3(0, 0, 8)
-	w.put("gondola", w._o(13.8, "x", rusty.merged({"skip": ["Sleepers", "Rails", "Stone", "Power"]})), hot, 90.0, true)
+	w.put("gondola", w._o(13.8, "x", rusty.merged({"skip": ["Sleepers", "Rails", "Stone", "Power"]})), hot, 90.0, true, Vector3.ZERO, RAIL_TOP)
 	for k in 5:
 		var q := hot + Vector3(_r.randf_range(2.2, 4.5) * (1.0 if k % 2 == 0 else -1.0), 0, _r.randf_range(-6, 6))
-		w.put_any([["debris", w._o(2.0, "x", {"dirt": 1.0, "rust": 0.8})], ["rubble1", w._o(1.8, "x", {"dirt": 1.0})], ["barrels", w._o(0.9, "y", {"rust": 0.8, "pick": "barrel_OLD"})]], q * WorldScript_FLAT(), _r.randf() * 360.0, false)
+		w.put_any([["debris", w._o(2.0, "x", {"dirt": 1.0, "rust": 0.8})], ["rubble1", w._o(1.8, "x", {"dirt": 1.0})], ["barrels", w._o(0.9, "y", {"rust": 0.8, "pick": "barrel_OLD"})]], Vector3(q.x, _bed_y(q.x, q.z) - 0.05, q.z), _r.randf() * 360.0, false)
 	w.put("radsign2", w._o(2.0, "y"), hot + Vector3(-4.2, 0, -7.5), 200.0, false)
 	w._place("out_train_hot", _on(hot + Vector3(-3.5, 0, 0)), "the hot gondola", 10.0, 1.3)
+	_train_hot(n, hot)
 	# the sealed army wagon
 	_army_wagon(n, WRECK + Vector3(0, 0, 24))
 	sites["guards"].append({"id": "out_train", "label": "the derailed train", "pos": _on(WRECK), "r": 34.0,
 		"mobs": [["dog", 5]], "spots": [_on(WRECK + Vector3(-6, 0, -20)), _on(WRECK + Vector3(7, 0, 14)), _on(WRECK + Vector3(-5, 0, 30))]})
 	w._place("out_train", _on(WRECK), "the derailed train", 40.0)
 	_train_dress(n)
+	_train_life(n)
+	w.ground.blocked = _bare               # (no grass on the bank or in the dead ground: the plants are sown after this)
 
 ## A covered steel wagon on the rails, its side door slid half open; inside, the lead containers
 ## and the escort's crate. Very hot in there.
@@ -537,15 +564,15 @@ func _army_wagon(parent: Node3D, at: Vector3) -> void:
 	# the outside is a covered wagon (army_boxcar: 143 x 171 x 609 units, its floor at 46, its walls at x ±64.5 up to 165,
 	# its ribs out to ±69.3, the door in the middle of each side), its door hole cut in the east side by the facade shader
 	var s := 0.0227
-	var fl := 0.27 + 46.0 * s                     # the floor, over the frame (the wheels stand on the rails' tops)
+	var fl := RAIL_TOP + 46.0 * s                 # the floor, over the frame (the wheels stand on the rails' tops)
 	var L := 12.3
 	var W := 2.75                                 # the plain walls inside, just within the model's
 	var H := 2.5
 	var frame := Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3(at.x, g + fl, at.z))     # its +z is the door side (east)
-	_cut_model(n, "army_boxcar", {"skip": ["Object_6"]}, Transform3D(Basis.from_scale(Vector3.ONE * s), Vector3(at.x, g + 0.27 + 1.45 * s, at.z + 0.94 * s)),
+	_cut_model(n, "army_boxcar", {"skip": ["Object_6"]}, Transform3D(Basis.from_scale(Vector3.ONE * s), Vector3(at.x, g + RAIL_TOP + 1.45 * s, at.z + 0.94 * s)),
 		frame, Vector3(0, 0, 64.5 * s), Vector4(0, 999, 999, 999), {"dirt": 0.9, "rust": 0.7, "moss": 0.2, "sat": 0.6, "bright": 0.9})
 	w.box(n, Vector3(0, fl - 0.1, 0), Vector3(W, 0.2, L), Game.mat("Planks037A", 1.4, Color(0.4, 0.36, 0.3)))
-	w._solid(Vector3(at.x, g + 0.55, at.z), Vector3(W, 1.1, L))       # (nothing crawls under it)
+	w._solid(Vector3(at.x, g + (RAIL_BED + fl) / 2.0, at.z), Vector3(W, fl - RAIL_BED, L))       # (nothing crawls under it)
 	var t := 0.08
 	var door := Vector2(-1.3, 1.3)                # z along the east side
 	w.box(n, Vector3(-W / 2, fl + H / 2, 0), Vector3(t, H, L), body)                                             # west side
@@ -560,7 +587,7 @@ func _army_wagon(parent: Node3D, at: Vector3) -> void:
 	_words(n, Vector3(side, fl + 1.2, -4.2), 90.0, "ОСОБЫЙ ГРУЗ\nНЕ ВСКРЫВАТЬ", 0.26, Color(0.8, 0.15, 0.1), false, 3.0)
 	_words(n, Vector3(-side, fl + 1.9, 0), -90.0, "СОБСТВЕННОСТЬ МО СССР", 0.22, Color(0.85, 0.82, 0.7), false, 4.0)
 	# steps of crates and a plank up to the door
-	var out := Vector3(at.x + W / 2 + 2.4, g + 0.02, at.z)
+	var out := Vector3(at.x + W / 2 + 2.9, g + 0.02, at.z)          # (from the ditch, past the bank's foot)
 	w._ramp(out, Vector3(at.x + W / 2 - 0.05, g + fl, at.z), 1.9, Game.mat("Planks037A", 1.4, Color(0.45, 0.4, 0.33)), 5, false, true)
 	# inside: lead containers, one split open and glowing, the lieutenant, his crate
 	var lead := Game.flat(Color(0.22, 0.23, 0.24), 0.5, 0.0)
@@ -577,6 +604,571 @@ func _army_wagon(parent: Node3D, at: Vector3) -> void:
 	_shelter(n, Vector3(0, fl + 1.3, 0), Vector3(W - 0.2, 2.4, L - 0.2))
 	_probe(n, Vector3(0, fl + 1.3, 0), Vector3(W, 2.6, L), Color(0.5, 0.8, 0.5), 0.06)
 	w._place("out_train_wagon", Vector3(at.x, g + fl + 0.5, at.z + 2.0), "the sealed army wagon", 7.0, 2.4)
+
+# ---- the railway's bed, and what the crash left on it
+
+## The bank's height over the ground, by distance from the rails' middle: ballast, its slope, the ditch, the lip of
+## earth thrown up out of it.
+const BANK := [[0.0, RAIL_BED], [2.5, RAIL_BED], [3.75, 0.08], [4.15, 0.0], [5.2, 0.02], [5.8, 0.17], [6.9, 0.0]]
+
+## The surface there: the top of the ballast or ditch where the line runs, else the ground.
+func _bed_y(x: float, z: float) -> float:
+	var g: float = w.ground.at(x, z)
+	if absf(z) > 258.0:
+		return g
+	var d := absf(x - RAIL_X)
+	for i in BANK.size() - 1:
+		var b: Array = BANK[i + 1]
+		if d <= b[0]:
+			var a: Array = BANK[i]
+			return g + lerpf(a[1], b[1], (d - a[0]) / (b[0] - a[0]))
+	return g
+
+## A bank of ballast the whole length of the line (on the levelled strip plan() keeps for it), the sleepers bedded in
+## it; a ditch either side with a lip of earth. 40 m pieces, walked on through boxes along the top and the slopes.
+## Nothing grows on the ballast; weeds come up at its foot.
+func _train_bed(n: Node3D) -> void:
+	var ballast := Game.mat("Rocks006", 0.9, Color(0.7, 0.67, 0.62)).duplicate() as StandardMaterial3D
+	ballast.vertex_color_use_as_albedo = true
+	var earth := Game.mat("Ground067", 3.0, Color(0.92, 0.88, 0.82)).duplicate() as StandardMaterial3D
+	earth.vertex_color_use_as_albedo = true
+	var noise := FastNoiseLite.new()
+	noise.seed = 2214
+	noise.frequency = 0.07
+	var toe := Color(0.52, 0.49, 0.43)
+	var slope := Color(0.66, 0.63, 0.58)
+	var edge := Color(0.76, 0.74, 0.7)
+	var shoulder := Color(0.72, 0.69, 0.64)
+	var rust := Color(0.62, 0.52, 0.42)              # (under the rails: rust and oil dripped for fifty years)
+	var mid := Color(0.58, 0.51, 0.43)
+	var bed := [[-4.15, -0.06, toe], [-3.75, 0.08, slope], [-2.5, RAIL_BED, edge], [-1.45, RAIL_BED, shoulder], [-0.76, RAIL_BED + 0.01, rust],
+		[0.0, RAIL_BED + 0.02, mid], [0.76, RAIL_BED + 0.01, rust], [1.45, RAIL_BED, shoulder], [2.5, RAIL_BED, edge], [3.75, 0.08, slope], [4.15, -0.06, toe]]
+	var dry := Color(0.6, 0.56, 0.49)
+	var damp := Color(0.38, 0.35, 0.29)
+	var lip := Color(0.66, 0.61, 0.52)
+	var east := [[4.0, -0.03, dry], [4.5, 0.015, damp], [5.2, 0.02, damp], [5.8, 0.17, lip], [6.9, -0.04, lip]]
+	var west := []
+	for i in range(east.size() - 1, -1, -1):
+		west.append([-east[i][0], east[i][1], east[i][2]])
+	# coal dust and soot where the wreck lies across it, oil under the tank wagon, the hot gondola's spill
+	var soot := [[Vector2(204.8, -46.0), 6.5, 0.35], [Vector2(210.0, -61.0), 5.5, 0.45], [Vector2(203.5, -33.5), 3.0, 0.55], [Vector2(203.4, -22.0), 2.6, 0.5]]
+	var z0 := -258.0
+	while z0 < 257.9:
+		var z1 := minf(z0 + 40.0, 258.0)
+		_train_strip(n, bed, z0, z1, ballast, noise, soot, 0.08)
+		_train_strip(n, east, z0, z1, earth, noise, [], 0.0)
+		_train_strip(n, west, z0, z1, earth, noise, [], 0.0)
+		var zc := (z0 + z1) / 2.0
+		var g: float = w.ground.at(RAIL_X, zc)
+		w._solid(Vector3(RAIL_X, g + RAIL_BED - 0.3, zc), Vector3(5.0, 0.6, z1 - z0))
+		for s in [-1.0, 1.0]:
+			var top := Vector3(RAIL_X + s * 2.5, g + RAIL_BED, zc)
+			var foot := Vector3(RAIL_X + s * 3.95, g + 0.03, zc)
+			var tilt := Basis(Vector3.BACK, atan2(foot.y - top.y, foot.x - top.x) if s > 0 else atan2(top.y - foot.y, top.x - foot.x))
+			w._solid((top + foot) / 2.0 - tilt.y * 0.15, Vector3(top.distance_to(foot) + 0.1, 0.3, z1 - z0), tilt)
+		z0 = z1
+	for e in [[-258.0, -1.0], [258.0, 1.0]]:           # its ends, at the map's edge
+		_train_cap(n, bed, e[0], e[1], ballast)
+	_train_bare(Vector2(RAIL_X, 0.0), Vector2(3.0, 258.0))
+	# weeds at its foot, puddles in the ditches
+	var g2 := {"shadow": false, "gi": false, "grass": true, "bright": 1.0, "sway": true, "moss": 0.0, "dirt": 0.25, "sat": 0.75}
+	var plants: Array = []
+	for k in ["Grass tall high/", "Grass tall low/", "Grass tall low_001/", "Grass main dry/"]:
+		plants.append(Kit.item("grasspack", {"pick": k, "size": 0.95 if "high" in k else (0.6 if "tall" in k else 0.42), "range": 60.0}.merged(g2)))
+	for k in ["Lactuca_001", "Lactuca_002", "Dandelion_001", "Plantain_002"]:
+		plants.append(Kit.item("undergrowth", {"pick": k, "range": 32.0}.merged(g2)))
+	var z := -256.0
+	while z < 256.0:
+		z += _tr.randf_range(0.5, 2.0)
+		if absf(z - 72.3) < 11.0 or (z > 112.0 and z < 158.0) or (z > -36.0 and z < 2.0):    # the crossing, the halt, the dead ground
+			continue
+		for s in [-1.0, 1.0]:
+			if noise.get_noise_1d(z * 0.6 + s * 40.0) < -0.3:
+				continue                                  # (bare stretches)
+			var x: float = RAIL_X + s * _tr.randf_range(3.8, 4.9)
+			var it: Dictionary = plants[_tr.randi() % plants.size()]
+			if it["ok"]:
+				Kit.place(it, Vector3(x, _bed_y(x, z) - 0.03, z), _tr.randf() * 360.0, _tr.randf_range(0.7, 1.35))
+	for k in 7:
+		var pz := _tr.randf_range(-250.0, 250.0)
+		if absf(pz - 72.3) > 12.0 and (pz < 112.0 or pz > 158.0) and (pz < -80.0 or pz > 4.0):
+			var s := 1.0 if _tr.randf() < 0.5 else -1.0
+			_pool(n, Vector3(RAIL_X + s * 4.75, w.ground.at(RAIL_X + s * 4.75, pz) + 0.035, pz), Vector2(0.9, _tr.randf_range(2.0, 6.0)))
+
+## A strip along the line from z0 to z1: `prof` across it ([x from the middle, height, colour], x rising), a row every
+## 2 m (1 m where the wreck ploughed it, `rough` m lumpy there). `soot`: [[centre, radius, darkest]] dark patches.
+func _train_strip(n: Node3D, prof: Array, z0: float, z1: float, m: Material, noise: FastNoiseLite, soot: Array, rough: float) -> void:
+	var rows: Array = []
+	var z := z0
+	while true:
+		var torn := z > TORN.x - 6.0 and z < TORN.y
+		var shade := 0.92 + 0.16 * noise.get_noise_1d(z)
+		var row: Array = []
+		for p in prof:
+			var x: float = RAIL_X + p[0]
+			var y: float = w.ground.at(x, z) + p[1]
+			if torn and rough > 0.0 and absf(p[0]) < 3.9:
+				y += noise.get_noise_2d(x * 3.0, z * 1.3) * rough - rough * 0.4       # (ploughed: lumpy, lower)
+			var c: Color = p[2] * (shade + 0.08 * noise.get_noise_2d(x * 9.0, z * 0.6))
+			for s in soot:
+				var k := clampf(1.0 - Vector2(x, z).distance_to(s[0]) / float(s[1]), 0.0, 1.0)
+				c *= lerpf(1.0, s[2], smoothstep(0.0, 0.6, k))
+			c.a = 1.0
+			row.append([Vector3(x, y, z), c])
+		rows.append(row)
+		if z >= z1:
+			break
+		z = minf(z + (1.0 if torn else 2.0), z1)
+	_train_rows(n, rows, m)
+
+## A mesh from rows of [point, colour]: each row across (left to right seen along it), the rows one after another.
+## Faces up.
+func _train_rows(n: Node3D, rows: Array, m: Material) -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cols: int = (rows[0] as Array).size()
+	for row in rows:
+		for v in row:
+			st.set_color(v[1])
+			st.add_vertex(v[0])
+	for r in rows.size() - 1:
+		for i in cols - 1:
+			var a := r * cols + i
+			for k in [a, a + 1, a + cols + 1, a, a + cols + 1, a + cols]:
+				st.add_index(k)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = m
+	n.add_child(mi)
+	return mi
+
+## The bank's cut end at z, facing `dir` (+1: +z).
+func _train_cap(n: Node3D, prof: Array, z: float, dir: float, m: Material) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var c := Vector3(RAIL_X, w.ground.at(RAIL_X, z) - 0.1, z)
+	for i in prof.size() - 1:
+		var a := Vector3(RAIL_X + prof[i][0], w.ground.at(RAIL_X + prof[i][0], z) + prof[i][1], z)
+		var b := Vector3(RAIL_X + prof[i + 1][0], w.ground.at(RAIL_X + prof[i + 1][0], z) + prof[i + 1][1], z)
+		for v in ([c, a, b] if dir > 0.0 else [c, b, a]):
+			st.set_color(prof[i][2])
+			st.add_vertex(v)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = m
+	n.add_child(mi)
+
+## Marks the ground as built on (Ground.blocked) so no grass is sown there: a box (half size), or a ragged disc (half.x).
+func _train_bare(c: Vector2, half: Vector2, disc := false) -> void:
+	var M := Ground.M
+	var H := float(Ground.HALF)
+	var ext := Vector2(half.x, half.x) * 1.2 if disc else half
+	for iz in range(maxi(0, int((c.y - ext.y + H) * 2.0)), mini(M, int((c.y + ext.y + H) * 2.0) + 1)):
+		for ix in range(maxi(0, int((c.x - ext.x + H) * 2.0)), mini(M, int((c.x + ext.x + H) * 2.0) + 1)):
+			var p := Vector2(ix * 0.5 - H + 0.25, iz * 0.5 - H + 0.25)
+			if disc and p.distance_to(c) > half.x * (0.85 + 0.3 * w.ragged_edge(p * 3.0)):
+				continue
+			if not disc and (absf(p.x - c.x) > half.x or absf(p.y - c.y) > half.y):
+				continue
+			_bare[iz * M + ix] = 1
+
+## A stain on the ground (World._patch), its ragged edge from the train's own dice, not World's.
+func _train_stain(c: Vector3, r: float, col: Color, up := 0.05) -> void:
+	var keep: int = w.rh.state
+	w.rh.seed = _tr.randi()
+	w._patch(c, r, col, 0.0, up)
+	w.rh.state = keep
+
+## A heap (coal, earth, ballast) on whatever is under it: ragged, rounded, its edge sunk. rx along `yaw` (rad).
+func _train_heap(n: Node3D, c: Vector2, rx: float, rz: float, h: float, yaw: float, m: Material) -> void:
+	var A := 16
+	var R := 5
+	var jag: Array[float] = []
+	for j in A:
+		jag.append(_tr.randf_range(0.78, 1.18))
+	var bs := Basis(Vector3.UP, yaw)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.add_vertex(Vector3(c.x, _bed_y(c.x, c.y) + h, c.y))
+	for k in range(1, R + 1):
+		var f := float(k) / R
+		for j in A:
+			var a := TAU * j / A
+			var l := bs * Vector3(cos(a) * rx, 0, sin(a) * rz) * f * lerpf(1.0, jag[j], f)
+			var x := c.x + l.x
+			var z := c.y + l.z
+			var y := _bed_y(x, z) + h * pow(1.0 - f * f, 0.75) * (1.0 + 0.2 * _tr.randf_range(-1.0, 1.0) * f) - 0.07 * f * f
+			st.add_vertex(Vector3(x, y, z))
+	for j in A:
+		for k in [0, 1 + j, 1 + (j + 1) % A]:
+			st.add_index(k)
+	for k in R - 1:
+		for j in A:
+			var i0 := 1 + k * A + j
+			var i1 := 1 + k * A + (j + 1) % A
+			for q in [i0, i0 + A, i1 + A, i0, i1 + A, i1]:
+				st.add_index(q)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = m
+	n.add_child(mi)
+
+## A gouge where something heavy slid along pts (x, z): a churned trough between banks of earth it pushed up,
+## growing as it went, the earth heaped at its end if `heap`.
+func _train_furrow(n: Node3D, pts: Array, wd: float, m: Material, heap_m: Material, heap := true) -> void:
+	var path: Array[Vector2] = []
+	for i in pts.size() - 1:
+		var a: Vector2 = pts[i]
+		var b: Vector2 = pts[i + 1]
+		var k := maxi(1, int(a.distance_to(b) / 0.8))
+		for j in k:
+			path.append(a.lerp(b, float(j) / k))
+	path.append(pts[-1])
+	var hw := wd / 2.0
+	var prof := [[-hw - 1.2, -0.05, 0.66], [-hw - 0.45, 0.34, 0.62], [-hw, 0.1, 0.45], [-hw * 0.4, 0.04, 0.33], [0.0, 0.02, 0.3],
+		[hw * 0.4, 0.04, 0.33], [hw, 0.1, 0.45], [hw + 0.45, 0.34, 0.62], [hw + 1.2, -0.05, 0.66]]
+	var rows: Array = []
+	for i in path.size():
+		var d := (path[mini(i + 1, path.size() - 1)] - path[maxi(i - 1, 0)]).normalized()
+		var u := Vector3.UP.cross(Vector3(d.x, 0, d.y))
+		var grow := clampf(float(i) / (path.size() - 1) * 1.6, 0.25, 1.0)
+		var row: Array = []
+		for p in prof:
+			var q := Vector3(path[i].x, 0, path[i].y) + u * float(p[0]) * (0.7 + 0.3 * grow)
+			var hgt: float = p[1] * (grow if p[1] > 0.05 else 1.0) * _tr.randf_range(0.8, 1.2)
+			row.append([Vector3(q.x, _bed_y(q.x, q.z) + hgt, q.z), Color(p[2], p[2] * 0.94, p[2] * 0.84)])
+		rows.append(row)
+	_train_rows(n, rows, m)
+	if heap:
+		var e: Vector2 = pts[-1]
+		var d2: Vector2 = (e - (pts[-2] as Vector2)).normalized()
+		_train_heap(n, e + d2 * 0.6, wd * 0.75, 1.2, 0.6, atan2(-d2.x, -d2.y), heap_m)
+
+## A box from a to b, wd wide and ht high, upright as far as it can be (for MultiMeshes of the unit box).
+func _train_bar(a: Vector3, b: Vector3, wd: float, ht: float) -> Transform3D:
+	var along := b - a
+	var z := along.normalized()
+	var x := Vector3.UP.cross(z)
+	x = (x if x.length() > 0.01 else Vector3.RIGHT).normalized()
+	var y := z.cross(x)
+	return Transform3D(Basis(x * wd, y * ht, z * along.length()), (a + b) / 2.0)
+
+## A rail bent and curled off the bed: 0.7 m lengths, each turned (`turn` rad, left positive) and lifted a little more.
+func _train_curl(rails: Array[Transform3D], at: Vector3, head: Vector3, segs: int, turn: float, lift: float) -> void:
+	var p := at
+	var d := head.normalized()
+	for i in segs:
+		var ax := d.cross(Vector3.UP)
+		if ax.length() > 0.05:
+			d = (Basis(Vector3.UP, turn) * Basis(ax.normalized(), lift) * d).normalized()
+		var q := p + d * 0.7
+		rails.append(_train_bar(p, q, 0.08, 0.14))
+		p = q
+
+## Not within r of any of the segments [a, b, r] (x, z).
+func _train_clear(p: Vector2, keep_off: Array) -> bool:
+	for k in keep_off:
+		var a: Vector2 = k[0]
+		var b: Vector2 = k[1]
+		var t := clampf((p - a).dot(b - a) / maxf(0.001, (b - a).length_squared()), 0.0, 1.0)
+		if p.distance_to(a.lerp(b, t)) < float(k[2]):
+			return false
+	return true
+
+## Where the train came off: the rails' torn ends curled up, sleepers broken and thrown about, the trench the
+## locomotive ploughed, scorched ground round it, the coal the thrown gondola spilled.
+func _train_crash(n: Node3D, sleepers: Array[Transform3D], rails: Array[Transform3D]) -> void:
+	var y := RAIL_TOP - 0.07
+	_train_curl(rails, Vector3(RAIL_X - 0.76, y, TORN.y), Vector3.FORWARD, 9, 0.1, 0.07)       # (FORWARD: -z, the way it ran)
+	_train_curl(rails, Vector3(RAIL_X + 0.76, y, TORN.y), Vector3.FORWARD, 5, -0.06, 0.12)
+	_train_curl(rails, Vector3(RAIL_X - 0.76, y, TORN.x), Vector3.BACK, 6, -0.12, 0.07)
+	_train_curl(rails, Vector3(RAIL_X + 0.76, y, TORN.x), Vector3.BACK, 8, 0.08, -0.025)
+	# (the wagons and the locomotive lie here: nothing under them)
+	var keep_off := [[Vector2(204.3, -39.9), Vector2(210.7, -52.1), 1.9], [Vector2(214.5, -72.5), Vector2(214.5, -55.5), 2.3],
+		[Vector2(192.8, -30.2), Vector2(204.2, -33.8), 2.0], [Vector2(201.7, -57.9), Vector2(210.5, -56.0), 0.6]]
+	var placed := 0
+	var tries := 0
+	while placed < 40 and tries < 500:
+		tries += 1
+		var p := Vector2(_tr.randf_range(197.5, 213.0), _tr.randf_range(TORN.x - 4.0, TORN.y + 1.0))
+		if not _train_clear(p, keep_off):
+			continue
+		placed += 1
+		var yaw := _tr.randf() * TAU
+		if _tr.randf() < 0.35:                      # snapped in two
+			for h in [-1.0, 1.0]:
+				var l := _tr.randf_range(0.9, 1.3)
+				var bs := Basis(Vector3.UP, yaw + _tr.randf_range(-0.6, 0.6))
+				var c := Vector3(p.x, 0, p.y) + bs * Vector3(h * (l / 2.0 + _tr.randf_range(0.05, 0.6)), 0, 0)
+				sleepers.append(Transform3D((bs * Basis(Vector3.BACK, _tr.randf_range(-0.12, 0.12))).scaled_local(Vector3(l, 0.14, 0.24)), Vector3(c.x, _bed_y(c.x, c.z) + 0.03, c.z)))
+		else:
+			var lift := _tr.randf_range(0.05, 0.3) if _tr.randf() < 0.4 else 0.0     # (one end on another, or on the rubble)
+			var bs := Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, lift) * Basis(Vector3.RIGHT, _tr.randf_range(-0.15, 0.15))
+			sleepers.append(Transform3D(bs.scaled_local(Vector3(2.6, 0.14, 0.24)), Vector3(p.x, _bed_y(p.x, p.y) + 0.03 + sin(lift) * 1.1, p.y)))
+	var earth := Game.mat("Ground067", 3.0, Color(0.92, 0.88, 0.82)).duplicate() as StandardMaterial3D
+	earth.vertex_color_use_as_albedo = true
+	var clod := Game.mat("Ground067", 2.0, Color(0.5, 0.46, 0.4))
+	# the locomotive went off to the east and slid on, ploughing a trench to where it lies
+	_train_furrow(n, [Vector2(208.0, -36.0), Vector2(211.0, -42.0), Vector2(213.6, -48.5), Vector2(214.2, -54.2)], 2.6, earth, clod)
+	for e in [[Vector3(212.0, 0, -60.5), 4.2], [Vector3(216.8, 0, -66.0), 3.6], [Vector3(211.0, 0, -69.5), 3.0], [Vector3(217.0, 0, -58.0), 2.4]]:
+		_train_stain(_on(e[0]), e[1], Color(0.035, 0.032, 0.028, 0.88))
+	for e in [Vector3(211.3, 0, -62.5), Vector3(217.6, 0, -64.0), Vector3(212.2, 0, -68.0)]:
+		w.put("sticks", w._o(0.9, "x", {"tint": Color(0.09, 0.08, 0.07), "moss": 0.0}), e, _tr.randf() * 360.0, false)
+	# the thrown gondola's coal, spilled out of its low side onto the ballast, lumps of it further off
+	var coal := Game.mat("Gravel024", 0.7, Color(0.2, 0.2, 0.21))
+	var d := Vector2(0.469, -0.883)                  # (along it)
+	for e in [[-5.0, 2.2, 1.3, 0.5], [-2.0, 1.8, 1.2, 0.42], [1.2, 2.0, 1.4, 0.55], [4.0, 1.4, 1.0, 0.35]]:
+		var c := Vector2(207.5, -46.0) + d * float(e[0]) + Vector2(-0.883, -0.469) * 2.7
+		_train_heap(n, c, e[1], e[2], e[3], atan2(-d.y, d.x), coal)
+	for e in [Vector3(201.6, 0, -47.5), Vector3(206.4, 0, -53.2)]:
+		w.put("rubble1", w._o(1.5, "x", {"tint": Color(0.1, 0.1, 0.1), "dirt": 1.0}), Vector3(e.x, _bed_y(e.x, e.z) - 0.05, e.z), _tr.randf() * 360.0, false)
+
+## The tank wagon: earth and ballast it shoved up against its sides as it went over, the scrape it slid along, a bogie
+## torn off it, the ground the acid killed round the pools.
+func _train_tank(n: Node3D) -> void:
+	var clod := Game.mat("Ground067", 2.0, Color(0.5, 0.46, 0.4))
+	var stones := Game.mat("Rocks006", 0.9, Color(0.5, 0.48, 0.44))
+	var u := Vector2(0.951, -0.309)                  # (along it: its 12 m lie across the line)
+	var north := Vector2(0.309, 0.951)               # (its frame and the stumps of its bogies face this way)
+	var c := Vector2(198.5, -32.0)
+	var yaw := atan2(-u.y, u.x)
+	for e in [[0.5, 1.95, clod, 0.8], [3.6, 2.0, stones, 0.7], [-2.0, -1.95, clod, 0.7], [2.2, -2.0, stones, 0.6]]:
+		_train_heap(n, c + u * float(e[0]) + north * float(e[1]), 2.1, 1.0, e[3], yaw, e[2])
+	var earth := Game.mat("Ground067", 3.0, Color(0.92, 0.88, 0.82)).duplicate() as StandardMaterial3D
+	earth.vertex_color_use_as_albedo = true
+	_train_furrow(n, [Vector2(203.2, -38.9), Vector2(200.8, -38.0), Vector2(198.9, -37.1)], 2.0, earth, clod, false)
+	_train_bogie(n, Vector3(199.4, 0, -25.4), 0.6)
+	for p in [Vector2(192.5, -36.5), Vector2(194.5, -28.5)]:          # (the two pools: sites.gd makes them)
+		_train_bare(p, Vector2(5.4, 0.0), true)
+		for k in 5:
+			var a := _tr.randf() * TAU
+			var q: Vector2 = p + Vector2(cos(a), sin(a)) * _tr.randf_range(3.9, 5.6)
+			if q.distance_to(Vector2(194.5, -28.5)) > 3.8 and q.distance_to(Vector2(192.5, -36.5)) > 3.8:
+				w.put("drygrass", w._o(_tr.randf_range(0.4, 0.65), "y", {"tint": Color(0.13, 0.11, 0.08), "moss": 0.0, "dirt": 1.0}), Vector3(q.x, 0, q.y), _tr.randf() * 360.0, false)
+
+## A bogie torn off and lying upside down: two wheelsets, side frames, the bolster.
+func _train_bogie(parent: Node3D, at: Vector3, yaw: float) -> void:
+	var g := _on(at)
+	var n: Node3D = w._node(g + Vector3(0, 1.0, 0), rad_to_deg(yaw), "Bogie")       # (its bolster's edge just in the ground)
+	n.reparent(parent)
+	n.rotation.x = PI - 0.22                         # (over, and a little on its side)
+	var steel := Game.mat("Rust009", 1.2, Color(0.4, 0.33, 0.27))
+	for x in [-0.925, 0.925]:
+		var axle: MeshInstance3D = w.cyl(n, Vector3(x, 0.475, 0), 0.08, 1.9, steel, false)
+		axle.rotation.x = PI / 2.0
+		for z in [-0.76, 0.76]:
+			var wheel: MeshInstance3D = w.cyl(n, Vector3(x, 0.475, z), 0.475, 0.13, steel, false)
+			wheel.rotation.x = PI / 2.0
+	for z in [-1.0, 1.0]:
+		w.box(n, Vector3(0, 0.56, z), Vector3(2.9, 0.32, 0.2), steel, false)
+	w.box(n, Vector3(0, 0.74, 0), Vector3(0.48, 0.36, 2.5), steel, false)
+	w._solid(g + Vector3(0, 0.45, 0), Vector3(2.4, 0.9, 2.4), Basis(Vector3.UP, yaw))
+
+## The hot gondola: a green glow over its load and from the lumps it spilled, dead grey ground round it, warnings
+## (trefoils, the army's sign, one painted by hand), a soldier who came too close, its coupling torn and bent.
+func _train_hot(n: Node3D, hot: Vector3) -> void:
+	_light(n, Vector3(hot.x, RAIL_TOP + 5.0, hot.z), Color(0.45, 1.0, 0.3), 0.7, 9.0, false, false)
+	var coal := Game.mat("Gravel024", 0.7, Color(0.2, 0.2, 0.21))
+	_train_heap(n, Vector2(203.1, -25.0), 1.3, 0.8, 0.3, 0.1, coal)
+	_train_heap(n, Vector2(203.3, -18.8), 0.9, 0.7, 0.24, -0.2, coal)
+	var lump := Game.flat(Color(0.3, 0.6, 0.22), 0.6, 0.9)
+	for k in 8:
+		var a := _tr.randf_range(1.6, 4.7)              # (round the heaps' west side, where they show)
+		var p := Vector2(203.1, -25.0 if k < 5 else -18.8) + Vector2(cos(a) * 1.15, sin(a) * 0.75) * _tr.randf_range(1.1, 1.6)
+		var mi := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = _tr.randf_range(0.05, 0.11)
+		sm.height = sm.radius * 1.4
+		sm.radial_segments = 6
+		sm.rings = 3
+		mi.mesh = sm
+		mi.material_override = lump
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.position = Vector3(p.x, _bed_y(p.x, p.y) + 0.06, p.y)
+		n.add_child(mi)
+	_light(n, Vector3(202.6, RAIL_BED + 0.5, -24.6), Color(0.45, 1.0, 0.3), 0.25, 3.0, false, false)
+	# the dead ground: no plants, grey dust, two dead trees at its edge
+	_train_bare(Vector2(206.0, -20.0), Vector2(10.0, 0.0), true)
+	_train_stain(_on(Vector3(207.5, 0, -20.0)), 8.5, Color(0.47, 0.47, 0.45, 0.72), 0.04)
+	_train_stain(_on(Vector3(200.2, 0, -16.5)), 3.8, Color(0.47, 0.47, 0.45, 0.65), 0.04)
+	for e in [["deadtree5", Vector3(215.0, 0, -12.0), 6.5], ["deadtree2", Vector3(196.6, 0, -12.6), 5.5]]:
+		w.put(e[0], w.tree_o(e[0], e[2]), e[1], _tr.randf() * 360.0, false)
+		w._solid(_on(e[1]) + Vector3(0, 1.5, 0), Vector3(0.4, 3.0, 0.4))
+	for k in 7:
+		var a := _tr.randf() * TAU
+		var q := Vector2(206.0, -20.0) + Vector2(cos(a) * 9.0, sin(a) * 9.0) * _tr.randf_range(0.85, 1.1)
+		if absf(q.x - RAIL_X) > 4.5:
+			w.put("drygrass", w._o(_tr.randf_range(0.4, 0.6), "y", {"tint": Color(0.38, 0.36, 0.33), "moss": 0.0, "dirt": 1.0}), Vector3(q.x, 0, q.y), _tr.randf() * 360.0, false)
+	# warnings
+	for e in [[Vector3(199.0, 0, -15.5), -90.0], [Vector3(211.8, 0, -28.0), 90.0]]:
+		w.put("radsign", w._o(1.6, "y"), e[0], e[1], false)
+		w._solid(_on(e[0]) + Vector3(0, 1.0, 0), Vector3(0.15, 2.0, 0.15))
+	_train_trefoil(n, _on(Vector3(200.7, 0, -27.3)), -100.0, 0.42, true, 0.06)
+	_train_trefoil(n, _on(Vector3(210.5, 0, -14.6)), 80.0, 0.42, true, -0.08)
+	_train_trefoil(n, Vector3(208.4, _bed_y(208.4, -30.4), -30.4), 180.0, 0.38, true, 0.1)
+	_train_trefoil(n, Vector3(hot.x - 1.34, RAIL_TOP + 2.9, hot.z - 4.0), -90.0, 0.5, false)
+	var red := Color(0.6, 0.07, 0.05)
+	_words(n, Vector3(hot.x - 1.36, RAIL_TOP + 2.2, hot.z + 1.5), -90.0, "НЕ ПОДХОДИТЬ!", 0.34, red, true, 3.4)
+	_words(n, Vector3(hot.x + 1.36, RAIL_TOP + 2.3, hot.z - 1.0), 90.0, "ФОНИТ!\nНЕ ПОДХОДИТЬ", 0.3, red, true, 3.0)
+	var board: Node3D = w._node(_on(Vector3(200.3, 0, -22.6)), -90.0, "Board")        # a plank on a stake, painted by hand
+	board.reparent(n)
+	board.rotation.z = 0.12
+	w.cyl(board, Vector3(0, 0.55, -0.05), 0.04, 1.5, Game.mat("Planks033B", 1.0, Color(0.36, 0.32, 0.28)), false)
+	w.box(board, Vector3(0, 1.05, 0), Vector3(1.2, 0.5, 0.04), Game.mat("Planks037A", 1.0, Color(0.62, 0.58, 0.5)), false)
+	_words(board, Vector3(0, 1.05, 0.025), 0.0, "НЕ ПОДХОДИТЬ\nСМЕРТЬ", 0.17, red, true, 1.05)
+	w._solid(board.position + Vector3(0, 0.6, 0), Vector3(0.15, 1.2, 0.15))
+	# the soldier, his gas mask off beside him, his ammo
+	w.put("dead_stalker", w._o(1.8, "x", {"dirt": 0.9, "moss": 0.0, "bright": 0.75, "tint": Color(0.8, 0.84, 0.68)}), Vector3(198.0, 0, -19.4), 75.0, false)
+	w.put("gp5", w._o(0.3, "y", {"dirt": 0.7}), Vector3(199.0, 0, -18.3), 140.0, false, Vector3(0.4, 0, 0.25))
+	_cache("train_soldier", Vector3(197.3, 0, -20.9), 20.0, "ammobox", 0.5, "x", "ammo box", "the dead soldier by the hot gondola",
+		[{"kind": "rounds", "cal": "5.45x39", "n": 30}, {"kind": "give", "id": "anti-rad", "n": 1}])
+	# its coupling at the south end, wrenched off the tank wagon: the shank bent down to the ballast, the knuckle by it
+	var steel := Game.mat("Rust009", 1.2, Color(0.42, 0.35, 0.29))
+	var end := hot.z - 6.9
+	var c0 := Vector3(RAIL_X, RAIL_TOP + 1.0, end + 0.5)
+	var c1 := Vector3(RAIL_X + 0.05, RAIL_TOP + 0.93, end - 0.35)
+	var c2 := Vector3(RAIL_X + 0.38, RAIL_BED + 0.3, end - 1.15)
+	var bars: Array[Transform3D] = [_train_bar(c0, c1, 0.2, 0.18), _train_bar(c1, c2, 0.19, 0.16),
+		Transform3D(Basis(Vector3.UP, 0.5) * Basis(Vector3.RIGHT, 0.5) * Basis.from_scale(Vector3(0.34, 0.3, 0.42)), c2 + Vector3(0.05, -0.08, -0.15)),
+		Transform3D(Basis(Vector3.UP, 1.9) * Basis(Vector3.BACK, 1.2) * Basis.from_scale(Vector3(0.34, 0.3, 0.42)), Vector3(RAIL_X - 1.0, RAIL_BED + 0.14, end - 2.7))]
+	var p := Vector3(RAIL_X - 0.6, RAIL_BED + 0.03, end - 1.4)          # a length of the safety chain
+	for k in 7:
+		var q := p + Vector3(_tr.randf_range(-0.12, 0.2), 0, -0.16)
+		q.y = _bed_y(q.x, q.z) + 0.03
+		bars.append(_train_bar(p, q, 0.05, 0.03))
+		p = q
+	w._mm(bars, w._unit_box(), steel)
+
+## A radiation plate: the black trefoil on yellow, on a stake (its foot at `at`) or hung at `at`.
+func _train_trefoil(parent: Node3D, at: Vector3, yaw: float, size: float, stake := true, lean := 0.0) -> void:
+	var n: Node3D = w._node(at, yaw, "Trefoil")
+	n.reparent(parent)
+	n.rotation.z = lean
+	var h := 1.2 if stake else 0.0
+	if stake:
+		w.cyl(n, Vector3(0, h / 2.0 - 0.1, -0.03), 0.025, h + 0.2 + size * 0.4, w.m_rust, false)
+		w._solid(at + Vector3(0, 0.6, 0), Vector3(0.1, 1.2, 0.1))
+	w.box(n, Vector3(0, h, 0), Vector3(size, size, 0.015), Game.flat(Color(0.86, 0.68, 0.12), 0.7), false)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var r0 := size * 0.07
+	var r1 := size * 0.11
+	var r2 := size * 0.42
+	var z := 0.009
+	var o := Vector3(0, h, z)
+	for j in 12:                                     # the hub
+		var a := TAU * j / 12.0
+		var b := TAU * (j + 1) / 12.0
+		for v in [o, o + Vector3(cos(b), sin(b), 0) * r0, o + Vector3(cos(a), sin(a), 0) * r0]:
+			st.add_vertex(v)
+	for blade in 3:                                  # the three blades, 60 degrees each, one pointing up
+		var start := deg_to_rad(60.0 + blade * 120.0)
+		for j in 6:
+			var a := start + deg_to_rad(10.0 * j)
+			var b := a + deg_to_rad(10.0)
+			var ia := o + Vector3(cos(a), sin(a), 0) * r1
+			var ib := o + Vector3(cos(b), sin(b), 0) * r1
+			var oa := o + Vector3(cos(a), sin(a), 0) * r2
+			var ob := o + Vector3(cos(b), sin(b), 0) * r2
+			for v in [ia, ib, ob, ia, ob, oa]:
+				st.add_vertex(v)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = Game.flat(Color(0.05, 0.05, 0.05), 0.8)
+	n.add_child(mi)
+
+## A telegraph pole by the wreck snapped off at the stump and lying across the bank, its crossarm down, its wires
+## on the ground and up to the next pole still standing. `tops`: the crossarms of those (_power).
+func _train_pole(n: Node3D, tops: Array) -> void:
+	var wood := Game.mat("Planks033B", 1.0, Color(0.36, 0.32, 0.28))
+	var base := _on(Vector3(RAIL_X + 5.5, 0, -56.0))
+	w.cyl(n, base + Vector3(0, 0.4, 0), 0.14, 1.6, wood, true, 0.13)            # the stump, 1.2 m out of the ground
+	for k in 3:                                      # its splinters
+		w.box(n, base + Vector3(_tr.randf_range(-0.08, 0.08), 1.3, _tr.randf_range(-0.08, 0.08)), Vector3(0.05, _tr.randf_range(0.2, 0.4), 0.04), wood, false, Vector3(_tr.randf_range(-15, 15), _tr.randf() * 90.0, _tr.randf_range(-15, 15)))
+	var a := Vector3(RAIL_X + 4.7, RAIL_BED + 0.25, -56.2)           # (bridging the bank, on its two shoulders)
+	var b := Vector3(RAIL_X - 3.3, RAIL_BED + 0.25, -57.9)
+	var y := (b - a).normalized()
+	var x := Vector3.UP.cross(y).normalized()
+	var pole := MeshInstance3D.new()
+	pole.mesh = w._cyl_mesh(0.1, 0.14, a.distance_to(b))
+	pole.material_override = wood
+	pole.transform = Transform3D(Basis(x, y, x.cross(y)), (a + b) / 2.0)
+	n.add_child(pole)
+	w._solid((a + b) / 2.0, Vector3(0.26, a.distance_to(b), 0.26), Basis(x, y, x.cross(y)))
+	var arm_dir := (Vector3(0, 0.77, 0) + x * 0.64).normalized()     # the crossarm, on end, its lower tip on the ground
+	var arm := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.1, 1.7, 0.1)
+	arm.mesh = bm
+	arm.material_override = wood
+	var ay := arm_dir
+	var ax := y.cross(ay).normalized()
+	arm.transform = Transform3D(Basis(ax, ay, ax.cross(ay)), b + y * -0.2)
+	n.add_child(arm)
+	var south: Vector3 = Vector3.INF                 # the next pole south, if it still stands
+	for t in tops:
+		if absf(t.z + 70.0) < 4.0:
+			south = t
+	for k in 3:
+		var tip := b + y * -0.2 + arm_dir * (k - 1) * 0.75
+		var lie := Vector3(tip.x + _tr.randf_range(0.5, 1.5), 0, tip.z - _tr.randf_range(0.6, 1.2))
+		lie.y = _bed_y(lie.x, lie.z) + 0.03
+		_cable(tip, lie, 0.05)
+		var to := Vector3(RAIL_X + _tr.randf_range(2.0, 5.0), 0, -64.0 - k * 1.6)
+		to.y = _bed_y(to.x, to.z) + 0.03
+		_train_wire(lie, to)
+		if south != Vector3.INF:
+			_cable(to, south + Vector3(0.75 * (k - 1), 0.08, 0), 0.3)
+
+## A wire lying slack on the ground (or the ballast) from a to b.
+func _train_wire(a: Vector3, b: Vector3) -> void:
+	var prev := a
+	var steps := maxi(2, int(a.distance_to(b) / 0.7))
+	for i in range(1, steps + 1):
+		var q := a.lerp(b, float(i) / steps) + Vector3(_tr.randf_range(-0.12, 0.12), 0, _tr.randf_range(-0.12, 0.12))
+		q.y = _bed_y(q.x, q.z) + 0.025
+		_cable_xf.append(w._seg(prev, q, 0.022))
+		prev = q
+
+## A looping sound (Sfx.source) at `at`, if the file is there (they're fetched separately).
+func _train_sound(parent: Node3D, at: Vector3, sound: String, db: float, size: float) -> void:
+	if not FileAccess.file_exists("res://assets/sfx/" + sound + ".ogg"):
+		return
+	var h: Node3D = w._node(at, 0.0, "Sound")
+	h.reparent(parent)
+	Sfx.source(h, sound, db, size)
+
+## Crows over the wreck: a few wheel round and round high over it, and you hear more of them off in the trees.
+func _train_life(n: Node3D) -> void:
+	_train_sound(n, WRECK + Vector3(-4.0, 9.0, -22.0), "crows_amb", -10.0, 9.0)
+	var crow := load("res://assets/m/crow_flight.glb") as PackedScene
+	if crow == null:
+		return
+	var pivot: Node3D = w._node(WRECK + Vector3(2.0, 17.0, -18.0), 0.0, "Crows")
+	pivot.reparent(n)
+	for i in 4:
+		var arm := Node3D.new()
+		pivot.add_child(arm)
+		arm.rotation.y = i * TAU / 4.0 + _tr.randf_range(-0.5, 0.5)
+		var bird := crow.instantiate() as Node3D
+		arm.add_child(bird)
+		bird.scale = Vector3.ONE * 0.27
+		bird.position = Vector3(_tr.randf_range(7.0, 13.0), _tr.randf_range(-2.0, 3.0), 0)
+		bird.rotation = Vector3(0, PI / 2.0, _tr.randf_range(0.15, 0.3))      # (flying the way the wheel turns, banked into it)
+		var players := bird.find_children("*", "AnimationPlayer", true, false)
+		if not players.is_empty():
+			var anim: AnimationPlayer = players[0]
+			for clip in anim.get_animation_list():
+				if clip != "RESET":
+					anim.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+					anim.play(clip, -1, 0.8 + i * 0.09)
+					break
+	var spin := pivot.create_tween().set_loops()
+	spin.tween_property(pivot, "rotation:y", TAU, 28.0).as_relative()
 
 # ============================================================ the church on the bog
 func _church() -> void:
@@ -2304,13 +2896,24 @@ func _train_dress(n: Node3D) -> void:
 	var wood := Game.mat("Planks033B", 1.2, Color(0.35, 0.3, 0.26))
 	var conc := Game.mat("Concrete035", 3.0, Color(0.58, 0.58, 0.55))
 	_power([Vector2(RAIL_X + 5.5, -256), Vector2(RAIL_X + 5.5, -74)], 38.0, 0.05)
-	_power([Vector2(RAIL_X + 5.5, -70), Vector2(RAIL_X + 5.5, 36)], 38.0, 0.6)
+	var wreck_tops := _power([Vector2(RAIL_X + 5.5, -70), Vector2(RAIL_X + 5.5, 36)], 38.0, 0.6)
+	_train_pole(n, wreck_tops)
 	_power([Vector2(RAIL_X + 5.5, 40), Vector2(RAIL_X + 5.5, 256)], 38.0, 0.05)
-	# the level crossing (z 72): a plank deck, the signals, a barrier up and one down, the keeper's house
+	# the level crossing (z 72): a plank deck flush with the rails' heads on the sleepers, the road built up
+	# over the bank to it, the signals, a barrier up and one down, the keeper's house
 	var xz := 72.3
 	var g: float = w.ground.at(RAIL_X, xz)
+	var deck := RAIL_TOP - RAIL_BED - 0.05
 	for x in [RAIL_X - 1.65, RAIL_X, RAIL_X + 1.65]:
-		w.box(n, Vector3(x, g + 0.22, xz), Vector3(1.3 if x == RAIL_X else 1.6, 0.08, 4.2), wood, false)
+		w.box(n, Vector3(x, g + RAIL_BED + 0.05 + deck / 2.0, xz), Vector3(1.3 if x == RAIL_X else 1.6, deck, 4.2), wood)
+	var road := Game.mat("Ground067", 3.0, Color(0.78, 0.74, 0.68))
+	for s in [-1.0, 1.0]:
+		var top := Vector3(RAIL_X + s * 2.45, g + RAIL_TOP, xz)
+		var foot := Vector3(RAIL_X + s * 10.0, w.ground.at(RAIL_X + s * 10.0, xz) - 0.02, xz)
+		var tilt := Basis(Vector3.BACK, atan2(foot.y - top.y, foot.x - top.x) if s > 0 else atan2(top.y - foot.y, top.x - foot.x))
+		w._slab((top + foot) / 2.0 - tilt.y * 0.25, Vector3(top.distance_to(foot), 0.5, 4.2), tilt, road)
+	_train_sound(n, Vector3(RAIL_X + 5.5, 7.5, 78.0), "wires_wind", -16.0, 5.0)      # (the line's pole by the crossing)
+	_train_sound(n, Vector3(RAIL_X + 5.5, 7.5, 40.0), "wires_wind", -19.0, 4.0)
 	w.put("rail_signal", w._o(1.9, "x", {"dirt": 0.6, "rust": 0.4}), Vector3(RAIL_X - 4.2, 0, xz - 3.0), -90.0)
 	w.put("rail_signal", w._o(1.9, "x", {"dirt": 0.6, "rust": 0.4}), Vector3(RAIL_X + 4.2, 0, xz + 3.0), 90.0)
 	var red := Game.flat(Color(0.6, 0.1, 0.08), 0.7)
