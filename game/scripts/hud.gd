@@ -36,6 +36,7 @@ var _root: Control
 var dose: Label              # the radiation dose
 var det: Label               # what the detector shows
 var mark: Mark               # a mission's rhombus by the name of the one you must talk to
+var _fps: Label              # frames per second, top right (Settings.fps)
 
 ## The rhombus by a name: filled when a mission wants this person, hollow for the tracked task.
 class Mark extends Control:
@@ -172,6 +173,19 @@ void fragment() {
 
 	dose = _readout(root, -150)
 	det = _readout(root, -116)
+
+	_fps = _label(root, "", 18, HORIZONTAL_ALIGNMENT_RIGHT)
+	_place(_fps, 1.0, 0.0, -160, 14, 144, 24)
+	_fps.add_theme_font_override("font", PropUi.font("mono"))
+	_fps.add_theme_color_override("font_color", Color(0.92, 0.9, 0.82, 0.75))
+	_outline(_fps, 6)
+	var tick := Timer.new()          # twice a second: a number that changes every frame can't be read
+	tick.wait_time = 0.5
+	tick.autostart = true
+	tick.timeout.connect(func() -> void:
+		_fps.visible = Settings.fps
+		_fps.text = "%d FPS" % Engine.get_frames_per_second())
+	add_child(tick)
 
 	notes = VBoxContainer.new()
 	notes.position = Vector2(28, 296)

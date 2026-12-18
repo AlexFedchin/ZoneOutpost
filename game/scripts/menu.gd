@@ -274,9 +274,9 @@ func _settings(box: Control, paper: bool) -> void:
 	_choice(box, paper, "Opening film", ["Off", "On"], 1 if Settings.intro else 0, func(i: int) -> void: Settings.intro = i == 1)
 	var effects := HFlowContainer.new()     # wraps when the words are long (Russian)
 	right.add_child(effects)
-	for key in ["vignette", "distortion", "motion", "head_bob"]:
+	for key in ["vignette", "distortion", "motion", "head_bob", "fps"]:
 		var toggle := CheckButton.new()
-		toggle.text = tr("Head bob" if key == "head_bob" else key.capitalize())
+		toggle.text = tr({"head_bob": "Head bob", "fps": "FPS counter"}.get(key, key.capitalize()))
 		toggle.add_theme_font_override("font", PropUi.font("stencil" if paper else "sign"))
 		toggle.add_theme_font_size_override("font_size", 19)
 		toggle.button_pressed = Settings.get(key)
