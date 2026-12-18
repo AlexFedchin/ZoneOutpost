@@ -80,6 +80,14 @@ func plan() -> void:
 	w.footprints.append([PUMP + Vector3(-10.5, 0, 2.0), Vector2(3.6, 2.6), deg_to_rad(90.0)])     # the shed beside it
 	w._blocked.append(Rect2(55, -130, 16, 16))
 	w._blocked.append(Rect2(58, -252, 11, 10))
+	# paths trodden through the grass: from the gap in the fence round to the door, to the fire barrel and the tarp;
+	# outside, along the strip over the collector to the hatch (straight into the list: no trees kept off it)
+	for p in [[Vector2(58.5, -132.5), Vector2(57.5, -128.0)], [Vector2(57.5, -128.0), Vector2(57.3, -116.2)], [Vector2(57.3, -116.2), Vector2(59.9, -113.8)],
+			[Vector2(60.8, -113.4), Vector2(66.0, -111.8)], [Vector2(66.4, -111.5), Vector2(68.2, -110.3)]]:
+		w._street(p[0], p[1], 1.0, "dirt")
+	for p in [[Vector2(58.5, -133.5), Vector2(60.6, -145.0)], [Vector2(60.6, -145.0), Vector2(61.0, -200.0)], [Vector2(61.0, -200.0), Vector2(61.6, -237.8)]]:
+		w.streets.append([p[0], p[1], 0.9, "dirt"])
+	spots.append([Vector2(66.4, -111.5), 2.2])                                  # round the fire barrel
 
 ## The camp's asphalt alleys, from the square's centre: [from, to].
 func _alleys() -> Array:
@@ -397,13 +405,39 @@ func _pump_set(n: Node3D, at: Vector3, len: float, riser := -INF, yaw := 90.0) -
 	var k := len / 1.554
 	var plinth := 0.3
 	w.box(n, at + Vector3(0, plinth / 2.0, 0), (turn * Vector3(1.554 * k + 0.3, 0, 0)).abs() + Vector3(0, plinth, 0) + (turn * Vector3(0, 0, 1.57 * k + 0.2)).abs(), conc)
-	w.put("water_pump", w._o(len, "x", {"rust": 0.7, "dirt": 0.9, "sat": 0.7}), at + Vector3(0, plinth + 0.532 * k, 0), yaw, false)
+	# Soviet machine paint, dark green-grey gone matte, flaking to rust, oily
+	w.put("water_pump", w._o(len, "x", {"tint": Color(0.5, 0.6, 0.5), "sat": 0.45, "bright": 0.62, "rust": 1.0, "dirt": 1.0, "moss": 0.0}), at + Vector3(0, plinth + 0.532 * k, 0), yaw, false)
 	w._solid(at + Vector3(0, plinth + 0.5 * k, 0), (turn * Vector3(1.554 * k, 0, 0)).abs() + Vector3(0, 1.0 * k, 0) + (turn * Vector3(0, 0, 1.2 * k)).abs())
+	var paint := Game.mat("Rust009", 1.4, Color(0.34, 0.42, 0.35))
+	var iron := Game.mat("Rust009", 1.0, Color(0.42, 0.4, 0.36))
+	_coll_decal(n, at + Vector3(0, 0.2, 0), Basis(Vector3.UP, deg_to_rad(yaw + 23.0)), Vector3(1.554 * k + 1.4, 0.9, 1.57 * k + 1.1), "oil")      # years of oil round the plinth
+	# the suction: out of the pump's head, a gate valve, an elbow down through the floor
+	var r := 0.05 * k + 0.05
+	var sy := at.y + plinth + 0.4 * k
+	var s := at + turn * Vector3(-0.98 * k, 0, 0)
+	_coll_rod(n, Vector3(s.x, at.y - 0.05, s.z), Vector3(s.x, sy + r, s.z), r, paint)
+	_coll_rod(n, at + turn * Vector3(-0.98 * k - r, 0, 0) + Vector3(0, sy - at.y, 0), at + turn * Vector3(-0.7 * k, 0, 0) + Vector3(0, sy - at.y, 0), r, paint)
+	for f in [Vector3(s.x, at.y + 0.03, s.z), Vector3(s.x, (at.y + sy) / 2.0, s.z)]:
+		w.cyl(n, f, r + 0.07, 0.06, iron, false)                                      # bolted flanges
+	var valve := at + turn * Vector3(-0.84 * k, 0, 0) + Vector3(0, sy - at.y, 0)
+	_coll_rod(n, valve - turn * Vector3(0.07, 0, 0), valve + turn * Vector3(0.07, 0, 0), r + 0.07, iron)
+	_coll_rod(n, valve, valve + Vector3(0, 0.32 + r, 0), 0.02, iron)                  # the spindle
+	w.put("valve_wheel", w._o(0.36, "x", {"pick": "object 1", "rust": 0.8, "tint": Color(0.55, 0.2, 0.15)}), valve + Vector3(0, 0.33 + r, 0), yaw, false, Vector3(PI / 2.0, 0, 0))
+	# a pressure gauge on a stub, its glass gone grey
+	var gp := Vector3(s.x, sy - 0.32, s.z)
+	var out := turn * Vector3(0, 0, 1)
+	_coll_rod(n, gp, gp + out * (r + 0.1), 0.012, iron)
+	var dial: MeshInstance3D = w.cyl(n, gp + out * (r + 0.12), 0.075, 0.035, Game.flat(Color(0.12, 0.12, 0.11), 0.5), false)
+	dial.basis = Basis(Quaternion(Vector3.UP, out))
+	var face: MeshInstance3D = w.cyl(n, gp + out * (r + 0.138), 0.062, 0.004, Game.flat(Color(0.74, 0.71, 0.62), 0.35), false)
+	face.basis = dial.basis
+	w.box(n, gp + out * (r + 0.142) + Vector3(0, 0.02, 0), Vector3(0.006, 0.05, 0.006), Game.flat(Color(0.5, 0.06, 0.04), 0.6), false)
 	if riser > -INF:                              # the delivery pipe, up from the pump's casing through the ceiling
 		var p := at + turn * Vector3(-0.45 * k, 0, 0)
 		var y0 := at.y + plinth + 0.9 * k
-		w.cyl(n, Vector3(p.x, (y0 + riser) / 2.0, p.z), 0.13, riser - y0, w.m_rust, true)
-		w.cyl(n, Vector3(p.x, y0 + 0.4, p.z), 0.2, 0.08, w.m_rust, false)            # a flange
+		w.cyl(n, Vector3(p.x, (y0 + riser) / 2.0, p.z), 0.13, riser - y0, paint, true)
+		for y in [y0 + 0.4, y0 + 1.6, riser - 0.1]:
+			w.cyl(n, Vector3(p.x, y, p.z), 0.21, 0.07, iron, false)                  # flanges
 		w.put("valve_wheel", w._o(0.45, "x", {"pick": "", "rust": 0.6}), Vector3(p.x, y0 + 0.9, p.z) + turn * Vector3(0, 0, 0.2), yaw, false, Vector3(PI / 2.0, 0, 0))
 
 ## A model drawn with the facade shader (weathered.gdshader, FACADE), so that a room of our own can stand inside it:
@@ -638,6 +672,7 @@ func _collector() -> void:
 	var ceil_m := Game.mat("Concrete035", 3.0, Color(0.42, 0.43, 0.4))
 	var brick := Game.mat("Bricks060", 2.6, Color(0.5, 0.45, 0.4))
 	var g: float = w.ground.at(PUMP.x, PUMP.z)
+	var fx := _coll_fx()                   # what flickers, sparks and follows the daylight down here
 	# ---- the pump house: brick, a door to the south, the stair well in its floor
 	var ph := Rect2(PUMP.x - 3.5, PUMP.z - 6.0, 7.0, 12.0)
 	_room(n, ph, g, g + 3.4, brick, {"s": [[PUMP.x - 2.6, PUMP.x - 1.2]]}, null, Game.mat("Concrete035", 3.0, Color(0.5, 0.5, 0.47)), [], 2.2)
@@ -672,14 +707,17 @@ func _collector() -> void:
 	var rail_b := Vector3(hole.position.x - 0.05, bottom.y + 0.95, bottom.z)
 	var rail: MeshInstance3D = w.box(n, (rail_a + rail_b) / 2.0, Vector3(0.05, 0.05, rail_a.distance_to(rail_b)), w.m_metal, false)
 	rail.rotation.x = -atan2(rail_a.y - rail_b.y, rail_a.z - rail_b.z)
-	_light(n, Vector3(PUMP.x - 1.0, hall_top - 0.4, PUMP.z - 3.0), Color(1.0, 0.85, 0.6), 1.6, 11.0, true)
-	_bulb(n, Vector3(PUMP.x - 1.0, hall_top - 0.3, PUMP.z - 3.0), Color(1.0, 0.85, 0.6))
+	# light: a caged lamp on the wall over the pumps, a bad one hanging at the stairs' foot, the day down the well
+	_coll_lamp(n, Vector3(hall.position.x + 0.27, FL + 3.4, -123.0), Vector3.LEFT, 0.27, Color(1.0, 0.76, 0.48), "on", 2.4, 9.0, true, fx)
+	_coll_lamp(n, Vector3(62.7, hall_top - 1.1, -127.9), Vector3.UP, 1.0, Color(0.74, 0.95, 0.72), "flicker", 1.5, 7.5, false, fx)
+	_coll_sky(n, Vector3(PUMP.x - 1.6, g + 2.2, PUMP.z + 5.4), Vector3(63.5, FL + 0.6, -124.5), 32.0, 13.0, 2.6, true, fx)
+	_coll_hall(n, hall, hall_top)
 	_shelter(n, Vector3(hall.get_center().x, (FL + hall_top) / 2.0, hall.get_center().y), Vector3(hall.size.x, hall_top - FL - 0.2, hall.size.y))
-	_probe(n, Vector3(hall.get_center().x, (FL + hall_top) / 2.0, hall.get_center().y), Vector3(hall.size.x, hall_top - FL, hall.size.y), Color(0.6, 0.65, 0.6), 0.08)
+	_probe(n, Vector3(hall.get_center().x, (FL + hall_top) / 2.0, hall.get_center().y), Vector3(hall.size.x, hall_top - FL, hall.size.y), Color(0.6, 0.65, 0.6), 0.1)
 	# ---- the collector
 	var col := Rect2(61.5, -235.0, 4.0, 105.7)                 # (z -235..-129.3: the hall's north wall is its end)
 	var top_c := FL + 3.2
-	_room(n, col, FL, top_c, wall, {"w": [[-165.0, -162.0]], "e": [[-218.0, -214.0]], "n": [[62.0, 65.0]]}, floor_m, ceil_m, [], 2.45, ["s"])
+	_room(n, col, FL, top_c, wall, {"w": [[-165.0, -162.0]], "e": [[-218.0, -214.0], [-146.6, -144.4]], "n": [[62.0, 65.0]]}, floor_m, ceil_m, [], 2.45, ["s"])
 	# the gutter down the middle, and the water in it
 	var gutter := Game.flat(Color(0.2, 0.21, 0.19), 0.6)
 	for sx in [-0.75, 0.75]:
@@ -691,18 +729,16 @@ func _collector() -> void:
 	for e in [-193.5, -185.0]:
 		sites["anoms"].append({"kind": "electro", "pos": Vector3(63.5 + (0.6 if e < -190 else -0.7), FL, e), "label": "the drowned collector"})
 	sites["arts"].append({"id": "collector_water", "art": "cyan", "pos": Vector3(63.0, FL, -189.0), "where": "the drowned collector"})
-	var cable: MeshInstance3D = w.cyl(n, Vector3(64.9, FL + 1.6, deep.y + 1.0), 0.03, 3.4, Game.flat(Color(0.04, 0.04, 0.04), 0.6), false)
-	cable.rotation_degrees = Vector3(28, 0, 14)
 	w.put("jbox", w._o(0.5, "y", {"dirt": 0.9}), Vector3(65.3, FL + 2.5, deep.y + 2.4), -90.0, false)
+	_coll_drowned(n, deep, fx)
 	_words(n, Vector3(61.52, FL + 1.6, deep.y + 3.0), 90.0, "ВОДА КУСАЕТСЯ", 0.32, Color(0.75, 0.1, 0.06), true, 2.4)
-	# lamps that half work, a pipe along the ceiling, drips
-	for k in 9:
-		var lz := -134.0 - k * 12.5
-		var side := 61.6 if k % 2 == 0 else 65.4
-		var on := k != 4 and k != 7                 # (two are dead: the drowned section is dark)
-		_bulb(n, Vector3(side + (0.15 if side < 63 else -0.15), top_c - 0.35, lz), Color(0.75, 1.0, 0.8) if on else Color(0.2, 0.2, 0.18))
-		if on:
-			_light(n, Vector3(63.5, top_c - 0.5, lz), Color(0.72, 0.95, 0.78), 1.4, 10.0, k % 3 == 1, k % 2 == 0)
+	# lamps that half work (warm, or a sick green-white; one dead in the water, one by the nest), a pipe along the ceiling, drips
+	var lamps := [[-134.0, "on", true, true], [-146.5, "on", false, false], [-159.0, "on", false, true], [-171.5, "on", false, false], [-184.0, "dead", false, true],
+		[-196.5, "flicker", false, false], [-209.0, "on", true, true], [-221.5, "dead", false, false], [-234.0, "on", false, false]]
+	for k in lamps.size():
+		var west := k % 2 == 0
+		var lc := Color(1.0, 0.74, 0.45) if lamps[k][3] else Color(0.72, 0.95, 0.7)
+		_coll_lamp(n, Vector3(61.77 if west else 65.23, FL + 2.55, lamps[k][0]), Vector3.LEFT if west else Vector3.RIGHT, 0.27, lc, lamps[k][1], 2.0, 8.5, lamps[k][2], fx)
 	var pipe: MeshInstance3D = w.cyl(n, Vector3(65.1, top_c - 0.25, col.get_center().y), 0.12, col.size.y, w.m_rust, false)
 	pipe.rotation_degrees = Vector3(90, 0, 0)
 	for k in 6:
@@ -711,24 +747,33 @@ func _collector() -> void:
 		n.add_child(d)
 		Sfx.source(d, "drip_%d" % (k % 6 + 1), -14.0, 2.0)
 	_shelter(n, Vector3(63.5, FL + 1.6, col.get_center().y), Vector3(col.size.x, 3.0, col.size.y))
-	_probe(n, Vector3(63.5, FL + 1.6, col.get_center().y), Vector3(col.size.x, 3.2, col.size.y), Color(0.55, 0.65, 0.6), 0.08)
+	_probe(n, Vector3(63.5, FL + 1.6, col.get_center().y), Vector3(col.size.x, 3.2, col.size.y), Color(0.55, 0.65, 0.6), 0.1)
+	_coll_tunnel(n, col, top_c, fx)
+	# the niche off the east wall where someone slept: "the hotel"
+	var niche := Rect2(65.8, -147.0, 2.2, 3.0)
+	_room(n, niche, FL, FL + 2.45, wall, {}, floor_m, ceil_m, [], 2.45, ["w"])
+	_shelter(n, Vector3(niche.get_center().x, FL + 1.2, niche.get_center().y), Vector3(niche.size.x, 2.3, niche.size.y))
+	_probe(n, Vector3(niche.get_center().x, FL + 1.2, niche.get_center().y), Vector3(niche.size.x, 2.45, niche.size.y), Color(0.9, 0.8, 0.65), 0.1)
+	_coll_niche(n, niche)
 	# ---- Krot's den, west
 	var den := Rect2(52.0, -170.0, 9.2, 12.0)
 	var den_top := FL + 2.6
 	_room(n, den, FL, den_top, brick, {}, floor_m, ceil_m, [], 2.45, ["e"])
 	_shelter(n, Vector3(den.get_center().x, FL + 1.3, den.get_center().y), Vector3(den.size.x, 2.4, den.size.y))
-	_probe(n, Vector3(den.get_center().x, FL + 1.3, den.get_center().y), Vector3(den.size.x, 2.6, den.size.y), Color(1.0, 0.8, 0.6), 0.05)
+	_probe(n, Vector3(den.get_center().x, FL + 1.3, den.get_center().y), Vector3(den.size.x, 2.6, den.size.y), Color(1.0, 0.8, 0.6), 0.09)
 	w.put("mattress", w._o(1.9, "x", {"dirt": 0.9}), Vector3(53.4, FL, -167.5), 90.0, false)
 	w.put("sovtable", w._o(0.86, "y", {"dirt": 0.6}), Vector3(57.0, FL, -168.6), 0.0, false)
 	w.put("lantern", w._o(0.3, "y", {"moss": 0.0}), Vector3(57.3, FL + 0.86, -168.3), 0.0, false)
-	_light(n, Vector3(57.3, FL + 1.3, -168.3), Color(1.0, 0.72, 0.4), 0.7, 6.0, false)
-	w.put("ammocrate", w._o(0.95, "x", {"dirt": 0.6}), Vector3(53.0, FL, -160.0), 20.0, true)
+	var lamp := _light(n, Vector3(57.3, FL + 1.3, -168.3), Color(1.0, 0.72, 0.4), 1.2, 6.5, false)
+	fx["flame"].append([lamp, 1.2, 0.0])
+	var crate: Vector3 = w.put("ammocrate", w._o(0.95, "x", {"dirt": 0.6}), Vector3(53.0, FL, -160.0), 20.0, true)
+	_coll_den(n, crate.y, fx)
 	w.put("cratesbarrels", w._o(2.4, "x", {"dirt": 0.6}), Vector3(58.5, FL, -159.6), 0.0, true)
 	w.put("vodka", w._o(0.3, "y"), Vector3(56.6, FL + 0.86, -168.9), 0.0, false)
 	_paper("collector_krot", Vector3(56.7, FL + 0.88, -168.2), "Krot's notebook", COLLECTOR_NOTES)
 	_cache("collector_stash", Vector3(53.2, FL, -169.0), 90.0, "weaponbox", 1.1, "x", "Krot's stash", "the storm collector",
 		[{"kind": "give", "id": "suit:merc_hood", "n": 1}, {"kind": "money", "n": 900}, {"kind": "medkit", "n": 1}, {"kind": "give", "id": "anti-rad", "n": 1}, {"kind": "item", "name": "vodka"}])
-	_words(n, Vector3(61.52, FL + 1.7, -160.0), 90.0, "КРОТ ←", 0.3, Color(0.85, 0.8, 0.7), true, 1.6)
+	_words(n, Vector3(61.52, FL + 1.7, -160.0), 90.0, "КРОТ →", 0.3, Color(0.85, 0.8, 0.7), true, 1.6)      # (read from the tunnel, the den is to the right)
 	# ---- the nest, east: what Krot's partners became
 	var nest := Rect2(65.8, -222.0, 9.2, 14.0)
 	_room(n, nest, FL, FL + 3.0, wall, {}, floor_m, ceil_m, [], 2.45, ["w"])
@@ -749,16 +794,14 @@ func _collector() -> void:
 	var e_top: float = g2 - 0.32
 	_room(n, exit, FL, e_top, wall, {}, floor_m, ceil_m, [hatch], 2.45, ["s"])
 	w._ramp(Vector3(63.5, FL + 0.02, -236.5), Vector3(63.5, g2 + 0.03, -246.95), 2.94, floor_m, 20, false, true)
-	# above: a concrete collar round the hole (open to the north, where you step out), its lid thrown back
-	for e in [[Vector3(63.5, g2 + 0.3, -240.85), Vector3(3.6, 0.6, 0.3)], [Vector3(61.85, g2 + 0.3, -244.0), Vector3(0.3, 0.6, 6.0)], [Vector3(65.15, g2 + 0.3, -244.0), Vector3(0.3, 0.6, 6.0)]]:
-		w.box(n, e[0], e[1], Game.mat("Concrete035", 3.0, Color(0.55, 0.55, 0.52)))
-	w.box(n, Vector3(66.6, g2 + 0.45, -244.0), Vector3(0.06, 2.0, 2.8), w.m_rust, false, Vector3(0, 0, -25))
+	_coll_hatch(n, g2, fx)
 	_shelter(n, Vector3(63.5, (FL + e_top) / 2.0 - 0.5, -238.0), Vector3(3.0, e_top - FL - 1.0, 5.0))
 	_words(n, Vector3(63.5, FL + 2.8, -234.97), 0.0, "ВЫХОД", 0.3, Color(0.85, 0.8, 0.7), true)
 	w._place("out_collector", Vector3(62.5, FL, -133.0), "the storm collector", 20.0)
 	w._place("out_pump", _on(PUMP + Vector3(-1.9, 0, 7.5)), "the pump house", 6.0)
 	w._place("out_hatch", _on(Vector3(63.5, 0, -249.0)), "the collector's hatch", 5.0)
 	_pump_dress(n)
+	_coll_run(n, fx)
 
 ## Still water: a dark sheet you wade through.
 func _pool(parent: Node3D, c: Vector3, size: Vector2) -> void:
@@ -770,6 +813,614 @@ func _pool(parent: Node3D, c: Vector3, size: Vector2) -> void:
 	mi.position = c
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
+
+# ---- the collector's own helpers: lamps, daylight, stains, sparks (_coll_run drives what moves)
+## The lists the collector's timers drive, and its own dice.
+func _coll_fx() -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6091
+	var sky := StandardMaterial3D.new()          # the sky at the top of a vent shaft, seen between its slats
+	sky.albedo_color = Color(0.7, 0.75, 0.8)
+	sky.emission_enabled = true
+	sky.emission = Color(0.78, 0.84, 0.92)
+	sky.emission_energy_multiplier = 2.5
+	var beam := StandardMaterial3D.new()         # a shaft of it in the damp air
+	beam.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	beam.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	beam.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	beam.cull_mode = BaseMaterial3D.CULL_DISABLED
+	beam.albedo_color = Color(0.8, 0.86, 0.95, 0.045)
+	return {"r": rng, "t": 0.0, "flick": [], "flame": [], "sky_l": [], "sky_m": [[sky, 2.5]], "shaft": [[beam, 0.045]],
+		"sky": sky, "beam": beam, "drips": [], "drip": 3.0, "big": Sfx.has("water_drip_big"), "crackle": []}
+
+## A caged bulb: on an angle bracket out of a wall (mount: the way to the wall) or on a cord (mount UP).
+## mode: "on", "flicker" (driven by _coll_run) or "dead" (dark glass: only a torch finds its cage).
+func _coll_lamp(n: Node3D, at: Vector3, mount: Vector3, reach: float, col: Color, mode: String, energy: float, rng: float, shadow: bool, fx: Dictionary) -> void:
+	var metal: Material = w.m_metal
+	var cap := at + Vector3(0, 0.075, 0)
+	if mount == Vector3.UP:
+		w.cyl(n, cap + Vector3(0, reach / 2.0, 0), 0.007, reach, Game.flat(Color(0.05, 0.05, 0.05), 0.7), false)
+	else:
+		w.box(n, cap + mount * (reach / 2.0) + Vector3(0, 0.03, 0), Vector3(absf(mount.x) * reach + 0.03, 0.03, absf(mount.z) * reach + 0.03), metal, false)
+		w.box(n, cap + mount * (reach - 0.01), Vector3(absf(mount.z) * 0.1 + 0.02, 0.14, absf(mount.x) * 0.1 + 0.02), metal, false)
+	w.cyl(n, cap, 0.085, 0.05, metal, false, 0.06)
+	for k in 4:
+		var a := TAU * k / 4.0 + PI / 4.0
+		w.box(n, at + Vector3(cos(a) * 0.074, -0.015, sin(a) * 0.074), Vector3(0.008, 0.15, 0.008), metal, false)
+	for y in [-0.09, -0.01]:
+		var ring := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = 0.068
+		tm.outer_radius = 0.08
+		tm.rings = 12
+		tm.ring_segments = 4
+		ring.mesh = tm
+		ring.material_override = metal
+		ring.position = at + Vector3(0, y, 0)
+		n.add_child(ring)
+	w.box(n, at + Vector3(0, -0.09, 0), Vector3(0.15, 0.008, 0.008), metal, false)
+	w.box(n, at + Vector3(0, -0.09, 0), Vector3(0.008, 0.008, 0.15), metal, false)
+	var bulb := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.045
+	sm.height = 0.1
+	sm.radial_segments = 12
+	sm.rings = 6
+	bulb.mesh = sm
+	bulb.position = at
+	bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.add_child(bulb)
+	if mode == "dead":
+		bulb.material_override = Game.flat(Color(0.3, 0.29, 0.25), 0.12)
+		return
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.emission_enabled = true
+	m.emission = col
+	m.emission_energy_multiplier = 4.0
+	bulb.material_override = m
+	var l := OmniLight3D.new()
+	l.light_color = col
+	l.light_energy = energy
+	l.omni_range = rng
+	l.omni_attenuation = 1.3          # a pool round the lamp and the dark between
+	l.shadow_enabled = shadow
+	l.position = at - (Vector3(0, 0.03, 0) if mount == Vector3.UP else mount * 0.05)
+	n.add_child(l)
+	if mode == "flicker":
+		fx["flick"].append([l, m, energy, (fx["r"] as RandomNumberGenerator).randf() * 6.0])
+
+## Daylight falling in from above (a door, the hatch, a vent): a spot whose strength follows the hour (_coll_run).
+func _coll_sky(n: Node3D, from: Vector3, to: Vector3, angle: float, rng: float, energy: float, shadow: bool, fx: Dictionary) -> SpotLight3D:
+	var sl := SpotLight3D.new()
+	sl.light_color = Color(0.84, 0.89, 1.0)
+	sl.spot_angle = angle
+	sl.spot_range = rng
+	sl.light_energy = energy
+	sl.shadow_enabled = shadow
+	var d := (to - from).normalized()
+	sl.transform = Transform3D(Basis.looking_at(d, Vector3.FORWARD if absf(d.y) > 0.98 else Vector3.UP), from)
+	n.add_child(sl)
+	fx["sky_l"].append([sl, energy])
+	return sl
+
+## A round bar from a to b (a pipe, a cable).
+func _coll_rod(n: Node3D, a: Vector3, b: Vector3, r: float, m: Material) -> MeshInstance3D:
+	var mi: MeshInstance3D = w.cyl(n, (a + b) / 2.0, r, a.distance_to(b), m, false)
+	var d := (b - a).normalized()
+	if d.y < 0.0:
+		d = -d
+	if d.distance_to(Vector3.UP) > 0.001:
+		mi.basis = Basis(Quaternion(Vector3.UP, d))
+	return mi
+
+## A decal's frame on a wall facing `nrm`: its x runs down the wall (the stains' "down"), z along it.
+func _coll_wall(nrm: Vector3) -> Basis:
+	return Basis(Vector3.DOWN, nrm, Vector3.DOWN.cross(nrm))
+
+## A stain projected onto whatever is there: "wet", "salt", "oil" (also soot, darker modulate) or "puddle" (glossy).
+## size: x down the wall (or across the floor), y how deep it reaches, z along.
+func _coll_decal(n: Node3D, at: Vector3, bs: Basis, size: Vector3, kind: String, mod := Color.WHITE) -> void:
+	var t: Array = _coll_tex(kind)
+	var d := Decal.new()
+	d.texture_albedo = t[0]
+	d.texture_orm = t[1]
+	d.size = size
+	d.modulate = mod
+	d.upper_fade = 0.15
+	d.lower_fade = 0.15
+	d.normal_fade = 0.4
+	d.distance_fade_enabled = true
+	d.distance_fade_begin = 30.0
+	d.distance_fade_length = 8.0
+	d.transform = Transform3D(bs, at)
+	n.add_child(d)
+
+var _coll_texs := {}
+
+## The stains, drawn once: the image's x is the decal's x (down a wall), its y the decal's z.
+func _coll_tex(kind: String) -> Array:
+	if _coll_texs.has(kind):
+		return _coll_texs[kind]
+	var fn := FastNoiseLite.new()
+	fn.seed = {"wet": 3, "salt": 5, "oil": 7, "puddle": 9}[kind]
+	fn.frequency = 0.05
+	fn.fractal_octaves = 3
+	var S := 96
+	var img := Image.create(S, S, false, Image.FORMAT_RGBA8)
+	var ink: Color = {"wet": Color(0.05, 0.055, 0.045), "salt": Color(0.86, 0.85, 0.79), "oil": Color(0.03, 0.026, 0.02), "puddle": Color(0.045, 0.05, 0.045)}[kind]
+	for y in S:
+		var v := (float(y) + 0.5) / S
+		var side := smoothstep(0.0, 0.14, v) * (1.0 - smoothstep(0.86, 1.0, v))
+		var reach := 0.35 + 0.6 * (fn.get_noise_1d(y * 2.0 + 300.0) * 0.5 + 0.5)
+		var strong := clampf(fn.get_noise_1d(y * 3.0) * 1.4 + 0.55, 0.0, 1.0)
+		for x in S:
+			var u := (float(x) + 0.5) / S
+			var a := 0.0
+			if kind == "wet":           # runs from the top, each its own length
+				a = strong * (1.0 - smoothstep(reach - 0.3, reach, u)) * smoothstep(0.0, 0.06, u) * (0.7 + 0.3 * fn.get_noise_2d(x * 3.0, y * 9.0)) * side * 0.75
+			elif kind == "salt":        # a white crust along the top, ragged below
+				var crust := smoothstep(-0.1, 0.35, fn.get_noise_2d(x * 4.0, y * 4.0))
+				a = crust * (1.0 - smoothstep(0.15, 0.25 + 0.6 * reach * strong, u)) * side * 0.85
+			else:                       # a blot with a ragged edge
+				var d := Vector2(u - 0.5, v - 0.5).length() * 2.0
+				var edge := 0.72 + 0.25 * fn.get_noise_2d(x * 2.0, y * 2.0)
+				a = (1.0 - smoothstep(edge - 0.3, edge, d)) * (0.75 + 0.25 * fn.get_noise_2d(x * 6.0 + 50.0, y * 6.0)) * (0.85 if kind == "oil" else 0.9)
+			img.set_pixel(x, y, Color(ink, clampf(a, 0.0, 1.0)))
+	img.generate_mipmaps()
+	var orm := Image.create(4, 4, false, Image.FORMAT_RGBA8)
+	orm.fill(Color(1.0, {"wet": 0.3, "salt": 0.95, "oil": 0.2, "puddle": 0.03}[kind], 0.0))
+	_coll_texs[kind] = [ImageTexture.create_from_image(img), ImageTexture.create_from_image(orm)]
+	return _coll_texs[kind]
+
+## The pump hall's cables and grime.
+func _coll_hall(n: Node3D, hall: Rect2, hall_top: float) -> void:
+	var tray := Game.mat("Rust009", 1.2, Color(0.55, 0.55, 0.52))
+	var black := Game.flat(Color(0.04, 0.04, 0.04), 0.6)
+	var ty := hall_top - 0.35
+	var z0 := hall.position.y + 0.3
+	var z1 := hall.end.y - 0.3
+	var zc := (z0 + z1) / 2.0
+	var x := 61.6
+	w.box(n, Vector3(x, ty, zc), Vector3(0.3, 0.015, z1 - z0), tray, false)            # a cable tray under the ceiling
+	for sx in [-0.15, 0.15]:
+		w.box(n, Vector3(x + sx, ty + 0.03, zc), Vector3(0.015, 0.06, z1 - z0), tray, false)
+	var z := z0 + 0.4
+	while z < z1:
+		w.box(n, Vector3(x, (ty + hall_top) / 2.0, z), Vector3(0.015, hall_top - ty, 0.015), tray, false)
+		z += 2.0
+	for k in 3:
+		_coll_rod(n, Vector3(x - 0.08 + k * 0.08, ty + 0.03, z0), Vector3(x - 0.08 + k * 0.08, ty + 0.03, z1), 0.018, black)
+	for pz in [-125.0, -121.0]:          # down to each pump's motor
+		var dz: float = pz - 0.85
+		_coll_rod(n, Vector3(x - 0.1, ty, dz), Vector3(x - 0.1, FL + 1.75, dz), 0.025, black)
+		_coll_rod(n, Vector3(x - 0.1, FL + 1.75, dz), Vector3(61.0, FL + 1.75, dz), 0.025, black)
+	# damp down the walls, salt under the ceiling, a puddle, a dead rat in the corner
+	_coll_decal(n, Vector3(hall.position.x, hall_top - 1.4, -119.0), _coll_wall(Vector3.RIGHT), Vector3(2.8, 0.5, 2.2), "wet")
+	_coll_decal(n, Vector3(hall.end.x, hall_top - 1.1, -121.5), _coll_wall(Vector3.LEFT), Vector3(2.2, 0.5, 2.8), "wet")
+	_coll_decal(n, Vector3(hall.position.x, hall_top - 0.5, -127.0), _coll_wall(Vector3.RIGHT), Vector3(1.0, 0.5, 3.0), "salt")
+	_coll_decal(n, Vector3(61.8, FL, -127.4), Basis(Vector3.UP, 0.6), Vector3(1.4, 0.5, 2.0), "puddle")
+	_coll_rat(n, Vector3(65.0, FL, -128.5), 200.0)
+
+## The collector's walls and ceiling: pipes, damp, salt, puddles, drips, scrawls, vents with the day in them.
+func _coll_tunnel(n: Node3D, col: Rect2, top_c: float, fx: Dictionary) -> void:
+	var r: RandomNumberGenerator = fx["r"]
+	var iron := Game.mat("Rust009", 1.0, Color(0.42, 0.4, 0.36))
+	var paint := Game.mat("Rust009", 1.4, Color(0.34, 0.42, 0.35))
+	# the ceiling pipe's flanges and straps; a painted pipe low on the west wall that turns into it by the hall
+	var big: Array[Transform3D] = []
+	var small: Array[Transform3D] = []
+	var straps: Array[Transform3D] = []
+	var z := col.end.y - 2.7
+	while z > col.position.y + 1.0:
+		big.append(Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(65.1, top_c - 0.25, z)))
+		small.append(Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3(61.68, FL + 2.25, z - 3.0)))
+		straps.append(Transform3D(Basis.from_scale(Vector3(0.04, 0.16, 0.05)), Vector3(65.1, top_c - 0.07, z + 1.5)))
+		straps.append(Transform3D(Basis.from_scale(Vector3(0.2, 0.035, 0.05)), Vector3(61.6, FL + 2.13, z - 1.5)))
+		z -= 6.0
+	w._mm(big, w._cyl_mesh(0.165, 0.165, 0.07), iron)
+	w._mm(small, w._cyl_mesh(0.14, 0.14, 0.06), iron)
+	w._mm(straps, BoxMesh.new(), iron)
+	_coll_rod(n, Vector3(61.68, FL + 2.25, col.position.y), Vector3(61.68, FL + 2.25, -130.0), 0.09, paint)
+	_coll_rod(n, Vector3(61.3, FL + 2.25, -130.0), Vector3(61.77, FL + 2.25, -130.0), 0.09, paint)
+	# damp running down the walls, salt crusts under the ceiling (not over the openings)
+	var keep_off := [[true, -166.0, -161.0], [false, -147.5, -143.5], [false, -219.0, -213.0]]
+	z = col.end.y - 2.0
+	while z > col.position.y + 1.5:
+		var west := r.randf() < 0.5
+		var wd := r.randf_range(1.2, 3.2)
+		var ok := true
+		for k in keep_off:
+			if k[0] == west and z + wd / 2.0 > k[1] and z - wd / 2.0 < k[2]:
+				ok = false
+		if ok:
+			var h := r.randf_range(1.6, 2.9)
+			var face := _coll_wall(Vector3.RIGHT if west else Vector3.LEFT)
+			_coll_decal(n, Vector3(61.5 if west else 65.5, top_c - h / 2.0, z), face, Vector3(h, 0.5, wd), "wet")
+			if r.randf() < 0.45:
+				var hs := r.randf_range(0.6, 1.1)
+				_coll_decal(n, Vector3(61.5 if west else 65.5, top_c - hs / 2.0, z + r.randf_range(-1.5, 1.5)), face, Vector3(hs, 0.5, r.randf_range(1.4, 2.8)), "salt")
+		z -= r.randf_range(4.0, 7.5)
+	# puddles that hold the lamps (none where it is all water)
+	for k in 10:
+		var pz := r.randf_range(col.position.y + 2.0, col.end.y - 2.0)
+		if pz > -199.0 and pz < -179.0:
+			continue
+		_coll_decal(n, Vector3(62.05 if r.randf() < 0.5 else 64.95, FL, pz), Basis(Vector3.UP, r.randf() * TAU), Vector3(r.randf_range(0.7, 1.3), 0.4, r.randf_range(1.2, 2.4)), "puddle")
+	# drips off the ceiling pipe's joints
+	for dz in [-138.0, -156.0, -204.0, -228.0]:
+		_coll_drip(n, Vector3(65.1, top_c - 0.42, dz), top_c - 0.42 - FL)
+		_coll_decal(n, Vector3(65.0, FL, dz), Basis(Vector3.UP, r.randf() * TAU), Vector3(0.9, 0.4, 1.1), "puddle")
+		fx["drips"].append(Vector3(65.1, FL + 0.3, dz))
+	# what people wrote (west wall: read from the tunnel, the right hand is north; east wall: the left hand is)
+	var chalk := Color(0.8, 0.79, 0.72)
+	var red := Color(0.62, 0.1, 0.06)
+	for t in [[true, -137.0, 1.5, "К ЛЮКУ →", chalk, 0.26], [false, -152.5, 1.65, "← ВЫХОД 100 м", red, 0.24],
+			[false, -177.0, 1.8, "ТОК В ВОДЕ!!!", red, 0.3], [true, -199.5, 1.6, "← ВОДА. ТОК!", chalk, 0.28],
+			[false, -211.0, 1.6, "НЕ ХОДИ ←\nТАМ ЖРУТ", red, 0.24], [true, -227.5, 1.3, "ЗДЕСЬ БЫЛ ВАСЯ\n1998", chalk, 0.18],
+			[true, -141.5, 1.1, "+ + +   |||| ||", chalk, 0.16], [false, -232.0, 1.7, "ДОМОЙ →", chalk, 0.24]]:
+		_words(n, Vector3(61.52 if t[0] else 65.48, FL + t[2], t[1]), 90.0 if t[0] else -90.0, t[3], t[5], t[4], true, 2.2)
+	_coll_rat(n, Vector3(64.95, FL, -152.8), 30.0)
+	_coll_rat(n, Vector3(62.1, FL, -203.5), 140.0)
+	# vents in the ceiling under the pipes on the surface
+	for vz in [-152.0, -176.0, -226.0]:
+		_coll_vent(n, Vector3(62.1, top_c, vz), fx)
+
+## Water gathering on a pipe and falling, a drop at a time.
+func _coll_drip(n: Node3D, at: Vector3, fall: float) -> void:
+	var pm := ParticleProcessMaterial.new()
+	pm.gravity = Vector3(0, -9.8, 0)
+	pm.initial_velocity_min = 0.0
+	pm.initial_velocity_max = 0.0
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.75, 0.8, 0.82, 0.7)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.roughness = 0.05
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	var q := QuadMesh.new()
+	q.size = Vector2(0.012, 0.035)
+	q.material = m
+	var p := GPUParticles3D.new()
+	p.amount = 1
+	p.lifetime = sqrt(2.0 * fall / 9.8)
+	p.process_material = pm
+	p.draw_pass_1 = q
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.visibility_aabb = AABB(Vector3(-0.3, -fall - 0.2, -0.3), Vector3(0.6, fall + 0.4, 0.6))
+	p.position = at
+	n.add_child(p)
+
+## A vent grille in the ceiling, the day showing through it (its pipe stands on the surface above, see _pump_dress).
+func _coll_vent(n: Node3D, at: Vector3, fx: Dictionary) -> void:
+	var metal: Material = w.m_metal
+	w.box(n, at + Vector3(0, -0.006, 0), Vector3(0.6, 0.01, 0.6), fx["sky"], false)
+	for k in 5:
+		w.box(n, at + Vector3(-0.24 + k * 0.12, -0.035, 0), Vector3(0.045, 0.05, 0.6), metal, false)
+	for e in [[Vector3(0, -0.035, 0.31), Vector3(0.68, 0.05, 0.05)], [Vector3(0, -0.035, -0.31), Vector3(0.68, 0.05, 0.05)],
+			[Vector3(0.31, -0.035, 0), Vector3(0.05, 0.05, 0.68)], [Vector3(-0.31, -0.035, 0), Vector3(0.05, 0.05, 0.68)]]:
+		w.box(n, at + e[0], e[1], metal, false)
+	_coll_sky(n, at + Vector3(0, -0.08, 0), at + Vector3(0.15, -3.0, 0.4), 22.0, 5.0, 3.2, false, fx)
+	var cone := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.26
+	cm.bottom_radius = 0.95
+	cm.height = 3.0
+	cm.cap_top = false
+	cm.cap_bottom = false
+	cone.mesh = cm
+	cone.material_override = fx["beam"]
+	cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cone.position = at + Vector3(0.05, -1.55, 0.13)
+	n.add_child(cone)
+	_coll_decal(n, Vector3(at.x + 0.1, FL, at.z + 0.2), Basis(), Vector3(1.1, 0.4, 1.0), "puddle")     # the rain that gets in
+
+## Someone's bed in the niche: a mattress, a sleeping bag, tins, a burnt-down candle, the bottle.
+func _coll_niche(n: Node3D, niche: Rect2) -> void:
+	var c := niche.get_center()
+	w.put("mattress", w._o(1.9, "x", {"dirt": 1.0}), Vector3(c.x + 0.1, FL, c.y), 90.0, false)
+	w.put("sleepingbag", w._o(1.7, "z", {"dirt": 0.9, "sat": 0.6}), Vector3(c.x + 0.15, FL + 0.08, c.y + 0.1), 8.0, false)
+	for e in [["conserve", 0.1, "y", Vector3(67.75, FL, -146.5), 0.0], ["conserve", 0.1, "y", Vector3(67.6, FL, -146.68), 30.0],
+			["condmilk", 0.085, "y", Vector3(67.82, FL, -146.25), 0.0], ["dirtybottle", 0.3, "y", Vector3(67.75, FL, -144.35), 0.0],
+			["newspapers", 0.4, "x", Vector3(66.2, FL, -146.55), 20.0]]:
+		w.put(e[0], w._o(e[1], e[2], {"dirt": 0.7, "moss": 0.0}), e[3], e[4], false)
+	w.put("cans", w._o(0.12, "x", {"pick": "Can_02", "rust": 0.6, "moss": 0.0}), Vector3(67.6, FL + 0.03, -144.6), 70.0, false, Vector3(0, 0, PI / 2.0))
+	_coll_candle(n, Vector3(67.78, FL, -146.85), false)
+	_words(n, Vector3(65.48, FL + 2.62, -145.5), -90.0, "ГОСТИНИЦА У КРОТА", 0.16, Color(0.8, 0.79, 0.72), true, 1.9)
+
+## A candle stub (lit: a flame, no light of its own) with its wax run out round it; returns where the flame is.
+func _coll_candle(n: Node3D, at: Vector3, lit: bool) -> Vector3:
+	var h := 0.05 + absf(sin(at.x * 7.0 + at.z)) * 0.06
+	w.cyl(n, at + Vector3(0, h / 2.0, 0), 0.016, h, Game.flat(Color(0.86, 0.82, 0.68), 0.6), false)
+	w.cyl(n, at + Vector3(0, 0.004, 0), 0.03, 0.008, Game.flat(Color(0.84, 0.8, 0.66), 0.6), false)
+	var f := at + Vector3(0, h + 0.016, 0)
+	if lit:
+		var fl := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.008
+		sm.height = 0.03
+		fl.mesh = sm
+		fl.material_override = Game.flat(Color(1.0, 0.62, 0.26), 0.5, 6.0)
+		fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		fl.position = f
+		n.add_child(fl)
+	return f
+
+## Krot's den: the stove's glow, candles by the lantern and on the crate.
+func _coll_den(n: Node3D, crate_h: float, fx: Dictionary) -> void:
+	w.put("potbelly", w._o(2.0, "y", {"skip": ["Plane_000"], "dirt": 0.8, "rust": 0.6}), Vector3(55.4, FL, -158.75), 180.0, true)
+	var glow := _light(n, Vector3(55.4, FL + 0.4, -159.5), Color(1.0, 0.45, 0.16), 0.9, 3.4, false, false)
+	fx["flame"].append([glow, 0.9, 1.3])
+	_coll_decal(n, Vector3(55.4, FL, -159.7), Basis(), Vector3(1.4, 0.4, 1.2), "oil", Color(0.6, 0.6, 0.6))      # ash and soot before it
+	var f := _coll_candle(n, Vector3(57.5, FL + 0.86, -168.95), true)
+	var cl := _light(n, f + Vector3(0, 0.06, 0), Color(1.0, 0.66, 0.32), 0.45, 3.0, false, false)
+	fx["flame"].append([cl, 0.45, 2.9])
+	_coll_candle(n, Vector3(53.1, FL + crate_h, -160.05), true)
+	_coll_candle(n, Vector3(52.95, FL + crate_h, -159.85), true)
+
+## A dead rat on its side.
+func _coll_rat(n: Node3D, at: Vector3, yaw: float) -> void:
+	var rat := Node3D.new()
+	n.add_child(rat)
+	rat.position = at
+	rat.rotation_degrees.y = yaw
+	var fur := Game.flat(Color(0.17, 0.15, 0.13), 0.95)
+	var body := MeshInstance3D.new()
+	var cm := CapsuleMesh.new()
+	cm.radius = 0.042
+	cm.height = 0.2
+	body.mesh = cm
+	body.material_override = fur
+	body.rotation_degrees = Vector3(0, 0, 90)
+	body.scale = Vector3(0.8, 1.0, 1.0)
+	body.position = Vector3(0, 0.034, 0)
+	rat.add_child(body)
+	var head := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 0.03
+	sm.height = 0.05
+	head.mesh = sm
+	head.material_override = fur
+	head.scale = Vector3(1.5, 1.0, 1.0)
+	head.position = Vector3(0.12, 0.03, 0.0)
+	rat.add_child(head)
+	var pink := Game.flat(Color(0.45, 0.32, 0.3), 0.8)
+	_coll_rod(rat, Vector3(-0.1, 0.014, 0), Vector3(-0.2, 0.008, 0.05), 0.005, pink)
+	_coll_rod(rat, Vector3(-0.2, 0.008, 0.05), Vector3(-0.28, 0.006, 0.02), 0.004, pink)
+	for lx in [0.05, -0.05]:
+		_coll_rod(rat, Vector3(lx, 0.035, 0.03), Vector3(lx + 0.02, 0.04, 0.08), 0.006, pink)
+
+## The drowned stretch: sparks skating over the water with blue flashes, the hum, the torn cable, a body.
+func _coll_drowned(n: Node3D, deep: Vector2, fx: Dictionary) -> void:
+	var wy := FL + 0.38
+	var mid := (deep.x + deep.y) / 2.0
+	var cable := Game.flat(Color(0.04, 0.04, 0.04), 0.6)
+	var pts := [Vector3(65.25, FL + 2.38, deep.y + 2.4), Vector3(65.1, FL + 1.9, deep.y + 1.2), Vector3(64.75, FL + 1.05, deep.y - 0.2), Vector3(64.35, wy + 0.05, deep.y - 1.1)]
+	for i in pts.size() - 1:
+		_coll_rod(n, pts[i], pts[i + 1], 0.022, cable)
+	var tip: Vector3 = pts[-1]
+	var copper := Game.flat(Color(0.7, 0.4, 0.2), 0.35)
+	for k in 5:                         # its frayed copper
+		var a := TAU * k / 5.0
+		_coll_rod(n, tip, tip + Vector3(cos(a) * 0.05, -0.02 + 0.03 * sin(a * 2.0), sin(a) * 0.05), 0.004, copper)
+	var bl := OmniLight3D.new()
+	bl.light_color = Color(0.55, 0.72, 1.0)
+	bl.omni_range = 6.5
+	bl.light_energy = 0.0
+	bl.visible = false
+	n.add_child(bl)
+	fx["crackle"].append({"p": _coll_sparks(n, 28, 0.35, 0.85), "l": bl, "e": 3.2, "at": Vector3(63.5, wy + 0.02, mid),
+		"box": Vector3(1.6, 0, (deep.y - deep.x) / 2.0 - 0.5), "gap": Vector2(0.12, 1.0), "hold": 0.0, "wait": 0.5})
+	var tl := OmniLight3D.new()
+	tl.light_color = Color(0.75, 0.85, 1.0)
+	tl.omni_range = 3.0
+	tl.light_energy = 0.0
+	tl.visible = false
+	n.add_child(tl)
+	fx["crackle"].append({"p": _coll_sparks(n, 16, 0.4, 0.3), "l": tl, "e": 1.8, "at": tip, "box": Vector3.ZERO, "gap": Vector2(0.7, 3.2), "hold": 0.0, "wait": 1.5})
+	if Sfx.has("hum_electric"):         # the live water hums
+		var hum := Node3D.new()
+		hum.position = Vector3(63.5, FL + 1.0, mid)
+		n.add_child(hum)
+		Sfx.source(hum, "hum_electric", -10.0, 2.5)
+	# one who tried it, face down, mostly under
+	var opts: Dictionary = w._o(1.8, "x", {"dirt": 1.0, "bright": 0.6, "moss": 0.0, "sat": 0.6})
+	var it: Dictionary = Kit.item("dead_stalker", opts)
+	var h: float = (it["size"] as Vector3).y if it.get("ok", false) else 0.6       # (a model that fails to load leaves {})
+	w.put("dead_stalker", opts, Vector3(63.2, wy - maxf(h - 0.24, 0.0), mid - 1.5), 75.0, false)
+
+## A burst of blue-white sparks, restarted by _coll_crackle; `flat` near 1 keeps them skating over the water.
+func _coll_sparks(n: Node3D, amount: int, life: float, flat: float) -> GPUParticles3D:
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = 0.2
+	pm.direction = Vector3.UP
+	pm.spread = 90.0
+	pm.flatness = flat
+	pm.initial_velocity_min = 0.8
+	pm.initial_velocity_max = 2.6
+	pm.gravity = Vector3(0, -5.0, 0)
+	pm.damping_min = 1.5
+	pm.damping_max = 3.0
+	pm.scale_min = 0.5
+	pm.scale_max = 1.3
+	pm.color = Color(0.8, 0.9, 1.0)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.vertex_color_use_as_albedo = true
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.billboard_keep_scale = true
+	var q := QuadMesh.new()
+	q.size = Vector2(0.012, 0.1)
+	q.material = m
+	var p := GPUParticles3D.new()
+	p.amount = amount
+	p.lifetime = life
+	p.one_shot = true
+	p.explosiveness = 0.75
+	p.emitting = false
+	p.process_material = pm
+	p.draw_pass_1 = q
+	p.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Y_TO_VELOCITY
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.visibility_aabb = AABB(Vector3(-2, -1, -2), Vector3(4, 3, 4))
+	n.add_child(p)
+	return p
+
+## Now and then the current gets out: a burst of sparks somewhere in `box` round `at`, a flash of light.
+func _coll_crackle(s: Dictionary, dt: float) -> void:
+	var l: OmniLight3D = s["l"]
+	var hold: float = s["hold"]
+	if hold > 0.0:
+		s["hold"] = hold - dt
+		l.light_energy = randf_range(0.6, 1.0) * float(s["e"])
+	else:
+		l.light_energy *= 0.35
+		s["wait"] = float(s["wait"]) - dt
+		if float(s["wait"]) <= 0.0:
+			var gap: Vector2 = s["gap"]
+			var box: Vector3 = s["box"]
+			s["wait"] = randf_range(gap.x, gap.y)
+			s["hold"] = randf_range(0.05, 0.22)
+			var q: Vector3 = s["at"] + Vector3(randf_range(-box.x, box.x), 0.0, randf_range(-box.z, box.z))
+			var ps: GPUParticles3D = s["p"]
+			ps.position = q
+			ps.restart()
+			l.position = q + Vector3(0, 0.45, 0)
+			if randf() < 0.4:
+				Sfx.at("anom_electro", q, -20.0, 3.0, 0.1, 1.4)
+	l.visible = l.light_energy > 0.04
+
+## The far end's way out: a weathered collar round the hole, roofed over its south half, two steel leaves
+## thrown open, staples down the wall, leaves blown onto the stairs, warnings stencilled on, the day falling in.
+func _coll_hatch(n: Node3D, g2: float, fx: Dictionary) -> void:
+	var r: RandomNumberGenerator = fx["r"]
+	var conc := Game.mat("Concrete042C", 2.0, Color(0.52, 0.52, 0.48))
+	var lip := Game.mat("Concrete035", 2.0, Color(0.58, 0.58, 0.54))
+	var top := g2 + 0.9
+	var low := g2 - 0.42
+	for e in [[Vector3(63.5, 0, -240.8), Vector3(3.8, 0, 0.4)], [Vector3(61.8, 0, -244.0), Vector3(0.4, 0, 6.8)], [Vector3(65.2, 0, -244.0), Vector3(0.4, 0, 6.8)]]:
+		var c: Vector3 = e[0]
+		var sz: Vector3 = e[1]
+		w.box(n, Vector3(c.x, (low + top) / 2.0, c.z), Vector3(sz.x, top - low, sz.z), conc)
+		w.box(n, Vector3(c.x, top + 0.035, c.z), Vector3(sz.x + 0.08, 0.07, sz.z + 0.08), lip, false)
+	w.box(n, Vector3(63.5, top + 0.11, -242.0), Vector3(3.8, 0.22, 2.8), conc)          # the roof over its south half
+	w.cyl(n, Vector3(64.6, top + 0.5, -241.6), 0.11, 0.6, w.m_rust, false)               # and its air pipe
+	w.cyl(n, Vector3(64.6, top + 0.84, -241.6), 0.2, 0.08, w.m_rust, false)
+	for d in [[Vector3(65.4, top - 0.55, -244.3), _coll_wall(Vector3.RIGHT), Vector3(1.2, 0.4, 3.4)], [Vector3(63.5, top - 0.5, -240.6), _coll_wall(Vector3.BACK), Vector3(1.3, 0.4, 3.2)],
+			[Vector3(61.6, top - 0.6, -243.5), _coll_wall(Vector3.LEFT), Vector3(1.2, 0.4, 3.0)]]:
+		_coll_decal(n, d[0], d[1], d[2], "wet")
+	_words(n, Vector3(63.5, g2 + 0.5, -240.585), 0.0, "ГОРВОДОКАНАЛ\nКОЛЛЕКТОР  Л-7", 0.14, Color(0.82, 0.8, 0.72), false, 2.6)
+	_words(n, Vector3(65.415, g2 + 0.45, -243.2), 90.0, "ОПАСНО!\nЗАГАЗОВАННОСТЬ", 0.14, Color(0.62, 0.1, 0.06), false, 2.4)
+	# the leaves: the west one flung over onto the ground, the east one standing open
+	_coll_leaf(n, Vector3(61.6, top + 0.07, -245.2), 1.0, 217.0, false)
+	var east := _coll_leaf(n, Vector3(65.4, top + 0.07, -245.2), -1.0, -100.0, true)
+	var no: Label3D = w._letter(east, Vector3(-0.7, -0.11, 0.55), "НЕ\nЗАКРЫВАТЬ!", 0.15, Color(0.62, 0.1, 0.06), true, 0.95)
+	no.basis = Basis(Vector3(0, 0, 1), Vector3(-1, 0, 0), Vector3(0, -1, 0))        # (on its ribbed side, upright)
+	# staples down the east wall under the roof, from the stairs up to the rim
+	var rise := (g2 + 0.03 - (FL + 0.02)) / 20.0
+	var step_top := func(z: float) -> float:
+		return g2 + 0.03 - rise * (19 - clampi(int((-236.5 - z) / 10.45 * 20.0), 0, 19))
+	var st: Array[Transform3D] = []
+	var y: float = step_top.call(-242.2) + 0.45
+	while y < top - 0.1:
+		st.append(Transform3D(Basis.from_scale(Vector3(0.025, 0.025, 0.4)), Vector3(64.86, y, -242.2)))
+		for dz in [-0.19, 0.19]:
+			st.append(Transform3D(Basis.from_scale(Vector3(0.14, 0.025, 0.025)), Vector3(64.93, y, -242.2 + dz)))
+		y += 0.3
+	w._mm(st, BoxMesh.new(), w.m_metal)
+	# leaves blown in: thick on the top steps, a few all the way down, more on the roof
+	var q := QuadMesh.new()
+	q.size = Vector2(0.08, 0.06)
+	var lists: Array = [[], [], []]
+	for k in 140:
+		var lx := r.randf_range(62.15, 64.85)
+		var lz := -247.0 + pow(r.randf(), 1.8) * 10.3
+		var ly: float = step_top.call(lz) if lz < -236.5 else FL
+		if k >= 110:                        # on the roof
+			lx = r.randf_range(61.7, 65.3)
+			lz = r.randf_range(-243.3, -240.7)
+			ly = top + 0.22
+		lists[k % 3].append(Transform3D(Basis(Vector3.UP, r.randf() * TAU) * Basis(Vector3.RIGHT, -PI / 2.0 + r.randf_range(-0.25, 0.25)), Vector3(lx, ly + 0.006, lz)))
+	var cols := [Color(0.42, 0.27, 0.12), Color(0.55, 0.4, 0.16), Color(0.3, 0.22, 0.13)]
+	for i in 3:
+		var xf: Array[Transform3D] = []
+		xf.assign(lists[i])
+		w._mm(xf, q, Game.flat(cols[i], 0.9))
+	_coll_sky(n, Vector3(63.5, g2 + 2.4, -248.6), Vector3(63.5, FL + 0.4, -238.0), 30.0, 14.0, 3.0, true, fx)
+
+## One steel leaf of the hatch, hinged along z at `hinge`, reaching toward `s` x (+1 or -1) when shut, swung `deg` about z.
+func _coll_leaf(n: Node3D, hinge: Vector3, s: float, deg: float, solid: bool) -> Node3D:
+	var leaf := Node3D.new()
+	n.add_child(leaf)
+	leaf.transform = Transform3D(Basis(Vector3.BACK, deg_to_rad(deg)), hinge)
+	var plate := Game.mat("Rust009", 1.2, Color(0.36, 0.4, 0.35))
+	var iron: Material = w.m_rust
+	w.box(leaf, Vector3(s * 0.7, 0.0, 0), Vector3(1.4, 0.03, 3.4), plate, solid)
+	for x in [0.35, 1.05]:                  # ribs underneath
+		w.box(leaf, Vector3(s * x, -0.05, 0), Vector3(0.05, 0.08, 3.3), iron, false)
+	for z in [-1.1, 0.0, 1.1]:
+		w.box(leaf, Vector3(s * 0.7, -0.05, z), Vector3(1.35, 0.08, 0.05), iron, false)
+	for z in [-0.25, 0.25]:                 # the handle on top
+		w.box(leaf, Vector3(s * 1.2, 0.05, z), Vector3(0.025, 0.08, 0.025), iron, false)
+	w.box(leaf, Vector3(s * 1.2, 0.09, 0), Vector3(0.03, 0.03, 0.55), iron, false)
+	for z in [-1.3, 0.0, 1.3]:              # hinges
+		var h: MeshInstance3D = w.cyl(leaf, Vector3(0, 0, z), 0.045, 0.22, iron, false)
+		h.rotation_degrees = Vector3(90, 0, 0)
+	return leaf
+
+## The timers: lamps that flicker, flames, the sparks (only with the player near), the day in the shafts, big drips.
+func _coll_run(n: Node3D, fx: Dictionary) -> void:
+	var fast := Timer.new()
+	fast.wait_time = 0.05
+	fast.autostart = true
+	n.add_child(fast)
+	fast.timeout.connect(func() -> void:
+		if not is_instance_valid(Game.player):
+			return
+		var p: Vector3 = Game.player.global_position
+		if p.x < 35.0 or p.x > 90.0 or p.z < -265.0 or p.z > -95.0:
+			return
+		fx["t"] = float(fx["t"]) + 0.05
+		var t: float = fx["t"]
+		for e in fx["flick"]:
+			var ph: float = e[3]
+			var k := clampf(0.8 + 0.3 * sin(t * 21.0 + ph) * sin(t * 6.3 + ph * 1.7), 0.1, 1.0)
+			if fmod(t * 0.31 + ph, 1.0) > 0.88:
+				k = 0.04 if randf() < 0.85 else 0.7
+			(e[0] as Light3D).light_energy = float(e[2]) * k
+			(e[1] as StandardMaterial3D).emission_energy_multiplier = 4.0 * k
+		for e in fx["flame"]:
+			var ph: float = e[2]
+			(e[0] as Light3D).light_energy = float(e[1]) * (0.84 + 0.09 * sin(t * 9.1 + ph) + 0.07 * sin(t * 23.7 + ph * 3.1))
+		for s in fx["crackle"]:
+			_coll_crackle(s, 0.05))
+	var slow := Timer.new()
+	slow.wait_time = 0.5
+	slow.autostart = true
+	n.add_child(slow)
+	var day := func() -> void:
+		var h: float = Game.minutes / 60.0
+		var f := clampf(minf(h - 5.2, 20.8 - h) / 1.4, 0.0, 1.0) * (1.0 - 0.45 * Game.rain)
+		f = maxf(f, 0.04)                   # (the moon)
+		for e in fx["sky_l"]:
+			var sl: Light3D = e[0]
+			sl.light_energy = float(e[1]) * f
+			sl.visible = f > 0.05
+		for e in fx["sky_m"]:
+			(e[0] as StandardMaterial3D).emission_energy_multiplier = float(e[1]) * f
+		for e in fx["shaft"]:
+			var m: StandardMaterial3D = e[0]
+			m.albedo_color = Color(m.albedo_color, float(e[1]) * f)
+		fx["drip"] = float(fx["drip"]) - 0.5
+		if float(fx["drip"]) <= 0.0:
+			fx["drip"] = randf_range(2.0, 7.0)
+			var pts: Array = fx["drips"]
+			if fx["big"] and not pts.is_empty():
+				Sfx.at("water_drip_big", pts[randi() % pts.size()], -8.0, 3.5, 0.12)
+	slow.timeout.connect(day)
+	day.call()
 
 # ============================================================ what people built round them
 ## Wooden poles, crossarms and sagging wires, kept in lists and drawn as multimeshes at the end.
@@ -1212,8 +1863,12 @@ func _walk(pts: Array) -> void:
 func _pump_dress(n: Node3D) -> void:
 	var cl := {"dirt": 0.6, "rust": 0.5}
 	for seg in [[Vector2(45, -106), Vector2(59, -106)], [Vector2(64.5, -106), Vector2(72, -106)], [Vector2(72, -106), Vector2(72, -133)],
-			[Vector2(72, -133), Vector2(45, -133)], [Vector2(45, -133), Vector2(45, -106)]]:
+			[Vector2(72, -133), Vector2(66.6, -133)], [Vector2(50.4, -133), Vector2(45, -133)], [Vector2(45, -133), Vector2(45, -106)]]:
 		_fence(seg[0], seg[1], "chainlink", 5.6, "z", cl, 0.1)
+	# the smugglers' gap in the north side: a panel trodden flat into the grass, the ones either side sagging out
+	w.put("chainlink", w._o(5.6, "z", cl), Vector3(63.9, 0, -133), -90.0, true, Vector3(0.02, 0, 0.15), -0.06)
+	w.put("chainlink", w._o(5.6, "z", cl), Vector3(58.5, 0, -133), -91.5, false, Vector3(0.05, 0, 1.32), 0.04)
+	w.put("chainlink", w._o(5.6, "z", cl), Vector3(53.1, 0, -133), -89.0, true, Vector3(-0.03, 0, 0.11), -0.05)
 	w.put("rustyfence", w._o(2.0, "x", {"dirt": 0.6}), Vector3(58.3, 0, -107.0), 70.0, false)
 	_sign(Vector3(57.6, 0, -105.4), 0.0, "", "НАСОСНАЯ СТАНЦИЯ №3\nГОРВОДОКАНАЛ", Color(0.1, 0.24, 0.5), Color(0.92, 0.92, 0.88), 1.7, 2.2, 2)
 	_sign(Vector3(65.6, 0, -105.4), 0.0, "NoEntry_NoEntry_0")
@@ -1234,14 +1889,103 @@ func _pump_dress(n: Node3D) -> void:
 	for z in [-142.0, -163.0, -207.0, -228.0]:
 		w.put("manhole", w._o(0.85, "x"), Vector3(63.5, 0, z), _r.randf() * 360.0, false, Vector3.ZERO, -0.03)
 	var vent := Game.mat("Concrete035", 3.0, Color(0.55, 0.55, 0.52))
-	for z in [-152.0, -190.0, -221.0]:
-		var v := _on(Vector3(60.4, 0, z))
+	for z in [-152.0, -176.0, -226.0]:              # (over the grilles in the collector's ceiling)
+		var v := _on(Vector3(62.1, 0, z))
 		w.cyl(n, v + Vector3(0, 0.6, 0), 0.32, 1.2, vent, true)
 		w.cyl(n, v + Vector3(0, 1.26, 0), 0.52, 0.12, vent, false)
 	_sign(Vector3(67.0, 0, -139.0), 0.0, "", "ОХРАННАЯ ЗОНА\nКОЛЛЕКТОРА", Color(0.78, 0.62, 0.12), Color(0.08, 0.08, 0.08), 1.2, 1.6)
 	_sign(Vector3(67.5, 0, -250.0), 180.0, "", "ОХРАННАЯ ЗОНА\nКОЛЛЕКТОРА", Color(0.78, 0.62, 0.12), Color(0.08, 0.08, 0.08), 1.2, 1.6)
 	for seg in [[Vector2(59.5, -251.5), Vector2(59.5, -238.5)], [Vector2(59.5, -238.5), Vector2(67.5, -238.5)], [Vector2(67.5, -238.5), Vector2(67.5, -251.5)]]:
 		_fence(seg[0], seg[1], "rustyfence", 2.0, "x", {"dirt": 0.6}, 0.25, false)
+	_coll_yard(n, g)
+
+## Krot's partners lived in the yard: a tarp over their crates, a fire barrel with butts round it, a warning on the door.
+func _coll_yard(n: Node3D, g: float) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 4417
+	# the stack under the tarp: six crates, a tarp weighed down with bricks
+	var wood := Game.mat("Planks033B", 1.0, Color(0.5, 0.46, 0.36))
+	var c := _on(Vector3(69.3, 0, -109.6))
+	var turn := Basis(Vector3.UP, deg_to_rad(8.0))
+	for e in [[Vector3(-0.5, 0.275, -0.31), 0.0], [Vector3(0.5, 0.275, -0.31), 2.0], [Vector3(-0.5, 0.275, 0.31), -3.0], [Vector3(0.52, 0.275, 0.31), 4.0],
+			[Vector3(-0.45, 0.83, 0.0), 6.0], [Vector3(0.48, 0.83, 0.02), -5.0]]:
+		var b: MeshInstance3D = w.box(n, c + turn * e[0], Vector3(0.98, 0.55, 0.6) if e[0].y < 0.5 else Vector3(0.95, 0.55, 1.1), wood, false)
+		b.basis = turn * Basis(Vector3.UP, deg_to_rad(e[1]))
+	w._solid(c + Vector3(0, 0.56, 0), Vector3(2.0, 1.12, 1.24), turn)
+	_coll_tarp(n, c, Vector2(1.02, 0.64), 1.14, Vector2(1.55, 1.05), 8.0, Color(0.2, 0.235, 0.16))
+	var brick := Game.mat("Bricks060", 0.5, Color(0.6, 0.45, 0.38))
+	for p in [Vector3(-0.8, 1.17, -0.4), Vector3(0.75, 1.17, 0.45), Vector3(0.1, 1.17, -0.5)]:
+		w.box(n, c + turn * p, Vector3(0.25, 0.065, 0.12), brick, false, Vector3(0, r.randf_range(0, 90), 0))
+	w.put("ammocrate", w._o(0.95, "x", {"dirt": 0.7}), Vector3(70.9, 0, -111.0), 75.0)
+	w.put("canister", w._o(0.45, "y", {"dirt": 0.8, "rust": 0.5}), Vector3(67.7, 0, -108.4), 20.0, false)
+	# the fire barrel: burnt through, ash in it, charred ends; seats round it, bottles, cigarette ends
+	var bb := _on(Vector3(66.4, 0, -111.5))
+	w.cyl(n, bb + Vector3(0, 0.44, 0), 0.29, 0.88, Game.mat("Rust009", 1.0, Color(0.45, 0.36, 0.3)), true)
+	for y in [0.3, 0.6]:
+		w.cyl(n, bb + Vector3(0, y, 0), 0.3, 0.03, w.m_rust, false)
+	w.cyl(n, bb + Vector3(0, 0.87, 0), 0.272, 0.02, Game.flat(Color(0.05, 0.045, 0.04), 0.95), false)
+	var char_m := Game.flat(Color(0.06, 0.05, 0.045), 0.95)
+	for k in 3:
+		var a := TAU * k / 3.0 + 0.4
+		_coll_rod(n, bb + Vector3(cos(a) * 0.08, 0.7, sin(a) * 0.08), bb + Vector3(cos(a) * 0.24, 1.02, sin(a) * 0.24), 0.022, char_m)
+	_coll_decal(n, bb + Vector3(0, 0.2, 0), Basis(), Vector3(2.2, 0.8, 2.2), "oil", Color(0.55, 0.55, 0.55, 0.85))      # soot and trodden ash
+	w.put("a_box", w._o(0.6, "x", {"dirt": 0.8}), Vector3(67.6, 0, -112.5), 30.0, false)
+	w.put("bucket", w._o(0.32, "y", {"dirt": 0.8, "rust": 0.6}), Vector3(65.3, 0, -110.6), 0.0, false)
+	w.put("bottles", w._o(0.35, "x", {"dirt": 0.6}), Vector3(65.7, 0, -112.7), 50.0, false)
+	var butts: Array[Transform3D] = []
+	var tips: Array[Transform3D] = []
+	for k in 48:
+		var at := Vector2(60.4, -113.7) if k % 3 == 0 else Vector2(66.4, -111.5)
+		var a := r.randf() * TAU
+		var d := r.randf_range(0.1 if k % 3 == 0 else 0.4, 1.5)
+		var p := _on(Vector3(at.x + cos(a) * d, 0, at.y + sin(a) * d), 0.006)
+		var b := Basis(Vector3.UP, r.randf() * TAU) * Basis(Vector3.BACK, PI / 2.0)
+		butts.append(Transform3D(b, p))
+		tips.append(Transform3D(b, p + b * Vector3(0, 0.016, 0)))
+	w._mm(butts, w._cyl_mesh(0.0045, 0.0045, 0.022), Game.flat(Color(0.86, 0.84, 0.78), 0.8))
+	w._mm(tips, w._cyl_mesh(0.0046, 0.0046, 0.012), Game.flat(Color(0.78, 0.55, 0.3), 0.8))
+	# a board by the door
+	w.box(n, Vector3(63.3, g + 1.55, -114.68), Vector3(1.2, 0.56, 0.03), Game.mat("Planks033B", 1.0, Color(0.62, 0.56, 0.48)), false, Vector3(0, 0, 3.0))
+	_words(n, Vector3(63.3, g + 1.55, -114.66), 0.0, "НЕ ВХОДИТЬ\n— КРОТ", 0.17, Color(0.6, 0.08, 0.05), true, 1.05)
+
+## A tarpaulin thrown over a stack (`foot`: half its size, `top` its height): flat on top, falling to the ground round it.
+func _coll_tarp(n: Node3D, c: Vector3, foot: Vector2, top: float, half: Vector2, yaw: float, col: Color) -> void:
+	var fn := FastNoiseLite.new()
+	fn.seed = 17
+	fn.frequency = 0.9
+	var bs := Basis(Vector3.UP, deg_to_rad(yaw))
+	var nx := 16
+	var nz := 12
+	var pts: Array[Vector3] = []
+	for j in nz + 1:
+		for i in nx + 1:
+			var lx := lerpf(-half.x, half.x, float(i) / nx)
+			var lz := lerpf(-half.y, half.y, float(j) / nz)
+			var out := Vector2(maxf(absf(lx) - foot.x, 0.0), maxf(absf(lz) - foot.y, 0.0)).length()
+			var p := c + bs * Vector3(lx, 0, lz)
+			var y := c.y + top - out * 1.7 + fn.get_noise_2d(lx * 3.0, lz * 3.0) * 0.06 * minf(out * 4.0, 1.0)
+			if out == 0.0:                  # it sags between the crates
+				y -= 0.03 * (1.0 - absf(lx) / foot.x)
+			pts.append(Vector3(p.x, maxf(y, w.ground.at(p.x, p.z) + 0.03 + absf(fn.get_noise_2d(lx * 5.0, lz * 5.0)) * 0.07), p.z))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in nz:
+		for i in nx:
+			var a := pts[j * (nx + 1) + i]
+			var b := pts[j * (nx + 1) + i + 1]
+			var d := pts[(j + 1) * (nx + 1) + i]
+			var e := pts[(j + 1) * (nx + 1) + i + 1]
+			for v in [a, b, e, a, e, d]:
+				st.add_vertex(v)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.roughness = 0.95
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	n.add_child(mi)
 
 # ============================================================ what is written there
 const CAMP_LOG := """27 April 1986. The buses came at four in the morning. Two hundred and twelve children counted on, two hundred and twelve counted off. Lena from the third squad cried for her rabbit. We told them it was an exercise.
