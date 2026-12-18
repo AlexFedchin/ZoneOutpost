@@ -47,6 +47,7 @@ func _ready() -> void:
 	spark.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	spark.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	spark.albedo_color = Color(5, 2.6, 0.9)
+	spark.albedo_texture = streak_tex()
 	var brass := StandardMaterial3D.new()
 	brass.albedo_color = Color(0.72, 0.52, 0.22)
 	brass.metallic = 0.8
@@ -135,6 +136,22 @@ func _ready() -> void:
 		for i in 2:
 			l.append(_paint(k, i))
 		_tex[k] = l
+
+## A spark streak: a bright head (the +Y end, the way it flies) and a thin tail that fades, soft at the sides.
+static var _streak: Texture2D
+static func streak_tex() -> Texture2D:
+	if _streak == null:
+		var img := Image.create_empty(16, 64, false, Image.FORMAT_RGBA8)
+		for y in 64:
+			var t := y / 63.0                                   # 0 = head, 1 = tail
+			var along := smoothstep(0.0, 0.12, t) * pow(1.0 - t, 1.4)
+			var wid := lerpf(1.0, 0.35, t)                      # thinner toward the tail
+			for x in 16:
+				var d := absf((x + 0.5) / 8.0 - 1.0) / wid
+				img.set_pixel(x, y, Color(1, 1, 1, clampf(1.0 - d, 0.0, 1.0) * clampf(along * 1.6, 0.0, 1.0) * (1.0 if t > 0.0 else 0.0)))
+		img.generate_mipmaps()
+		_streak = ImageTexture.create_from_image(img)
+	return _streak
 
 ## A soft, ragged round cloud.
 func _soft() -> Texture2D:

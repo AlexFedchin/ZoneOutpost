@@ -45,6 +45,60 @@ def strip_morphs(dst):
                     + struct.pack("<II", len(rest), 0x004E4942) + rest)
     subprocess.run(["node", str(CLI), "prune", str(mid), str(dst)], capture_output=True, check=True)
 
+# skeletons whose rest pose is not the pose the mesh was bound in (the dog's is a crouch):
+# put every joint where the inverse bind matrices say it was, and drop the clips
+BINDREST = {"mutdog"}
+
+def bind_rest(dst):
+    import json, struct
+    import numpy as np
+    b = dst.read_bytes()
+    n = struct.unpack("<I", b[12:16])[0]
+    j = json.loads(b[20:20 + n])
+    rest = b[20 + n:]
+    blob = rest[8:8 + struct.unpack("<I", rest[:4])[0]]
+    nodes = j["nodes"]; par = {c: i for i, nd in enumerate(nodes) for c in nd.get("children", [])}
+    def local(nd):
+        if "matrix" in nd:
+            return np.array(nd["matrix"]).reshape(4, 4).T
+        x, y, z, w = nd.get("rotation", [0, 0, 0, 1]); m = np.eye(4)
+        m[:3, :3] = np.array([[1-2*(y*y+z*z), 2*(x*y-z*w), 2*(x*z+y*w)], [2*(x*y+z*w), 1-2*(x*x+z*z), 2*(y*z-x*w)], [2*(x*z-y*w), 2*(y*z+x*w), 1-2*(x*x+y*y)]]) * np.array(nd.get("scale", [1, 1, 1]))
+        m[:3, 3] = nd.get("translation", [0, 0, 0]); return m
+    def glob(i):
+        return (glob(par[i]) if i in par else np.eye(4)) @ local(nodes[i])
+    def quat(m):
+        t = np.trace(m)
+        if t > 0:
+            s = np.sqrt(t + 1) * 2; return [(m[2,1]-m[1,2])/s, (m[0,2]-m[2,0])/s, (m[1,0]-m[0,1])/s, s/4]
+        i = int(np.argmax(np.diag(m))); k, l = (i+1) % 3, (i+2) % 3
+        s = np.sqrt(1 + m[i,i] - m[k,k] - m[l,l]) * 2; q = [0.0] * 4
+        q[i] = s/4; q[k] = (m[k,i]+m[i,k])/s; q[l] = (m[l,i]+m[i,l])/s; q[3] = (m[l,k]-m[k,l])/s; return q
+    for si, sk in enumerate(j["skins"]):
+        mesh = next(i for i, nd in enumerate(nodes) if nd.get("skin") == si)
+        a = j["accessors"][sk["inverseBindMatrices"]]; v = j["bufferViews"][a["bufferView"]]
+        o = v.get("byteOffset", 0) + a.get("byteOffset", 0)
+        ibm = np.frombuffer(blob[o:o + a["count"] * 64], "<f4").reshape(-1, 4, 4).transpose(0, 2, 1)
+        want = {jt: glob(mesh) @ np.linalg.inv(m) for jt, m in zip(sk["joints"], ibm)}
+        done = {}
+        def new_glob(i):
+            return want[i] if i in want else ((new_glob(par[i]) if i in par else np.eye(4)) @ local(nodes[i]))
+        for jt in sk["joints"]:
+            L = np.linalg.inv(new_glob(par[jt]) if jt in par else np.eye(4)) @ want[jt]
+            sc = np.linalg.norm(L[:3, :3], axis=0); R = L[:3, :3] / sc
+            nd = nodes[jt]; nd.pop("matrix", None)
+            done[jt] = {"translation": L[:3, 3].tolist(), "rotation": [float(x) for x in quat(R)], "scale": sc.tolist()}
+        for jt, trs in done.items():
+            nodes[jt].update(trs)
+    j.pop("animations", None)
+    s = json.dumps(j, separators=(",", ":")).encode()
+    s += b" " * ((4 - len(s) % 4) % 4)
+    dst.write_bytes(struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(s) + len(rest)) + struct.pack("<II", len(s), 0x4E4F534A) + s + rest)
+
+if __name__ == "__main__" and sys.argv[1:2] == ["--bindrest"]:
+    for n in sys.argv[2:]:
+        bind_rest(OUT / (n + ".glb")); print(n, "rest = bind pose")
+    sys.exit()
+
 only = sys.argv[1:]
 OUT.mkdir(parents=True, exist_ok=True)
 for src in sorted(SRC.glob("*.glb")):
@@ -68,5 +122,11 @@ for src in sorted(SRC.glob("*.glb")):
     r = subprocess.run(a, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode == 0 and n in NOMORPH:
         strip_morphs(dst)
+    if r.returncode == 0 and n in BINDREST:
+        bind_rest(dst)
+    sys.path.insert(0, str(ROOT / "dev/anim"))
+    import jaw
+    if r.returncode == 0 and n in jaw.JAWS:
+        jaw.add_jaw(n)
     print(n, "ok" if r.returncode == 0 else "FAILED " + (r.stdout + r.stderr)[-300:],
           round(src.stat().st_size / 1e6, 1), "->", round(dst.stat().st_size / 1e6, 1) if dst.exists() else "-", flush=True)

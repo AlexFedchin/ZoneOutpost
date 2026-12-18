@@ -562,8 +562,7 @@ func _glow(add: bool, tex := true) -> StandardMaterial3D:
 	m.billboard_keep_scale = true
 	if add:
 		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	if tex:
-		m.albedo_texture = _soft_tex()
+	m.albedo_texture = _soft_tex() if tex else Fx.streak_tex()     # (the ones without a round dot are spark streaks)
 	return m
 
 func _ramp(colors: Array) -> GradientTexture1D:

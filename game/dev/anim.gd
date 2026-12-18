@@ -7,10 +7,14 @@ func _ready() -> void:
 	var what := PackedStringArray()
 	var yaw := 0.7
 	var times := PackedFloat64Array()
+	var zoom := 2.5
+	var at := Vector3(0, 0.95, 0)
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="): out = a.substr(6)
 		if a.begins_with("--do="): what = a.substr(5).split(",")
 		if a.begins_with("--yaw="): yaw = float(a.substr(6))
+		if a.begins_with("--zoom="): zoom = float(a.substr(7))     # --zoom=0.8 --at=0.9,0.5 : closer, on this spot (x along the row, height)
+		if a.begins_with("--at="): at = Vector3(float(a.substr(5).split(",")[0]), float(a.substr(5).split(",")[1]), 0)
 		if a.begins_with("--times="):
 			for x in a.substr(8).split(","): times.append(float(x))
 	DirAccess.make_dir_recursive_absolute(out)
@@ -22,8 +26,8 @@ func _ready() -> void:
 	var sun := DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-50, 150, 0); sun.shadow_enabled = true; add_child(sun)
 	var g := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(60, 60); g.mesh = pm; add_child(g)
 	g.material_override = Game.mat("Asphalt026C", 3.0)
-	var cam := Camera3D.new(); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.size = 2.5; add_child(cam); cam.current = true
-	cam.position = Vector3(0, 1.8, -8); cam.look_at(Vector3(0, 0.95, 0))
+	var cam := Camera3D.new(); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; cam.size = zoom; add_child(cam); cam.current = true
+	cam.position = at + Vector3(0, 0.85, -8); cam.look_at(at)
 	for w in what:
 		var k := w.split(":")[0]
 		var c := w.substr(k.length() + 1)

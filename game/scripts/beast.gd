@@ -6,11 +6,13 @@ extends Node3D
 # model, its bones ($ = l/r, % = L/R), length of the body from hips to head in metres
 const KINDS := {
 	# "Dog Mutant" (ricoshet415, mutdog.glb): its own skeleton, three bones a leg and no tail.
+	# Its last leg bones (wrist, hock) run down to the ground: "tips" puts the fox's paw and foot
+	# where they end (length in parts of the bone above, and how far forward), for them to point at.
 	# (The old zombie dog, dog.glb from dev/anim/rig_dog.py, is no longer used.)
-	"dog": {"file": "mutdog", "reach": 1.02, "bones": {"hips": "Hips", "spine": "Spine1", "chest": "Spine2", "neck": "Bone023", "head": "Bone025",
-		"armL": "Bone030", "foreL": "Bone031", "pawL": "Bone032", "armR": "Bone020", "foreR": "Bone021", "pawR": "Bone022",
-		"thighL": "Bone016", "shinL": "Bone017", "footL": "Bone018", "thighR": "Bedro", "shinR": "Bone011", "footR": "Bone012"},
-		"idle": "idle-alert", "gaits": ["walk", "trot", "run"]},
+	"dog": {"file": "mutdog", "reach": 1.02, "bones": {"hips": "Hips", "spine": "Spine1", "chest": "Spine2", "neck": "Bone023", "head": "Bone025", "jaw": "Jaw",
+		"armL": "Bone030", "foreL": "Bone031", "handL": "Bone032", "armR": "Bone020", "foreR": "Bone021", "handR": "Bone022",
+		"thighL": "Bone016", "shinL": "Bone017", "hockL": "Bone018", "thighR": "Bedro", "shinR": "Bone011", "hockR": "Bone012"},
+		"tips": {"paw": [0.62, 0.12], "foot": [1.55, 0.1]}, "idle": "idle-alert", "gaits": ["walk", "trot", "run"]},
 	"tushkano": {"file": "tushkano", "reach": 0.42, "bones": {"hips": "bip01_pelvis", "spine": "bip01_spine", "chest": "bip01_spine1", "neck": "bip01_neck", "head": "bip01_head", "tail1": "bip01_tail", "tail2": "bip01_tail1", "tail3": "bip01_tail2",
 		"arm%": "bip01_$_upperarm", "fore%": "bip01_$_forearm", "hand%": "bip01_$_hand", "thigh%": "bip01_$_thigh", "shin%": "bip01_$_calf", "hock%": "bip01_$_horselink", "foot%": "bip01_$_foot"},
 		"idle": "idle-alert", "gaits": ["sneak", "run"]},
@@ -39,6 +41,11 @@ var _up_for := 0.0             # seconds until it drops back on all fours
 var _in := 0.2
 var _out := {}                 # joint -> where it ends up
 var motion := Motion.new()
+# Legs built unlike the fox's ("tips"): a fox of the same height plays the same clip unseen,
+# and each leg of ours reaches for where its paw is (two-bone IK, the last bone turned as the fox's).
+var ghost: Motion
+var _ghost_rest := {}
+var _legs: Array = []          # [upper, lower, last, tip, the fox's last joint, the fox's tip, which way the joint bends]
 var test_clip := ""
 var skel: Skeleton3D
 var _id := {}
@@ -85,11 +92,21 @@ func _ready() -> void:
 	# up, right and forward in this skeleton
 	var fore: Vector3 = r["head"] - r["hips"]
 	var rt: Vector3 = r["thighR"] - r["thighL"]
-	var up: Vector3 = (r["thighL"] + r["thighR"] - r["footL"] - r["footR"]) * 0.5
+	var low_j := "footL" if r.has("footL") else "hockL"
+	var up: Vector3 = (r["thighL"] + r["thighR"] - r[low_j] - r[low_j.replace("L", "R")]) * 0.5
 	var au := up.abs().max_axis_index()
 	var u := Vector3.ZERO
 	u[au] = signf(up[au])
 	rt = (rt - u * rt.dot(u)).normalized()
+	if spec.has("tips"):           # where the last bones of the legs end, on the ground
+		var ahead := fore.slide(u).normalized()
+		for side in ["L", "R"]:
+			for tip in spec["tips"]:
+				var from: String = ("hand" if tip == "paw" else "hock") + side
+				var above: String = ("fore" if tip == "paw" else "shin") + side
+				var k: Array = spec["tips"][tip]
+				var l: float = (r[from] - r[above]).length() * float(k[0])
+				r[tip + side] = r[from] - u * l + ahead * l * float(k[1])
 	var b := Basis(rt, u, rt.cross(u)).transposed()
 	var s := float(spec["reach"]) / (fore.dot(u) if spec.has("upright") else fore.slide(u).length())
 	_to.basis = b.scaled(Vector3.ONE * s)
@@ -121,6 +138,15 @@ func _ready() -> void:
 			turns[j + side] = Quaternion.IDENTITY
 	var full := _rest.duplicate()
 	motion.setup("fox", full, aims, _rest["hips"].y, turns)
+	if spec.has("tips"):
+		var kit := Motion.load_set("fox")
+		for j in kit["joints"].size():
+			_ghost_rest[kit["joints"][j]] = (kit["rest"][j] as Vector3) * float(_rest["hips"].y)
+		ghost = Motion.new()
+		ghost.setup("fox", _ghost_rest, {}, _rest["hips"].y)
+		for side in ["L", "R"]:      # elbows bend back, knees forward
+			_legs.append(["arm" + side, "fore" + side, "hand" + side, "paw" + side, "hand" + side, "paw" + side, -1.0])
+			_legs.append(["thigh" + side, "shin" + side, "hock" + side, "foot" + side, "hock" + side, "foot" + side, 1.0])
 	if spec.has("upright"):
 		var mine := {}
 		for j in _rest:
@@ -146,7 +172,7 @@ func _ground() -> void:
 		var h := _low("paw" if _rest.has("pawL") and _id.has("pawL") else "hand")
 		if KINDS[kind].has("upright"):
 			_tilt += atan2(f.y - h.y, absf(f.z - h.z) + 0.01) * 0.8
-	motion.lift = _floor - _low("foot").y
+	motion.lift = 0.0 if ghost else _floor - _low("foot").y
 	motion._place()
 	_out = motion.x
 	_write()
@@ -265,11 +291,76 @@ func animate(delta: float) -> void:
 		_tilt = lerpf(_tilt, 0.0, clampf(delta * 4.0, 0.0, 1.0))
 	var q := Quaternion.from_euler(Vector3(_pitch * 0.5, _yaw * 0.5, 0))
 	motion.twist = {"neck": q, "head": q, "hips": Quaternion(Vector3.RIGHT, _tilt)}
+	if ghost:
+		_sync()
+		ghost.step(delta)
 	motion.step(delta)
 	if dead:
 		motion.settle(delta, 0.17 * float(KINDS[kind]["reach"]))
 	_mix(delta)
+	if ghost:
+		_reach()
+	if _id.has("jaw"):
+		_jaw()
 	_write()
+
+## The fox's mouth is open in its rest pose: what counts is how far it is from shut.
+## A bark opens wider than the fox's yap.
+func _jaw() -> void:
+	var a := rad_to_deg((motion._cur[motion.kit["ids"]["jaw"]] as Quaternion).get_angle())
+	var open := clampf(36.0 - a, 0.0, 38.0) * (1.6 if acting() == "bark" else 1.0)
+	var head: Transform3D = _out["head"]
+	var b := head.basis * Basis(Vector3.RIGHT, -deg_to_rad(minf(open, 40.0)))
+	if _out == motion.x:
+		_out = _out.duplicate()
+	_out["jaw"] = Transform3D(b, head * (_rest["jaw"] as Vector3) - b * (_rest["jaw"] as Vector3))
+
+## The unseen fox does exactly what the body does.
+func _sync() -> void:
+	for f in ["clip", "t", "rate", "_key", "_switch", "_cycle", "_speed", "_fed", "lift", "_fresh"]:
+		ghost.set(f, motion.get(f))
+	ghost._gaits = motion._gaits
+	ghost._act = motion._act.duplicate()
+	ghost.twist = motion.twist
+
+static func _frame(along: Vector3, side: Vector3) -> Basis:
+	var y := along.normalized()
+	var x := (side - y * side.dot(y)).normalized()
+	return Basis(x, y, x.cross(y))
+
+## Each leg reaches for the fox's paw: where it is, and how its last bone is turned.
+func _reach() -> void:
+	_out = _out.duplicate()
+	for leg in _legs:
+		var a: String = leg[0]
+		var b: String = leg[1]
+		var c: String = leg[2]
+		var tip: String = leg[3]
+		var body: Transform3D = _out["chest" if a.begins_with("arm") else "hips"]
+		var side := body.basis * Vector3.RIGHT
+		var ahead := body.basis * Vector3.FORWARD
+		var s: Vector3 = (_out[a] as Transform3D) * (_rest[a] as Vector3)
+		var fox_tip: Vector3 = (ghost.x[leg[5]] as Transform3D) * (_ghost_rest[leg[5]] as Vector3)
+		var to: Vector3 = _rest[tip] + fox_tip - (_ghost_rest[leg[5]] as Vector3)
+		to.y = maxf(to.y, _floor) if not dead else to.y
+		var last: Vector3 = _rest[tip] - _rest[c]
+		var dir_c: Vector3 = (ghost.x[leg[4]] as Transform3D).basis * last
+		var w := to - dir_c
+		var la: float = (_rest[b] - _rest[a]).length()
+		var lb: float = (_rest[c] - _rest[b]).length()
+		var span := w - s
+		var d := clampf(span.length(), absf(la - lb) + 0.01, la + lb - 0.005)
+		var u := span.normalized()
+		w = s + u * d
+		var pole := ahead * float(leg[6])
+		var v := (pole - u * pole.dot(u)).normalized()
+		var ang := acos(clampf((la * la + d * d - lb * lb) / (2.0 * la * d), -1.0, 1.0))
+		var e := s + (u * cos(ang) + v * sin(ang)) * la
+		for seg in [[a, b, s, e], [b, c, e, w], [c, tip, w, w + dir_c]]:
+			var r0: Vector3 = _rest[seg[1]] - _rest[seg[0]]
+			var rb := _frame(seg[3] - seg[2], side) * _frame(r0, Vector3.RIGHT).inverse()
+			_out[seg[0]] = Transform3D(rb, (seg[2] as Vector3) - rb * (_rest[seg[0]] as Vector3))
+		_out[tip] = _out[c]
 
 func _write() -> void:
 	for j in motion.kit["joints"]:

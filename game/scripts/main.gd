@@ -1254,6 +1254,8 @@ func _nearest_npc(p: Vector3, r: float, include_trader := false):
 			bd = d
 	return best
 
+var _left_at := 0                # when the player last went out of the yard (ms)
+
 func _tick_barks(delta: float) -> void:
 	_bark_cd = maxf(0.0, _bark_cd - delta)
 	_hurt_bark_cd = maxf(0.0, _hurt_bark_cd - delta)
@@ -1267,7 +1269,8 @@ func _tick_barks(delta: float) -> void:
 	if inside and not _was_inside:
 		var gained := Game.loot_value() - _loot_on_leave
 		var cash := Game.money - _money_on_leave
-		if (gained > 0 or cash > 0) and _bark_cd <= 0.0:
+		var away := (Time.get_ticks_msec() - _left_at) / 1000.0       # a step out of the gate is no trip
+		if (gained > 0 or cash > 0) and _bark_cd <= 0.0 and away > 180.0:
 			var n = _nearest_npc(pp, 30.0, true)
 			if n:
 				_bark_cd = 12.0
@@ -1276,6 +1279,7 @@ func _tick_barks(delta: float) -> void:
 	elif not inside and _was_inside:
 		_loot_on_leave = Game.loot_value()
 		_money_on_leave = Game.money
+		_left_at = Time.get_ticks_msec()
 		Game.log_event("Newbie left the outpost and headed into the city.")
 	_was_inside = inside
 
