@@ -1,0 +1,11 @@
+[
+ {"name": "bog_dawn", "hour": 6, "from": [-118, 1.7, 214], "look": [-150, 1.0, 214]},
+ {"name": "bog_dusk", "hour": 19, "from": [-150, 1.7, 252], "look": [-150, 1.0, 214]},
+ {"name": "church_weeds", "hour": 14, "from": [-162, 1.7, 199], "look": [-156, 0.8, 209]},
+ {"name": "camp_alley", "hour": 13, "from": [-156, 1.7, -163], "look": [-156, 1.0, -205]},
+ {"name": "camp_wall_weeds", "hour": 10, "from": [-181, 1.7, -180], "look": [-194, 1.0, -189]},
+ {"name": "wreck_dust", "hour": 17, "from": [198, 1.7, 10], "look": [205, 1.5, -30]},
+ {"name": "rail_bed", "hour": 12, "from": [201, 1.7, -120], "look": [205, 0.5, -165]},
+ {"name": "pump_dawn", "hour": 6, "from": [62, 1.7, -95], "look": [62, 1.0, -121]},
+ {"name": "village_weeds", "hour": 15, "from": [-100, 1.7, 160], "look": [-111.6, 1.0, 169.3]}
+]
