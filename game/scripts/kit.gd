@@ -23,8 +23,11 @@ static var cuts := {}                # building label -> its wall materials that
 ## A wall material that can be opened for the windows of `label`: `src` (a world-triplanar Game.mat) looks the same.
 ## `rooms` (from world.gd): to_local, floor_h, floor_y make the window holes show dim rooms (windows.gdshader).
 static func cut_wall(label: String, src: Material, rooms := {}) -> Material:
+	var sm := src as ShaderMaterial          # Game.mat's anti-tiling walls (shaders/triplanar.gdshader)
 	var b := src as BaseMaterial3D
-	if b == null or not b.uv1_world_triplanar:
+	if sm == null and (b == null or not b.uv1_world_triplanar):
+		return src
+	if sm != null and sm.shader.resource_path != "res://shaders/triplanar.gdshader":
 		return src
 	var m := ShaderMaterial.new()
 	if rooms.is_empty():
@@ -35,11 +38,16 @@ static func cut_wall(label: String, src: Material, rooms := {}) -> Material:
 		m.set_shader_parameter("noise_tex", noise())
 		for k in rooms:
 			m.set_shader_parameter(k, rooms[k])
-	m.set_shader_parameter("albedo_tex", b.albedo_texture)
-	m.set_shader_parameter("normal_tex", b.normal_texture)
-	m.set_shader_parameter("rough_tex", b.roughness_texture)
-	m.set_shader_parameter("tint", b.albedo_color)
-	m.set_shader_parameter("uv_scale", b.uv1_scale)
+	if sm != null:
+		for k in ["albedo_tex", "normal_tex", "rough_tex", "tint", "turn"]:
+			m.set_shader_parameter(k, sm.get_shader_parameter(k))
+		m.set_shader_parameter("uv_scale", Vector3.ONE * float(sm.get_shader_parameter("scale")))
+	else:
+		m.set_shader_parameter("albedo_tex", b.albedo_texture)
+		m.set_shader_parameter("normal_tex", b.normal_texture)
+		m.set_shader_parameter("rough_tex", b.roughness_texture)
+		m.set_shader_parameter("tint", b.albedo_color)
+		m.set_shader_parameter("uv_scale", b.uv1_scale)
 	cut_reg(label, m)
 	return m
 

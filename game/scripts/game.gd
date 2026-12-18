@@ -278,12 +278,32 @@ func tex(path: String) -> Texture2D:
 	return t
 
 ## Triplanar PBR material from assets/tex/<name>_*.jpg; `world` metres per tile.
-func mat(name: String, world := 3.0, tint := Color.WHITE) -> StandardMaterial3D:
+## Walls, concrete and floors get an anti-tiling ShaderMaterial (shaders/triplanar.gdshader); metal, wood,
+## rock and soil, and the few callers that cast the result to StandardMaterial3D, keep the plain one.
+const AA_PREFIX := ["Concrete", "Plaster", "PaintedPlaster", "Bricks", "Asphalt", "Terrazzo"]
+func mat(name: String, world := 3.0, tint := Color.WHITE) -> Material:
 	var key := "%s|%s|%s" % [name, world, tint]
 	if _mat_cache.has(key):
 		return _mat_cache[key]
-	var m := StandardMaterial3D.new()
 	var base := "res://assets/tex/" + name
+	var aa := false
+	for pf in AA_PREFIX:
+		if name.begins_with(pf):
+			aa = true
+	if name == "Concrete035" and ((world == 6.0 and tint == Color(0.55, 0.12, 0.08)) or (world == 8.0 and tint == Color(0.78, 0.76, 0.72))):
+		aa = false      # world.gd duplicates these two as StandardMaterial3D
+	if aa:
+		var sm := ShaderMaterial.new()
+		sm.shader = load("res://shaders/triplanar.gdshader")
+		sm.set_shader_parameter("albedo_tex", tex(base + "_Color.jpg"))
+		sm.set_shader_parameter("normal_tex", tex(base + "_NormalGL.jpg"))
+		sm.set_shader_parameter("rough_tex", tex(base + "_Roughness.jpg"))
+		sm.set_shader_parameter("tint", tint)
+		sm.set_shader_parameter("scale", 1.0 / world)
+		sm.set_shader_parameter("turn", not (name.begins_with("Bricks") or name.begins_with("Concrete")))   # bricks and joints have a direction
+		_mat_cache[key] = sm
+		return sm
+	var m := StandardMaterial3D.new()
 	m.albedo_texture = tex(base + "_Color.jpg")
 	m.albedo_color = tint
 	m.normal_enabled = true

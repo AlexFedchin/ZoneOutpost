@@ -16,6 +16,7 @@ uniform vec4 district = vec4(-104.0, -97.0, 96.0, 122.0);     // x0 z0 x1 z1
 uniform vec4 hole = vec4(0.0);      // x0 z0 x1 z1: cut away
 varying vec3 wpos;
 #include "res://shaders/autumn.gdshaderinc"
+#include "res://shaders/antitile.gdshaderinc"
 
 vec2 h2(vec2 c) { return fract(sin(vec2(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)))) * 43758.5453); }
 // distance to the nearest cell border (in cells): a net of cracks
@@ -46,6 +47,18 @@ vec2 rain_rings(vec2 p, float t) {
 		acc += d / max(dist, 0.001) * ring;
 	}
 	return acc;
+}
+
+// one layer, sampled twice (the second turned and stretched) so that it does not repeat
+void layer_s(float li, vec2 uv, vec2 gx, vec2 gy, float k, out vec4 al, out float rg, out vec3 nm) {
+	vec3 u1 = vec3(uv, li);
+	vec3 u2 = vec3(at_uv(uv, li), li);
+	vec2 g2x = at_grad(gx), g2y = at_grad(gy);
+	vec3 a1 = textureGrad(albedo_arr, u1, gx, gy).rgb;
+	vec3 a2 = textureGrad(albedo_arr, u2, g2x, g2y).rgb;
+	al = vec4(at_color(a1, a2, textureLod(albedo_arr, vec3(0.0, 0.0, li), 9.0).rgb, k), 1.0);
+	rg = mix(textureGrad(rough_arr, u1, gx, gy).r, textureGrad(rough_arr, u2, g2x, g2y).r, k);
+	nm = mix(textureGrad(normal_arr, u1, gx, gy).rgb, at_normal(textureGrad(normal_arr, u2, g2x, g2y).rgb), k);
 }
 
 void vertex() { wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
@@ -88,14 +101,16 @@ void fragment() {
 	const float tile[6] = float[](0.42, 0.28, 0.30, 0.33, 0.21, 0.36);
 	const vec3 tint[6] = vec3[](vec3(0.80, 0.80, 0.56), vec3(0.50, 0.50, 0.44), vec3(0.50, 0.54, 0.47), vec3(0.52, 0.53, 0.52), vec3(0.92, 0.90, 0.86), vec3(0.58, 0.57, 0.53));
 	vec2 dx = dFdx(p), dy = dFdy(p);
+	float atk = at_weight(vec3(p.x, 0.0, p.y));
 	vec4 a = vec4(0.0); vec3 nm = vec3(0.0);
 	for (int i = 0; i < 6; i++) {
 		if (w[i] > 0.01) {
-			vec4 s = textureGrad(albedo_arr, vec3(p * tile[i], float(i)), dx * tile[i], dy * tile[i]);
+			vec4 s; float r; vec3 nn;
+			layer_s(float(i), p * tile[i], dx * tile[i], dy * tile[i], atk, s, r, nn);
 			s.rgb *= tint[i];
-			s.a = textureGrad(rough_arr, vec3(p * tile[i], float(i)), dx * tile[i], dy * tile[i]).r;
+			s.a = r;
 			a += s * w[i];
-			nm += textureGrad(normal_arr, vec3(p * tile[i], float(i)), dx * tile[i], dy * tile[i]).rgb * w[i];
+			nm += nn * w[i];
 		}
 	}
 	float tot = w[0] + w[1] + w[2] + w[3] + w[4] + w[5];
@@ -115,11 +130,12 @@ void fragment() {
 	float heap = clamp(pow(lt.r, 2.4) * 1.0 + lt.g * 0.75 + kerb * 0.55, 0.0, 1.0);
 	float leafy = smoothstep(0.5, 0.85, heap + (n2 - 0.5) * 0.6 + (n3 - 0.5) * 0.55) * (1.0 - forest) * (1.0 - patch_);
 	if (leafy > 0.01) {
-		vec4 lv = textureGrad(albedo_arr, vec3(p * 0.37, 2.0), dx * 0.37, dy * 0.37);
+		vec4 lv; float lr; vec3 ln;
+		layer_s(2.0, p * 0.37, dx * 0.37, dy * 0.37, atk, lv, lr, ln);
 		lv.rgb = mix(vec3(dot(lv.rgb, vec3(0.3, 0.59, 0.11))), lv.rgb, 0.5) * vec3(0.6, 0.53, 0.42);   // a year old, brown
-		lv.a = textureGrad(rough_arr, vec3(p * 0.37, 2.0), dx * 0.37, dy * 0.37).r;
+		lv.a = lr;
 		a = mix(a, lv, leafy * 0.9);
-		nm = mix(nm, textureGrad(normal_arr, vec3(p * 0.37, 2.0), dx * 0.37, dy * 0.37).rgb, leafy * 0.9);
+		nm = mix(nm, ln, leafy * 0.9);
 	}
 	// the foot of a wall: shade, and a skirt of dust and soil washed off the roof
 	float foot = lt.r * lt.r;

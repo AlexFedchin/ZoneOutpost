@@ -348,7 +348,7 @@ func _door(at: Vector2, width: float, along_x: bool, leaf := "", high := DOOR_H)
 	_holes.append({"p": at, "w": width, "h": high, "x": along_x})
 	var s := Vector2(width + 0.1, 1.9) if along_x else Vector2(1.9, width + 0.1)
 	_taken.append(Rect2(at - s / 2.0, s))
-	var m := Game.flat(WOOD, 0.7)
+	var m := Game.mat("Planks037A", 1.0, Color(0.78, 0.62, 0.48))     # painted-over, worn boards
 	var along := Vector3(1, 0, 0) if along_x else Vector3(0, 0, 1)
 	var th := Vector3(0, 0, 1) if along_x else Vector3(1, 0, 0)
 	var c := Vector3(at.x, deep, at.y)
@@ -638,7 +638,7 @@ func _window(rc: Rect2, side: String, at: float, w := 1.5, o := {}) -> void:
 	var sill: float = o.get("sill", 0.85)
 	var hgt: float = o.get("h", 1.5)
 	var c := Vector3(p.x, deep + sill + hgt / 2.0, p.y)
-	var fm := Game.flat(PAINT, 0.8)
+	var fm := Game.mat("PaintedPlaster016", 0.8, Color(0.95, 0.97, 0.97))
 	_quad(_pane, c - along * w / 2.0 - Vector3(0, hgt / 2.0, 0) + n * 0.005, along * w, Vector3(0, hgt, 0), n)
 	var bar := func(u: float, y: float, bw: float, bh: float, deep_: float) -> void:
 		_box(fm, c + along * u + Vector3(0, y, 0) + n * deep_ / 2.0, Vector3(absf(along.x) * bw + absf(n.x) * deep_, bh, absf(along.z) * bw + absf(n.z) * deep_))
@@ -802,7 +802,7 @@ func _stairwell(rc: Rect2, ink: Color, open_l: bool, open_r: bool, h: float) -> 
 	_hang(rc, "radiator", "W", (rc.size.y - 1.7) / rc.size.y, 0.12)
 	if h > 20.0:                 # a lift that hasn't come for a long time
 		var lx := rc.end.x - G
-		_box(Game.flat(Color(0.09, 0.10, 0.10), 0.5), Vector3(lx - 0.03, 1.05, f - 3.55), Vector3(0.08, 2.15, 1.15))
+		_box(Game.mat("Metal032", 0.8, Color(0.18, 0.18, 0.17)), Vector3(lx - 0.03, 1.05, f - 3.55), Vector3(0.08, 2.15, 1.15))
 		for s in [-1.0, 1.0]:
 			_box(Game.mat("Rust009", 1.5, Color(0.34, 0.36, 0.36)), Vector3(lx - 0.07, 1.03, f - 3.55 + s * 0.245), Vector3(0.05, 2.0, 0.47))
 		_box(Game.flat(Color(0.35, 0.05, 0.03), 0.6), Vector3(lx - 0.03, 1.2, f - 2.8), Vector3(0.04, 0.16, 0.1))
@@ -818,7 +818,7 @@ func _stairwell(rc: Rect2, ink: Color, open_l: bool, open_r: bool, h: float) -> 
 	_solid(Vector3(x + 0.8, top * 1.5 - 0.13, z0 - run / 2.0), Vector3(1.56, 0.2, long), Basis(Vector3.RIGHT, -slope))
 	var ld := z0 - run - rc.position.y
 	_solid(Vector3(x, top - 0.1, rc.position.y + ld / 2.0), Vector3(3.15, 0.2, ld))
-	var rail := Game.flat(Color(0.07, 0.12, 0.10), 0.6)
+	var rail := Game.mat("Metal032", 0.8, Color(0.14, 0.22, 0.17))
 	for k in STOREYS:
 		var y0 := ih * k
 		for i in steps:
@@ -1478,8 +1478,8 @@ func _camp_bedding(place: Dictionary, row: float) -> void:
 	var bs: Basis = place["bs"]
 	var top := 0.6
 	var wool := [Color(0.34, 0.36, 0.3), Color(0.42, 0.3, 0.24), Color(0.28, 0.32, 0.42), Color(0.46, 0.42, 0.34)]
-	var blanket := Game.flat(wool[_kid.randi() % wool.size()], 1.0)
-	var linen := Game.flat(Color(0.7, 0.68, 0.6), 0.95)
+	var blanket := Game.mat("Fabric030", 0.6, wool[_kid.randi() % wool.size()] / 0.36)
+	var linen := Game.mat("Fabric030", 0.6, Color(1.0, 1.0, 0.95))
 	var roll := _kid.randf()
 	if roll < 0.85:                                    # the pillow, at the head
 		_box(linen, at + bs * Vector3(_kid.randf_range(-0.1, 0.1), top + 0.05, row * 0.72), Vector3(0.52, 0.1, 0.34), bs * Basis(Vector3.UP, _kid.randf_range(-0.3, 0.3)))
@@ -1496,13 +1496,13 @@ func _camp_bedding(place: Dictionary, row: float) -> void:
 	if _kid.randf() < 0.12:                            # a suitcase open on the bed, half packed
 		var c := at + bs * Vector3(_kid.randf_range(-0.12, 0.12), top, -row * 0.25)
 		var sb := bs * Basis(Vector3.UP, _kid.randf_range(-0.4, 0.4))
-		var hide := Game.flat(Color(0.3, 0.2, 0.13), 0.7)
+		var hide := Game.mat("Leather011", 0.5, Color(1.15, 3.6, 2.4))
 		_box(hide, c + sb * Vector3(0, 0.07, 0), Vector3(0.56, 0.14, 0.36), sb)
 		_box(Game.flat(Color(0.55, 0.5, 0.42), 0.95), c + sb * Vector3(0, 0.135, 0), Vector3(0.5, 0.02, 0.3), sb)      # the clothes in it
 		_box(Game.flat(Color(0.62, 0.16, 0.1), 0.95), c + sb * Vector3(-0.1, 0.15, 0.03), Vector3(0.22, 0.02, 0.16), sb * Basis(Vector3.UP, 0.4))   # a red tie
 		_box(hide, c + sb * Vector3(0, 0.2, -0.2), Vector3(0.56, 0.36, 0.03), sb * Basis(Vector3.RIGHT, -0.25))        # the lid, thrown back
 	if _kid.randf() < 0.4:                             # small sandals at the foot
-		var leather := Game.flat([Color(0.35, 0.2, 0.12), Color(0.45, 0.12, 0.1), Color(0.2, 0.25, 0.35)][_kid.randi() % 3], 0.8)
+		var leather := Game.mat("Leather011", 0.5, [Color(1.35, 3.6, 2.2), Color(1.7, 2.2, 1.8), Color(0.75, 4.5, 6.4)][_kid.randi() % 3])
 		var f := at + bs * Vector3(_kid.randf_range(-0.3, 0.3), 0.025, -row * 1.15)
 		for k in 2:
 			var sb := bs * Basis(Vector3.UP, _kid.randf_range(-0.5, 0.5))
@@ -1517,7 +1517,7 @@ func _camp_hats(rc: Rect2, side: String, share: float, y: float, n: int) -> void
 	var along: Vector2 = ((l[1] as Vector2) - l[0]).normalized()
 	var c: Vector2 = (l[0] as Vector2).lerp(l[1], u) + l[2] * (G + 0.13)
 	var bs := Basis(Vector3.UP, atan2(l[2].x, l[2].y))
-	_box(Game.flat(Color(0.32, 0.24, 0.17), 0.8), Vector3(c.x, deep + y, c.y), Vector3(1.0, 0.025, 0.25), bs)
+	_box(Game.mat("Planks033B", 1.0, Color(0.52, 0.51, 0.49)), Vector3(c.x, deep + y, c.y), Vector3(1.0, 0.025, 0.25), bs)
 	var crowns: Array[Transform3D] = []
 	var brims: Array[Transform3D] = []
 	for k in n:
@@ -1552,12 +1552,11 @@ const CHURCH_EAVES := 4.15                      # where the scan's roof lies on 
 ## end, the altar behind it. The middle of the nave's roof has fallen in: the sky, leaves and bricks come in.
 func _church(all: Rect2) -> void:
 	var zi := all.position.y + 2.3
-	var gilt := StandardMaterial3D.new()
-	gilt.albedo_color = Color(0.42, 0.31, 0.12)
+	var gilt := Game.mat("Metal032", 0.5, Color(0.86, 0.57, 0.21)).duplicate() as StandardMaterial3D     # scratched gilding
 	gilt.metallic = 0.6
-	gilt.roughness = 0.5
+	gilt.roughness = 0.8
 	var wood := Game.mat("Planks033B", 1.2, Color(0.36, 0.27, 0.2))
-	var dark := Game.flat(Color(0.07, 0.055, 0.04), 0.9)
+	var dark := Game.mat("Planks033B", 1.0, Color(0.11, 0.117, 0.114))
 	var wax := Game.flat(Color(0.80, 0.74, 0.60), 0.7)
 	var fresco := _church_mat(0, 0.0)
 	var icons := [_church_mat(1, 0.13), _church_mat(1, 0.57), _church_mat(1, 0.91)]
@@ -1654,12 +1653,12 @@ func _church(all: Rect2) -> void:
 		_box(icons[k % 3], Vector3(q.x, deep + 0.075, q.y), Vector3(0.34, 0.02, 0.46), Basis(Vector3.UP, r.randf_range(-0.8, 0.8)))
 	_box(icons[2], Vector3(-2.6, deep + 0.32, zi + 0.32), Vector3(0.4, 0.55, 0.025), Basis(Vector3.RIGHT, -0.3))
 	# behind it: the altar, the vestry cupboard, and the lair of what lives here
-	var stone_m := Game.flat(Color(0.46, 0.44, 0.40), 0.9)
+	var stone_m := Game.mat("Concrete044C", 1.0, Color(1.25, 1.27, 1.22))
 	_box(stone_m, Vector3(0, 0.5, all.position.y + 0.6), Vector3(1.3, 1.0, 0.8))
 	_solid(Vector3(0, 0.5, all.position.y + 0.6), Vector3(1.3, 1.0, 0.8))
 	_put(_item("lantern"), Vector3(0.35, 1.0, all.position.y + 0.6))
 	_at("sideboard", Vector2(all.end.x - 0.45, all.position.y + 1.0), -90.0, "vestry cupboard")
-	var bone := Game.flat(Color(0.75, 0.71, 0.62), 0.85)
+	var bone := Game.mat("Concrete044C", 0.5, Color(2.05, 2.05, 1.9))
 	for k in 14:
 		var q := Vector3(CHURCH_LAIR.x + r.randf_range(-1.0, 1.0), 0.07, CHURCH_LAIR.y + r.randf_range(-0.5, 0.6))
 		_box(bone, q, Vector3(0.04, 0.04, r.randf_range(0.2, 0.4)), Basis(Vector3.UP, r.randf() * TAU))
