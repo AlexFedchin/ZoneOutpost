@@ -997,6 +997,11 @@ func _update_sky(delta: float) -> void:
 	var hor := Color(0.035, 0.045, 0.07).lerp(Color(0.64, 0.67, 0.70), dayness).lerp(Color(0.95, 0.6, 0.38), golden * 0.75)
 	var grey := Color(0.44, 0.47, 0.50) * lerpf(0.10, 1.15, dayness)
 	var dull := clampf((Game.overcast - 0.25) / 0.75, 0.0, 1.0)
+	var air := Weather.air                # the outland places' own air (weather.gd)
+	var bog: float = air["bog"]
+	var dust: float = air["dust"]
+	var damp: float = air["damp"]
+	dull = maxf(dull, float(air["camp"]) * 0.5 + damp * 0.25)      # the camp lies under a grey sky, the pump house in a raw one
 	hor = hor.lerp(grey, dull * 0.75)
 	top = top.lerp(grey * 0.72, dull * 0.85)
 	# the warning reddens the sky slowly; the storm is deep red-orange and throbs
@@ -1021,12 +1026,19 @@ func _update_sky(delta: float) -> void:
 	# at night a mist is a grey haze the moon lights up
 	env.fog_light_color = (hor.darkened(0.1) * (1.0 + 0.2 * pulse)).lerp(Color(0.16, 0.175, 0.195), night_k * Game.mist * (1.0 - e) * 0.9)
 	env.fog_density = lerpf(0.007, 0.0016, dayness) + night_k * Game.mist * 0.006 + e * 0.0025 + Game.mist * 0.010 + Game.rain * 0.0035 + Game.forest * 0.0008
+	# the outland places: mist off the bog in the cool hours, dust round the wreck, a raw haze at the pump house
+	var cool := clampf(0.15 + golden * 1.3 + night_k * 0.85, 0.0, 1.0)
+	var lit := lerpf(0.14, 0.95, dayness)
+	env.fog_light_color = env.fog_light_color.lerp(Color(0.66, 0.58, 0.45) * lit, dust * 0.55 * (1.0 - e)).lerp(Color(0.44, 0.5, 0.54) * lit, damp * 0.45 * (1.0 - e)).lerp(Color(0.52, 0.57, 0.54) * lit, bog * cool * 0.4 * (1.0 - e))
+	env.fog_density += bog * (0.0015 + cool * 0.005) + dust * 0.004 * (1.0 - Game.rain * 0.7) + damp * (0.0015 + cool * 0.002) + float(air["camp"]) * 0.0012
 	# mist lies low in the morning and the evening
-	env.fog_height = 1.5
-	env.fog_height_density = 0.05 * clampf(golden * 1.4 + (1.0 - dayness) * 0.6, 0.0, 1.0)
+	env.fog_height = 1.5 + bog * 0.5
+	env.fog_height_density = 0.05 * clampf(golden * 1.4 + (1.0 - dayness) * 0.6, 0.0, 1.0) + (bog * 0.12 + damp * 0.05) * cool
 	env.volumetric_fog_density = lerpf(0.013, 0.0020, dayness) + golden * 0.006 + e * 0.006 + Game.mist * 0.02 + Game.rain * 0.001
+	env.volumetric_fog_density += bog * cool * 0.006 + dust * 0.006 * (0.4 + 0.6 * dayness) + damp * 0.004
 	env.volumetric_fog_density *= 1.0 - Game.indoors * 0.6
-	env.volumetric_fog_albedo = Color(1, 1, 1).lerp(Color(0.9, 0.55, 0.5), e)
+	env.volumetric_fog_albedo = Color(1, 1, 1).lerp(Color(0.95, 0.85, 0.68), dust * 0.7).lerp(Color(0.9, 0.55, 0.5), e)
+	weather.veils(dayness, golden)
 	env.volumetric_fog_emission = Color(1.0, 0.32, 0.12) * (wave * 0.25 + pulse * 0.02) + Color(0.5, 0.55, 0.62) * (night_k * Game.mist * 0.035 * (1.0 - e))
 	env.ambient_light_energy = lerpf(1.6, 1.0, dayness) * (1.0 + 0.12 * pulse + wave * 1.2) * (1.0 - Game.indoors * 0.7)
 	env.ssr_enabled = Settings.graphics >= 2 and Game.wet > 0.2

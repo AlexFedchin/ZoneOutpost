@@ -35,6 +35,11 @@ var _splash: GPUParticles3D
 var _splash_mat: StandardMaterial3D
 var _clouds: MeshInstance3D
 var _drift := Vector2.ZERO
+## How far you are into each outland place (outlands.gd), 0..1, fading in over ~50 m:
+## the bog's mist, the dust round the derailed train, the camp's grey, the pump house's damp.
+## main._update_sky and Mood lean the sky, the fog and the grading on these.
+static var air := {"bog": 0.0, "dust": 0.0, "camp": 0.0, "damp": 0.0}
+var _veils := {}                 # FogVolumes low over the places (volumetric fog: High and Ultra only)
 const CLOUD_UP := 150.0          # metres above you
 
 func _ready() -> void:
@@ -213,6 +218,9 @@ func tick(delta: float, player: Node3D, dayness: float) -> void:
 	Game.indoors = lerpf(Game.indoors, 1.0 if player.shelter > 0 else 0.0, clampf(delta * 2.5, 0.0, 1.0))
 	Game.forest = lerpf(Game.forest, smoothstep(-6.0, 12.0, maxf(maxf(-104.0 - p.x, p.x - 96.0), maxf(-97.0 - p.z, p.z - 122.0))), clampf(delta, 0.0, 1.0))
 	Game.edge = smoothstep(150.0, 170.0, maxf(absf(p.x), absf(p.z)))
+	_outlands(p, delta)
+	# the bog and the pump house's yard stay wet whatever the sky does
+	RenderingServer.global_shader_parameter_set("zone_wet", maxf(Game.wet, maxf(air["damp"] * 0.55, air["bog"] * 0.45)))
 	# the rain falls round the camera
 	var cam := get_viewport().get_camera_3d()
 	if cam:
@@ -233,3 +241,56 @@ func tick(delta: float, player: Node3D, dayness: float) -> void:
 		if _bolt <= 0.0:
 			_bolt = randf_range(6.0, 22.0)
 			lightning.emit(randf_range(80.0, 1400.0))
+
+# ---- the outland places' own air (their centres as in outlands.gd)
+const BOG := Vector2(-150, 214)        # the church on the bog
+const WRECK := Vector2(205, -30)       # the derailed train
+const CAMP := Vector2(-170, -185)      # the pioneer camp's square
+const PUMP := Vector2(62, -121)        # the pump house; the collector runs north under the forest
+
+func _outlands(p: Vector3, delta: float) -> void:
+	var trip: bool = get_parent().get("expedition") == true      # (another map)
+	var q := Vector2(p.x, p.z)
+	var want := {
+		"bog": 1.0 - smoothstep(30.0, 80.0, q.distance_to(BOG)),
+		"dust": 1.0 - smoothstep(22.0, 70.0, q.distance_to(WRECK)),
+		"camp": 1.0 - smoothstep(38.0, 88.0, q.distance_to(CAMP)),
+		"damp": 1.0 - smoothstep(16.0, 60.0, Geometry2D.get_closest_point_to_segment(q, PUMP, PUMP + Vector2(1.5, -80.0)).distance_to(q)),
+	}
+	var k := clampf(delta * 0.8, 0.0, 1.0)
+	for s in air:
+		air[s] = lerpf(air[s], 0.0 if trip else float(want[s]), k)
+
+## Mist lying low over the bog and the pump house's yard (thickest at night and at dawn and dusk),
+## dust hanging round the wreck. Only with volumetric fog on High and Ultra; call once a frame.
+func veils(dayness: float, golden: float) -> void:
+	var world = get_parent().get("world")
+	if _veils.is_empty():
+		if world == null or world.get("ground") == null or get_parent().get("expedition") == true:
+			return
+		var g = world.ground
+		_veils["bog"] = _veil(Vector3(BOG.x, g.at(BOG.x, BOG.y) + 0.7, BOG.y), Vector3(86, 3.2, 76), Color(0.82, 0.86, 0.84))
+		_veils["dust"] = _veil(Vector3(WRECK.x, g.at(WRECK.x, WRECK.y) + 2.5, WRECK.y), Vector3(36, 7.0, 84), Color(0.9, 0.8, 0.62))
+		_veils["damp"] = _veil(Vector3(58.5, g.at(58.5, -119.0) + 0.5, -119.0), Vector3(38, 2.4, 38), Color(0.8, 0.85, 0.9))
+	var on := Settings.graphics >= 2
+	var night := 1.0 - dayness
+	var mist := clampf(0.12 + golden * 1.3 + night * 0.9 + Game.mist * 0.4, 0.0, 1.2)      # cool hours: the wet ground breathes it out
+	for k in _veils:
+		(_veils[k] as FogVolume).visible = on
+	(_veils["bog"].material as FogMaterial).density = 0.055 * mist
+	(_veils["bog"].material as FogMaterial).emission = Color(0.5, 0.55, 0.62) * 0.025 * night      # the moon makes it out
+	(_veils["dust"].material as FogMaterial).density = 0.013 * (0.35 + 0.65 * dayness) * (1.0 - Game.rain * 0.8)     # rain lays the dust
+	(_veils["damp"].material as FogMaterial).density = 0.03 * mist
+
+func _veil(at: Vector3, size: Vector3, col: Color) -> FogVolume:
+	var f := FogVolume.new()
+	f.shape = RenderingServer.FOG_VOLUME_SHAPE_ELLIPSOID
+	f.size = size
+	var m := FogMaterial.new()
+	m.density = 0.0
+	m.albedo = col
+	m.edge_fade = 0.9
+	f.material = m
+	add_child(f)
+	f.global_position = at
+	return f

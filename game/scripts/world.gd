@@ -2239,12 +2239,17 @@ func _grass(leaf: Dictionary) -> void:
 	var deep := ground.district.grow(34.0)
 	area = Rect2(-HALF, -HALF, HALF * 2, HALF * 2)
 	var count := 0
+	var was := 0
+	var mine := 0
+	_site_grass_prepare(low, high, weeds, fern)
 	var z := area.position.y
 	while z < area.end.y:
 		var x := area.position.x
 		while x < area.end.x:
+			var cell := 0.2025
 			if not deep.has_point(Vector2(x, z)):
 				x += 0.9          # deep in the forest: ferns, further apart
+				cell = 0.6075
 			var px := x + rng.randf_range(-0.5, 0.5)
 			var pz := z + rng.randf_range(-0.5, 0.5)
 			x += 0.45
@@ -2253,32 +2258,41 @@ func _grass(leaf: Dictionary) -> void:
 				continue
 			var v := patch.get_noise_2d(px, pz)
 			var r := rng.randf()
-			var it: Dictionary
 			if kind == "road" or kind == "pave":
 				continue          # done below, in patches
-			elif kind == "dirt":
-				if r > 0.18:
-					continue
-				it = low[rng.randi() % low.size()]
+			# (the dice are cast the same way whatever grows here, so the rest of the world keeps its layout)
+			var it: Dictionary = {}
+			if kind == "dirt":
+				if r <= 0.18:
+					it = low[rng.randi() % low.size()]
 			elif not ground.district.has_point(Vector2(px, pz)):
-				if r > 0.28:
-					continue
-				it = fern if r < 0.12 and fern["ok"] else (high[rng.randi() % high.size()] if v > 0.1 else low[rng.randi() % low.size()])
-			else:
-				if r > 0.86 or (r > 0.12 and _trampled(Vector2(px, pz))):
-					continue
+				if r <= 0.28:
+					it = fern if r < 0.12 and fern["ok"] else (high[rng.randi() % high.size()] if v > 0.1 else low[rng.randi() % low.size()])
+			elif not (r > 0.86 or (r > 0.12 and _trampled(Vector2(px, pz)))):
 				var tall := 0.2 + v * 1.1
 				if YARD.has_point(Vector2(px, pz)):
 					tall -= 0.25
 				it = high[rng.randi() % high.size()] if rng.randf() < tall else (weeds[rng.randi() % weeds.size()] if r < 0.07 else low[rng.randi() % low.size()])
-			if it["ok"]:
-				# (drawn even where it's left out, so the rest of the world keeps its layout)
-				var tf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.6)), Vector3(px, ground.at(px, pz) - 0.03, pz))
-				if r > 0.12 and _trodden(Vector2(px, pz)):
-					continue
-				count += 1
-				Kit.add(it, tf)
+			var tf := Transform3D()
+			if not it.is_empty() and it["ok"]:
+				tf = Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.8, 1.6)), Vector3(px, ground.at(px, pz) - 0.03, pz))
+			# the outland places have plants of their own (a bog, ruins, a railway)
+			var own := _site_tuft(px, pz, v, kind, cell)
+			if own >= 0:
+				count += own
+				mine += own
+				if not it.is_empty() and it["ok"] and not (r > 0.12 and _trodden(Vector2(px, pz))):
+					was += 1          # (what the forest's own would have been: for the log)
+				continue
+			if it.is_empty() or not it["ok"]:
+				continue
+			if r > 0.12 and _trodden(Vector2(px, pz)):
+				continue
+			count += 1
+			Kit.add(it, tf)
 		z += 0.45
+	var young := _site_saplings()
+	print("[world] outland places: %d plants where the forest's own were %d, %d young birch, %d pools on the bog" % [mine, was, young, _gpools.size()])
 	# on asphalt and pavements plants come up in clumps, each in its own patch of soil
 	for k in 5200:
 		var c := Vector2(rng.randf_range(area.position.x, area.end.x + 10.0), rng.randf_range(area.position.y, area.end.y))
@@ -2297,6 +2311,203 @@ func _grass(leaf: Dictionary) -> void:
 				count += 1
 				Kit.add(it, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.6, 1.25)), Vector3(q.x, ground.at(q.x, q.y) - 0.03, q.y)))
 	print("[world] grass: ", count)
+
+# ---- the ground cover of the outland places (outlands.gd): a bog round the church, weeds round
+# ruins, young birch along the camp's alleys, a bare railway bed. Own dice, apart from the map's.
+var _gr := RandomNumberGenerator.new()
+var _gp := {}                 # name: [Kit items]
+var _gwalls: Array = []       # [centre, half size, yaw] of the places' buildings: weeds crowd their walls
+var _gpools: Array = []       # [centre, radius] of the bog's black water
+
+func _site_grass_prepare(low: Array, high: Array, weeds: Array, fern: Dictionary) -> void:
+	_gr.seed = 52117
+	var g := {"shadow": false, "gi": false, "grass": true, "sway": true, "moss": 0.0, "dirt": 0.25, "sat": 0.75, "bright": 1.0}
+	var one := func(model: String, o: Dictionary) -> Dictionary: return Kit.item(model, g.merged(o, true))
+	var ok := func(l: Array) -> Array: return l.filter(func(it: Dictionary) -> bool: return it["ok"])
+	_gp = {
+		"low": low, "high": high, "weeds": weeds,
+		"fresh": ok.call([low[5], low[0]]),
+		"dry": ok.call([low[2], low[3], low[4], one.call("grasspack", {"pick": "Grass tall low/", "size": 0.55, "range": 50.0, "tint": Color(1.0, 0.88, 0.62)})]),
+		# the bog: sedge in tussocks, long wet blades, rushes and cattails at the water
+		"sedge": ok.call([one.call("vegpack", {"pick": "/6/", "size": 0.7, "range": 50.0, "tint": Color(0.82, 0.95, 0.66)}),
+			one.call("vegpack", {"pick": "/8/", "size": 0.75, "range": 50.0, "tint": Color(0.8, 0.92, 0.62)})]),
+		"tussock": ok.call([one.call("vegpack", {"pick": "/10/", "size": 0.8, "range": 55.0, "tint": Color(0.9, 0.9, 0.62), "sat": 0.7})]),
+		"wet": ok.call([one.call("vegpack", {"pick": "/11/", "size": 0.75, "range": 50.0, "tint": Color(0.7, 0.92, 0.6), "sat": 0.85})]),
+		"rush": ok.call([one.call("reeds", {"size": 1.5, "range": 60.0, "tint": Color(0.62, 0.74, 0.48)}),
+			one.call("cattail", {"size": 1.8, "range": 60.0, "tint": Color(0.85, 0.9, 0.75)})]),
+		# round ruins: nettle (a tall leafy stalk), burdock (big broad leaves), willowherb (tall stalks gone pink)
+		"nettle": ok.call([one.call("undergrowth", {"pick": "Lactuca_001", "size": 1.05, "range": 50.0, "tint": Color(0.62, 0.8, 0.55)}),
+			one.call("undergrowth", {"pick": "Lactuca_003", "size": 0.9, "range": 50.0, "tint": Color(0.6, 0.78, 0.52)})]),
+		"burdock": ok.call([one.call("undergrowth", {"pick": "Plantain_002", "size": 0.7, "range": 50.0, "tint": Color(0.68, 0.8, 0.58)}),
+			one.call("undergrowth", {"pick": "Plantain_004", "size": 0.6, "range": 50.0, "tint": Color(0.66, 0.78, 0.55)})]),
+		"willow": ok.call([one.call("vegpack", {"pick": "/9/", "size": 1.35, "range": 60.0, "tint": Color(1.45, 0.62, 1.05), "sat": 1.05}),
+			one.call("undergrowth", {"pick": "Lactuca_002", "size": 1.25, "range": 60.0, "tint": Color(0.85, 0.66, 0.72), "sat": 0.9})]),
+	}
+	for k in ["fresh", "dry"]:
+		if (_gp[k] as Array).is_empty():
+			_gp[k] = low
+	for k in ["sedge", "tussock", "wet", "nettle", "burdock", "willow"]:
+		if (_gp[k] as Array).is_empty():
+			_gp[k] = high          # (a model missing: tall grass stands in)
+	if (_gp["rush"] as Array).is_empty():
+		_gp["rush"] = high
+	# the walls the weeds grow against
+	_gwalls.clear()
+	for f in footprints:
+		if _site_at(Vector2(f[0].x, f[0].z))[0] != "":
+			_gwalls.append([Vector2(f[0].x, f[0].z), f[1], f[2]])
+	# the bog's black water (outlands._church left it on the ground as patches): nothing grows in it
+	_gpools.clear()
+	var ch: Vector3 = outlands.CHURCH
+	for c in get_children():
+		if c is MeshInstance3D and c.material_override is StandardMaterial3D and (c.material_override as StandardMaterial3D).vertex_color_use_as_albedo and c.mesh is ArrayMesh:
+			var bb: AABB = c.mesh.get_aabb()
+			var mid := bb.get_center()
+			if Vector2(mid.x - ch.x, mid.z - ch.z).length() > 45.0:
+				continue
+			var cols: PackedColorArray = (c.mesh as ArrayMesh).surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+			if not cols.is_empty() and cols[0].r < 0.03 and cols[0].a > 0.9:
+				_gpools.append([Vector2(mid.x, mid.z), bb.size.x * 0.5])
+	_bog_ground(ch)
+
+## A darker, mossy floor on the bog: big soft stains (the world's own dice for stains are left as they were).
+func _bog_ground(ch: Vector3) -> void:
+	var keep := rh.state
+	for k in 14:
+		var a := _gr.randf() * TAU
+		var d := sqrt(_gr.randf()) * 36.0
+		var q := Vector3(ch.x + cos(a) * d, 0, ch.z + sin(a) * d * 0.85)
+		var col := Color(0.045, 0.06, 0.03, 0.5) if k % 3 else Color(0.07, 0.075, 0.035, 0.42)      # moss, and here and there sedge-brown
+		_patch(q, _gr.randf_range(7.0, 12.0), col, 0.0, 0.03)
+	rh.state = keep
+
+## Which outland place a spot belongs to and how much (1 inside, fading to 0 over ~10 m at its edge).
+func _site_at(p: Vector2) -> Array:
+	var ch: Vector3 = outlands.CHURCH
+	var cp: Vector3 = outlands.CAMP
+	var rail: float = outlands.RAIL_X
+	var d := p.distance_to(Vector2(ch.x, ch.z))
+	if d < 50.0:
+		return ["bog", 1.0 - smoothstep(34.0, 48.0, d)]
+	var e := maxf(absf(p.x - cp.x), absf(p.y - cp.z))
+	if e < 56.0:
+		return ["camp", 1.0 - smoothstep(42.0, 54.0, e)]
+	if absf(p.x - rail) < 11.0:
+		return ["rail", 1.0]
+	var t := Geometry2D.get_closest_point_to_segment(p, Vector2(-72, 140), Vector2(-136, 210)).distance_to(p)
+	if t < 34.0:
+		return ["village", 1.0 - smoothstep(22.0, 32.0, t)]
+	var yard := Rect2(44, -134, 29, 30)
+	if yard.grow(10.0).has_point(p):
+		var out := maxf(maxf(yard.position.x - p.x, p.x - yard.end.x), maxf(yard.position.y - p.y, p.y - yard.end.y))
+		return ["pump", 1.0 - smoothstep(2.0, 10.0, out)]
+	if p.x > 57.0 and p.x < 70.0 and p.y > -252.0 and p.y < -134.0:
+		return ["strip", 1.0 - smoothstep(4.0, 6.5, absf(p.x - 63.5))]
+	return ["", 0.0]
+
+## Metres to the nearest wall of the places' buildings.
+func _site_wall(p: Vector2) -> float:
+	var best := 99.0
+	for w in _gwalls:
+		var c: Vector2 = w[0]
+		if absf(c.x - p.x) > 30.0 or absf(c.y - p.y) > 30.0:
+			continue
+		var l := (p - c).rotated(w[2])
+		var h: Vector2 = w[1]
+		best = minf(best, Vector2(maxf(absf(l.x) - h.x, 0.0), maxf(absf(l.y) - h.y, 0.0)).length())
+	return best
+
+## The plants at one spot of an outland place: how many it planted, or -1 where the forest's own grow.
+func _site_tuft(x: float, z: float, v: float, kind: String, cell: float) -> int:
+	var p := Vector2(x, z)
+	var s: Array = _site_at(p)
+	if s[0] == "" or _gr.randf() > s[1]:
+		return -1
+	var site: String = s[0]
+	var want := 0.45                    # plants a square metre (the forest's ~0.46)
+	var pick := "fresh"
+	var size := _gr.randf_range(0.8, 1.35)
+	var r := _gr.randf()
+	var wall := _site_wall(p)
+	if site == "rail":
+		var off := absf(x - float(outlands.RAIL_X))
+		if off < 4.6:
+			return 0                    # the ballast: nothing
+		want = 0.32 if off < 8.5 else 0.4
+		pick = "dry" if r < 0.62 else ("burdock" if r < 0.74 else ("nettle" if r < 0.84 else "high"))
+	elif site == "bog" and wall > 3.0 and p.distance_to(Vector2(outlands.CHURCH.x + 22.0, outlands.CHURCH.z)) > 8.0:
+		for w in _gpools:
+			var dd: float = p.distance_to(w[0]) / float(w[1])
+			if dd < 0.8:
+				return 0                # black water
+			if dd < 1.3:
+				want = 1.0
+				pick = "rush" if r < 0.55 else ("wet" if r < 0.85 else "sedge")
+				break
+		if pick == "fresh":
+			want = 0.6 + maxf(v, 0.0) * 0.5
+			pick = "sedge" if r < 0.34 else ("tussock" if r < 0.52 else ("wet" if r < 0.82 else ("rush" if r < 0.86 else "fresh")))
+		size = _gr.randf_range(0.75, 1.3)
+	elif site == "strip":
+		pick = "high" if r < 0.45 else ("nettle" if r < 0.58 else ("fresh" if r < 0.85 else "low"))
+	else:
+		# ruins: weeds crowd the walls, willowherb comes up in drifts, tall grass the rest
+		var near := 1.0 - smoothstep(0.5, 6.0, wall)
+		want = 0.45 + 0.9 * near
+		var edge := site == "camp" and _site_alley(x, z)
+		if edge:
+			want = 0.95                 # the alleys' edges: tall grass
+			pick = "high" if r < 0.7 else ("willow" if r < 0.8 else "low")
+		elif near > 0.3:
+			pick = "nettle" if r < 0.32 else ("burdock" if r < 0.52 else ("willow" if r < 0.66 else ("high" if r < 0.9 else "weeds")))
+		elif v > 0.22 and r < 0.55:
+			pick = "willow"
+		else:
+			pick = "high" if r < 0.42 else ("low" if r < 0.74 else ("nettle" if r < 0.86 else ("burdock" if r < 0.92 else "weeds")))
+	want *= maxf(1.0, 0.28 / cell / 0.46)  # (nearer the district the forest's own grow thicker, and so do these)
+	if kind == "dirt":
+		want *= 0.3 if wall > 2.0 else 0.8   # trodden ground: a few tufts
+		if pick == "willow" or pick == "high":
+			pick = "low"
+	if _gr.randf() > want * cell:
+		return 0
+	var l: Array = _gp[pick]
+	var it: Dictionary = l[_gr.randi() % l.size()]
+	if not it["ok"]:
+		return 0
+	var q := p + Vector2(_gr.randf_range(-0.2, 0.2), _gr.randf_range(-0.2, 0.2))
+	Kit.add(it, Transform3D(Basis(Vector3.UP, _gr.randf() * TAU).scaled(Vector3.ONE * size), Vector3(q.x, ground.at(q.x, q.y) - 0.03, q.y)))
+	return 1
+
+## A soil spot by one of the camp's asphalt alleys.
+func _site_alley(x: float, z: float) -> bool:
+	for o in [Vector2(2.0, 0), Vector2(-2.0, 0), Vector2(0, 2.0), Vector2(0, -2.0)]:
+		if ground.kind(x + o.x, z + o.y) == "road":
+			return true
+	return false
+
+## Young birch along the camp's alleys, a step back from the asphalt.
+func _site_saplings() -> int:
+	var cp: Vector3 = outlands.CAMP
+	var kinds := [Kit.item("forestpack", {"pick": "/Birch1_", "size": 3.6, "fade": 70.0, "shadow": true, "cell": 16.0, "sway": true, "gi": false, "sat": 0.8}),
+		Kit.item("forestpack", {"pick": "/Birch3_", "size": 2.8, "fade": 70.0, "shadow": true, "cell": 16.0, "sway": true, "gi": false, "sat": 0.8}),
+		Kit.item("forestpack", {"pick": "DeciduousSapling", "size": 2.2, "fade": 70.0, "shadow": true, "cell": 16.0, "sway": true, "gi": false, "sat": 0.8})]
+	var n := 0
+	for a in outlands._alleys():
+		var from: Vector2 = Vector2(cp.x, cp.z) + a[0]
+		var to: Vector2 = Vector2(cp.x, cp.z) + a[1]
+		var dir := (to - from).normalized()
+		var side := Vector2(-dir.y, dir.x)
+		var t := _gr.randf_range(1.0, 5.0)
+		while t < from.distance_to(to):
+			var q: Vector2 = from + dir * t + side * (1.0 if _gr.randf() < 0.5 else -1.0) * _gr.randf_range(2.6, 4.2)
+			t += _gr.randf_range(4.0, 9.0)
+			var it: Dictionary = kinds[_gr.randi() % kinds.size()]
+			if not it["ok"] or ground.kind(q.x, q.y) != "soil" or _site_wall(q) < 1.5 or _near_door(Vector3(q.x, 0, q.y)):
+				continue
+			Kit.place(it, Vector3(q.x, ground.at(q.x, q.y) - 0.08, q.y), _gr.randf() * 360.0, _gr.randf_range(0.7, 1.15), Vector3(_gr.randf_range(-0.05, 0.05), 0, _gr.randf_range(-0.05, 0.05)))
+			n += 1
+	return n
 
 ## Trunks far out in the forest (past NAV_TREES m) stand in a body of their own, outside this
 ## node: they stop you and the mutants, but the navmesh doesn't cut a hole for each of them

@@ -18,6 +18,11 @@ const LOOKS := {
 	"warning":  [0.96, 0.72, 1.14, 0.60, 0.0, 0.8, Color(1.04, 0.95, 0.96), Color(1.08, 0.98, 0.84)],
 	"emission": [0.98, 0.80, 1.18, 0.75, 0.02, 2.6, Color(1.06, 0.92, 0.94), Color(1.12, 0.96, 0.86)],
 	"shelter":  [1.35, 0.50, 1.14, 0.90, 0.02, 1.2, Color(1.08, 0.92, 0.90), Color(1.10, 0.96, 0.86)],
+	# the outland places (Weather.air)
+	"camp":     [0.92, 0.60, 1.10, 0.52, 0.0, 0.1, Color(0.96, 1.00, 1.04), Color(1.00, 1.00, 0.98)],
+	"dust":     [1.00, 0.78, 1.06, 0.50, 0.01, 0.2, Color(1.02, 0.98, 0.92), Color(1.10, 1.00, 0.84)],
+	"damp":     [0.94, 0.68, 1.12, 0.54, 0.0, 0.1, Color(0.90, 1.00, 1.08), Color(0.96, 1.00, 1.05)],
+	"bog":      [0.96, 0.76, 1.12, 0.52, 0.0, 0.1, Color(0.93, 1.03, 0.98), Color(1.00, 1.02, 0.94)],
 }
 var v := {}
 var pulse := 0.0                  # the storm's slow throb, 0..1
@@ -51,6 +56,11 @@ func _target(dayness: float, golden: float, player: Node3D) -> Array:
 	var t: Array = _mix(LOOKS["night"], LOOKS["day"], dayness)
 	t = _mix(t, LOOKS["dusk"], golden * 0.9)
 	t = _mix(t, LOOKS["forest"], Game.forest * 0.8 * dayness)
+	var air := Weather.air
+	t = _mix(t, LOOKS["camp"], float(air["camp"]) * 0.85 * dayness)
+	t = _mix(t, LOOKS["dust"], float(air["dust"]) * 0.7 * dayness)
+	t = _mix(t, LOOKS["damp"], float(air["damp"]) * 0.75 * (0.3 + 0.7 * dayness))
+	t = _mix(t, LOOKS["bog"], float(air["bog"]) * 0.6 * dayness)
 	t = _mix(t, LOOKS["rain"], Game.rain * (0.4 + 0.6 * dayness))
 	t = _mix(t, LOOKS["mist"], Game.mist * (1.0 - Game.rain) * dayness)
 	var camp := 1.0 - smoothstep(4.0, 11.0, player.global_position.distance_to(Game.camp))
