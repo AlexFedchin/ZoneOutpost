@@ -127,9 +127,13 @@ func _pose(k: float) -> void:
 	var low := Transform3D(Basis.from_euler(Vector3(-1.05, 0.45, 0.35)), up.origin + Vector3(-0.17, -0.3, 0.06))
 	var b := low.basis.get_rotation_quaternion().slerp(up.basis.get_rotation_quaternion(), e)
 	var o := low.origin.lerp(up.origin, e) + Vector3(-0.03, 0.0, 0.02) * sin(e * PI)      # a slight arc, out and in
+	var t := Transform3D(Basis(b), o)
 	if _art:                    # the artifact, not the hand, in the middle of the view, a little closer
-		o += Basis(b) * Vector3(0.07, -0.01, -0.03) * e
-	pda.transform = Transform3D(Basis(b), o)
+		t.origin += Basis(b) * Vector3(0.07, -0.01, -0.03) * e
+		# and the hand turns over as it comes up, palm to your eyes, the artifact lying in it
+		var pivot := Transform3D(Basis(), grip_at)
+		t = t * pivot * Transform3D(Basis(grip_f.normalized(), art_turn * e) * Basis(grip_n.normalized().cross(grip_f.normalized()).normalized(), art_tilt * e), Vector3.ZERO) * pivot.affine_inverse()
+	pda.transform = t
 	pda.visible = k > 0.001
 
 ## A found artifact, held up close in the left hand for a moment, then down to the pocket.
@@ -140,9 +144,10 @@ func show_art(model: Node3D, col: Color) -> void:
 	_drop_art()
 	_art = Node3D.new()
 	_art.add_child(model.duplicate())
-	_art.scale = Vector3.ONE * (0.05 / 0.28)            # (the PDA, 28 cm, fills the view this close)
+	_art.scale = Vector3.ONE * (art_size / 0.28)        # (the PDA, 28 cm, fills the view this close)
 	var n := grip_n.normalized()                         # held in the hand's own frame: out of the palm, then up to the fingertips
-	_art.position = grip_at + n * 0.045 + grip_f.slide(n).normalized() * 0.04
+	var fd := grip_f.slide(n).normalized()
+	_art.position = grip_at + n * art_in + fd * 0.03 + n.cross(fd) * art_side
 	var l := OmniLight3D.new()
 	l.light_color = col
 	l.light_energy = 0.8
@@ -162,6 +167,11 @@ func show_art(model: Node3D, col: Color) -> void:
 		_gun_back = true
 
 var _gun_back := false
+var art_turn := -1.6            # how far the hand turns over to show it (radians, round the fingers' line)
+var art_tilt := 0.5             # and tips back towards you
+var art_in := 0.06              # how far it lies out of the palm: in the curl of the fingers
+var art_side := -0.03            # and across the palm (less than 0: towards the thumb), into the cup of the hand
+var art_size := 0.065           # across, in metres
 
 var _art: Node3D
 var _art_t := 0.0                # seconds left looking at it
