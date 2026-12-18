@@ -198,6 +198,19 @@ func load_state(d: Dictionary) -> void:
 func base_hp_max() -> float:
 	return 1000.0 * (1.0 + 0.5 * upg["fence"])
 
+## How fast the clock runs now (times MIN_PER_SEC). The day is a little longer than
+## it was and the sun takes its time to rise and set (about three real minutes of
+## colour each), while deep night runs a little faster, so the night keeps its length.
+func clock_rate(m := -1.0) -> float:
+	if m < 0.0:
+		m = minutes
+	var to_dawn := absf(fposmod(m - DAWN + 720.0, 1440.0) - 720.0)       # minutes from sunrise
+	var to_dusk := absf(fposmod(m - DUSK + 720.0, 1440.0) - 720.0)
+	var dawn_w := 1.0 - smoothstep(55.0, 115.0, to_dawn if m >= DAWN or m < DAWN - 60.0 else to_dawn * 2.2)
+	var dusk_w := 1.0 - smoothstep(55.0, 115.0, to_dusk if m <= DUSK or m > DUSK + 60.0 else to_dusk * 2.2)
+	var base := 0.9 if m >= DAWN and m < DUSK else 1.8
+	return lerpf(base, 0.3, maxf(dawn_w, dusk_w))
+
 func is_night() -> bool:
 	return minutes >= DUSK or minutes < DAWN
 

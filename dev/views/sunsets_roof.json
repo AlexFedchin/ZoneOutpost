@@ -1,0 +1,194 @@
+[
+ {
+  "name": "dawn_0500_sun",
+  "hour": 5.0,
+  "weather": "clear",
+  "camp": 3,
+  "from": [
+   1,
+   15,
+   5
+  ],
+  "look": [
+   -39,
+   18,
+   -9
+  ]
+ },
+ {
+  "name": "dawn_0500_away",
+  "hour": 5.0,
+  "weather": "clear",
+  "camp": 3,
+  "from": [
+   1,
+   15,
+   5
+  ],
+  "look": [
+   41,
+   18,
+   -1
+  ]
+ },
+ {
+  "name": "dawn_0530_sun",
+  "hour": 5.5,
+  "weather": "clear",
+  "camp": 3,
+  "from": [
+   1,
+   15,
+   5
+  ],
+  "look": [
+   -39,
+   18,
+   -9
+  ]
+ },
+ {
+  "name": "dawn_0530_away",
+  "hour": 5.5,
+  "weather": "clear",
+  "camp": 3,
+  "from": [
+   1,
+   15,
+   5
+  ],
+  "look": [
+   41,
+   18,
+   -1
+  ]
+ },
+ {
+  "name": "dawn_0615_sun",
+  "hour": 6.25,
+  "weather": "clear",
+  "camp": 3,
+  "from": [
+   1,
+   15,
+   5
+  ],
+  "look": [
+   -39,
+   18,
+   -9
+  ]
+ },
+ {
+  "name": "dawn_0615_away",
+  "hour": 6.25,
+  "weather": "clear",
+  "camp": 3,
+  "from": [
+   1,
+   15,
+   5
+  ],
+  "look": [
+   41,
+   18,
+   -1
+  ]
+ },
+ {
+  "name": "dusk_2015_sun",
+  "hour": 20.25,
+  "weather": "clear",
+  "camp": 3,
+  "from": [
+   1,
+   15,
+   5
+  ],
+  "look": [
+   41,
+   18,
+   -9
+  ]
+ },
+ {
+  "name": "dusk_2015_away",
+  "hour": 20.25,
+  "weather": "clear",
+  "camp": 3,
+  "from": [
+   1,
+   15,
+   5
+  ],
+  "look": [
+   -39,
+   18,
+   -1
+  ]
+ },
+ {
+  "name": "dusk_2100_sun",
+  "hour": 21.0,
+  "weather": "clear",
+  "camp": 3,
+  "from": [
+   1,
+   15,
+   5
+  ],
+  "look": [
+   41,
+   18,
+   -9
+  ]
+ },
+ {
+  "name": "dusk_2100_away",
+  "hour": 21.0,
+  "weather": "clear",
+  "camp": 3,
+  "from": [
+   1,
+   15,
+   5
+  ],
+  "look": [
+   -39,
+   18,
+   -1
+  ]
+ },
+ {
+  "name": "dusk_2130_sun",
+  "hour": 21.5,
+  "weather": "clear",
+  "camp": 3,
+  "from": [
+   1,
+   15,
+   5
+  ],
+  "look": [
+   41,
+   18,
+   -9
+  ]
+ },
+ {
+  "name": "dusk_2130_away",
+  "hour": 21.5,
+  "weather": "clear",
+  "camp": 3,
+  "from": [
+   1,
+   15,
+   5
+  ],
+  "look": [
+   -39,
+   18,
+   -1
+  ]
+ }
+]

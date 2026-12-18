@@ -920,7 +920,7 @@ func _tick_time(delta: float) -> void:
 	if expedition:
 		ts = 0.0            # one grey morning, however long the walk takes
 	Game.time_scale = ts
-	Game.minutes += delta * Game.MIN_PER_SEC * ts
+	Game.minutes += delta * Game.MIN_PER_SEC * ts * Game.clock_rate()
 	if Game.minutes >= 1440.0:
 		Game.minutes -= 1440.0
 		Game.day += 1
@@ -1016,15 +1016,28 @@ func _update_sky(delta: float) -> void:
 	sky_mat.set_shader_parameter("horizon", hor)
 	sky_mat.set_shader_parameter("night", 1.0 - dayness)
 	sky_mat.set_shader_parameter("storm", e)
+	# sunrise and sunset: from the sun a dozen degrees below the horizon to twenty above it
+	var raw_elev := sin(clampf(day_t, -0.12, 1.12) * PI) * 56.0
+	var tw := smoothstep(0.0, 1.0, clampf(1.0 - absf(raw_elev - 3.0) / 16.0, 0.0, 1.0)) * (1.0 - smoothstep(1.12, 1.3, day_t))
+	var dusk := day_t > 0.5
+	sky_mat.set_shader_parameter("golden", tw)
+	sky_mat.set_shader_parameter("glow_dir", Basis.from_euler(Vector3(deg_to_rad(-raw_elev), deg_to_rad(az), 0)) * Vector3.BACK)
+	sky_mat.set_shader_parameter("glow_low", Color(0.98, 0.30, 0.09) if dusk else Color(0.98, 0.50, 0.24))
+	sky_mat.set_shader_parameter("glow_high", Color(0.60, 0.30, 0.38) if dusk else Color(0.66, 0.44, 0.50))
+	sky_mat.set_shader_parameter("belt", Color(0.50, 0.32, 0.40) if dusk else Color(0.58, 0.42, 0.46))
 	sky_mat.set_shader_parameter("veil", clampf(maxf(maxf(dull * 1.4, Game.rain * 1.5), Game.mist * 1.2), 0.0, 1.0))
 	sky_mat.set_shader_parameter("cover", lerpf(0.52, 0.95, maxf(e, dull)) + sin(Game.day * 1.7 + m * 0.004) * 0.16)
 	var sky_energy := lerpf(0.4, 1.1, dayness) * (1.0 - e * 0.25) * (1.0 - dull * 0.05) * (1.0 + 0.3 * pulse) * (1.0 + wave * 0.8)
 	if _lightning > 0.0:
 		sky_energy += 2.5 * _lightning / 0.18
 	sky_mat.set_shader_parameter("energy", sky_energy)
+	sky_mat.set_shader_parameter("glow_gain", clampf(0.75 / maxf(sky_energy, 0.3), 1.0, 2.2))
 	var night_k := 1.0 - dayness
 	# at night a mist is a grey haze the moon lights up
 	env.fog_light_color = (hor.darkened(0.1) * (1.0 + 0.2 * pulse)).lerp(Color(0.16, 0.175, 0.195), night_k * Game.mist * (1.0 - e) * 0.9)
+	# at sunrise and sunset the haze takes the glow's colour and lets the sky's colours through
+	env.fog_light_color = env.fog_light_color.lerp((Color(0.58, 0.42, 0.34) if dusk else Color(0.56, 0.46, 0.42)) * lerpf(0.5, 1.0, dayness), tw * 0.22 * smoothstep(-6.0, 4.0, raw_elev) * (1.0 - e))
+	env.fog_sky_affect = lerpf(0.35, 0.12, tw * (1.0 - e))
 	env.fog_density = lerpf(0.007, 0.0016, dayness) + night_k * Game.mist * 0.006 + e * 0.0025 + Game.mist * 0.010 + Game.rain * 0.0035 + Game.forest * 0.0008
 	# the outland places: mist off the bog in the cool hours, dust round the wreck, a raw haze at the pump house
 	var cool := clampf(0.15 + golden * 1.3 + night_k * 0.85, 0.0, 1.0)
