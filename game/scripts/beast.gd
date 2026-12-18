@@ -308,9 +308,9 @@ func animate(delta: float) -> void:
 ## A bark opens wider than the fox's yap.
 func _jaw() -> void:
 	var a := rad_to_deg((motion._cur[motion.kit["ids"]["jaw"]] as Quaternion).get_angle())
-	var open := clampf(36.0 - a, 0.0, 38.0) * (1.6 if acting() == "bark" else 1.0)
+	var open := clampf(36.0 - a, 0.0, 38.0) * (1.8 if acting() == "bark" else 1.4)
 	var head: Transform3D = _out["head"]
-	var b := head.basis * Basis(Vector3.RIGHT, -deg_to_rad(minf(open, 40.0)))
+	var b := head.basis * Basis(Vector3.RIGHT, -deg_to_rad(minf(open, 45.0)))
 	if _out == motion.x:
 		_out = _out.duplicate()
 	_out["jaw"] = Transform3D(b, head * (_rest["jaw"] as Vector3) - b * (_rest["jaw"] as Vector3))
