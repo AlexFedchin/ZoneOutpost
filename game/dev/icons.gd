@@ -12,7 +12,7 @@ const THINGS := {
 	"a_762x25": ["a_boxes", {"pick": "Browning", "moss": 0.0, "dirt": 0.9, "sat": 0.45}, Vector3(28, 35, 0)], "a_762x38": ["a_pm", {"moss": 0.0, "dirt": 0.2, "bright": 1.6}, Vector3(60, 70, 20)],
 	"a_9x18": ["a_pm", {"moss": 0.0, "dirt": 0.0, "bright": 2.2}, Vector3(12, 20, 0)], "a_12gauge": ["a_shells", CLEAN, Vector3(22, 35, 0)],
 	"medkit": ["stmedkit", CLEAN, Vector3(25, 25, 0)], "cannedfood": ["conserve", CLEAN, Vector3(15, 20, 0)], "vodka": ["vodka", CLEAN, Vector3(5, 20, 10)], "oldradio": ["radio", CLEAN, Vector3(12, 60, 0)],
-	"gasmaskfilter": ["gp5", CLEAN, Vector3(5, 20, 0)], "huskhand": ["p_hand", {"moss": 0.0, "dirt": 0.7, "sat": 0.6, "bright": 0.75}, Vector3(0, 30, -40)], "dogclaw": ["p_claw", {"moss": 0.0, "dirt": 0.2, "bright": 1.5}, Vector3(0, 20, 0)],
+	"gasmaskfilter": ["gp5", {"pick": "filter_filter", "moss": 0.0, "dirt": 0.35}, Vector3(5, 20, 0)], "huskhand": ["p_hand", {"moss": 0.0, "dirt": 0.7, "sat": 0.6, "bright": 0.75}, Vector3(0, 30, -40)], "dogclaw": ["p_claw", {"moss": 0.0, "dirt": 0.2, "bright": 1.5}, Vector3(0, 20, 0)],
 	"bruteheart": ["p_heart", {"moss": 0.0, "dirt": 0.5, "sat": 0.8, "bright": 0.7}, Vector3(0, 10, 8)], "mutanteye": ["p_eye", {"plain": true}, Vector3(10, -28, 0)],
 	"mutantgland": ["p_heart", {"moss": 0.0, "dirt": 1.0, "sat": 0.35, "bright": 0.55}, Vector3(160, 60, 30)], "u_fence": ["sandbags", CLEAN, Vector3(18, 25, 0)],
 	"art_thorns": ["art_thorns", {"plain_art": true}, Vector3(15, 30, 0)], "art_cyan": ["art_cyan", {"plain_art": true}, Vector3(15, 30, 0)],

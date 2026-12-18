@@ -192,7 +192,6 @@ void fragment() {
 
 func _build_trade(cols: Control) -> void:
 	var me := _panel("Newbie", 1.15, true)
-	_face(me[1], "face_player")
 	_labels["money"] = me[2]
 	_list(me[1], "mine")
 	cols.add_child(me[0])
@@ -226,19 +225,22 @@ func _build_trade(cols: Control) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 10)
 	sv.add_child(row)
-	_deal = _button("TRADE", 28, deal)
-	_deal.size_flags_stretch_ratio = 1.6
-	row.add_child(_deal)
 	row.add_child(_button("CLEAR", 20, func() -> void:
 		give.clear()
 		take.clear()
 		_fill()))
 	row.add_child(_button("LEAVE", 20, close))
+	_deal = _button("TRADE", 20, deal)
+	var rust := Color(0.72, 0.42, 0.10)
+	_deal.add_theme_stylebox_override("normal", box(rust, PropUi.AMBER, 2, 6))
+	_deal.add_theme_stylebox_override("hover", box(Color(0.88, 0.56, 0.16), PropUi.AMBER, 2, 6))
+	_deal.add_theme_stylebox_override("pressed", box(Color(0.52, 0.30, 0.07), PropUi.AMBER, 2, 6))
+	_deal.add_theme_stylebox_override("disabled", box(Color(0.22, 0.15, 0.07, 0.8), Color(METAL, 0.2), 2, 6))
+	var ink := Color(0.09, 0.07, 0.04)
+	for c in ["font_color", "font_hover_color", "font_pressed_color"]:
+		_deal.add_theme_color_override(c, ink)
+	row.add_child(_deal)
 	var him := _panel("Kuzmich", 1.15)
-	var spacer := Control.new()
-	spacer.custom_minimum_size.y = 28
-	him[1].add_child(spacer)
-	_face(him[1], "face_kuzmich")
 	_labels["his money"] = him[2]
 	_list(him[1], "his")
 	cols.add_child(him[0])
