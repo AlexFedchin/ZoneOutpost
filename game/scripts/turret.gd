@@ -73,7 +73,7 @@ func _ready() -> void:
 		var bm := BoxMesh.new()
 		bm.size = Vector3(0.18, 0.2, 1.6)
 		b.mesh = bm
-		b.material_override = Game.flat(Color(0.12, 0.13, 0.11), 0.6)
+		b.material_override = Game.mat("Metal032", 0.5, Color(0.24, 0.24, 0.19))
 		_gun.add_child(b)
 	_muzzle = Node3D.new()
 	_muzzle.position = Vector3(0.14, 0.067, -1.0)      # the barrel's end (measured: python dev/hidden.py engine:res://dev/measure_muzzle.tscn)
@@ -89,7 +89,7 @@ func _ready() -> void:
 
 ## Three legs and a post, steel and a little rusty.
 func _tripod() -> void:
-	var steel := Game.flat(Color(0.16, 0.17, 0.14), 0.55)
+	var steel := Game.mat("Metal032", 0.5, Color(0.33, 0.31, 0.24))
 	var post := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = 0.045

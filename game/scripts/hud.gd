@@ -304,7 +304,8 @@ func update(p, info: Dictionary) -> void:
 	if want != _holo_on:
 		_holo_on = want
 		_holo.show_it(want)
-	var what: String = f.prompt() if f and not (f is CharacterBody3D) else ""
+	# people say [E] TALK on their name tag; anything else that asks (a crate, a dead mutant to cut up) says it here
+	var what: String = f.prompt() if f and not ("npc_name" in f) else ""
 	prompt.visible = what != ""
 	if what != "":
 		prompt.say("[E]  " + what.to_upper())
