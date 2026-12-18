@@ -49,7 +49,7 @@ static func has(name: String) -> bool:
 	return ResourceLoader.exists("res://assets/m/%s.glb" % name)
 
 ## opts: size (metres along axis), axis "x"/"y"/"z", yaw (degrees), pick (node
-## name part), skip (array of name parts), rust/moss/dirt/sat/bright, sway, stuck (rust and dirt go with the model:
+## name part), skip (array of name parts), rust/moss/dirt/sat/bright, glass (shiny, like a pane), sway, stuck (rust and dirt go with the model:
 ## for things that move),
 ## twosided, low (how much of the height is solid, for World.put),
 ## range (draw distance), shadow, rot (Euler degrees, to stand a model up)
@@ -219,7 +219,7 @@ static func weather(src: Material, opts := {}, facade := false) -> Material:
 	for k in ["rust", "moss", "dirt", "sat", "bright"]:
 		if opts.has(k):
 			m.set_shader_parameter(k, opts[k])
-	if not facade and _glassy(b):            # car windows and the like: no rust on glass
+	if not facade and (_glassy(b) or opts.get("glass", false)):            # car windows, bottles and the like: no rust on glass
 		m.set_shader_parameter("window_pane", true)
 		m.set_shader_parameter("rust", 0.0)
 	if opts.has("fade"):

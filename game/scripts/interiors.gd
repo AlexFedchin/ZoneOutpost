@@ -77,6 +77,7 @@ var _probes: Array[ReflectionProbe] = []
 var _small := []
 var _mats := {}
 var _tick := 0.0
+var _kid := RandomNumberGenerator.new()   # the camp's children's things (their own dice: the rest of a room stays as it was)
 
 func _init() -> void:
 	walls.clear()
@@ -1319,12 +1320,14 @@ func _dormitory(all: Rect2, boys: bool) -> void:
 	var small := Rect2(xb, all.position.y, xc - xb, all.size.y)
 	var lead := Rect2(xc, all.position.y, all.end.x - xc, all.size.y)
 	var tint := Color(0.16, 0.24, 0.30) if boys else Color(0.32, 0.20, 0.16)
-	# the hall: a bench for boots, the notice board, the squad's duty list
+	_kid.seed = hash(_label + " kids")
+	# the hall: a bench for boots, the notice board, the squad's duty list, the shelf of panama hats
 	_room(hall, painted(Color(0.24, 0.26, 0.18), 1.4), boards())
 	_against(hall, "bench", "W", 0.55)
 	_against(hall, "locker", "E", 0.3, "locker")
 	_hang(hall, "notice", "N", 0.5, 1.3)
 	_note(hall, "E", 0.75, 1.45, "Отряд «%s»\nДежурные:\nПетров, Ким" % ("Буревестник" if boys else "Искра"), 0.05)
+	_camp_hats(hall, "W", 0.17, 1.72, 7)
 	_mess(hall, 6, 1)
 	# the dorms: two rows of iron beds, heads to the long walls
 	for rc: Rect2 in [big, small]:
@@ -1343,7 +1346,7 @@ func _dormitory(all: Rect2, boys: bool) -> void:
 				elif roll < 0.22:
 					_at("mattress", Vector2(x, z + r.randf_range(-0.3, 0.3)), 90.0 + r.randf_range(-20, 20), "", false)
 				else:
-					_at("bed", Vector2(x, z), r.randf_range(-5, 5))
+					_camp_bedding(_at("bed", Vector2(x, z), r.randf_range(-5, 5)), row)
 					if r.randf() < 0.3:
 						_at("suitcase", Vector2(x + r.randf_range(-0.15, 0.15), z - row * 1.3), r.randf_range(-30, 30), "suitcase" if r.randf() < 0.6 else "", false)
 		if rc == big:
@@ -1353,6 +1356,13 @@ func _dormitory(all: Rect2, boys: bool) -> void:
 			var toy: String = ["gp5", "backpack", "stool"][k] if boys else ["teddy", "teddy", "stool"][k]
 			_at(toy, Vector2(r.randf_range(rc.position.x + 0.6, rc.end.x - 1.4), r.randf_range(-0.5, 0.5)), r.randf() * 360.0, "", false)
 		_poster(rc, "W" if rc == big else "E", 0.3, 1.7)
+		# their drawings pinned over the beds, the squad's wall newspaper by the door
+		for side in ["N", "S"]:
+			for share in [0.1, 0.5, 0.9]:
+				if _kid.randf() < 0.75:
+					_camp_drawing(rc, side, share + _kid.randf_range(-0.04, 0.04), _kid.randf_range(1.2, 1.55))
+		_camp_newspaper(rc, "E" if rc == big else "W", 0.22, 1.5, "ОТРЯДНАЯ ГАЗЕТА\n«%s»" % ("БУРЕВЕСТНИК" if boys else "ИСКРА"),
+			"Итоги дня:\nчистота — 5\nзарядка — 4\nпоход — ура!", "Поздравляем\nСерёжу К.\nс днём рожденья!" if boys else "Поздравляем\nОлю Т.\nс днём рожденья!")
 		_mess(rc, 12, 2)
 	# the counsellor's room: a bed, a desk, the locker with her things
 	_room(lead, painted(Color(0.28, 0.22, 0.12), 1.4, Color(0.56, 0.54, 0.48)), boards())
@@ -1401,6 +1411,10 @@ func _canteen(all: Rect2) -> void:
 			x += 1.3
 	_hang(hall, "carpet", "W", 0.5, 0.9)
 	_note(hall, "N", 0.5, 1.5, "МЕНЮ\nкаша манная\nхлеб с маслом\nкомпот", 0.05)
+	_kid.seed = hash(_label + " kids")
+	_camp_newspaper(hall, "S", 0.62, 1.55, "СТЕНГАЗЕТА\n«ЗВОНКИЙ ГОРН»", "Смена II, июль.\nКонкурс рисунка:\n«Мы рисуем мир»", "Повара говорят\nспасибо отряду\n«Орлята»!")
+	for share in [0.58, 0.72, 0.86]:            # the drawing contest, on the kitchen wall
+		_camp_drawing(hall, "E", share, 1.45 + _kid.randf_range(-0.08, 0.08))
 	_poster(hall, "S", 0.15, 1.7)
 	_poster(hall, "N", 0.85, 1.7)
 	_mess(hall, 16, 2)
@@ -1419,6 +1433,114 @@ func _canteen(all: Rect2) -> void:
 	_mess(kit, 8, 1)
 	_spot(hall.get_center().x, 0.2, "dining hall")
 	_spot(kit.get_center().x, 0.0, "kitchen")
+
+# ---- the camp's children's things
+const CAMP_ART := ["res://assets/art/home.svg", "res://assets/art/rocket.svg", "res://assets/art/family.svg"]
+
+## A child's crayon drawing pinned to a wall, a little crooked.
+func _camp_drawing(rc: Rect2, side: String, share: float, y: float) -> void:
+	var k := _kid.randi() % CAMP_ART.size()
+	var size := Vector2(0.3, 0.42) if k == 1 else Vector2(0.42, 0.3)
+	var l := _line(rc, side)
+	var u := _clear_of_doors(l, share, size.x, y)
+	if u < 0.0:
+		return
+	var c: Vector2 = (l[0] as Vector2).lerp(l[1], u) + l[2] * (G + 0.016 + _kid.randf() * 0.004)
+	var bs := Basis(Vector3.UP, atan2(l[2].x, l[2].y)) * Basis(Vector3.BACK, _kid.randf_range(-0.12, 0.12))
+	var at := Vector3(c.x, deep + y, c.y)
+	_quad(world.patina(Color(0.96, 0.93, 0.85), true, CAMP_ART[k]), at - bs.x * size.x / 2.0 - bs.y * size.y / 2.0, bs.x * size.x, bs.y * size.y, bs.z)
+
+## The squad's wall newspaper: a big sheet, its title in red, two columns in a child's hand, a drawing pasted on.
+func _camp_newspaper(rc: Rect2, side: String, share: float, y: float, title: String, left: String, right: String) -> void:
+	var l := _line(rc, side)
+	var u := _clear_of_doors(l, share, 1.2, y)
+	if u < 0.0:
+		return
+	var c: Vector2 = (l[0] as Vector2).lerp(l[1], u) + l[2] * (G + 0.016)
+	var bs := Basis(Vector3.UP, atan2(l[2].x, l[2].y))
+	var at := Vector3(c.x, deep + y, c.y)
+	_quad(world.patina(Color(0.9, 0.87, 0.78), true), at - bs.x * 0.6 - bs.y * 0.4, bs.x * 1.2, bs.y * 0.8, bs.z)
+	var head := world._letter(b, at + bs * Vector3(0, 0.27, 0.006), title, 0.075, Color(0.62, 0.1, 0.07), false, 1.05) as Label3D
+	head.basis = bs
+	for e in [[-0.3, left], [0.33, right]]:
+		var t := world._letter(b, at + bs * Vector3(float(e[0]), -0.06, 0.006), e[1], 0.042, Color(0.18, 0.2, 0.38), true, 0.5) as Label3D
+		t.basis = bs
+	var k := _kid.randi() % CAMP_ART.size()
+	var d := at + bs * Vector3(0.02, -0.2, 0.004)
+	_quad(world.patina(Color(0.96, 0.93, 0.85), true, CAMP_ART[k]), d - bs.x * 0.09 - bs.y * 0.065, bs.x * 0.18, bs.y * 0.13, bs.z)
+
+## Bedding left as it was when they were woken at four: a pillow, the blanket thrown back or half on the floor.
+## `place`: what _at returned for the bed; `row`: -1 if its head is to the -z wall.
+func _camp_bedding(place: Dictionary, row: float) -> void:
+	if place.is_empty():
+		return
+	var at: Vector3 = place["at"]
+	var bs: Basis = place["bs"]
+	var top := 0.6
+	var wool := [Color(0.34, 0.36, 0.3), Color(0.42, 0.3, 0.24), Color(0.28, 0.32, 0.42), Color(0.46, 0.42, 0.34)]
+	var blanket := Game.flat(wool[_kid.randi() % wool.size()], 1.0)
+	var linen := Game.flat(Color(0.7, 0.68, 0.6), 0.95)
+	var roll := _kid.randf()
+	if roll < 0.85:                                    # the pillow, at the head
+		_box(linen, at + bs * Vector3(_kid.randf_range(-0.1, 0.1), top + 0.05, row * 0.72), Vector3(0.52, 0.1, 0.34), bs * Basis(Vector3.UP, _kid.randf_range(-0.3, 0.3)))
+	if roll < 0.45:                                    # thrown back to the foot, in a heap
+		var z := -row * _kid.randf_range(0.45, 0.65)
+		_box(blanket, at + bs * Vector3(0, top + 0.04, z), Vector3(0.78, 0.07, 0.5), bs * Basis(Vector3.UP, _kid.randf_range(-0.25, 0.25)))
+		_box(blanket, at + bs * Vector3(0.05, top + 0.1, z + 0.05), Vector3(0.6, 0.06, 0.34), bs * Basis(Vector3.UP, _kid.randf_range(-0.5, 0.5)) * Basis(Vector3.RIGHT, 0.12))
+	elif roll < 0.8:                                   # dragged half off the side, to the floor
+		var s := 1.0 if _kid.randf() < 0.5 else -1.0
+		_box(blanket, at + bs * Vector3(s * 0.15, top + 0.025, row * 0.1), Vector3(0.62, 0.04, 1.3), bs * Basis(Vector3.UP, _kid.randf_range(-0.15, 0.15)))
+		var hang := bs * Basis(Vector3.BACK, s * 1.35)
+		_box(blanket, at + bs * Vector3(s * 0.52, top * 0.5, row * 0.1), Vector3(0.62, 0.035, 1.2), hang)
+		_box(blanket, at + bs * Vector3(s * 0.8, 0.03, row * 0.1), Vector3(0.45, 0.05, 1.1), bs * Basis(Vector3.UP, 0.1))
+	if _kid.randf() < 0.12:                            # a suitcase open on the bed, half packed
+		var c := at + bs * Vector3(_kid.randf_range(-0.12, 0.12), top, -row * 0.25)
+		var sb := bs * Basis(Vector3.UP, _kid.randf_range(-0.4, 0.4))
+		var hide := Game.flat(Color(0.3, 0.2, 0.13), 0.7)
+		_box(hide, c + sb * Vector3(0, 0.07, 0), Vector3(0.56, 0.14, 0.36), sb)
+		_box(Game.flat(Color(0.55, 0.5, 0.42), 0.95), c + sb * Vector3(0, 0.135, 0), Vector3(0.5, 0.02, 0.3), sb)      # the clothes in it
+		_box(Game.flat(Color(0.62, 0.16, 0.1), 0.95), c + sb * Vector3(-0.1, 0.15, 0.03), Vector3(0.22, 0.02, 0.16), sb * Basis(Vector3.UP, 0.4))   # a red tie
+		_box(hide, c + sb * Vector3(0, 0.2, -0.2), Vector3(0.56, 0.36, 0.03), sb * Basis(Vector3.RIGHT, -0.25))        # the lid, thrown back
+	if _kid.randf() < 0.4:                             # small sandals at the foot
+		var leather := Game.flat([Color(0.35, 0.2, 0.12), Color(0.45, 0.12, 0.1), Color(0.2, 0.25, 0.35)][_kid.randi() % 3], 0.8)
+		var f := at + bs * Vector3(_kid.randf_range(-0.3, 0.3), 0.025, -row * 1.15)
+		for k in 2:
+			var sb := bs * Basis(Vector3.UP, _kid.randf_range(-0.5, 0.5))
+			_box(leather, f + bs * Vector3(k * 0.1 - 0.05, 0, _kid.randf_range(-0.04, 0.04)), Vector3(0.07, 0.04, 0.17), sb)
+
+## A shelf of white panama hats on the wall of a hall; one has fallen.
+func _camp_hats(rc: Rect2, side: String, share: float, y: float, n: int) -> void:
+	var l := _line(rc, side)
+	var u := _clear_of_doors(l, share, 1.0, y)
+	if u < 0.0:
+		return
+	var along: Vector2 = ((l[1] as Vector2) - l[0]).normalized()
+	var c: Vector2 = (l[0] as Vector2).lerp(l[1], u) + l[2] * (G + 0.13)
+	var bs := Basis(Vector3.UP, atan2(l[2].x, l[2].y))
+	_box(Game.flat(Color(0.32, 0.24, 0.17), 0.8), Vector3(c.x, deep + y, c.y), Vector3(1.0, 0.025, 0.25), bs)
+	var crowns: Array[Transform3D] = []
+	var brims: Array[Transform3D] = []
+	for k in n:
+		var p := c + along * (-0.42 + 0.84 * k / maxf(1.0, n - 1.0))
+		var at := Vector3(p.x, deep + y + 0.013, p.y)
+		if k == n - 2:                                 # this one fell
+			at = Vector3(p.x + l[2].x * 0.4, deep + 0.06, p.y + l[2].y * 0.4)
+		var tw := Basis(Vector3.UP, _kid.randf() * TAU) * Basis(Vector3.RIGHT, _kid.randf_range(-0.12, 0.12))
+		brims.append(b.global_transform * Transform3D(tw, at + Vector3(0, 0.004, 0)))
+		crowns.append(b.global_transform * Transform3D(tw, at + tw * Vector3(0, 0.04, 0)))
+	var white := Game.flat(Color(0.8, 0.78, 0.7), 0.95)
+	var crown := CylinderMesh.new()
+	crown.top_radius = 0.07
+	crown.bottom_radius = 0.085
+	crown.height = 0.07
+	crown.radial_segments = 10
+	var brim := CylinderMesh.new()
+	brim.top_radius = 0.15
+	brim.bottom_radius = 0.15
+	brim.height = 0.008
+	brim.radial_segments = 12
+	world._mm(crowns, crown, white)
+	world._mm(brims, brim, white)
 
 ## Father Mikhail's table in the church (his diary lies on it: outlands.gd), and where the thing sleeps.
 const CHURCH_PRIEST := Vector2(3.9, -0.6)

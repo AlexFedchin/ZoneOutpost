@@ -37,6 +37,9 @@ uniform float room_w = 3.0;
 uniform float top = 999.0;          // height of the roof edge (stains under it)
 uniform float tame = 0.4;           // how far white panel joints and frames are toned down
 uniform float tone = 0.0;           // per-block variation (0..1)
+uniform sampler2D skin_tex : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float skin = 0.0;           // a sharp tiling surface (plaster, brick) over a scan's own blurred one
+uniform float skin_scale = 0.4;     // its repeats per metre
 #endif
 #ifdef FADE
 global uniform float zone_detail;
@@ -130,6 +133,15 @@ void fragment() {
 #endif
 	vec3 c = t.rgb * bright;
 	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, sat);
+#ifdef FACADE
+	if (skin > 0.0) {      // projected along the building's own axes; the scan's light and dark stays under it
+		vec3 an = abs(ln);
+		vec2 su = an.y > 0.6 ? lp.xz : (an.x > an.z ? lp.zy : lp.xy);
+		vec3 sk = texture(skin_tex, su * skin_scale).rgb;
+		float lum = dot(c, vec3(0.3, 0.59, 0.11));
+		c = mix(c, sk * (0.45 + 1.1 * lum), skin);
+	}
+#endif
 #ifdef SWAY
 	c = wither(c, v_age);
 #endif

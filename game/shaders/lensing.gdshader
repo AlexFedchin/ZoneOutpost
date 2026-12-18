@@ -10,6 +10,7 @@ uniform float twist = 0.9;
 uniform float ring = -1.0;
 uniform float ring_power = 0.0;
 uniform float dust = 0.25;
+uniform float amount = 1.0;       // how far it bends (less for one with a building close behind)
 uniform vec3 dust_col : source_color = vec3(0.5, 0.45, 0.36);
 
 void vertex() {
@@ -39,7 +40,7 @@ void fragment() {
 	fall *= soft;
 	r = mix(p, r, soft);
 	vec2 s = vec2(dFdx(SCREEN_UV.x) / dFdx(UV.x), dFdy(SCREEN_UV.y) / dFdy(UV.y)) * 0.5;
-	vec3 col = textureLod(screen, SCREEN_UV + (r - p) * s, 0.0).rgb;
+	vec3 col = textureLod(screen, SCREEN_UV + (r - p) * s * amount, 0.0).rgb;
 	// thin dust drawn round in streaks
 	float sw = texture(noise_tex, vec2(ang / 6.2831853 * 2.0 - TIME * 0.35 / (d + 0.35), d * 1.2 + TIME * 0.03)).r;
 	float veil = smoothstep(0.45, 0.8, sw) * dust * fall * 2.0;

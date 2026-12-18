@@ -48,6 +48,7 @@ func ready_world() -> void:
 	var am = main.features.get("Anomalies")
 	for a in s.get("anoms", []):
 		var an := Anomaly.make(a["kind"], a["pos"], a["label"])
+		an.lens = float(a.get("lens", 1.0))
 		if am:
 			am._add(an)
 		else:

@@ -17,6 +17,7 @@ const SNAP := 0.8                # m from the centre where the vortex snaps shut
 var kind := "burner"
 var label := ""
 var r := 1.6
+var lens := 1.0                  # (vortex) how wide and strong the bent light is: less where a building stands close behind
 static var ground: Ground          # set by anomalies.gd: pools follow the terrain
 var near := true                 # drawn and simulated (anomalies.gd turns far ones off)
 var fired := 0                   # how many times it has gone off
@@ -775,15 +776,16 @@ func _build_vortex() -> void:
 	_scorch(2, r * 2.4)
 	# the bent light
 	var q := QuadMesh.new()
-	q.size = Vector2(r * 1.6, r * 1.6)
+	q.size = Vector2(r * 1.6, r * 1.6) * lens
 	var lm := MeshInstance3D.new()
 	lm.mesh = q
 	_lens = ShaderMaterial.new()
 	_lens.shader = load("res://shaders/lensing.gdshader")
 	_lens.set_shader_parameter("noise_tex", Kit.noise())
+	_lens.set_shader_parameter("amount", lens)
 	_lens.render_priority = -10            # before smoke and dust: they are drawn over it, not wiped out
 	lm.material_override = _lens
-	lm.position.y = 1.2
+	lm.position.y = 1.2 * minf(1.0, lens + 0.2)
 	lm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(lm)
 	# what it carries round: leaves, and bits of stone and twig

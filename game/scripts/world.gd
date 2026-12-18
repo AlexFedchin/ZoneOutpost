@@ -2003,9 +2003,10 @@ func _litter() -> void:
 		small.append(Kit.item("newspapers", {"pick": "/Plane_%d/" % i if i == 0 else "/Plane_00%d_%d/" % [i, i], "size": 0.62, "axis": "x", "bright": 0.85}.merged(o)))
 	for c in ["Can_01", "Can_02", "Can_03"]:
 		small.append(Kit.item("cans", {"pick": c, "size": 0.12, "axis": "x", "rust": 0.5}.merged(o)))
-	small.append(Kit.item("dirtybottle", {"size": 0.28, "axis": "z"}.merged(o)))
-	small.append(Kit.item("bottles", {"pick": "Material_002", "size": 0.28, "rot": Vector3(90, 0, 0)}.merged(o, true)))
-	small.append(Kit.item("bottles", {"pick": "Material_001", "size": 0.3}.merged(o)))
+	# (bottles are glass: smooth and shiny, not dirt-black; the lying one is 0.28 long, not across)
+	small.append(Kit.item("dirtybottle", {"size": 0.28, "axis": "z", "glass": true, "dirt": 0.4}.merged(o)))
+	small.append(Kit.item("bottles", {"pick": "Material_002", "size": 0.28, "axis": "z", "rot": Vector3(90, 0, 0)}.merged(o).merged({"glass": true, "dirt": 0.4}, true)))
+	small.append(Kit.item("bottles", {"pick": "Material_001", "size": 0.3}.merged(o).merged({"glass": true, "dirt": 0.4}, true)))
 	var bags := []
 	for b in ["Plane_002", "Plane/Plane_Bag03", "Plane_004"]:
 		bags.append([b, 0.62 if b != "Plane_004" else 0.45])
