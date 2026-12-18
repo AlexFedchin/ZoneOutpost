@@ -44,12 +44,19 @@ def save(name, x, q=4, af=""):
     subprocess.run(a + ["-ar", "44100", "-c:a", "libvorbis", "-q:a", str(q), str(p)], input=x.astype(np.float32).tobytes(), check=True)
     print(f"{name:24} {len(x)/SR:6.2f}s {p.stat().st_size//1024:5} KB")
 
-def one(name, s, t0=0.0, dur=None, out=0.15, rate=1.0, v=-2.0, af="", ch=1):
-    """One cut. t0/dur in seconds."""
+def one(name, s, t0=0.0, dur=None, out=0.15, rate=1.0, v=-2.0, af="", ch=1, pre=""):
+    """One cut. t0/dur in seconds. pre: an ffmpeg filter applied before the level is set (af: after)."""
     if ONLY not in name: return
     x = src(s, ch)[int(t0 * SR):]
     if dur: x = x[:int(dur * SR)]
-    save(name, peak(fade(speed(x, rate) if rate != 1 else x, 0.004, out), v), af=af)
+    x = speed(x, rate) if rate != 1 else x
+    if pre: x = filt(fade(x, 0.004, 0.02), pre)
+    save(name, peak(fade(x, 0.004, out), v), af=af)
+
+def filt(x, af):
+    """An ffmpeg filter over a buffer (it may come back longer, e.g. with apad)."""
+    r = subprocess.run(["ffmpeg", "-v", "error", "-f", "f32le", "-ar", str(SR), "-ac", str(x.shape[1]), "-i", "-", "-af", af, "-f", "f32le", "-"], input=x.astype(np.float32).tobytes(), capture_output=True, check=True)
+    return np.frombuffer(r.stdout, np.float32).reshape(-1, x.shape[1]).copy()
 
 def hits(name, s, n, length=0.45, gap=0.3, t=(0, 1e9), skip=0, v=-2.0, af="", thresh=-20, pre=0.012):
     """n separate hits (steps, taps, calls) out of one recording: the ones of most typical loudness."""
@@ -104,6 +111,91 @@ def mix(name, parts, dur, v=-1.5, out=0.4, drive=1.0):
         y[o:o + m] += x[:m]
     y = np.tanh(y * drive)
     save(name, peak(fade(y, 0.001, out), v), q=5)
+
+def seam(y, dur, xf):
+    """The first dur seconds of y, with the xf seconds after them cross-faded (equal power) into the start."""
+    n, f = int(dur * SR), int(xf * SR)
+    n = min(n, len(y) - f)
+    out = y[:n].copy()
+    t = np.linspace(0, np.pi / 2, f)[:, None]
+    out[:f] = y[:f] * np.sin(t) + y[n:n + f] * np.cos(t)
+    return out
+
+def level(y, rms):
+    y = y * db(rms) / np.sqrt((y ** 2).mean())
+    return np.tanh(y / 0.9) * 0.9
+
+def layers(name, parts, dur, rms=-26.0, xf=3.0, q=3):
+    """A seamless mono loop of layers: (source, t0, gain dB, speed, at s[, seconds of the source[, filter]]).
+    A layer given a length is one event (faded in and out); without one it runs the whole loop. Each layer's peak is set to its gain."""
+    if ONLY not in name: return
+    n = int((dur + xf) * SR)
+    y = np.zeros((n, 1))
+    for s, t0, g, r, at, *more in parts:
+        use = more[0] if more else None
+        x = src(s)[int(t0 * SR):int((t0 + (use or (dur + xf) * r + 0.1)) * SR)]
+        if len(more) > 1 and more[1]: x = filt(x, more[1])
+        x = speed(x, r) if r != 1 else x
+        if use: x = fade(x, 0.01, min(0.3, use / 3))
+        x = x / max(1e-6, np.abs(x).max()) * db(g)
+        o = int(at * SR); m = min(len(x), n - o)
+        y[o:o + m] += x[:m]
+    save(name, level(seam(y, dur, xf), rms), q)
+
+def scatter(name, s, dur, every=(1.5, 2.3), t=(0, 1e9), rate=(0.84, 0.96), calm=0.3, rms=-28.0, pre="", seed=7, q=3):
+    """A seamless mono loop of separate hits from one recording laid out unevenly: a swing pushed by the wind,
+    creaking at each turn, louder in a gust, slower and still between gusts. The hits wrap round the end, so there is no seam."""
+    if ONLY not in name: return
+    x = src(s)[int(t[0] * SR):int(min(t[1] * SR, 1e12))]
+    if pre: x = filt(x, pre)
+    w = int(SR * 0.01)
+    e = 20 * np.log10(np.abs(x[:len(x) // w * w, 0]).reshape(-1, w).max(1) + 1e-6)
+    on, last = [], -1e9
+    for i in range(1, len(e)):
+        a = e[max(0, i - 20):i]
+        if e[i] > e.max() - 18 and e[i] - a.min() > 10 and (i - last) * w > 0.5 * SR:
+            on.append(i * w); last = i
+    cuts = [x[o - w:min(o + int(1.3 * SR), on[k + 1] - w if k + 1 < len(on) else len(x))] for k, o in enumerate(on) if o > w]
+    cuts = [c for c in cuts if len(c) > 0.25 * SR]
+    print(f"  {name}: {len(cuts)} hits to choose from")
+    rng = np.random.default_rng(seed)
+    n = int(dur * SR)
+    y = np.zeros((n, 1))
+    tt = np.arange(n) / SR
+    gust = 0.5 + 0.3 * np.sin(2 * np.pi * 2 * tt / dur + 1.0) + 0.2 * np.sin(2 * np.pi * 5 * tt / dur + 2.0)      # whole cycles: it loops
+    at = 0.0
+    while at < dur:
+        k = gust[int(at * SR)]
+        if k > calm:
+            c = speed(cuts[rng.integers(len(cuts))], rng.uniform(*rate))
+            c = fade(c, 0.003, 0.15) * k ** 1.5 * db(rng.uniform(-4, 0))
+            np.add.at(y, (int(at * SR) + np.arange(len(c))) % n, c)
+        at += rng.uniform(*every) * (1.3 - 0.5 * k)
+    save(name, level(y, rms), q)
+
+def worn(name, s, t0, dur, noise, rate=0.94, lead=1.5, gap=2.5, rms=-23.0, drive=2.2, seed=3):
+    """A song through a worn camp loudspeaker: slowed, with wow and flutter, overdriven, squeezed into a horn's
+    narrow band, old record crackle under it, a few drop-outs of a bad contact and a slap of echo off the huts.
+    It loops with a pause of crackle between the end and the start."""
+    if ONLY not in name: return
+    rng = np.random.default_rng(seed)
+    x = fade(src(s)[int(t0 * SR):int((t0 + dur) * SR)], 0.05, 0.8)
+    m = int(len(x) / rate); tt = np.arange(m) / SR
+    wob = 1 + 0.006 * np.sin(2 * np.pi * 0.45 * tt) + 0.003 * np.sin(2 * np.pi * 0.13 * tt + 1) + 0.0015 * np.sin(2 * np.pi * 6.3 * tt)
+    p = np.cumsum(rate * wob); p = p[p < len(x) - 2]
+    j = p.astype(int); f = (p - j)[:, None]
+    x = x[j] * (1 - f) + x[j + 1] * f
+    for _ in range(3):                      # a loose contact: the sound sags for a moment
+        a, l = rng.integers(len(x) // 10, len(x) * 9 // 10), int(rng.uniform(0.12, 0.4) * SR)
+        x[a:a + l] *= (1 - 0.65 * np.sin(np.linspace(0, np.pi, l)) ** 0.5)[:, None]
+    x = np.tanh(drive * x / np.abs(x).max()) / np.tanh(drive)
+    n = int((lead + len(x) / SR + gap + 1.0) * SR)
+    y = np.zeros((n, 1)); o = int(lead * SR); y[o:o + len(x)] = x
+    c = src(noise)[int(5 * SR):]
+    c = np.concatenate([c] * (n // len(c) + 1))[:n]
+    y += c / np.sqrt((c ** 2).mean()) * np.sqrt((x ** 2).mean()) * db(-17)
+    y = filt(y, "highpass=f=300,highpass=f=300,lowpass=f=3500,lowpass=f=3500,equalizer=f=1700:t=q:w=1.2:g=6,aecho=0.85:0.6:190|420:0.3|0.14")
+    save(name, level(seam(y, n / SR - 1.0, 1.0), rms), q=4)
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
@@ -298,5 +390,21 @@ def main():
     for i, f in enumerate(["270476", "270478", "270475"]): one(f"stab_{i+1}", "f:" + f)
     one("cut_1", "f:704771", 0, 1.0); one("cut_2", "f:704771", 1.2, 1.0); one("cut_3", "f:471761", 0.15, 0.9); one("cut_4", "f:236331", 0.5, 0.8)
     one("rip", "f:30928")
+
+    # ---- the outlands: crows over the fields, the bog, the pioneer camp, the church (all mono: 3D sources)
+    far = "highpass=f=300,lowpass=f=4500"           # a little distance, no room
+    one("crow_1", "f:404687", 4.12, 0.75, 0.25, v=-6, pre=far)          # a hooded crow from a birch, one caw
+    one("crow_2", "f:512781", 0.0, None, 0.4, v=-6, pre=far)            # another bird, a rougher caw
+    one("crow_3", "f:404687", 15.85, 1.6, 0.3, v=-6, pre=far)           # caw-caw
+    layers("crows_amb", [("f:58838", 30, 0, 1.0, 0, None, "highpass=f=250,highpass=f=250"),     # a carrion crow in still countryside
+                         ("f:404687", 4.12, -7, 1.0, 4.0, 2.95, "highpass=f=400,lowpass=f=2600"),   # and two more, further off
+                         ("f:404687", 42.25, -9, 0.96, 33.5, 1.7, "highpass=f=400,lowpass=f=2400")], 50, rms=-29, xf=3)
+    layers("frogs_loop", [("f:637081", 20, 0, 1.0, 0, None, "highpass=f=70")], 45, rms=-25, xf=3)       # a Bohemian pond at night
+    one("bittern", "f:210823", 23.2, 5.2, 1.0, v=-6, pre="highpass=f=80,highpass=f=80,lowpass=f=900,lowpass=f=900")  # three booms; the dawn birds over it filtered out
+    layers("wires_wind", [("f:862594", 5, 0, 1.0, 0, None, "highpass=f=250,highpass=f=250")], 50, rms=-26, xf=4)       # wires singing on a ferry's mast
+    one("pigeons_flap", "f:616623", 0.9, 6.4, 2.5, v=-2, pre="highpass=f=150,apad=pad_dur=1.8,aecho=0.8:0.55:40|90|150|230:0.4|0.3|0.2|0.12,lowpass=f=7000")  # a flock goes up, echoing in a hall
+    layers("hum_electric", [("f:495710", 1, 0, 1.0, 0), ("f:737060", 20, -13, 1.0, 0, None, "highpass=f=2500")], 26, rms=-26, xf=2)   # a transformer, a failing tube crackling
+    worn("pioneer_song", "f:744694", 93.9, 71.4, "f:24961")             # children sing the Cossack lullaby, through the camp loudspeaker
+    one("water_drip_big", "f:546359", 9.98, 5.6, 1.5, v=-3, pre="alimiter=limit=0.15:attack=0.1:release=50")           # one drop, a long ring in a big space
 
 main()

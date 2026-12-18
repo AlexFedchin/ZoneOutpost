@@ -650,6 +650,21 @@ Dog Aggressive (opening film, night chase) - EminYILDIRIM - CC BY
 Wolf & Dog Aggressive (opening film, night chase) - EminYILDIRIM - CC BY
 Attacking Dog 1.wav (opening film, night chase) - SpaceJoe - CC0
 
+The outlands (crows, the bog, the pioneer camp, the church):
+
+crow_1, crow_3, crows_amb - Hooded crow.wav - straget - CC0
+crow_2 - CrowOrRaven1.wav - iwanPlays - CC0
+crows_amb - 1206countryside_crow.wav - reinsamba - CC BY
+frogs_loop - Swamp at night ambiance (pond) in Southern Bohemia (Czech Republic, Europe, Nezarka) - J.Zazvurek - CC BY
+bittern - Booming Bitterns - acs272 - CC BY
+wires_wind - SFX-WiresWhistlingInWind-VikingLineFerry-HelsinkiToTallinn-05Jul2026,20H - soundandmelodies - CC0
+pigeons_flap - 121003 Pigeon flock fly away, wing flaps, Toronto.wav - TRP - CC0
+hum_electric - Electric Power Transformer.wav - tosha73 - CC0
+hum_electric - Buzzing Faulty and Sparking Fluorescent Light - iainmccurdy - CC BY
+pioneer_song - 240625_2767-3_FR_Children_singing - kevp888 - CC BY
+pioneer_song - 78rpm surface noise.wav - FreqMan - CC BY
+water_drip_big - Water drips in the cave HQ.wav - tosha73 - CC BY
+
 MUSIC
 
 Silent Hill inspired out of tune guitar - Destructo20 - CC0

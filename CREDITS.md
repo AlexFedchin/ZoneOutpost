@@ -661,6 +661,18 @@ The opening film (`intro.gd`, the `cs_*` sounds):
 | Dog Aggressive (opening film, night chase) | EminYILDIRIM | CC BY | https://freesound.org/s/550386/ |
 | Wolf & Dog Aggressive (opening film, night chase) | EminYILDIRIM | CC BY | https://freesound.org/s/547368/ |
 | Attacking Dog 1.wav (opening film, night chase) | SpaceJoe | CC0 | https://freesound.org/s/483035/ |
+| Hooded crow.wav (crow_1, crow_3, crows_amb) | straget | CC0 | https://freesound.org/people/straget/sounds/404687/ |
+| CrowOrRaven1.wav (crow_2) | iwanPlays | CC0 | https://freesound.org/people/iwanPlays/sounds/512781/ |
+| 1206countryside_crow.wav (crows_amb) | reinsamba | CC BY | https://freesound.org/people/reinsamba/sounds/58838/ |
+| Swamp at night ambiance (pond) in Southern Bohemia (Czech Republic, Europe, Nezarka) (frogs_loop) | J.Zazvurek | CC BY | https://freesound.org/people/J.Zazvurek/sounds/637081/ |
+| Booming Bitterns (bittern) | acs272 | CC BY | https://freesound.org/people/acs272/sounds/210823/ |
+| SFX-WiresWhistlingInWind-VikingLineFerry-HelsinkiToTallinn-05Jul2026,20H (wires_wind) | soundandmelodies | CC0 | https://freesound.org/people/soundandmelodies/sounds/862594/ |
+| 121003 Pigeon flock fly away, wing flaps, Toronto.wav (pigeons_flap) | TRP | CC0 | https://freesound.org/people/TRP/sounds/616623/ |
+| Electric Power Transformer.wav (hum_electric) | tosha73 | CC0 | https://freesound.org/people/tosha73/sounds/495710/ |
+| Buzzing Faulty and Sparking Fluorescent Light (hum_electric) | iainmccurdy | CC BY | https://freesound.org/people/iainmccurdy/sounds/737060/ |
+| 240625_2767-3_FR_Children_singing (pioneer_song) | kevp888 | CC BY | https://freesound.org/people/kevp888/sounds/744694/ |
+| 78rpm surface noise.wav (pioneer_song) | FreqMan | CC BY | https://freesound.org/people/FreqMan/sounds/24961/ |
+| Water drips in the cave HQ.wav (water_drip_big) | tosha73 | CC BY | https://freesound.org/people/tosha73/sounds/546359/ |
 
 ## Music
 
