@@ -214,6 +214,7 @@ func _ready() -> void:
 		for si in mi.mesh.get_surface_count():
 			_dress(mi, si)
 	_fingers()
+	_measure_bulk(root)
 	if armed:
 		gun = Person.rifle()
 		add_child(gun)
@@ -221,6 +222,34 @@ func _ready() -> void:
 	var leg := (_rest["thighL"] as Vector3).distance_to(_rest["shinL"]) + (_rest["shinL"] as Vector3).distance_to(_rest["footL"])
 	motion.setup("human", _rest.duplicate(), AIMS, ANKLE + leg + (_rest["hips"] as Vector3).y - (_rest["thighL"] as Vector3).y)
 	animate(0.0)
+
+## How far the body sticks out in front, where the rifle is held: bulky suits and
+## coats are deeper than the rest, and the rifle (with the hands on it) must clear them.
+static var _bulks := {}
+var bulk := 0.0
+
+func _measure_bulk(root: Node3D) -> void:
+	if _bulks.has(kind):
+		bulk = _bulks[kind]
+		return
+	var mid: Vector3 = (_rest["armL"] + _rest["armR"]) * 0.5
+	var front := INF
+	var me := global_transform.affine_inverse()
+	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		var xf: Transform3D = me * (mi as MeshInstance3D).global_transform
+		var m: Mesh = mi.mesh
+		if mi.skin != null:            # as the skeleton poses it, not as it lies in the file
+			m = mi.bake_mesh_from_current_skeleton_pose()
+			if m == null:              # nothing is drawn (headless): no measure
+				continue
+		for si in m.get_surface_count():
+			var v: PackedVector3Array = m.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]
+			for i in range(0, v.size(), 3):
+				var p := xf * v[i]
+				if absf(p.x - mid.x) < 0.2 and p.y > mid.y - 0.48 and p.y < mid.y - 0.12:
+					front = minf(front, p.z)
+	bulk = 0.0 if front == INF else maxf(0.0, mid.z - front)
+	_bulks[kind] = bulk
 
 func _dress(mi: MeshInstance3D, si: int) -> void:
 	var m := mi.mesh.surface_get_material(si) as BaseMaterial3D
@@ -515,13 +544,14 @@ func _hold() -> void:
 	var mid: Vector3 = (_rest["armL"] + _rest["armR"]) * 0.5         # between the shoulders
 	var body := chest * mid
 	var step := sin(motion._cycle * TAU) * clampf(walk / 4.0, 0.0, 1.0)
-	var ease_ := chest * _lay(mid + Vector3(0.15, -0.30 + step * 0.008, -0.17), Vector3(-0.8, -0.30 + step * 0.03, -0.5))
-	var port := chest * _lay(mid + Vector3(0.13, -0.33, -0.21 + step * 0.015), Vector3(-0.62, 0.42 + step * 0.06, -0.5))
+	var out := Vector3(0, 0, -maxf(0.0, bulk - 0.175))            # clear of a thick suit or coat
+	var ease_ := chest * _lay(mid + out + Vector3(0.15, -0.30 + step * 0.008, -0.17), Vector3(-0.8, -0.30 + step * 0.03, -0.5))
+	var port := chest * _lay(mid + out + Vector3(0.13, -0.33, -0.21 + step * 0.015), Vector3(-0.62, 0.42 + step * 0.06, -0.5))
 	# at the shoulder: upright and level whatever the chest does
 	var sh := (_x["armR"] as Transform3D) * (_rest["armR"] as Vector3)
 	var level := Basis(Vector3.UP, 0.06) * Basis(Vector3.RIGHT, aim_pitch + _kick * 0.03)
 	var aim := Transform3D(level, Vector3(lerpf(sh.x, body.x, 0.45), maxf(sh.y, body.y) - 0.015, sh.z) + level * Vector3(0, 0, -0.275 + _kick * 0.035))
-	var swap := chest * _lay(mid + Vector3(0.12, -0.24, -0.23), Vector3(-0.25, 0.32, -0.9), Vector3(-0.35, 1, 0))
+	var swap := chest * _lay(mid + out + Vector3(0.12, -0.24, -0.23), Vector3(-0.25, 0.32, -0.9), Vector3(-0.35, 1, 0))
 	var g := ease_.interpolate_with(port, _run).interpolate_with(aim, _aim).interpolate_with(swap, _mag)
 	if pose == "clean":                # across the knees, the muzzle to the left
 		var hips: Transform3D = _x["hips"]
