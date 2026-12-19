@@ -1,0 +1,19 @@
+[
+ {"name": "campfire", "hour": 17.5, "weather": "clear", "camp": 3, "from": [6, 1.9, 34], "look": [6, 1.0, 18]},
+ {"name": "campfire_b", "hour": 9.5, "weather": "clear", "camp": 3, "from": [-4, 1.8, 30], "look": [6, 1.0, 18]},
+ {"name": "chat", "hour": 15, "weather": "clear", "camp": 3, "from": [1, 1.65, 5], "look": [7, 1.4, 13]},
+ {"name": "chat_b", "hour": 18.5, "weather": "clear", "camp": 3, "from": [12, 1.7, 26], "look": [5, 1.2, 18]},
+ {"name": "barricade", "hour": 15, "weather": "clear", "camp": 3, "from": [0, 1.7, -8], "look": [0, 1.5, -30]},
+ {"name": "barricade_b", "hour": 10, "weather": "clear", "camp": 3, "from": [-4, 1.7, -14], "look": [2, 1.2, -30]},
+ {"name": "church", "hour": 16, "from": [-172, 2.5, 203], "look": [-150, 3.5, 214]},
+ {"name": "church_b", "hour": 17, "from": [-128, 1.8, 203], "look": [-152, 6, 214]},
+ {"name": "collector", "hour": 14, "from": [63.5, -3.3, -130.5], "look": [63.5, -3.7, -160.0], "torch": 1},
+ {"name": "village", "hour": 11, "from": [-81.5, 1.7, 153], "look": [-90, 2, 177]},
+ {"name": "village_b", "hour": 15, "from": [-78, 1.7, 150], "look": [-95, 2.5, 172]},
+ {"name": "stairwell", "hour": 13, "from": [-76.9, 1.65, -56.6], "look": [-76.9, 1.4, -66]},
+ {"name": "living", "hour": 13, "from": [-79.2, 1.65, -59.4], "look": [-82.6, 1.0, -56.2]},
+ {"name": "dorm", "hour": 13, "from": [-193.0, 1.6, -186.6], "look": [-195.5, 0.9, -180.5]},
+ {"name": "dorm_b", "hour": 12, "from": [-192, 1.7, -189], "look": [-199, 1.2, -189]},
+ {"name": "artifact", "hour": 15, "at": "art", "from": [-1.0, 1.4, 1.2], "look": [0, 0.45, 0]},
+ {"name": "sunset", "hour": 20.2, "weather": "clear", "from": [28, 1.7, 30], "look": [-30, 9, 5]}
+]

@@ -1,0 +1,5 @@
+[
+ {"name": "artifact", "hour": 15.5, "weather": "clear", "camp": 3, "hud": true, "art": 1.4, "from": [-2, 1.65, 28], "look": [8, 1.6, 10]},
+ {"name": "artifact_b", "hour": 11, "weather": "clear", "hud": true, "art": 1.4, "from": [30, 1.7, -4], "look": [46, 6, -20]},
+ {"name": "pda", "hour": 14, "weather": "cloudy", "camp": 3, "hud": true, "art": 1.4, "pda": 1, "from": [1, 1.65, 5], "look": [7, 1.4, 13]}
+]

@@ -10,7 +10,7 @@ import pathlib, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageEnhance
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-title = Image.open(ROOT / "docs/media/title.jpg").convert("RGB")      # 1600x900, letterboxed
+title = Image.open(ROOT / "dev/release/title_art.jpg").convert("RGB")   # the rusted title (1600x900, letterboxed)
 W, H = 410, 797
 BG = (14, 11, 8)
 
