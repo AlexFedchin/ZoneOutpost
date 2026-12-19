@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Zone Outpost: new README screenshots</title>
+<meta name="claude:search" content="Zone Outpost report: the README's screenshots retaken from the current game, each with a before and after slider: the title card, the camp, Vera, the church, the collector, the village, the interiors, the barricade, a conversation, the PDA, an artifact in the hand, the dogs, the plant and the main menu.">
+<link rel="stylesheet" href="kit.css">
+</head><body><main>
+<h1>Zone Outpost: new README screenshots</h1>
+<p>All the README's screenshots but one are retaken from the game as it is now, all in English. Drag a slider to compare. Only the row of suits is the same as before: nothing in the project makes that picture, and the suits haven't changed. The cameras are saved in <code>dev/views/readme*.json</code>, so the pictures can be retaken. The installer art keeps the rusted title from the old picture.</p>
+<div id="list"></div>
+</main>
+<script>
+{
+  const shots = [
+    ["title", "The title card: the opening film's own title, in its new lettering."],
+    ["campfire", "The stalkers round the fire at the outpost, late afternoon."],
+    ["vera", "Vera over you after the dog brings you down, in the opening film."],
+    ["church", "The church on the bog, behind the wayside cross and the graves."],
+    ["collector", "The flooded collector under the pump house, by torchlight."],
+    ["village", "Dubrovka: a house, its fence and the village's sign."],
+    ["stairwell", "A stairwell in a block of flats, with the new textures."],
+    ["dorm", "A dormitory at the pioneer camp."],
+    ["barricade", "A wrecked car on the road by the north gate."],
+    ["chat", "Talking to Vera: the stalker's line and your choices."],
+    ["pda", "The PDA in your hand, on the missions page."],
+    ["artifact", "An artifact just picked up, in the palm of your hand."],
+    ["leap", "The dog's leap in the opening film, with its remade animation."],
+    ["plant", "The plant at dusk, from the opening film."],
+    ["pack", "The pack finding you on the east lane."],
+    ["menu", "The main menu at the night camp, in English."]
+  ];
+  document.getElementById("list").innerHTML = shots.map(([n, c]) =>
+    `<figure class="compare"><img src="1219_readme_${n}_before.jpg" alt="Before"><img src="1219_readme_${n}_after.jpg" alt="Now"><figcaption>${c}</figcaption></figure>`).join("");
+}
+</script>
+<script src="kit.js"></script></body></html>
