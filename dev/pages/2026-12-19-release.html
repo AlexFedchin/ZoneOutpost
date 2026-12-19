@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Zone Outpost: release 1.0.0</title>
+<meta name="claude:search" content="Zone Outpost report: the first release, version 1.0.0, as a Windows installer on GitHub. The installer's title-screen artwork, screenshots taken with the exported game, what is in the download, the fixes a released build needed, and one antivirus caveat.">
+<link rel="stylesheet" href="kit.css">
+</head><body><main>
+<h1>Zone Outpost: release 1.0.0</h1>
+<p>Zone Outpost 1.0.0 is a styled Windows installer, published as a GitHub release: <a href="https://github.com/AlexFedchin/ZoneOutpost/releases/tag/v1.0.0">github.com/AlexFedchin/ZoneOutpost/releases/tag/v1.0.0</a>. Download all three files into one folder and run <b>ZoneOutpost-1.0.0-Setup.exe</b>. It installs for your user only, with no admin prompt, in English or Russian. You can install it with or without the local AI.</p>
+
+<h2>The installer</h2>
+<figure class="shot"><img src="1219_rel_wizard.jpg" alt="The installer's side picture: the rusted ZONE OUTPOST letters over the hazy district"><figcaption>The picture on the installer's first and last pages, made from the game's own title screen: the rusted letters, the haze and the blocks of flats. The wizard is dark and has the game's icon. It puts Zone Outpost in the Start menu (and on the desktop if you want), adds an uninstaller and offers to start the game at the end.</figcaption></figure>
+<ul>
+<li><b>Full installation</b> (4.5 GB): the game and the local language model that writes the stalkers' remarks.</li>
+<li><b>Without the AI</b> (2 GB): written lines only. Everything else works the same.</li>
+<li>A ReadMe with the controls, first-day tips and requirements, plus the full credits.</li>
+<li>The installer is split into three files: <code>Setup.exe</code> (3 MB) and two pieces of 1.9 and 1.6 GB, because GitHub refuses files over 2 GB.</li>
+</ul>
+
+<h2>The exported game, running</h2>
+<p>These screenshots come from the exported game itself, not the editor. The automated gameplay test also passes on the exported game, with the same results as in the project.</p>
+<figure class="shot"><img src="1219_rel_01_base_morning.jpg" alt="Morning at the outpost"><figcaption>Morning at the outpost.</figcaption></figure>
+<figure class="shot"><img src="1219_rel_02_town_noon.jpg" alt="The district at noon"><figcaption>The district at noon.</figcaption></figure>
+<figure class="shot"><img src="1219_rel_05_night_gate.jpg" alt="The gate at night"><figcaption>The gate at night.</figcaption></figure>
+<figure class="shot"><img src="1219_rel_08_dialogue.jpg" alt="Talking to Major Belov"><figcaption>Talking to Major Belov.</figcaption></figure>
+
+<h2>What a released build needed</h2>
+<ul>
+<li><b>Sounds.</b> Most sounds and all the music and recorded voices were read from raw <code>.ogg</code> files, which an exported game doesn't have. It was silent apart from a few effects. They now load as imported sounds, the same way in the editor and the release.</li>
+<li><b>Folders.</b> The game looked for <code>llm/</code>, <code>voice/</code> and <code>logs/</code> one folder above the project. A released game now looks next to its own <code>.exe</code>.</li>
+<li><b>The AI.</b> <code>llm/</code> had no <code>llama-server.exe</code>, so the stalkers' AI never started, even in your copy. The release ships a fresh llama.cpp Vulkan build, tested on your graphics card (it answers about 6 seconds after it starts). Your <code>llm/</code> folder has it too now.</li>
+<li><b>First-start crash.</b> Godot 4.7.2 sometimes crashes while it compiles shaders for the first time. <code>Play.cmd</code> starts it again, but an installed game had nothing to do that. The shortcuts now open a small <code>Play.exe</code> that does the same.</li>
+</ul>
+
+<h2>One thing to do on your PC: Avast</h2>
+<p>Avast on this PC deletes <code>llama-server.exe</code> as soon as the game starts it. It also took <code>llama.exe</code>, and the release script <code>dev/release/build.ps1</code>, and it now blocks those paths. That's why the stalkers' AI was missing before. To use the AI, add an Avast exception (Menu → Settings → General → Exceptions) for the folder you install the game in, and for the project folder. The script is safe in git (commit <code>bc06983</code>); once the exception is in, <code>git checkout -- dev/release/build.ps1</code> brings it back. Players without Avast are not affected, and the game works without the AI anyway.</p>
+
+<h2>Building the next release</h2>
+<p>To build the next version: <code>powershell -File dev/release/build.ps1 -Version 1.0.1</code>. It exports the game, gathers the AI, makes the artwork and the launcher, and packs the installer into <code>build/release/</code>, which isn't in git. It needs the Godot export templates and Inno Setup, both now installed.</p>
+</main><script src="kit.js"></script></body></html>
