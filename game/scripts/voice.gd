@@ -80,7 +80,7 @@ func _on_health(result: int, code: int, _h, _b) -> void:
 		_start_server()
 
 func _start_server() -> void:
-	var root := ProjectSettings.globalize_path("res://").path_join("..").simplify_path()
+	var root := Game.root()
 	var cfg_path := root.path_join("voice/voice.json")
 	if not FileAccess.file_exists(cfg_path):
 		return
@@ -100,7 +100,7 @@ func _start_server() -> void:
 ## Path of the pre-recorded (VoxCPM) take of a scripted line, or "" if none.
 static func recorded(voice_id: String, text: String) -> String:
 	var p := "res://assets/vo/%s_%s.ogg" % [voice_id, ("%s|%s" % [voice_id, text]).sha1_text().left(12)]
-	return p if FileAccess.file_exists(p) else ""
+	return p if Game.has_ogg(p) else ""
 
 ## Speak `text` as `npc`. Scripted lines play their pre-recorded take; anything
 ## else is synthesised live by Chatterbox. Calls `on_start` (no args) when audio
@@ -112,7 +112,7 @@ func say(npc: Node3D, voice_id: String, text: String, radio: bool, on_start: Cal
 		"t0": Time.get_ticks_msec(), "player": null}
 	var rec := recorded(voice_id, text) if enabled else ""
 	if rec != "":
-		var st := AudioStreamOggVorbis.load_from_file(rec)
+		var st := Game.ogg(rec)
 		if st:
 			u["segs"] = [text]
 			u["streams"][0] = st
@@ -338,4 +338,4 @@ func _make_radio_bus() -> void:
 	dist.drive = 0.35
 	dist.post_gain = -4.0
 	AudioServer.add_bus_effect(_radio_bus, dist)
-	_squelch = AudioStreamOggVorbis.load_from_file("res://assets/sfx/squelch.ogg")
+	_squelch = Game.ogg("res://assets/sfx/squelch.ogg")

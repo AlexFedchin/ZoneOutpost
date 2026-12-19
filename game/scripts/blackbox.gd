@@ -26,7 +26,7 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shots") or a.begins_with("--menushots") or a.begins_with("--soundtest") or a.begins_with("--mapshots") or a.ends_with("test") or a.begins_with("--out") or a.begins_with("--views") or a.begins_with("--battle") or a.begins_with("--nightsim"):
 			writing = false
-	dir = ProjectSettings.globalize_path("res://").path_join("../logs").simplify_path()
+	dir = Game.root().path_join("logs")
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--logs="):      # tests of the log itself
 			dir = a.substr(7)

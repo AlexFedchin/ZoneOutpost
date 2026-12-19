@@ -1666,7 +1666,7 @@ func _say(voice: String, from: Node3D, text: String, radio := false) -> float:
 	var path := Voice.recorded(voice, text) if Voice.enabled or capture != "" else ""
 	var dur := 1.4 + text.length() * 0.065
 	if path != "":
-		var s := AudioStreamOggVorbis.load_from_file(path)
+		var s := Game.ogg(path)
 		if s:
 			dur = s.get_length()
 			if radio or from == null or from == player:

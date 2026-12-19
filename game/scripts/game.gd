@@ -134,6 +134,28 @@ func reset() -> void:
 	monsters.clear()
 	shelters.clear()
 
+## The folder that holds llm/, voice/ and logs/: the repo root while
+## developing, the folder of the .exe in a released build.
+static func root() -> String:
+	if OS.has_feature("template"):
+		return OS.get_executable_path().get_base_dir()
+	return ProjectSettings.globalize_path("res://").path_join("..").simplify_path()
+
+## Whether a sound is there. A released build has only the imported copy, not the .ogg.
+static func has_ogg(path: String) -> bool:
+	return ResourceLoader.exists(path) or FileAccess.file_exists(path)
+
+## A sound of its own (safe to set .loop on): the imported one, or the raw
+## file if it hasn't been imported yet. Null if it's missing.
+static func ogg(path: String) -> AudioStreamOggVorbis:
+	if ResourceLoader.exists(path):
+		var s = load(path)
+		if s is AudioStreamOggVorbis:
+			return s.duplicate()
+	if FileAccess.file_exists(path):
+		return AudioStreamOggVorbis.load_from_file(path)
+	return null
+
 ## Three places for guns from what was saved (old saves had two: the second one may be a pistol).
 static func fit_slots(a: Array) -> Array:
 	var out := ["", "", ""]

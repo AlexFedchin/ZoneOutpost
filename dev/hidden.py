@@ -33,9 +33,12 @@ def main() -> int:
         raise C.WinError(C.get_last_error())   # never fall back to the visible desktop
     log = LOG
     exe = next((ROOT / "engine").glob("Godot_*win64.exe"))
+    where = ["--path", str(ROOT / "game")]
+    if os.environ.get("ZO_EXE"):          # an exported build instead (dev/release)
+        exe, where = pathlib.Path(os.environ["ZO_EXE"]).resolve(), []
     engine = [a[7:] for a in sys.argv[1:] if a.startswith("engine:")]   # options for Godot itself
     game = [a for a in sys.argv[1:] if not a.startswith("engine:")]
-    cmd = [str(exe), "--path", str(ROOT / "game"), "--audio-driver", "Dummy", "--log-file", str(log), *engine,
+    cmd = [str(exe), *where, "--audio-driver", "Dummy", "--log-file", str(log), *engine,
            "--", "--no-llm", "--no-voice", "--no-autostart", *game]
     si, pi = STARTUPINFO(), PROCESS_INFORMATION()
     si.cb, si.desktop = C.sizeof(si), "ZoneOutpostHidden"

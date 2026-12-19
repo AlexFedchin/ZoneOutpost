@@ -104,10 +104,10 @@ func has(name: String) -> bool:
 func _files(name: String) -> Array:
 	if not _sets.has(name):
 		var out := []
-		if FileAccess.file_exists(DIR + name + ".ogg"):
+		if Game.has_ogg(DIR + name + ".ogg"):
 			out.append(name)
 		var i := 1
-		while FileAccess.file_exists("%s%s_%d.ogg" % [DIR, name, i]):
+		while Game.has_ogg("%s%s_%d.ogg" % [DIR, name, i]):
 			out.append("%s_%d" % [name, i])
 			i += 1
 		if out.is_empty():
@@ -118,7 +118,7 @@ func _files(name: String) -> Array:
 func stream(file: String, loop := false) -> AudioStream:
 	var k := file + ("|" if loop else "")
 	if not _cache.has(k):
-		var s := AudioStreamOggVorbis.load_from_file(DIR + file + ".ogg")
+		var s := Game.ogg(DIR + file + ".ogg")
 		if s:
 			s.loop = loop
 		_cache[k] = s
@@ -452,7 +452,7 @@ func _body(delta: float, p: Node3D) -> void:
 # ------------------------------------------------------------ music
 ## Pieces for a mood: assets/music/<mood>_1.ogg, _2…
 func _score(mood: String) -> Array:
-	return range(1, 13).map(func(i): return "%s_%d" % [mood, i]).filter(func(n): return FileAccess.file_exists(MUSIC + n + ".ogg"))
+	return range(1, 13).map(func(i): return "%s_%d" % [mood, i]).filter(func(n): return Game.has_ogg(MUSIC + n + ".ogg"))
 
 func _music(delta: float, live: bool, p) -> void:
 	_combat = maxf(0.0, _combat - delta)
@@ -510,7 +510,7 @@ func _music(delta: float, live: bool, p) -> void:
 				_start(l[randi() % l.size()], 2.0 if st == "fight" else (6.0 if st == "menu" else (1.2 if pressing else 5.0)), pressing)
 
 func _start(n: String, fade: float, loop: bool) -> void:
-	var s := AudioStreamOggVorbis.load_from_file(MUSIC + n + ".ogg")
+	var s := Game.ogg(MUSIC + n + ".ogg")
 	if s == null:
 		return
 	s.loop = loop

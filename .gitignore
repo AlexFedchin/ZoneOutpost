@@ -45,3 +45,6 @@ dev/pages/*.mp4
 /dev/i18n/todo/
 /dev/i18n/done/
 /voice/refs/ru/cand/
+
+# Release builds (see dev/release)
+/build/

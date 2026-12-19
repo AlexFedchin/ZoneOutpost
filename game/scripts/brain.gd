@@ -49,14 +49,20 @@ func _on_health(result: int, code: int, _h, _b) -> void:
 		_start_server()
 
 func _start_server() -> void:
-	var root := ProjectSettings.globalize_path("res://").path_join("..").simplify_path()
-	var exe := root.path_join("llm/llama-server.exe")
+	var root := Game.root()
 	var model := root.path_join("llm/models/qwen3-4b-instruct-q4km.gguf")
+	# newer llama.cpp builds have one llama.exe with a "serve" command
+	var exe := root.path_join("llm/llama-server.exe")
+	var args: Array[String] = []
+	if not FileAccess.file_exists(exe):
+		exe = root.path_join("llm/llama.exe")
+		args = ["serve"]
 	if not FileAccess.file_exists(exe) or not FileAccess.file_exists(model):
 		print("[brain] no local LLM found, using written lines")
 		return
-	_pid = OS.create_process(exe, ["-m", model, "-ngl", "99", "-c", "4096", "-np", "1",
-		"--port", str(PORT), "--host", "127.0.0.1", "--log-disable"], false)
+	args.append_array(["-m", model, "-ngl", "99", "-c", "4096", "-np", "1",
+		"--port", str(PORT), "--host", "127.0.0.1", "--log-disable"])
+	_pid = OS.create_process(exe, args, false)
 	print("[brain] started llama-server pid ", _pid)
 
 func _exit_tree() -> void:

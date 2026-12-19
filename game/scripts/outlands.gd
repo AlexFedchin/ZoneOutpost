@@ -1139,7 +1139,7 @@ func _train_wire(a: Vector3, b: Vector3) -> void:
 
 ## A looping sound (Sfx.source) at `at`, if the file is there (they're fetched separately).
 func _train_sound(parent: Node3D, at: Vector3, sound: String, db: float, size: float) -> void:
-	if not FileAccess.file_exists("res://assets/sfx/" + sound + ".ogg"):
+	if not Game.has_ogg("res://assets/sfx/" + sound + ".ogg"):
 		return
 	var h: Node3D = w._node(at, 0.0, "Sound")
 	h.reparent(parent)

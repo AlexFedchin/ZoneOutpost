@@ -85,7 +85,9 @@ What follows is a loop that gets tighter every day. Go out into the district and
 
 ## Playing
 
-**Start:** double-click `Play.cmd`. The first start prepares models and textures, which takes about a minute.
+**Install:** download every file of the [latest release](https://github.com/AlexFedchin/ZoneOutpost/releases/latest) (`ZoneOutpost-…-Setup.exe` and its `.bin` pieces) into one folder and run the `Setup.exe`. It installs for your user only, without an admin prompt. Choose **Without the AI** to skip the 2.4 GB language model.
+
+**From the source:** double-click `Play.cmd`. The first start prepares models and textures, which takes about a minute. To build the installer yourself: `powershell -File dev/release/build.ps1 -Version 1.0.0`.
 
 **Language:** Russian by default. Switch to English under **Settings → Language** at any time.
 

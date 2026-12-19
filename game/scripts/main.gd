@@ -1513,7 +1513,7 @@ func _deserter() -> void:
 	var s := Voice.recorded("belov", "Traitor!")
 	if s != "":
 		var v3 := AudioStreamPlayer3D.new()
-		v3.stream = AudioStreamOggVorbis.load_from_file(s)
+		v3.stream = Game.ogg(s)
 		v3.unit_size = 12.0
 		v3.volume_db = 5.0
 		v3.bus = "World"
