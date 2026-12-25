@@ -4,6 +4,13 @@ Worked through on the home PC on 15 December 2026 (see the report page for that 
 
 What is left needs your eyes in play. Hidden city captures take about two minutes per frame and often miss the spot, so these are easier to check while playing.
 
+## The big round (26 Dec): needs your eyes in play
+
+1. **Release 1.0.0 has no ending**: the trip to the plant didn't load in it. A new release is needed. `dev/release/build.ps1` is missing from this PC because Avast deletes it: add an exception, then `git checkout dev/release/build.ps1`.
+2. **Stealth**: whether guards notice you at a fair distance (crouched behind: never; walking behind: about 4 m; crouched in front: about 12 m; walking in front: about 20 m), and whether the knife from behind feels right.
+3. **Belt, ranks, difficulty**: whether the artifacts' effects and the discount (up to 16 %) are too strong, and how Easy and Hard feel.
+4. **Dogs** now come at you from the sides.
+
 ## Still open
 
 1. **Report 2026-12-14_06-42-10 ("a hole in the building")**, at the entrance of the tower near (52, 76). Lit captures at 11:00 and 16:00 show no hole, but the camera doesn't face the entrance squarely. Walk up to it, then run `python dev/logs.py --fix 2026-12-14_06-42-10 "..."`.
@@ -14,7 +21,7 @@ What is left needs your eyes in play. Hidden city captures take about two minute
 6. **Not captured yet in the full city**: the acid pool at (-98, 89) seen from above (no square blocks), the balconies of Blocks 14, 16 and 18 at dusk, the trolleybus wires at x 72..100, leaf drifts in rain, cloud shadows, rain splashes and puddle rings, the flashlight at night in mist, and footprints on wet asphalt.
 7. **Navigation**: the three routes that fail in the 103-room test (Tower 2 living room and two Block 3 kitchens), and Tolik arriving late during an emission.
 8. **Dev tools**: in a views file, an emission view leaks its red tint into the next view; `camp_menu.tscn` writes no picture with `--campshot=`; the old minimap triangulation, skin and null-material errors still show in the self-test.
-9. **The trip to the plant** mission ("End it") has never been run.
+9. **The trip to the plant** ("End it") now loads and passes its test with both endings (26 Dec). Play it once yourself: the pace of the way, the mutants, the choice at the Heart.
 10. **Suits (16 Dec)**: look down after changing suits in the backpack: your legs should be the suit you wear (not seen in a capture on Ubuntu). Also check how the exoskeleton (70 %) and the early leather jacket (10 %) feel against dogs and husks.
 11. **The opening film (16 Dec)**: start a new game and watch it once with sound. All its lines are recorded now, and every shot was polished on Windows renders (see the report page "the opening film, voiced and polished"). Still to judge by ear: the music levels (the drone, the riff when you turn on the dogs, the theme from the gate on), whether the newbie's shouts sound panicked enough, Belov's long speech against the music, the slow-motion leap and the title hit. By eye: the High look with real depth of field, and holding Space/Enter/Esc to skip. Open choices from the review: the blood reads as black pellets in the slow-motion kill, the newbie wears the bandit balaclava, and the gate shot has the stalkers standing in the open. It plays once per new game; turn it off under Settings, "Opening film".
 

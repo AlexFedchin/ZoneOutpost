@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Zone Outpost: the ending works, stealth and a big round of improvements</title>
+<meta name="claude:search" content="Zone Outpost report: the last mission and both endings load again, plus stealth, an artifact belt, ranks, difficulty, rebindable keys, safer saves and many fixes. Pictures of the trip to the plant and before and after sliders of the menus, backpack and shop.">
+<link rel="stylesheet" href="kit.css">
+</head><body><main>
+<h1>Zone Outpost: the ending works, stealth and a big round of improvements</h1>
+<p>The most important find: the last mission, the trip to the plant, had not loaded since 15 December, and release 1.0.0 went out that way. Nobody could finish the game. It works now, with both endings. The rest of the round adds stealth, worn artifacts, ranks, difficulty and proper settings, and fixes a long list of smaller bugs. Everything is committed and pushed.</p>
+
+<h2>The trip to the plant</h2>
+<p>One line in its script didn't parse, so the game skipped the whole mission without a word. Behind that was a second fault, in the ground cover. The automatic test now walks the entire way: the route, the mutants, waking at a checkpoint after dying, Sasha's PDA, and both choices at the Heart. The self-test also checks that every script loads, so this can't go unnoticed again.</p>
+<figure class="shot"><img src="1226_trip_start.jpg" alt="The start of the trip"><figcaption>The start: the clearing under the power line, the plant's towers ahead.</figcaption></figure>
+<figure class="shot"><img src="1226_trip_bog2.jpg" alt="The bog on the way"><figcaption>The bog, halfway.</figcaption></figure>
+<figure class="shot"><img src="1226_trip_tower.jpg" alt="The cooling tower"><figcaption>The way into the cooling tower.</figcaption></figure>
+<figure class="shot"><img src="1226_trip_inside.jpg" alt="Inside the tower"><figcaption>Inside.</figcaption></figure>
+<figure class="shot"><img src="1226_heart.jpg" alt="The Heart"><figcaption>The Heart.</figcaption></figure>
+
+<h2>Stealth</h2>
+<p>Hold Ctrl to crouch. A mutant guarding a place no longer attacks the moment you come near: it grows suspicious first, and its marker on the compass and the map turns from amber to red. In the test, a guard noticed someone</p>
+<table>
+<tr><th></th><th>crouched</th><th>walking</th></tr>
+<tr><td>from behind</td><td>never</td><td>3.9 m</td></tr>
+<tr><td>in front</td><td>11.6 m</td><td>20.1 m</td></tr>
+</table>
+<p>The knife does five times its damage from behind on a guard that hasn't noticed you. How far a shot is heard depends on the gun, so the AS Val is finally worth its price.</p>
+<figure class="compare"><img src="1226_sneak_before.jpg" alt="Standing"><img src="1226_sneak_after.jpg" alt="Crouched"><figcaption>Standing, and crouched with a guard growing suspicious (the marker on the compass).</figcaption></figure>
+
+<h2>Artifacts, ranks and nights</h2>
+<figure class="compare"><img src="1226_bag_before.jpg" alt="Before"><img src="1226_bag_after.jpg" alt="Now"><figcaption>Artifacts used to be only money. Now you can wear up to three on a belt: one heals slowly, one takes 25 % off anomaly damage, one makes you harder to notice, one lets you carry 8 kg more. You start with one place and Kuzmich sells two more.</figcaption></figure>
+<figure class="shot"><img src="1226_record.jpg" alt="The record page of the PDA"><figcaption>A new page on the PDA: your rank, your kills and your nights. Each of the five ranks makes Kuzmich cheaper, up to 16 %.</figcaption></figure>
+<figure class="shot"><img src="1226_night.jpg" alt="The card at dawn"><figcaption>At dawn a card sums up the night.</figcaption></figure>
+
+<h2>Settings and keys</h2>
+<figure class="compare"><img src="1226_settings_before.jpg" alt="Before"><img src="1226_settings_after.jpg" alt="Now"><figcaption>Three pages: game, picture and sound. New: difficulty, field of view, frame-rate cap, inverted mouse, crouch by holding or pressing, subtitle size and speech volume.</figcaption></figure>
+<figure class="shot"><img src="1226_pda_settings.jpg" alt="The settings on the PDA"><figcaption>The same settings on the PDA, up close.</figcaption></figure>
+<figure class="compare"><img src="1226_controls_before.jpg" alt="Before"><img src="1226_controls_after.jpg" alt="Now"><figcaption>Click a key to change it.</figcaption></figure>
+
+<h2>Trade and the stash</h2>
+<figure class="compare"><img src="1226_trade_before.jpg" alt="Before"><img src="1226_trade_after.jpg" alt="Now"><figcaption>The same purchase with a rank's discount. One button puts all your mutant parts on the table.</figcaption></figure>
+<figure class="shot"><img src="1226_stash.jpg" alt="The stash"><figcaption>One button puts away everything you mean to sell.</figcaption></figure>
+
+<h2>Fixed on the way</h2>
+<ul>
+<li>If a stalker who gives a story mission dies, the next one alive takes it over. The story could get stuck before.</li>
+<li>The epilogue no longer says that everybody died.</li>
+<li>Saves are written to a new file first and the last good one is kept, so a crash can't destroy your progress.</li>
+<li>Taking a gun out of the stash no longer gives free rounds, and Kuzmich won't sell you a gun you already have.</li>
+<li>Caches you emptied halfway stay that way after loading.</li>
+<li>Your outpost isn't damaged while you are away at the plant.</li>
+<li>Mutants no longer stay stuck behind something for hours: 11 stuck reports in a simulated night became 1, and 6 became 0.</li>
+<li>Dogs come at you from the sides. Guards that lose you go home instead of attacking the bunker.</li>
+<li>Mutants stop getting tougher after day 25.</li>
+<li>About 120 texts were still in English in the Russian game, and the events log too. They are translated.</li>
+</ul>
+
+<h2>Speed</h2>
+<p>I looked for something slow to remove and found no single culprit: the time goes on the sheer number of objects drawn, 13,000 a frame. Two small savings went in, fewer route searches by mutants and no shadows from floodlights more than 80 m away, but don't expect to feel them. With 22 mutants at the gate a frame still takes about 35 ms.</p>
+
+<h2>For you</h2>
+<ul>
+<li><b>Release 1.0.0 needs replacing</b>, because it can't be finished. Avast has deleted the installer script <code>dev/release/build.ps1</code> from this PC again. It needs an exception in Avast before I can build a new one.</li>
+<li><b>Play and judge:</b> how the trip feels, whether stealth is fair, and whether the belt and the difficulties are balanced. Tests can't tell me that.</li>
+<li><b>Still open:</b> your report of a hole in the building (14 December). I couldn't reproduce it.</li>
+</ul>
+</main>
+<script src="kit.js"></script></body></html>

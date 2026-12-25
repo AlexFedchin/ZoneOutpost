@@ -61,6 +61,7 @@ What follows is a loop that gets tighter every day. Go out into the district and
 - **Sixteen firearms,** from the Makarov and a sawn-off to the Mosin, the AS Val and the SVD, plus a knife that never runs out.
 - **Ten wearable suits,** from a leather jacket to the SEVA and an exoskeleton. Each protects against bullets, claws and radiation differently, and you see your own body wearing it.
 - **Artifacts** you take out of the anomalies with your own hand, and throw bolts to find the way through.
+- **An artifact belt:** wear up to three artifacts. One slowly heals you, one takes the edge off anomalies, one makes you harder to notice, one lets you carry more.
 - **Radiation, weight and a stash:** hot spots, a backpack that slows you down past 30 kg, and a locker in the bunker for everything you can't carry.
 - **Defences** to buy for the outpost: guns on the barricades, and steel plates for the bunker door.
 
@@ -70,6 +71,11 @@ What follows is a loop that gets tighter every day. Go out into the district and
 <p align="center">
   <img src="docs/media/suits.jpg" width="98%">
 </p>
+
+### 🥷 Your way of doing it
+- **Stealth:** crouch and stay out of a guard's sight. It grows suspicious before it attacks, a knife from behind is deadly, and a loud gun is heard much further than a quiet one.
+- **Ranks,** from Rookie to Legend, earned by surviving nights, kills and jobs. Kuzmich gives better prices to stalkers with a name.
+- **Three difficulties,** which you can change at any time.
 
 ### 🎬 Atmosphere
 - **An opening film** of about two and a half minutes, played live by the engine with real lenses and depth of field. You can skip it.
@@ -91,7 +97,7 @@ What follows is a loop that gets tighter every day. Go out into the district and
 
 **Language:** Russian by default. Switch to English under **Settings → Language** at any time.
 
-**Graphics:** Low, Medium, High (the default) or Ultra, from the main menu or the pause menu.
+**Settings:** graphics from Low to Ultra (High is the default), field of view, a frame-rate cap, difficulty, subtitle size and separate volumes, from the main menu or the pause menu. Every key can be changed there too.
 
 **Saving** is automatic: when you pause, at dawn and when you quit. The game never saves during an emission.
 
@@ -101,12 +107,13 @@ What follows is a loop that gets tighter every day. Go out into the district and
 |---|---|---|---|
 | **W A S D** | Move | **E** | Talk / search / trade |
 | **Shift** | Sprint | **Tab** | PDA (story, missions, map, log) |
-| **Space** | Jump | **H** | Medkit |
+| **Ctrl** | Crouch (hold, or toggle in the settings) | **H** | Medkit |
 | **Left mouse** | Shoot | **X** | Anti-rad (or vodka) |
 | **R** | Reload | **G** | Throw a bolt |
 | **F** | Flashlight | **V** | Voices on / off |
 | **T** (hold) | Fast-forward time | **Esc** | Pause |
 | **1 – 9** | Dialogue choices | **F8** | Report a problem |
+| **Space** | Jump | | |
 
 ### First-day tips
 - Talk to everyone in the yard. Their jobs pay better than random looting.

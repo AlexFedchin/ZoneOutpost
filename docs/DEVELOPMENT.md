@@ -168,12 +168,21 @@ These go after `--` on the Godot command line:
 - `--no-voice`: subtitles only.
 - `--voicetest`: speak a few test lines and print the timings.
 - `--no-autostart`: don't launch llama-server.
-- `--selftest`: run the automated gameplay check.
+- `--selftest`: run the automated gameplay check. It also checks that every script loads: a script that doesn't parse breaks only the part that uses it, without stopping the game.
+- `--featuretest=<Name>`: one system's own test (Jobs, Story, Stash, Defences, Radio, Anomalies, Waves, Titles, Sites).
+- `--trip --featuretest=World`: walk the trip to the plant and play both endings.
+- `--perftest`: frame times by day and in an attack, with one suspect after another switched off (run it with `dev/hidden.py` and nothing else running).
+- `--sneakshots=<folder>`: pictures of crouching and of how guards notice you.
 - `--nightsim [--day=<n>] [--logs=<folder>]`: play through a night, twice as fast.
 - `--battle=<folder> [--only=gun|fx|wave|bunker|report]`: pictures of the weapons, effects and bunker.
 - `--shots=<folder> --views=<file>`: save screenshots from fixed cameras, with GPU timings (see `dev/views`).
 - `--menushots=<folder>`: save screenshots of the menus and check saving.
 - `--graphics=<0-3>`: graphics preset.
+
+## Saves and translations
+- The save is written to `save.json.new` and then renamed; the save before it stays as `save.json.bak` and is used if the main one can't be read.
+- Tests always use the default difficulty, field of view and keys, whatever the player's settings say.
+- `game/data/i18n/ru.json` holds the Russian texts, and `ru_events.json` the patterns for lines of the events log. `python dev/i18n/extract.py check` finds missing texts and bad placeholders; texts it can't see go in `dev/i18n/extra.txt`.
 
 ## Known problem
 Godot 4.7.2 sometimes crashes on start while it compiles shaders for the first time (heap corruption, 0xC0000374); it happens even in an almost empty scene. `play.ps1` starts it again when that happens.
