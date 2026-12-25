@@ -57,6 +57,7 @@ const CLIPS := {
 	"stand": [["idle-subtle", "idle-a"], ["walk-relaxed", "jog", "sprint"]],
 	"aim": ["rifle-idle", ["rifle-walk", "rifle-run"]],
 	"guard": [["idle-foldarms", "idle-a", "idle-foldarms", "idle-listening"], ["walk-relaxed", "jog"]],
+	"sneak": ["crouch-idle", ["crouch-walk"]],                    # your own legs, crouching (player.gd)
 	"counter": ["idle-rail", []],
 	"shamble": ["zombie-idle-2", ["zombie-walk", "zombie-run"]],
 	"brute": ["idle-hurt", ["walk-large", "zombie-run"]],

@@ -2354,6 +2354,9 @@ func _site_grass_prepare(low: Array, high: Array, weeds: Array, fern: Dictionary
 		_gp["rush"] = high
 	# the walls the weeds grow against
 	_gwalls.clear()
+	_gpools.clear()
+	if not outlands:
+		return                          # the trip to the plant has no outland places
 	for f in footprints:
 		if _site_at(Vector2(f[0].x, f[0].z))[0] != "":
 			_gwalls.append([Vector2(f[0].x, f[0].z), f[1], f[2]])
@@ -2377,6 +2380,8 @@ func _bog_ground(ch: Vector3) -> void:
 
 ## Which outland place a spot belongs to and how much (1 inside, fading to 0 over ~10 m at its edge).
 func _site_at(p: Vector2) -> Array:
+	if not outlands:
+		return ["", 0.0]
 	var ch: Vector3 = outlands.CHURCH
 	var cp: Vector3 = outlands.CAMP
 	var rail: float = outlands.RAIL_X
@@ -2486,6 +2491,8 @@ func _site_alley(x: float, z: float) -> bool:
 
 ## Young birch along the camp's alleys, a step back from the asphalt.
 func _site_saplings() -> int:
+	if not outlands:
+		return 0
 	var cp: Vector3 = outlands.CAMP
 	var kinds := [Kit.item("forestpack", {"pick": "/Birch1_", "size": 3.6, "fade": 70.0, "shadow": true, "cell": 16.0, "sway": true, "gi": false, "sat": 0.8}),
 		Kit.item("forestpack", {"pick": "/Birch3_", "size": 2.8, "fade": 70.0, "shadow": true, "cell": 16.0, "sway": true, "gi": false, "sat": 0.8}),

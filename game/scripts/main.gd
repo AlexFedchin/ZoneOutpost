@@ -106,6 +106,8 @@ func _read_args() -> void:
 			_shots_dir = "battle:" + a.substr(9)
 		if a.begins_with("--nightsim"):
 			_shots_dir = "nightsim"
+		if a.begins_with("--sneakshots="):
+			_shots_dir = "sneak:" + a.substr(13)
 		if a.begins_with("--mapshots="):
 			_shots_dir = "map:" + a.substr(11)
 		if a.begins_with("--menushots="):
@@ -238,6 +240,8 @@ func _start() -> void:
 		_run_soundtest(_shots_dir.substr(6))
 	elif _shots_dir.begins_with("battle:"):
 		_run_battle(_shots_dir.substr(7))
+	elif _shots_dir.begins_with("sneak:"):
+		_run_sneakshots(_shots_dir.substr(6))
 	elif _shots_dir == "nightsim":
 		_run_nightsim()
 	elif _shots_dir.begins_with("map:"):
@@ -253,6 +257,10 @@ func start_expedition() -> void:
 	if Game.test_mode:
 		print("[test] start_expedition() called")
 		return
+	var fates := {}                 # the titles tell what became of them, and they don't come along
+	for n in Game.npcs:
+		fates[n.voice_id] = "down" if n.downed and n.alive else ("alive" if n.alive else "dead")
+	Game.story["fates"] = fates
 	save_game()
 	Game.launch = "expedition"
 	Game.log_event("Newbie left the outpost for the plant at dawn.")
@@ -353,7 +361,7 @@ func _on_play(continued: bool) -> void:
 	_starting = true
 	Sfx.mode = "loading"
 	if not continued:
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(menu.SAVE))
+		menu.forget_save()
 	await menu.fade(func() -> void:
 		menu.camp.queue_free()
 		menu.camp = null
@@ -458,12 +466,38 @@ func save_game() -> void:
 		if features[k].has_method("save_state"):
 			fs[k] = features[k].save_state()
 	d["features"] = fs
-	var f := FileAccess.open(menu.SAVE, FileAccess.WRITE)
-	if f:
-		f.store_string(JSON.stringify(d))
+	_write_save(JSON.stringify(d))
+
+## The new save is written beside the old one and only then takes its place; the old one stays as
+## a spare, so a crash or a power cut halfway can't cost you the game.
+func _write_save(text: String) -> bool:
+	var tmp: String = menu.SAVE + ".new"
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null or not f.store_string(text):
+		push_warning("could not write the save")
+		Game.notify.emit("The game could not be saved")
+		return false
+	f.close()
+	if FileAccess.file_exists(menu.SAVE):
+		if JSON.parse_string(FileAccess.get_file_as_string(menu.SAVE)) is Dictionary:      # never a broken one over a good spare
+			DirAccess.copy_absolute(menu.SAVE, menu.SAVE + ".bak")
+		DirAccess.remove_absolute(menu.SAVE)
+	return DirAccess.rename_absolute(tmp, menu.SAVE) == OK
+
+## The save, or the spare one if it is missing or broken. Null: neither can be read.
+func _read_save() -> Variant:
+	for path in [menu.SAVE, menu.SAVE + ".new", menu.SAVE + ".bak"]:
+		if FileAccess.file_exists(path):
+			var j := JSON.new()
+			if j.parse(FileAccess.get_file_as_string(path)) == OK and j.data is Dictionary:
+				if path != menu.SAVE:
+					push_warning("the save was broken: read " + path)
+					Game.notify.emit("The last save was damaged: an earlier one was loaded")
+				return j.data
+	return null
 
 func _load_game() -> void:
-	var d = JSON.parse_string(FileAccess.get_file_as_string(menu.SAVE))
+	var d = _read_save()
 	if typeof(d) != TYPE_DICTIONARY:
 		return
 	Game.load_state(d)
@@ -503,6 +537,11 @@ func _run_menushots() -> void:
 	await _snap(_menu_shots, "menu_main", 260)
 	menu._sub("settings", "main")
 	await _snap(_menu_shots, "menu_settings", 40)
+	for part in ["picture", "sound"]:
+		menu._part = part
+		menu.show_page("settings")
+		await _snap(_menu_shots, "menu_settings_" + part, 40)
+	menu._part = "game"
 	menu._sub("controls", "main")
 	await _snap(_menu_shots, "menu_controls", 40)
 	menu.show_page("main")
@@ -524,7 +563,8 @@ func _run_menushots() -> void:
 		hands.show_art(am.arts[0].pivot.get_child(0), am.GLOW[am.arts[0].id])
 		await _snap(_menu_shots, "art_up", 50)
 		await _snap(_menu_shots, "art_pocket", 52)
-	for pg in ["system", "me", "missions", "map", "log"]:
+	Game.stats = {"kills": 41, "kill_dog": 22, "kill_husk": 14, "kill_snork": 4, "kill_brute": 1, "nights": 3, "emissions": 2, "jobs": 4, "arts": 2, "shots": 412, "hits": 236, "heads": 31, "sneaked": 2, "earned": 3120, "deaths": 1}
+	for pg in ["system", "me", "missions", "map", "log", "record", "settings", "controls"]:
 		_pause(pg)
 		await _snap(_menu_shots, "pda_" + pg, 60)
 		_resume()
@@ -536,7 +576,7 @@ func _run_menushots() -> void:
 	player.global_position = Vector3.ZERO
 	_load_game()
 	print("[menu] save/load ok: ", Game.money == 777 and player.global_position.distance_to(at) < 1.0)
-	DirAccess.remove_absolute(ProjectSettings.globalize_path(menu.SAVE))
+	menu.forget_save()
 	var n = _npc("Vera")
 	player.global_position = n.global_position + Vector3(0.6, 0.1, 2.0)
 	player.look_at(Vector3(n.global_position.x, player.global_position.y, n.global_position.z))
@@ -562,10 +602,25 @@ func _run_menushots() -> void:
 			hud.bag.point(c.id)
 	await _snap(_menu_shots, "trade2", 30)
 	hud.bag.close()
+	Items.give("art:thorns", 1)
+	Items.give("art:crystal", 1)
+	Game.upg["belt"] = 1
+	Items.wear_art("thorns")
+	Items.wear_art("crystal")
 	hud.bag.open(false)
 	hud.bag.point("gun:ak")
 	await _snap(_menu_shots, "bag", 30)
+	hud.bag.point("art:thorns")
+	await _snap(_menu_shots, "bag_belt", 10)
 	hud.bag.close()
+	hud.bag.open(false, true)
+	await _snap(_menu_shots, "stash", 30)
+	hud.bag.close()
+	hud.close_dialog()
+	_night_report()
+	await _snap(_menu_shots, "night_report", 60)
+	open_dialogue(kz)
+	await _frames_drawn(60)
 	await _frames_drawn(20)
 	var asked: int = kz.asked.size()
 	for b in hud._opts.find_children("*", "Button", true, false):
@@ -910,7 +965,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		Game.notify.emit(tr("Voices on") if Voice.enabled else tr("Voices off (subtitles only)"))
 	elif game_over and e is InputEventKey and e.pressed and e.keycode in [KEY_ENTER, KEY_KP_ENTER]:
 		Game.reset()
-		Game.launch = "continue" if FileAccess.file_exists(menu.SAVE) else "new"
+		Game.launch = "continue" if menu.has_save() else "new"
 		get_tree().reload_current_scene()
 
 func _tick_time(delta: float) -> void:
@@ -952,6 +1007,8 @@ func _on_dawn() -> void:
 	for m in Game.monsters:
 		if is_instance_valid(m):
 			m.fleeing = true
+	Game.tally("nights")
+	_night_report()
 	Items.restock()
 	var pct := int(100.0 * Game.base_hp / Game.base_hp_max())
 	Blackbox.note("dawn", {"kills": Game.kills_tonight, "others": Game.npc_kills_tonight, "state": Blackbox.state()})
@@ -968,6 +1025,21 @@ func _on_dawn() -> void:
 			"Dawn. We held. %d kills from you, Newbie. Not bad." % Game.kills_tonight, true)
 		if Game.kills_tonight > 0:
 			Game.add_money(50, "night watch pay")
+
+## What the night came to, for a few seconds.
+func _night_report() -> void:
+	if not started or player.dead:
+		return
+	var downed := 0
+	for n in Game.npcs:
+		if n.alive and n.downed:
+			downed += 1
+	hud.report(tr("NIGHT %d IS OVER") % maxi(1, Game.day - 1), [
+		[tr("Your kills"), str(Game.kills_tonight)],
+		[tr("The others' kills"), str(Game.npc_kills_tonight)],
+		[tr("Bunker door"), "%d %%" % int(100.0 * Game.base_hp / Game.base_hp_max())],
+		[tr("Wounded stalkers"), str(downed)],
+		[tr("Rank"), Rank.title()]])
 
 # ------------------------------------------------------------------ sky
 func _update_sky(delta: float) -> void:
@@ -1135,6 +1207,7 @@ func _tick_emission(delta: float) -> void:
 			Game.emission = 0
 			Game.emission_t = 0.0
 			Sfx.ui("em_end", -5.0)
+			Game.tally("emissions")
 			Game.log_event("The emission passed. The sky cleared.")
 			Game.emission_ended.emit()
 			var bel2 = _npc("Major Belov")
@@ -1184,7 +1257,7 @@ func on_player_kill(m: Node3D) -> void:
 			["Nice shot!", "Got it! Keep going!", "One less of them.", "Good kill, Newbie."][randi() % 4])
 
 func damage_base(d: float, who: String) -> void:
-	if game_over or Game.base_hp <= 0.0:
+	if expedition or game_over or Game.base_hp <= 0.0:
 		return
 	Game.base_hp -= d
 	Blackbox.count("base_damage", d)
@@ -1223,7 +1296,7 @@ func _outpost_fallen(who: String) -> void:
 	under.add_child(shade)
 	under.move_child(shade, hud.center.get_index())
 	create_tween().tween_property(shade, "color:a", 0.82, 2.5)
-	var again := tr("Enter: go back to the last dawn") if FileAccess.file_exists(menu.SAVE) else tr("Enter: start a new game")
+	var again := tr("Enter: go back to the last dawn") if menu.has_save() else tr("Enter: start a new game")
 	hud.big(tr("THE OUTPOST HAS FALLEN\n\n%s broke into the bunker and killed Kuzmich.\nWithout him the outpost can't be held: the game is lost.\nKeep the mutants busy outside, and mend the bunker door by day.\n\n%s") % [(tr(who).left(1).to_upper() + tr(who).substr(1)) if who != "" else tr("The mutants"), again])
 	Sfx.fight(10.0)
 
@@ -1457,7 +1530,7 @@ func _on_player_died() -> void:
 	hud.bag.close()
 	hud.big("You blacked out…")
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	await get_tree().create_timer(4.0).timeout
+	await get_tree().create_timer(4.0, false).timeout
 	if expedition:
 		player.respawn(world.checkpoint(player.global_position) + Vector3(0, 0.3, 0))
 		hud.big("")
@@ -1507,7 +1580,7 @@ func _deserter() -> void:
 	# the crack from somewhere behind, between you and the outpost
 	Sfx.at("npc_shot", player.global_position + back * 20.0 + Vector3(0, 3, 0), 3.0, 60.0, 0.0, 0.8)
 	Sfx.ui("shot_far", -6.0)
-	await get_tree().create_timer(0.14).timeout
+	await get_tree().create_timer(0.14, false).timeout
 	await player.fall(back)
 	# then the voice
 	var s := Voice.recorded("belov", "Traitor!")
@@ -1522,7 +1595,7 @@ func _deserter() -> void:
 		v3.global_position = player.global_position + back * 16.0 + Vector3(0, 1.6, 0)
 		v3.play()
 	Game.say.emit("Someone behind you", "Traitor!", false)
-	await get_tree().create_timer(2.6).timeout
+	await get_tree().create_timer(2.6, false).timeout
 	await menu.fade(func() -> void: await get_tree().create_timer(1.4).timeout, 1.6, 0.0)
 	Game.log_event("Newbie tried to desert through the forest and was shot by their own people, who carried them back.")
 	await menu.fade(func() -> void: player.respawn(WorldScript.BUNKER + Vector3(0, 0.3, 0)), 0.0, 2.5)
@@ -2383,6 +2456,45 @@ func _run_battle(dir: String) -> void:
 
 ## A whole night, twice as fast, with you standing at the fire and shooting
 ## whatever you can see (run headless with --nightsim; add --logs=<folder> for the log).
+## Pictures of sneaking: your legs standing, crouched and creeping, and a guard that grows suspicious.
+func _run_sneakshots(dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	started = true
+	while not nav_ready:
+		await get_tree().process_frame
+	Game.emission_at = -1.0
+	Game.minutes = 17.0 * 60.0
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	player.cam.current = true
+	hud.visible = true
+	player.global_position = world.ground.on(Vector3(-24, 0, -40), 0.1)
+	player.rotation.y = PI / 2.0
+	await _snap(dir, "stand", 90)
+	player.cam.rotation.x = -1.15
+	await _snap(dir, "stand_down", 40)
+	Input.action_press("crouch")
+	await _snap(dir, "crouch_down", 60)
+	Input.action_press("fwd")
+	for i in 3:
+		await _snap(dir, "creep_down_%d" % i, 11)
+	Input.action_release("fwd")
+	player.cam.rotation.x = -0.02
+	var at := NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, player.global_position + Vector3(-9, 0, 0))
+	var g := _spawn_monster("husk", at)
+	g.guard(at, 0.5)
+	g._guard_t = 999.0
+	g.rotation.y = PI / 2.0
+	await _snap(dir, "guard_calm", 50)
+	g.rotation.y = -PI / 2.0
+	while g.alert < 0.5 and g.guarding():
+		await get_tree().physics_frame
+	await _snap(dir, "guard_suspicious", 0)
+	while g.guarding():
+		await get_tree().physics_frame
+	await _snap(dir, "guard_awake", 6)
+	Input.action_release("crouch")
+	get_tree().quit()
+
 func _run_nightsim() -> void:
 	started = true
 	Sfx.mode = "game"
@@ -2522,6 +2634,123 @@ func _head_test() -> void:
 	Settings.head_bob = true
 	print("[test] head standing: breathing %.2f cm over 5 s; with head bob off the offset is %.4f" % [(ys2.max() - ys2.min()) * 100.0, off])
 
+## Names on the screen that have no Russian, sneaking, the belt, the keys, a damaged save.
+func _new_systems_test() -> void:
+	# every script must load: one that doesn't parse breaks only the part that uses it, and quietly (the trip did)
+	var bad: Array = []
+	for f in DirAccess.get_files_at("res://scripts"):
+		if f.ends_with(".gd"):
+			var sc: Script = load("res://scripts/" + f)
+			if sc == null or not sc.can_instantiate():
+				bad.append(f)
+	print("[selftest] scripts that don't load (should be none): ", bad)
+	var ru := TranslationServer.get_translation_object("ru")
+	var bare := {}
+	var names: Array = Items.THINGS.keys() + Items.PARTS.keys() + ["Anti-rad", "Medkit", "PDA"]
+	for t in [Items.ARTS, Items.SUITS, Items.UPS, Items.DEFS, Items.QUEST]:
+		for k in t:
+			names.append(t[k][0])
+	for r in Rank.ALL:
+		names.append(r[0])
+	for c in world.crates:
+		names.append(c.what)
+	for g in features:
+		if g == "Sites":
+			for c in features[g].get_children():
+				if "what" in c:
+					names.append(c.what)
+	for n in names:
+		if ru and String(ru.get_message(n)) == "":
+			bare[n] = true
+	print("[test] names without a Russian translation: %s" % [bare.keys()])
+	var lang: String = Loc.lang
+	Loc.lang = "ru"
+	print("[test] the log in Russian: %s | %s" % [Loc.event("Day 2 08:15"), Loc.event("Newbie searched a crate in the School No. 2 and found 2 x vodka, a medkit.")])
+	Loc.lang = lang
+	# a guard: creep up behind it, then walk up in front, then a shot
+	var at := NavigationServer3D.map_get_closest_point(get_world_3d().navigation_map, Vector3(-50, 0, -40))      # (out of the stalkers' sight: they wake it too)
+	var home: Vector3 = player.global_position
+	for how in ["behind, crouched", "behind, walking", "in front, crouched", "in front, walking"]:
+		var g := _spawn_monster("husk", at)
+		g.guard(at, 1.0)
+		g._guard_t = 99.0
+		var ahead: bool = how.begins_with("in front")
+		g.rotation.y = -PI / 2.0 if ahead else PI / 2.0            # towards you, or away
+		player.global_position = world.ground.on(Vector3(at.x + 24.0, 0, at.z), 0.1)
+		player.rotation.y = PI / 2.0
+		player.velocity = Vector3.ZERO
+		Input.action_press("fwd")
+		if how.ends_with("crouched"):
+			Input.action_press("crouch")
+		var seen := -1.0
+		for i in 900:
+			await get_tree().physics_frame
+			var d: float = player.global_position.distance_to(g.global_position)
+			if not g.guarding():
+				seen = d
+				break
+			if d < 1.9:
+				break
+		Input.action_release("fwd")
+		Input.action_release("crouch")
+		print("[test] sneaking up %s: %s (eye at %.2f m)" % [how, "noticed at %.1f m" % seen if seen >= 0.0 else "never noticed", player.cam.position.y])
+		if how == "behind, crouched" and seen < 0.0:
+			var was: float = g.hp
+			player.take("knife")
+			player.gun.swap("knife")
+			await get_tree().create_timer(1.0).timeout
+			player.look_at(Vector3(g.global_position.x, player.global_position.y, g.global_position.z))
+			player.fire_cd = 0.0
+			player._stab(true)
+			await get_tree().create_timer(0.7).timeout
+			print("[test] the knife from behind: %d of %d, dead %s" % [was - g.hp, was, g.dead])
+			player.take("ak")
+		Game.monsters.erase(g)
+		g.queue_free()
+		await _frames(40)
+	var g1 := _spawn_monster("husk", at)
+	g1.guard(at, 1.0)
+	g1.hear_shot(at + Vector3(0, 0, 40), Guns.loud("val"))
+	var silent: bool = g1.guarding()
+	g1.hear_shot(at + Vector3(0, 0, 40), Guns.loud("ak"))
+	print("[test] a shot 40 m off: the Val leaves it asleep %s, the AK wakes it %s" % [silent, not g1.guarding()])
+	Game.monsters.erase(g1)
+	g1.queue_free()
+	player.global_position = home
+	# the belt
+	Items.give("art:crystal", 2)
+	var one: bool = Items.wear_art("crystal")
+	var two: bool = Items.wear_art("crystal")
+	Game.upg["belt"] = 1
+	var three: bool = Items.wear_art("crystal")
+	var kg := Items.belt_kg()
+	Items.give("art:crystal", -2)
+	print("[test] the belt: first %s, no place for a second %s, with a container %s, +%d kg; sold: %s left" % [one, not two, three, kg, Game.belt.size()])
+	Game.upg["belt"] = 0
+	# a key on another key's place: they change over
+	var kept: Dictionary = Settings.keys.duplicate()
+	Settings.keys = {}
+	Settings.keys["medkit"] = KEY_X
+	Settings.keys["antirad"] = KEY_H
+	Settings.apply_keys()
+	print("[test] keys: H and X changed over: %s" % (Game.key_name("medkit") == "X" and Game.key_name("antirad") == "H"))
+	Settings.keys = kept
+	Settings.apply_keys()
+	# a broken save falls back on the one before
+	var real: String = menu.SAVE
+	menu.SAVE = "user://save_selftest.json"
+	menu.forget_save()
+	_write_save(JSON.stringify({"money": 1}))
+	_write_save(JSON.stringify({"money": 2}))
+	var whole = _read_save()
+	var f := FileAccess.open(menu.SAVE, FileAccess.WRITE)
+	f.store_string("{\"money\": 3, ")
+	f.close()
+	var spare = _read_save()
+	print("[test] saves: whole %s, broken falls back %s" % [whole is Dictionary and int(whole["money"]) == 2, spare is Dictionary and int(spare["money"]) == 1])
+	menu.forget_save()
+	menu.SAVE = real
+
 func _run_selftest() -> void:
 	Game.test_mode = true
 	started = true
@@ -2593,6 +2822,7 @@ func _run_selftest() -> void:
 		print("[test] climbing %.1f m: up to %.2f, then at z %.1f (%s)" % [high, top, player.global_position.z, "over" if player.global_position.z < 29.2 else "not over"])
 		block.free()
 	await _head_test()
+	await _new_systems_test()
 	# looting
 	for c in world.crates.slice(0, 4):
 		c.interact(player)

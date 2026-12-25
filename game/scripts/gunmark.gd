@@ -169,4 +169,4 @@ func _key_name(action := "medkit") -> String:
 		for e in InputMap.action_get_events(action):
 			if e is InputEventKey:
 				return OS.get_keycode_string(e.physical_keycode if e.physical_keycode else e.keycode)
-	return "H" if action == "medkit" else "X"
+	return Game.key_name(action).to_upper()

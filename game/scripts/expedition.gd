@@ -1270,7 +1270,7 @@ func missions() -> Array:
 		steps.append([tr("Get through %s") % tr(CP_NAMES[i]), _reached > i])
 	steps.append(["Reach the cooling tower", _arrived])
 	steps.append(["Find the Heart: use the dampener on it, or take it", false])
-	var pos := _heart_pos if _arrived else (CHECKPOINTS[_reached] if _reached < CHECKPOINTS.size() else TOWER)
+	var pos: Vector3 = _heart_pos if _arrived else (CHECKPOINTS[_reached] if _reached < CHECKPOINTS.size() else TOWER)
 	var step := ""
 	for st in steps:
 		if not st[1]:
@@ -1308,12 +1308,13 @@ func _take_pda(_who = null) -> void:
 			Voice.say(Game.player, "sasha", s, true, reveal, true, func() -> void: over[0] = true)
 			var t := 0.0
 			while not over[0] and t < 15.0:
-				t += get_process_delta_time()
+				if not get_tree().paused:
+					t += get_process_delta_time()
 				await get_tree().process_frame
-			await get_tree().create_timer(0.5).timeout
+			await get_tree().create_timer(0.5, false).timeout
 		else:
 			reveal.call()
-			await get_tree().create_timer(clampf(1.0 + s.length() * 0.03, 2.0, 4.2) * _scale()).timeout
+			await get_tree().create_timer(clampf(1.0 + s.length() * 0.03, 2.0, 4.2) * _scale(), false).timeout
 
 # ------------------------------------------------------------ the choice
 ## E was pressed on the Heart: let go in time and it is the dampener, hold it and you take the Heart.
@@ -1325,6 +1326,10 @@ func heart_press() -> void:
 
 func _tick_hold(delta: float) -> void:
 	if _state != "holding":
+		return
+	var p = Game.player
+	if p == null or p.dead or Vector2(p.global_position.x - _heart_pos.x, p.global_position.z - _heart_pos.z).length() > 7.0:
+		_let_go()                            # knocked out, or dragged away from it: that is no answer
 		return
 	if Input.is_action_pressed("interact"):
 		_hold += delta
@@ -1339,6 +1344,15 @@ func _tick_hold(delta: float) -> void:
 	else:
 		_state = "idle"
 		Game.notify.emit("You have no dampener. Hold E to take the Heart.")
+
+func _let_go() -> void:
+	if _state == "holding":
+		_state = "idle"
+		_flare = 0.0
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED:           # letting go of E in the menu is no choice either
+		_let_go()
 
 func _beat_sound(near_player: bool) -> void:
 	var name := "heart_pulse"
@@ -1378,9 +1392,9 @@ func _use_dampener() -> void:
 			m.lair = false
 			m._provoke()
 			m.fleeing = true
-	await get_tree().create_timer(3.4 * k).timeout
+	await get_tree().create_timer(3.4 * k, false).timeout
 	_heart.visible = false
-	await get_tree().create_timer(0.6 * k).timeout
+	await get_tree().create_timer(0.6 * k, false).timeout
 	get_parent().end_game("quiet")
 
 func _take_heart() -> void:
@@ -1394,7 +1408,7 @@ func _take_heart() -> void:
 	_heart_spot.collision_layer = 0
 	_calling = 8.0 * _scale()
 	_call_mutants()
-	await get_tree().create_timer(8.0 * _scale()).timeout
+	await get_tree().create_timer(8.0 * _scale(), false).timeout
 	get_parent().end_game("greed")
 
 ## Everything left on the map comes for the player.
@@ -1690,6 +1704,7 @@ func selftest() -> void:
 	print("[test] Heart prompt without a dampener: '%s'" % heart_prompt())
 	Game.loot["q:dampener"] = 1
 	print("[test] Heart prompt with one: '%s'; radiation place: %s" % [heart_prompt(), Game.places.get("trip_heart", {}).get("rad", 0.0)])
+	p.global_position = Vector3(_heart_pos.x + 3.2, _floor + 0.1, _heart_pos.z)
 	var flee0 := _mobs.filter(func(m) -> bool: return is_instance_valid(m) and m.fleeing).size()
 	heart_press()
 	await _wait(3)
@@ -1707,6 +1722,8 @@ func selftest() -> void:
 	for m in _mobs:
 		if is_instance_valid(m):
 			m.fleeing = false
+	p.global_position = Vector3(_heart_pos.x + 3.2, _floor + 0.1, _heart_pos.z)
+	p.health = 100.0
 	Input.action_press("interact")
 	heart_press()
 	while _state != "greed":

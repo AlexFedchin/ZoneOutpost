@@ -57,6 +57,14 @@ var _bolt_cd := 0.0
 var _drift := Vector3.ZERO   # a pull (a vortex) for this frame
 const BLOOM_MAX := 0.04
 const AIM_WALK := 2.1
+const SNEAK := 1.9
+const EYE := 1.65            # how high your eyes are, standing...
+const EYE_LOW := 1.02        # ...and crouching
+
+var low := 0.0               # how far down you are: 0 standing, 1 crouching
+var crouched := false        # you want to be down (or there is no room to stand up)
+var _cap: CapsuleShape3D
+var _cap_at: CollisionShape3D
 
 var _kg := 0.0                   # what you carry (Items.carried), rechecked now and then
 # the head as you walk (see _head): a few centimetres, under a degree, separate from the gun's bob
@@ -83,6 +91,8 @@ func _ready() -> void:
 	cs.shape = cap
 	cs.position.y = 0.9
 	add_child(cs)
+	_cap = cap
+	_cap_at = cs
 
 	cam = Camera3D.new()
 	cam.position.y = 1.65
@@ -100,13 +110,6 @@ func _ready() -> void:
 	dress()
 
 	take(first_gun())
-	var keys := {"bolt": KEY_G, "antirad": KEY_X, "map": KEY_M}
-	for a in keys:
-		if not InputMap.has_action(a):
-			InputMap.add_action(a)
-			var ev := InputEventKey.new()
-			ev.physical_keycode = keys[a]
-			InputMap.action_add_event(a, ev)
 
 ## The torch, as a real one throws it: a bright hot spot with a fairly sharp edge, inside a
 ## wide dim spill that sits a touch off-centre (a cheap reflector is never quite true),
@@ -144,7 +147,7 @@ static func make_flashlight() -> SpotLight3D:
 ## (Not mouse motion: what it says about Shift is only a copy.)
 func _input(e: InputEvent) -> void:
 	if (e is InputEventKey or e is InputEventMouseButton) and not e.shift_pressed and Input.is_action_pressed("sprint") \
-			and not (e is InputEventKey and e.physical_keycode == KEY_SHIFT) and not Game.test_mode:
+			and not (e is InputEventKey and e.physical_keycode == KEY_SHIFT) and not Game.test_mode and not Settings.keys.has("sprint"):
 		Input.action_release("sprint")
 		Blackbox.note("sprint_stuck", {"by": e.get_class()})
 
@@ -152,11 +155,13 @@ func _unhandled_input(e: InputEvent) -> void:
 	if dead or frozen or skinning:
 		return
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		var turn: float = SENS * Settings.mouse * cam.fov / 75.0
+		var turn: float = SENS * Settings.mouse * cam.fov / Settings.fov
 		rotate_y(-e.relative.x * turn)
-		cam.rotation.x = clampf(cam.rotation.x - e.relative.y * turn, -1.45, 1.45)
+		cam.rotation.x = clampf(cam.rotation.x - e.relative.y * turn * (-1.0 if Settings.invert else 1.0), -1.45, 1.45)
 	elif e is InputEventMouseButton and e.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and get_parent().started:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	elif e.is_action_pressed("crouch") and Settings.crouch_toggle:
+		crouched = not crouched
 	elif e.is_action_pressed("flashlight"):
 		flashlight.visible = not flashlight.visible
 		Sfx.play("torch", -8.0)
@@ -530,7 +535,7 @@ func error() -> float:
 	e += 0.011 * minf(Vector2(velocity.x, velocity.z).length() / WALK, 2.0)
 	if not is_on_floor():
 		e += 0.025
-	return (e + _bloom) * (1.0 - gun.ads)
+	return (e * lerpf(1.0, 0.65, low) + _bloom) * (1.0 - gun.ads)
 
 var _climb := 0.0                # seconds left of climbing over something
 var _climb_for := 1.0
@@ -583,6 +588,50 @@ func _vault(dir: Vector3) -> bool:
 		return true
 	return false
 
+## Down on your haunches or up again: slower, lower, quieter, steadier.
+func _crouch(delta: float) -> void:
+	if cinema or skinning or dead:
+		crouched = false
+	elif not Settings.crouch_toggle and not frozen:
+		crouched = Input.is_action_pressed("crouch")
+	var want := 1.0 if crouched else 0.0
+	if want < low and low > 0.9 and not _head_room():
+		want = 1.0                      # something over your head
+	low = move_toward(low, want, delta * 5.0)
+	var h := lerpf(1.8, 1.15, low)
+	if not is_equal_approx(_cap.height, h):
+		_cap.height = h
+		_cap_at.position.y = h * 0.5
+
+func _head_room() -> bool:
+	var ball := SphereShape3D.new()
+	ball.radius = 0.3
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = ball
+	q.transform.origin = global_position + Vector3(0, 1.48, 0)
+	q.collision_mask = Game.LAYER_WORLD
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+## How easily you are noticed: 1 walking upright, less crouched, still, or in the dark with the torch out; more when you run
+## or light yourself up at night.
+func visible_k() -> float:
+	var v := Vector2(velocity.x, velocity.z).length()
+	var k := lerpf(1.0, 0.5, low)
+	k *= 0.85 if v < 0.4 else (1.3 if v > 5.4 else 1.0)
+	if Game.is_night() or Game.indoors > 0.5:
+		k *= 1.35 if flashlight.visible else 0.75
+	k *= 1.0 - 0.25 * Game.mist
+	if Game.suit == "merc_hood":            # quiet cloth, dark colours
+		k *= 0.75
+	return k * (1.0 - Items.worn("brain") * 0.2)
+
+## How far off your steps are heard, metres.
+func noise() -> float:
+	var v := Vector2(velocity.x, velocity.z).length()
+	if v < 0.5:
+		return 0.0
+	return (13.0 if v > 5.4 else 7.0) * lerpf(1.0, 0.3, low) * (0.7 if Game.suit == "merc_hood" else 1.0) * (1.0 - 0.4 * Game.rain)
+
 ## Could you stand here?
 func _room_at(p: Vector3) -> bool:
 	var cap := CapsuleShape3D.new()
@@ -611,13 +660,16 @@ func _physics_process(delta: float) -> void:
 	if _kg_t <= 0.0:
 		_kg_t = 0.5
 		_kg = Items.carried()
-	var heavy := _kg > Items.CARRY_HEAVY
+	var heavy := _kg > Items.CARRY_HEAVY + Items.belt_kg()
 	if dead:
 		return
 	fire_cd = maxf(0.0, fire_cd - delta)
 	if _since > 0.15:
 		_bloom = move_toward(_bloom, 0.0, delta * 0.07)
+	_crouch(delta)
 	_healing(delta)
+	if Items.worn("thorns") > 0 and health < 100.0:
+		health = minf(100.0, health + 0.35 * Items.worn("thorns") * delta)
 	if eating > 0.0:
 		eating -= delta
 		health = minf(100.0, health + float(Items.HEALS["canned food"]) * minf(delta, eating + delta) / EAT_TIME)
@@ -641,8 +693,12 @@ func _physics_process(delta: float) -> void:
 	# no running with the gun at your eye. While you reload it is not there
 	var aiming := reloading <= 0.0 and gun.aim
 	var sprint := Input.is_action_pressed("sprint") and input.y < 0.0 and not aiming and not heavy
+	if sprint and low > 0.0 and _head_room():      # up and away
+		crouched = false
+	sprint = sprint and low < 0.5
 	var speed := SPRINT if sprint else (AIM_WALK if aiming else WALK)
-	speed *= 1.0 - 0.4 * clampf((_kg - Items.CARRY_EASY) / (Items.CARRY_SLOW - Items.CARRY_EASY), 0.0, 1.0)
+	speed = lerpf(speed, minf(speed, SNEAK), low)
+	speed *= 1.0 - 0.4 * clampf((_kg - Items.CARRY_EASY - Items.belt_kg()) / (Items.CARRY_SLOW - Items.CARRY_EASY), 0.0, 1.0)
 	var dir := (transform.basis * Vector3(input.x, 0, input.y)).normalized()
 	if cinema:
 		dir = Vector3(drive.x, 0, drive.z).normalized()
@@ -658,6 +714,9 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= 12.0 * delta
 	elif Input.is_action_just_pressed("jump") and not frozen and not heavy:
 		Sfx.play("cloth", -10.0)
+		crouched = false
+		if low > 0.5 and not _head_room():
+			return
 		if _vault(dir):
 			return
 		velocity.y = JUMP
@@ -680,6 +739,7 @@ func _physics_process(delta: float) -> void:
 	var moving := Vector2(velocity.x, velocity.z).length()
 	gun.animate(delta, moving, is_on_floor(), reloading > 0.0, reload_for, _empty if reloading > 0.0 else rounds() <= 0)
 	legs.walk = moving
+	legs.pose = "sneak" if low > 0.5 else "stand"
 	var through: bool = g().get("zoom", false) and gun.ads > 0.85
 	if through != _scoped:           # what you see is the scope, not the gun
 		_scoped = through
@@ -691,7 +751,7 @@ func _physics_process(delta: float) -> void:
 	var shake := _shake if Settings.motion else 0.0
 	_head(delta)
 	cam.rotation.z = sin(Time.get_ticks_msec() * 0.07) * shake * (0.012 + 0.008 * gun.ads) + gun.knife_lean() + head.z + (cine_head.z if cinema else 0.0)
-	cam.fov = lerpf(75.0, float(g().get("fov", 75.0)), smoothstep(0.0, 1.0, gun.ads)) + shake * 0.9 * (1.0 - 0.6 * gun.ads) + (rush * 5.0 if Settings.motion else 0.0)
+	cam.fov = lerpf(Settings.fov, minf(Settings.fov, float(g().get("fov", 75.0))), smoothstep(0.0, 1.0, gun.ads)) + shake * 0.9 * (1.0 - 0.6 * gun.ads) + (rush * 5.0 if Settings.motion else 0.0)
 
 	if not frozen and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		if skinning or healing:
@@ -786,6 +846,7 @@ func _fire() -> void:
 	if d.get("reload", "") != "break" and weapon != "nagant":
 		Sfx.later((0.6 if d.has("cycle") else 0.0) + randf_range(0.35, 0.5), "casing", -18.0)
 	Blackbox.count("shots")
+	Game.tally("shots")
 	# anywhere inside the crosshair, or exactly where the sights point
 	var off := Vector2.from_angle(randf() * TAU) * tan(error()) * sqrt(randf())
 	var from := cam.global_position
@@ -815,9 +876,12 @@ func _fire() -> void:
 		_bullet(from, dv, d, i, hurt_)
 	for m in hurt_:
 		Blackbox.count("hits")
+		Game.tally("hits")
 		m.hit(hurt_[m][0], self, hurt_[m][1], hurt_[m][2], hurt_[m][3])
 	if not d.get("quiet", false):
-		get_tree().call_group("monster", "hear_shot", global_position)
+		get_tree().call_group("monster", "hear_shot", global_position, Guns.loud(weapon))
+	else:
+		get_tree().call_group("monster", "hear_shot", global_position, 9.0)
 
 func _bullet(from: Vector3, dirv: Vector3, d: Dictionary, i: int, hurt_: Dictionary) -> void:
 	var skip: Array[RID] = [get_rid()]
@@ -870,7 +934,11 @@ func _stab(deep: bool) -> void:
 			var hit := get_world_3d().direct_space_state.intersect_ray(q)
 			if hit and hit.collider.is_in_group("monster"):
 				Sfx.at("stab", hit.position, 2.0, 6.0, 0.08)
-				hit.collider.hit(95.0 if deep else 45.0, self, hit.position, dv, 30.0 if deep else 15.0)
+				var blow := 95.0 if deep else 45.0
+				if hit.collider.has_method("unaware") and hit.collider.unaware():      # it never saw you: a throat, not a hide
+					blow *= 5.0 if deep else 3.0
+					Game.tally("sneaked")
+				hit.collider.hit(blow, self, hit.position, dv, 30.0 if deep else 15.0)
 				return
 	var w := _ray(1.7, Game.LAYER_WORLD)
 	if w:
@@ -902,7 +970,7 @@ func _skin_over() -> void:
 	cam.global_transform = here
 	cam.rotation = Vector3(clampf(cam.rotation.x, -1.2, 1.2), 0, 0)
 	_settle = create_tween()
-	_settle.tween_property(cam, "position", Vector3(0, 1.65, 0), 0.3).set_trans(Tween.TRANS_SINE)
+	_settle.tween_property(cam, "position", Vector3(0, EYE, 0), 0.3).set_trans(Tween.TRANS_SINE)
 	take(_skin_back)
 
 ## Feet: a step for every stride, and a thud when you land.
@@ -919,12 +987,12 @@ func _steps(delta: float) -> void:
 	var v := Vector2(velocity.x, velocity.z).length()
 	_stride += v * delta
 	var run := v > 5.4
-	if v > 0.8 and _stride > (2.35 if run else 1.75):
+	if v > 0.8 and _stride > (2.35 if run else lerpf(1.75, 1.2, low)):
 		_stride = 0.0
 		_foot = not _foot
 		_footprint()
 		what = Sfx.surface(global_position, shelter > 0)
-		Sfx.play(what, (-4.0 if run else -8.0) - (3.0 if what == "step_concrete" else 0.0), 0.08)
+		Sfx.play(what, (-4.0 if run else -8.0) - (3.0 if what == "step_concrete" else 0.0) - 9.0 * low, 0.08)
 		if what != "step_mud" and Game.wet > 0.5 and shelter <= 0:
 			Sfx.play("step_mud", -24.0, 0.15)      # the water in it
 		if run and randf() < 0.5:
@@ -951,7 +1019,7 @@ func _head(delta: float) -> void:
 	var want := clampf(v / WALK, 0.0, 1.0) if floor_ and v > 0.8 else 0.0
 	_bob_amt = move_toward(_bob_amt, want, dt * 4.0)
 	var k := smoothstep(WALK, SPRINT, v)
-	var ph := clampf(_stride / (2.35 if run else 1.75), 0.0, 1.0)
+	var ph := clampf(_stride / (2.35 if run else lerpf(1.75, 1.2, low)), 0.0, 1.0)
 	var calm := lerpf(1.0, 0.2, gun.ads)
 	var amt := _bob_amt * calm * (cine_bob if cinema else 1.0)
 	var side := sin(PI * ph) * (1.0 if _foot else -1.0)
@@ -968,7 +1036,7 @@ func _head(delta: float) -> void:
 		_dip_v = 0.0
 	head = head.lerp(to, clampf(dt * 30.0, 0.0, 1.0))
 	if skinning == null and not (_settle and _settle.is_running()):
-		cam.position = Vector3(head.x, (eye_h if cinema else 1.65) + head.y, 0.0) + (Vector3(cine_head.x, cine_head.y, 0.0) if cinema else Vector3.ZERO)
+		cam.position = Vector3(head.x, (eye_h if cinema else lerpf(EYE, EYE_LOW, smoothstep(0.0, 1.0, low))) + head.y, 0.0) + (Vector3(cine_head.x, cine_head.y, 0.0) if cinema else Vector3.ZERO)
 
 ## A boot print where the foot came down: in mud and soft earth, and on asphalt when wet.
 ## Not indoors, and not on what stands on the ground (a board, a kerb, a car).
@@ -1010,7 +1078,9 @@ func hurt(amount: float, by: String, from := Vector3.INF, quiet := false) -> voi
 		Sfx.play("hurt" if randf() < 0.5 else "hurtb", -6.0)
 		if amount > 3.0:
 			Sfx.play("claw", -8.0)
-	amount *= 1.0 - Items.guard()
+	amount *= (1.0 - Items.guard()) * Settings.hurt_k()
+	if by in Anomaly.NAMES.values():
+		amount *= 1.0 - Items.worn("cyan") * 0.25
 	health -= amount
 	hurt_flash = 0.35
 	if skinning and from != Vector3.INF:
@@ -1022,6 +1092,7 @@ func hurt(amount: float, by: String, from := Vector3.INF, quiet := false) -> voi
 	if health <= 0.0:
 		health = 0.0
 		dead = true
+		Game.tally("deaths")
 		var d := Blackbox.state()
 		d["by"] = by
 		Blackbox.note("death", d)
@@ -1039,7 +1110,9 @@ func respawn(at: Vector3) -> void:
 	healing = false
 	rush = 0.0
 	gun.swap(weapon)
-	cam.position = Vector3(0, 1.65, 0)
+	low = 0.0
+	crouched = false
+	cam.position = Vector3(0, EYE, 0)
 	cam.rotation = Vector3.ZERO
 	gun.visible = true
 	reloading = 0.0

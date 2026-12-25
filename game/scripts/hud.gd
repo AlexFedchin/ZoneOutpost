@@ -283,7 +283,7 @@ func update(p, info: Dictionary) -> void:
 		else:
 			var q := cam.unproject_position(at)
 			name_tape.say(tr(str(_who.npc_name)).to_upper())
-			role_tape.say(tr(str(_who.role)).to_upper() + (tr("    [E]  TALK") if f == _who else ""))
+			role_tape.say(tr(str(_who.role)).to_upper() + (Game.keyed(tr("    [E]  TALK")) if f == _who else ""))
 			var k := smoothstep(0.0, 1.0, _seen)
 			name_tape.position = q + Vector2(14.0 - (1.0 - k) * 22.0, -20)
 			role_tape.position = name_tape.position + Vector2(16, name_tape.size.y + 1)
@@ -308,7 +308,7 @@ func update(p, info: Dictionary) -> void:
 	var what: String = f.prompt() if f and not ("npc_name" in f) else ""
 	prompt.visible = what != ""
 	if what != "":
-		prompt.say("[E]  " + what.to_upper())
+		prompt.say(Game.keyed("[E]  ") + what.to_upper())
 		prompt.position = get_viewport().get_visible_rect().size * 0.5 + Vector2(-prompt.size.x * 0.5, 44)
 	for c in notes.get_children():
 		var age: float = c.get_meta("age") + delta
@@ -348,6 +348,41 @@ func note(t: String) -> void:
 	if notes.get_child_count() > 5:
 		notes.get_child(0).queue_free()
 
+## A small table at the top of the screen for a few seconds: [[what, how much], ...].
+func report(head: String, rows: Array) -> void:
+	var h := Holo.new()
+	_place(h, 0.5, 0.0, -230, 110, 460, 74.0 + rows.size() * 32.0)
+	_root.add_child(h)
+	var v := VBoxContainer.new()
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	v.offset_left = 26
+	v.offset_right = -26
+	v.offset_top = 14
+	var back := ColorRect.new()                 # the pane alone is too thin against a bright sky
+	back.color = Color(0.03, 0.02, 0.008, 0.72)
+	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.root.add_child(back)
+	h.root.add_child(v)
+	var top := PropUi.label(head, "stencil", 27, Holo.BRIGHT)
+	top.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(top)
+	for r in rows:
+		var line := HBoxContainer.new()
+		var a := PropUi.label(str(r[0]), "mono", 21, Color(Holo.TONE, 0.85))
+		a.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(a)
+		line.add_child(PropUi.label(str(r[1]), "mono", 21, Holo.BRIGHT))
+		v.add_child(line)
+	h.visible = false
+	h.show_it(true)
+	Sfx.ui("pda_on", -14.0)
+	await get_tree().create_timer(9.0, false).timeout
+	if is_instance_valid(h):
+		h.show_it(false)
+		await get_tree().create_timer(0.4, false).timeout
+		h.queue_free()
+
 func subtitle(who: String, t: String, radio: bool) -> void:
 	var l := RichTextLabel.new()
 	l.bbcode_enabled = true
@@ -358,7 +393,7 @@ func subtitle(who: String, t: String, radio: bool) -> void:
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var col := "#9fc7dd" if radio else "#f0c67e"
 	l.text = "[center][outline_size=8][outline_color=#000000dd][color=%s]%s%s:[/color] %s[/outline_color][/outline_size][/center]" % [col, Loc.line(who), (" " + tr("(radio)")) if radio else "", Loc.line(t)]
-	l.add_theme_font_size_override("normal_font_size", 24)
+	l.add_theme_font_size_override("normal_font_size", [19, 24, 31][Settings.subs])
 	l.set_meta("age", 0.0)
 	l.set_meta("life", clampf(3.0 + t.length() * 0.06, 4.0, 10.0))
 	subs.add_child(l)

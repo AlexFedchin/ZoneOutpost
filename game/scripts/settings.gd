@@ -15,10 +15,23 @@ var volume := 1.0
 var music := 0.8
 var mouse := 1.0
 var intro := true             # the opening film on a new game (intro.gd)
+var difficulty := 1           # 0 easy, 1 normal, 2 hard: see hurt_k(), tough_k(), many_k()
+var fov := 75.0               # degrees, from the hip
+var invert := false           # the mouse up looks down
+var crouch_toggle := false    # one press crouches, the next stands up; else hold the key
+var speech := 1.0             # how loud people talk
+var subs := 1                 # subtitles: 0 small, 1 normal, 2 large
+var cap := 0                  # frame limit: see CAPS
+var keys := {}                # action -> key, only those moved from Game.KEYS
+const CAPS := ["Screen", "60", "120", "None"]
+const LEVELS := ["Easy", "Normal", "Hard"]
+const KEPT := ["graphics", "fullscreen", "volume", "music", "mouse", "voices", "intro", "lang", "vignette", "distortion", "motion", "head_bob", "fps",
+	"difficulty", "fov", "invert", "crouch_toggle", "speech", "subs", "cap", "keys"]
 var lang := "ru"               # the game's language (loc.gd); Russian unless chosen otherwise
 var voices := false           # live voices: off, they do not fit next to the game on an 8 GB card
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	var c := ConfigFile.new()
 	if c.load(FILE) == OK:
 		for key in ["vignette", "distortion", "motion", "head_bob", "fps"]:
@@ -30,6 +43,22 @@ func _ready() -> void:
 		mouse = c.get_value("s", "mouse", mouse)
 		voices = c.get_value("s", "voices", voices)
 		intro = c.get_value("s", "intro", intro)
+		difficulty = clampi(c.get_value("s", "difficulty", difficulty), 0, 2)
+		fov = clampf(c.get_value("s", "fov", fov), 60.0, 100.0)
+		invert = c.get_value("s", "invert", invert)
+		crouch_toggle = c.get_value("s", "crouch_toggle", crouch_toggle)
+		speech = c.get_value("s", "speech", speech)
+		subs = clampi(c.get_value("s", "subs", subs), 0, 2)
+		cap = clampi(c.get_value("s", "cap", cap), 0, 3)
+		var ks = c.get_value("s", "keys", {})
+		keys = ks if ks is Dictionary else {}
+	if OS.get_cmdline_user_args().has("--no-autostart"):       # tests: always the game as it comes
+		difficulty = 1
+		fov = 75.0
+		cap = 0
+		keys = {}
+	apply_keys()
+	_apply_cap()
 	lang = Loc.lang
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--graphics="):
@@ -41,15 +70,63 @@ func _ready() -> void:
 	if fullscreen and DisplayServer.get_name() != "headless" and not OS.get_cmdline_user_args().has("--no-autostart"):
 		DisplayServer.window_set_mode.call_deferred(DisplayServer.WINDOW_MODE_FULLSCREEN)
 
+var _save_in := -1.0
+## A slider is being dragged: hear and see it now, write it down once it rests.
+func touch() -> void:
+	Sfx.apply_volumes()
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume, 0.0001)))
+	_save_in = 0.4
+
+func _process(delta: float) -> void:
+	if _save_in > 0.0:
+		_save_in -= delta
+		if _save_in <= 0.0:
+			save()
+
 func apply_and_save() -> void:
 	apply()
+	save()
+
+func save() -> void:
 	var c := ConfigFile.new()
-	for k in ["graphics", "fullscreen", "volume", "music", "mouse", "voices", "intro", "lang", "vignette", "distortion", "motion", "head_bob", "fps"]:
+	for k in KEPT:
 		c.set_value("s", k, get(k))
 	c.save(FILE)
 
+## How much harder a blow lands on you, how much tougher a mutant is, how many come at night.
+func hurt_k() -> float:
+	return [0.6, 1.0, 1.4][difficulty]
+func tough_k() -> float:
+	return [0.8, 1.0, 1.2][difficulty]
+func many_k() -> float:
+	return [0.75, 1.0, 1.25][difficulty]
+
+func apply_keys() -> void:
+	for a in Game.KEYS:
+		Game.bind(a, int(keys.get(a, Game.KEYS[a])))
+
+## Put `action` on `code`; whatever was there moves to the key it leaves.
+func rebind(action: String, code: int) -> void:
+	var was := int(keys.get(action, Game.KEYS[action]))
+	for a in Game.KEYS:
+		if a != action and int(keys.get(a, Game.KEYS[a])) == code:
+			keys[a] = was
+	keys[action] = code
+	for a in keys.keys():
+		if int(keys[a]) == int(Game.KEYS.get(a, -1)):
+			keys.erase(a)
+	apply_keys()
+	apply_and_save()
+
+func _apply_cap() -> void:
+	if DisplayServer.get_name() == "headless" or OS.get_cmdline_user_args().has("--no-autostart"):
+		return
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if cap == 0 else DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = [0, 60, 120, 0][cap]
+
 func apply() -> void:
 	Loc.set_lang(lang)
+	_apply_cap()
 	Sfx.apply_volumes()
 	Voice.set_live(voices)
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(volume, 0.0001)))

@@ -233,6 +233,10 @@ func _fail(u: Dictionary) -> void:
 
 func _process(_dt: float) -> void:
 	for u in _utts.duplicate():
+		if not is_instance_valid(u["npc"]):         # whoever was speaking is gone (back to the menu, a new scene)
+			u["dead"] = true
+			_utts.erase(u)
+			continue
 		if not u["started"] and (Time.get_ticks_msec() - int(u["t0"])) / 1000.0 > FIRST_TIMEOUT:
 			print("[voice] too slow, showing subtitle only")
 			_fail(u)

@@ -20,7 +20,7 @@ const BLOW := {"dog": BITES, "tushkano": BITES,
 	"husk": [["zombie-scratch", 0.0, 0.5, 1.75, 0.0]], "brute": [["two-handed-overhead-slam", 0.0, 0.55, 9.0, 0.0]],
 	"bloodsucker": [["zombie-scratch", 0.0, 0.5, 1.75, 0.0], ["two-handed-overhead-slam", 0.0, 0.55, 9.0, 0.0]]}
 const CLOAK_NEAR := 4.0          # the bloodsucker shows itself this close to its prey
-const GUARD_WAKE := 25.0         # a guard notices you this close
+const GUARD_WAKE := 28.0         # a guard sees you this far off, if you walk upright in front of it (player.gd visible_k)
 const GAP := 0.95                # nothing stands closer to you than this
 
 var kind := "husk"
@@ -44,6 +44,7 @@ var _hit_snd := 0.0
 var _bled := Vector3.INF          # where it last dripped
 var _blow := ""                 # the attack it is making, or made last
 var _lunge: Tween
+var _flank := randf_range(0.5, 1.15) * (1.0 if randf() < 0.5 else -1.0)      # a dog's side of approach, radians
 var _whole := 1.0               # its health when unhurt
 var _retarget := randf() * 0.6
 var _repath := randf() * 0.5     # seconds until the route is worked out again (it is expensive)
@@ -67,6 +68,7 @@ var _apart := Vector3.ZERO       # away from the others
 var _apart_cd := randf() * 0.2
 var _guard_at := Vector3.INF     # a guard stays near here until something comes
 var _guard_r := 8.0
+var _home := Vector3.INF         # where it kept guard: it goes back there when it has lost you
 var _guard_goal := Vector3.INF
 var _guard_t := 0.0
 var _reveal := 0.0               # seconds the bloodsucker stays visible after a hit
@@ -81,7 +83,7 @@ var _skin: Array[MeshInstance3D] = []
 func setup(k: String) -> void:
 	kind = k
 	var d: Dictionary = KINDS[k]
-	hp = d["hp"] * (1.0 + 0.12 * (Game.day - 1))
+	hp = d["hp"] * (1.0 + 0.12 * mini(Game.day - 1, 25)) * Settings.tough_k()
 	_whole = hp
 	speed = d["speed"]
 	dmg = d["dmg"]
@@ -127,8 +129,28 @@ func _ready() -> void:
 	if kind == "bloodsucker":
 		_make_cloak()
 
-func hear_shot(_at: Vector3) -> void:
-	pass
+var alert := 0.0                 # a guard's suspicion: 0 nothing, 1 it has seen you (radar.gd shows it)
+var _heard := Vector3.INF        # a shot rang out there: go and see
+var _heard_t := 0.0
+var _sees := false
+var _look_t := randf() * 0.25
+
+## A shot at `at` that carries `loud` metres. A guard goes for whoever fired; one that hunts for nobody goes to look.
+func hear_shot(at: Vector3, loud := 60.0) -> void:
+	if dead or fleeing:
+		return
+	var d := global_position.distance_to(at)
+	if d > loud or absf(at.y - global_position.y) > 9.0 and d > 15.0:
+		return
+	if _guard_at != Vector3.INF:
+		_provoke()
+	if target == null:
+		_heard = at
+		_heard_t = 14.0
+
+## On guard and not yet on to you.
+func unaware() -> bool:
+	return _guard_at != Vector3.INF and alert < 0.75
 
 ## `shove`: how hard the shot pushes, in newton-seconds (guns.gd); if not given, it goes by the damage.
 func hit(amount: float, by: Node, at := Vector3.INF, dir := Vector3.ZERO, shove := -1.0) -> void:
@@ -179,6 +201,7 @@ func hit(amount: float, by: Node, at := Vector3.INF, dir := Vector3.ZERO, shove 
 			Sfx.ui("hit_mark", -15.0 if hp > 0.0 else -10.0)
 		if head:
 			Blackbox.count("headshots")
+			Game.tally("heads")
 	if hp <= 0.0:
 		_die(by, dir, at, shove)
 
@@ -202,6 +225,8 @@ func _die(by: Node, dir := Vector3.ZERO, at := Vector3.INF, shove := 0.0) -> voi
 	collision_layer = 0
 	if by == Game.player:
 		Game.kills_tonight += 1
+		Game.tally("kills")
+		Game.tally("kill_" + kind)
 		Game.total_kills += 1
 		get_parent().on_player_kill(self)
 	elif by and "npc_name" in by:
@@ -423,9 +448,23 @@ func _physics_process(delta: float) -> void:
 			_pick_target()
 		if target and is_instance_valid(target) and not ("dead" in target and target.dead) and not ("alive" in target and not target.alive) and (target.global_position.y > -1.5 or door_down()):
 			goal = target.global_position
+			if kind == "dog":                        # a pack doesn't come down one line: each from its own side
+				var d2 := global_position.distance_to(goal)
+				if d2 > 8.0 and d2 < 40.0:
+					var side := (global_position - goal) * Vector3(1, 0, 1)
+					goal += side.normalized().rotated(Vector3.UP, _flank) * minf(d2 * 0.45, 9.0)
 		else:
 			target = null
 			goal = _door() + _spot * 0.6
+			if _heard_t > 0.0:                       # towards the shot
+				_heard_t -= delta
+				goal = _heard
+				if global_position.distance_to(_heard) < 4.0:
+					_heard_t = 0.0
+			elif lair and _home != Vector3.INF:      # nothing to do with the outpost: home again
+				goal = _home + _spot
+				if global_position.distance_to(_home) < maxf(_guard_r, 4.0):
+					guard(_home, _guard_r)
 	_repath -= delta
 	var off := goal.distance_to(_goal)
 	if _goal == Vector3.INF or _repath <= 0.0 and off > 0.7:
@@ -483,7 +522,7 @@ func _physics_process(delta: float) -> void:
 		velocity = still
 	elif not fleeing and target == null and _guard_at != Vector3.INF and dist_goal < 4.0:
 		velocity = still               # a guard idling by its post
-	elif not fleeing and target == null and dist_goal < 2.2 and not door_down():
+	elif not fleeing and target == null and not lair and dist_goal < 2.2 and not door_down():
 		velocity = still                # at the bunker door, with nobody to go for: tear at it
 		if _attack_cd <= 0.0:
 			_attack_cd = 1.4
@@ -621,11 +660,13 @@ func _bite() -> void:
 ## player or a stalker comes within 25 m or somebody shoots it. Then fight as usual.
 func guard(at: Vector3, r: float) -> void:
 	_guard_at = at
+	_home = at
 	_guard_r = r
 	_guard_goal = at
 	_guard_t = randf_range(1.0, 4.0)
 	lair = true
 	fleeing = false
+	alert = 0.0
 
 func guarding() -> bool:
 	return _guard_at != Vector3.INF
@@ -634,14 +675,17 @@ func guarding() -> bool:
 func _provoke() -> void:
 	if _guard_at != Vector3.INF:
 		_guard_at = Vector3.INF
+		alert = 1.0
 		_retarget = 0.0
 		_growl_cd = 0.0
 
 func _guard_think() -> void:
+	if _suspect(get_physics_process_delta_time()):
+		return
 	if _retarget <= 0.0:                 # (counted down in _physics_process)
 		_retarget = 0.5
 		var p := Game.player
-		if p and not p.dead and global_position.distance_to(p.global_position) < GUARD_WAKE:
+		if p and not p.dead and not p.has_method("visible_k") and global_position.distance_to(p.global_position) < GUARD_WAKE:
 			_provoke()
 			return
 		for n in Game.npcs:
@@ -653,6 +697,39 @@ func _guard_think() -> void:
 		_guard_t = randf_range(5.0, 12.0)
 		var a := randf() * TAU
 		_guard_goal = _guard_at + Vector3(cos(a), 0, sin(a)) * randf_range(0.0, _guard_r)
+
+## Does it notice you? It sees well ahead and badly behind, not through walls, and hears your steps. The closer you
+## are the quicker; while it makes up its mind it stands and looks your way. True once it is after you.
+func _suspect(delta: float) -> bool:
+	var p := Game.player
+	if p == null or p.dead or not p.has_method("visible_k"):
+		return false
+	var to: Vector3 = p.global_position - global_position
+	var d := to.length()
+	_look_t -= delta
+	if _look_t <= 0.0:
+		_look_t = 0.25
+		_sees = false
+		if d < GUARD_WAKE * 1.4:
+			var eye := global_position + Vector3(0, 0.8 if rig is Beast else 1.5, 0)
+			var q := PhysicsRayQueryParameters3D.create(eye, p.cam.global_position - Vector3(0, 0.15, 0), Game.LAYER_WORLD)
+			_sees = get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+	var ahead := smoothstep(-0.3, 0.5, (-global_basis.z).dot(to / maxf(d, 0.01)))
+	var sight: float = GUARD_WAKE * p.visible_k() * lerpf(0.1, 1.0, ahead) if _sees else 0.0
+	var reach := maxf(sight, p.noise())
+	if d < reach:
+		alert += delta * lerpf(0.55, 3.5, clampf(1.0 - d / reach, 0.0, 1.0))
+	else:
+		alert = maxf(0.0, alert - delta * 0.25)
+	if alert >= 1.0:
+		_voice("attack", 4.0)
+		_provoke()
+		return true
+	if alert > 0.3:                          # something over there...
+		_guard_goal = global_position
+		_guard_t = maxf(_guard_t, 2.0)
+		rotation.y = lerp_angle(rotation.y, atan2(-to.x, -to.z), clampf(delta * 2.5, 0.0, 1.0))
+	return false
 
 # ------------------------------------------------------------ the bloodsucker
 ## A refracting shimmer over the whole body, shown when it is stalking.

@@ -64,7 +64,12 @@ func interact(_player) -> void:
 					got.append("%d x %s" % [take, Items.title("ammo:" + cal)])
 			"gun":
 				var gid := "gun:" + str(c["id"])
-				if Game.guns.has(str(c["id"])):
+				if Game.guns.has(str(c["id"])):       # you have one: take the rounds out of it
+					var cal2: String = Guns.of(str(c["id"]))["cal"]
+					var n2 := Bag.room("ammo:" + cal2, Guns.mag(str(c["id"])))
+					if n2 > 0:
+						Items.give("ammo:" + cal2, n2)
+						got.append("%d x %s" % [n2, Items.title("ammo:" + cal2)])
 					continue
 				if Bag.room(gid, 1) < 1:
 					left.append(c)

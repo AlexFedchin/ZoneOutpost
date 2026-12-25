@@ -133,6 +133,8 @@ func add_offer(j: Dictionary, story := true) -> Dictionary:
 	_n += 1
 	j["id"] = str(j.get("id", "j%d" % _n))
 	j["story"] = story
+	if story:
+		_hand_over(j)
 	j["state"] = "offered"
 	j["to"] = str(j.get("to", j["giver"]))
 	if not j.has("reward"):
@@ -220,7 +222,7 @@ func _b_art(vid: String) -> Dictionary:
 		return {}
 	var a: String = Items.ARTS.keys().pick_random()
 	var need := {"art:" + a: 1}
-	var j := _job(vid, "fetch", vid + ".art", {"what": Items.title("art:" + a).to_lower()})
+	var j := _job(vid, "fetch", vid + ".art", {"what": str(Items.ARTS[a][0]).to_lower()})
 	j["need"] = need
 	j["reward"] = {"money": int(roundf(Items.price("art:" + a, true) * 1.5 / 10.0)) * 10, "items": {}}
 	return j
@@ -320,7 +322,7 @@ func _aloud(need: Dictionary) -> String:
 		elif k == "art:*":
 			out.append("%s artifacts of any kind" % NUMBERS[n])
 		else:
-			out.append(Items.title(k).to_lower())
+			out.append((str(Items.ARTS[Items.rest(k)][0]) if Items.kind(k) == "art" else k).to_lower())      # in English: the whole line is translated at once
 	return ", ".join(out)
 
 func _have(need: Dictionary) -> bool:
@@ -440,7 +442,7 @@ func seed_crates(j: Dictionary) -> void:
 	for k in j.get("need", {}):
 		if not Items.THINGS.has(k):
 			continue
-		var want := int(j["need"][k]) - _count(k)
+		var want := int(j["need"][k]) - _count(k) - int(Game.stash.get(k, 0))
 		for c in _crates():
 			if _holds(c, k):
 				for x in c.contents:
@@ -545,6 +547,30 @@ func _sync() -> void:
 	Game.story["tasks"] = "; ".join(ts)
 
 # ------------------------------------------------------------------ dialogue
+## Whoever died for good leaves their part in the story to the next one: the work must go on.
+func stand_in(vid: String) -> String:
+	var n = _npc(vid)
+	if n == null or n.alive:
+		return vid
+	for v in ["belov", "vera", "grisha", "tolik", "kuzmich"]:
+		var o = _npc(v)
+		if o and o.alive:
+			return v
+	return vid
+
+func _hand_over(j: Dictionary) -> void:
+	for k in ["giver", "to"]:
+		if j.has(k) and stand_in(str(j[k])) != str(j[k]):
+			j[k] = stand_in(str(j[k]))
+			j.erase("offer_step")            # (it names the dead)
+
+## Somebody died: their story jobs and the ones to be reported to them pass on, their offers are gone.
+func reassign() -> void:
+	offers = offers.filter(func(j): return j.get("story", false) or stand_in(str(j["giver"])) == str(j["giver"]))
+	for j in offers + active:
+		_hand_over(j)
+	_sync()
+
 func _npc(vid: String):
 	for n in Game.npcs:
 		if is_instance_valid(n) and n.voice_id == vid:
@@ -676,6 +702,7 @@ func hand_in(j: Dictionary) -> String:
 	active.erase(j)
 	_drop(str(j["id"]))
 	Game.jobs_done += 1
+	Game.tally("jobs")
 	Game.log_event("Newbie finished the job \"%s\" for %s." % [j["title"], NAMES[j["giver"]]])
 	_sync()
 	var line := str(j.get("done", ""))
@@ -836,7 +863,7 @@ func load_state(d: Dictionary) -> void:
 		if str(j["kind"]) == "fetch" and j.get("story", false):
 			seed_crates.call_deferred(j)
 		j["spawned"] = false
-	_sync()
+	reassign()
 
 ## Jobs after a trip through JSON: whole numbers come back as floats.
 func _clean(list: Array) -> Array:

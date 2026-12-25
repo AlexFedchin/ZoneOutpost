@@ -194,6 +194,7 @@ func _build_trade(cols: Control) -> void:
 	var me := _panel("Newbie", 1.15, true)
 	_labels["money"] = me[2]
 	_list(me[1], "mine")
+	me[1].add_child(_button("OFFER ALL MUTANT PARTS", 18, offer_parts))
 	cols.add_child(me[0])
 	var mid := VBoxContainer.new()
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -267,6 +268,11 @@ func _build_bag(cols: Control) -> void:
 	sb.bag = self
 	sb.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	worn[1].add_child(sb)
+	worn[1].add_child(PropUi.label(tr("On the belt"), "stencil", 20, DIM))
+	var bb := BeltBox.new()
+	bb.bag = self
+	worn[1].add_child(bb)
+	_labels["belt"] = bb
 	cols.add_child(worn[0])
 	_labels["suit"] = sb
 	var me := _panel("Backpack", 1.0, true)
@@ -280,6 +286,7 @@ func _build_stash(cols: Control) -> void:
 	_face(me[1], "face_player")
 	_labels["money"] = me[2]
 	_list(me[1], "mine")
+	me[1].add_child(_button("PUT AWAY EVERYTHING FOR SALE", 18, put_away))
 	cols.add_child(me[0])
 	var box := _panel("The stash", 1.0)
 	_labels["his money"] = box[2]
@@ -407,6 +414,7 @@ func _fill() -> void:
 			if c is SlotBox or c is PickBox:
 				c.queue_redraw()
 		_labels["suit"].queue_redraw()
+		_labels["belt"].queue_redraw()
 	point("")
 
 ## "kg carried / 60", amber past 30, red past 50.
@@ -434,6 +442,9 @@ func _why_not() -> String:
 		after -= Items.weight(id) * int(give[id])
 	if after > Items.CARRY_MAX and after > Items.carried():
 		return tr("Too heavy to carry")
+	for id in take:
+		if Items.kind(id) == "gun" and Game.guns.has(Items.rest(id)):
+			return tr("You already carry one of those")
 	var diff := Items.worth(take, false) - Items.worth(give, true)
 	if diff > Game.money:
 		return tr("You are %s short") % Credit.text(diff - Game.money)
@@ -458,6 +469,34 @@ func move(id: String, key: String, n: int) -> void:
 		pile.erase(id)
 	Sfx.ui({"ammo": "get_ammo", "gun": "gun_up"}.get(Items.kind(id), "get_item"), -13.0)
 	_fill()
+
+## Every mutant part you carry onto the table.
+func offer_parts() -> void:
+	for id in _piles("mine"):
+		if Items.kind(id) == "part" and not _wanted_for_job(id):
+			move(id, "mine", 9999)
+
+## Parts, finds and spare artifacts into the locker; what you use, wear or owe somebody stays.
+func put_away() -> void:
+	for id in _piles("mine"):
+		if Items.HEALS.has(id) or Items.RADS.has(id) or _wanted_for_job(id):
+			continue
+		if Items.kind(id) in ["part", "thing"]:
+			_stash_move(id, "mine", 9999)
+		elif Items.kind(id) == "art":
+			_stash_move(id, "mine", Items.count(id) - Items.worn(Items.rest(id)))
+
+## Somebody is waiting for this.
+func _wanted_for_job(id: String) -> bool:
+	var feats = get_tree().current_scene.get("features")
+	var jobs = feats.get("Jobs") if feats is Dictionary else null
+	if jobs == null:
+		return false
+	for j in jobs.active:
+		var need: Dictionary = j.get("need", {})
+		if need.has(id) or Items.kind(id) == "art" and need.has("art:*"):
+			return true
+	return false
 
 ## The stash: a click or a drag puts it on the other side at once.
 func _stash_move(id: String, key: String, n: int) -> void:
@@ -484,6 +523,8 @@ func _stash_move(id: String, key: String, n: int) -> void:
 		var found := Game.artifacts_found           # (taking one back is not finding it)
 		Items.give(id, n)
 		Game.artifacts_found = found
+		if Items.kind(id) == "gun":
+			Game.guns[Items.rest(id)] = 0           # its rounds stayed with you when you put it away
 		Game.stash[id] = int(Game.stash.get(id, 0)) - n
 		if Game.stash[id] <= 0:
 			Game.stash.erase(id)
@@ -538,6 +579,12 @@ func use(id: String, second: bool) -> void:
 		equip(Items.rest(id), 1 if second else 0)
 	elif Items.kind(id) == "suit":
 		wear(Items.rest(id))
+	elif Items.kind(id) == "art":
+		if Items.wear_art(Items.rest(id)):
+			Sfx.ui("cloth", -10.0)
+		else:
+			Game.notify.emit("No free place on the belt")
+			Sfx.ui("pda_deny", -12.0)
 	elif (Items.HEALS.has(id) or Items.RADS.has(id)) and second:
 		choose(id)
 	elif Items.HEALS.has(id):
@@ -624,7 +671,7 @@ func point(id: String) -> void:
 		_info.remove_child(c)
 		c.queue_free()
 	if id == "":
-		var hint := tr("Click puts one thing (or one box of rounds) on the other side; Shift + click moves all of it. You can also drag.\nNo one touches what is in here but you. Story things can't be left.") if stashing else tr("Click puts one thing (or one box of rounds) on the table; Shift + click puts all of it. You can also drag.\nHe buys guns and rounds for about half of what he asks. Mutant parts he takes at full price.") if trading else tr("Left click a rifle: it becomes your main gun, the one every other is weighed against. Right click: your second. A pistol goes in place 3. Click a suit to put it on; click the one you wear to take it off. Or drag.\nIn the field: 1, 2, 3, the knife on 4, Q or the wheel to change over. Click a medkit, food, an anti-rad or vodka to use it; right click it to put it on H or X.")
+		var hint := tr("Click puts one thing (or one box of rounds) on the other side; Shift + click moves all of it. You can also drag.\nNo one touches what is in here but you. Story things can't be left.") if stashing else tr("Click puts one thing (or one box of rounds) on the table; Shift + click puts all of it. You can also drag.\nHe buys guns and rounds for about half of what he asks. Mutant parts he takes at full price.") if trading else tr("Left click a rifle: it becomes your main gun, the one every other is weighed against. Right click: your second. A pistol goes in place 3. Click a suit to put it on; click the one you wear to take it off. Or drag.\nIn the field: 1, 2, 3, the knife on 4, Q or the wheel to change over. Click a medkit, food, an anti-rad or vodka to use it; right click it to put it on H or X. Click an artifact to wear it on your belt.")
 		var l := PropUi.label(hint, "mono", 21, DIM, 100)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -668,7 +715,7 @@ func point(id: String) -> void:
 		if main != "" and main != name:             # weighed against your main gun
 			bars.base = stats(main)
 			bars.base_name = Guns.title(main)
-		bars.foot = "%s    %s%s" % [g["cal"], tr("holds %d") % Guns.mag(name), "    " + tr("silent") if g.get("quiet", false) else ""]
+		bars.foot = "%s    %s%s" % [tr(g["cal"]), tr("holds %d") % Guns.mag(name), "    " + tr("silent") if g.get("quiet", false) else ""]
 		_info.add_child(bars)
 	elif Items.kind(id) == "suit":
 		var k := Items.rest(id)
@@ -832,7 +879,9 @@ class Cell extends Control:
 		else:
 			draw_multiline_string(f, Vector2(6, 26), Items.title(id), HORIZONTAL_ALIGNMENT_CENTER, size.x - 12, 16, 3, Bag.BONE)
 		if kind == "ammo":
-			_small(Items.rest(id), Vector2(6, 17), Bag.BONE, 15)
+			_small(tr(Items.rest(id)), Vector2(6, 17), Bag.BONE, 15)
+		if kind == "art" and key == "mine" and Items.worn(Items.rest(id)) > 0:
+			_small(tr("WORN"), Vector2(6, 16), PropUi.AMBER, 14, "sign")
 		if kind == "gun" and key == "mine" and Items.rest(id) in Game.slots:
 			draw_rect(Rect2(1, 1, 56, 20), Color("45341c"))
 			_small(tr("EQP %d") % (Game.slots.find(Items.rest(id)) + 1), Vector2(6, 16), PropUi.AMBER, 14, "sign")
@@ -923,6 +972,49 @@ class SuitBox extends Control:
 			draw_rect(Rect2(14, by + 8, size.x - 28, 9), Color(0, 0, 0, 0.6))
 			draw_rect(Rect2(15, by + 9, (size.x - 30) * v, 7), Color(Bag.GOOD, 0.85))
 
+## The artifacts on your belt. Click one to take it off; places without a container are barred.
+class BeltBox extends Control:
+	var bag: Bag
+	func _init() -> void:
+		custom_minimum_size.y = 74
+	func _cell(i: int) -> Rect2:
+		var w := (size.x - 12.0) / 3.0
+		return Rect2(i * (w + 6.0), 0, w, size.y)
+	func _at(p: Vector2) -> int:
+		for i in 3:
+			if _cell(i).has_point(p):
+				return i
+		return -1
+	func _gui_input(e: InputEvent) -> void:
+		var i := _at(e.position) if e is InputEventMouse else -1
+		if i < 0 or i >= Game.belt.size():
+			return
+		if e is InputEventMouseButton and not e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			accept_event()
+			Game.belt.remove_at(i)
+			Sfx.ui("cloth", -12.0)
+			bag._fill.call_deferred()
+		elif e is InputEventMouseMotion:
+			bag.point("art:" + Game.belt[i])
+	func _can_drop_data(_p: Vector2, d) -> bool:
+		return typeof(d) == TYPE_DICTIONARY and d.get("key", "") == "mine" and Items.kind(d["id"]) == "art" and Game.belt.size() < Items.belt_size()
+	func _drop_data(_p: Vector2, d) -> void:
+		bag.use.call_deferred(d["id"], false)
+	func _draw() -> void:
+		for i in 3:
+			var r := _cell(i)
+			var open := i < Items.belt_size()
+			draw_rect(r, Color(0.08, 0.14, 0.15, 0.9) if open else Color(0, 0, 0, 0.35))
+			draw_rect(r.grow(-1.0), PropUi.AMBER if i < Game.belt.size() else Color(Bag.METAL, 0.35 if open else 0.15), false, 2.0)
+			if not open:
+				draw_line(r.position + Vector2(8, 8), r.end - Vector2(8, 8), Color(Bag.METAL, 0.18), 2.0, true)
+				draw_line(Vector2(r.end.x - 8, r.position.y + 8), Vector2(r.position.x + 8, r.end.y - 8), Color(Bag.METAL, 0.18), 2.0, true)
+			elif i < Game.belt.size():
+				var t := Bag.icon("art:" + Game.belt[i])
+				if t:
+					var k := minf((r.size.x - 10.0) / t.get_size().x, (r.size.y - 10.0) / t.get_size().y)
+					draw_texture_rect(t, Rect2(r.get_center() - t.get_size() * k * 0.5, t.get_size() * k), false)
+
 ## What H (or X) uses: two choices side by side, the chosen one lit. Click to choose.
 class PickBox extends Control:
 	var bag: Bag
@@ -942,7 +1034,7 @@ class PickBox extends Control:
 		var f := PropUi.font("mono")
 		var chosen: String = Game.heal_pick if heal else Game.rad_pick
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.11, 0.105, 0.09, 0.9))
-		var key := "H" if heal else "X"
+		var key := Game.key_name("medkit" if heal else "antirad")
 		var kr := Rect2(8, size.y * 0.5 - 15, 30, 30)
 		draw_rect(kr, PropUi.AMBER, false, 2.0)
 		draw_string(f, kr.position + Vector2(0, 22), key, HORIZONTAL_ALIGNMENT_CENTER, 30, 21, PropUi.AMBER)
@@ -971,22 +1063,22 @@ class Bars extends Control:
 	var foot := ""
 	func _draw() -> void:
 		var f := PropUi.font("mono")
-		var full := size.x - 152.0
+		var full := size.x - 184.0
 		for i in rows.size():
 			var y := 20.0 + i * 25.0
 			var v := float(rows[i][1])
 			draw_string(f, Vector2(0, y), tr(rows[i][0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Bag.DIM)
-			draw_rect(Rect2(140, y - 13, size.x - 150, 13), Color(0, 0, 0, 0.6))
+			draw_rect(Rect2(172, y - 13, size.x - 182, 13), Color(0, 0, 0, 0.6))
 			if base.is_empty():
-				draw_rect(Rect2(141, y - 12, full * v, 11), Color(Bag.GOOD, 0.85))
+				draw_rect(Rect2(173, y - 12, full * v, 11), Color(Bag.GOOD, 0.85))
 				continue
 			var b := float(base[i][1])
-			draw_rect(Rect2(141, y - 12, full * minf(v, b), 11), Color(Bag.GOOD, 0.55))
+			draw_rect(Rect2(173, y - 12, full * minf(v, b), 11), Color(Bag.GOOD, 0.55))
 			if v > b + 0.005:                  # better than yours
-				draw_rect(Rect2(141 + full * b, y - 12, full * (v - b), 11), Bag.GOOD)
+				draw_rect(Rect2(173 + full * b, y - 12, full * (v - b), 11), Bag.GOOD)
 			elif b > v + 0.005:                # worse: what you would lose
-				draw_rect(Rect2(141 + full * v, y - 12, full * (b - v), 11), Color(Bag.BAD, 0.6))
-			var mx := 141.0 + full * b         # your main gun's mark
+				draw_rect(Rect2(173 + full * v, y - 12, full * (b - v), 11), Color(Bag.BAD, 0.6))
+			var mx := 173.0 + full * b         # your main gun's mark
 			draw_rect(Rect2(mx - 1.5, y - 16, 3, 19), PropUi.AMBER)
 		if not base.is_empty():
 			draw_rect(Rect2(0, 103, 3, 14), PropUi.AMBER)

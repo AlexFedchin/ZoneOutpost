@@ -106,13 +106,23 @@ func _draw() -> void:
 			near_a = a
 		var s := lerpf(8.0, 3.5, clampf(d / 80.0, 0.0, 1.0)) * (1.5 if m.kind == "brute" else 1.0)
 		var c := Color(RED, lerpf(1.0, 0.65, clampf(d / 100.0, 0.0, 1.0)))
+		var calm: bool = m.guarding()              # it doesn't know of you yet: hollow, and it fills as it grows suspicious
+		if calm:
+			c = Color(PropUi.AMBER.lerp(RED, m.alert), c.a)
 		var x := _x(a)
 		var o := Vector2(x, y + 22.0)
 		if absf(a) > SPAN:            # off the strip: an arrow at its end
 			var g := signf(a)
 			draw_colored_polygon(PackedVector2Array([o + Vector2(g * 14, 0), o + Vector2(0, -7), o + Vector2(0, 7)]), c)
 		else:
-			draw_colored_polygon(PackedVector2Array([o + Vector2(0, -s * 1.3), o + Vector2(s, 0), o + Vector2(0, s * 1.3), o + Vector2(-s, 0)]), c)
+			var dia := PackedVector2Array([o + Vector2(0, -s * 1.3), o + Vector2(s, 0), o + Vector2(0, s * 1.3), o + Vector2(-s, 0)])
+			if calm:
+				dia.append(dia[0])
+				draw_polyline(dia, c, 1.6, true)
+				if m.alert > 0.05:
+					draw_circle(o, s * 0.75 * m.alert, c)
+			else:
+				draw_colored_polygon(dia, c)
 		# close, and out of sight
 		if d < 16.0 and absf(a) > 0.75:
 			var w := lerpf(0.34, 0.12, d / 16.0)

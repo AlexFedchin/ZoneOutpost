@@ -338,7 +338,7 @@ func shoot(by: Node, dir: Vector3) -> void:
 		from = hit.position + dir * 0.05
 	if shots % 2 == 0:
 		Fx.now.tracer(muzzle_pos(), end, 1.0)
-	get_tree().call_group("monster", "hear_shot", global_position)
+	get_tree().call_group("monster", "hear_shot", global_position, 90.0)
 
 # ------------------------------------------------------------ what you see
 func _make_ui() -> void:

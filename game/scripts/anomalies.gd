@@ -282,6 +282,7 @@ func take(a: Art) -> void:
 		Game.notify.emit("Too heavy. Leave something.")
 		return
 	Items.give("art:" + a.id)
+	Game.tally("arts")
 	Sfx.at("get_item", a.global_position, -2.0, 6.0)
 	Sfx.quiet_notify(tr("Found: %s") % t)
 	Game.log_event("Newbie took a %s out of %s." % [t, NAMES[a.field]])
@@ -311,9 +312,9 @@ func _process(delta: float) -> void:
 	if main.hud:
 		var t := []
 		if _anom_d < BEEP_RANGE:
-			t.append("ANOMALY  %.0f m" % _anom_d)
+			t.append(tr("ANOMALY  %.0f m") % _anom_d)
 		if _art_d < CLICK_RANGE:
-			t.append("ARTIFACT  %.0f m" % _art_d)
+			t.append(tr("ARTIFACT  %.0f m") % _art_d)
 		main.hud.detector("   ".join(t))
 
 func _look(pos: Vector3) -> void:

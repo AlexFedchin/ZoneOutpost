@@ -229,6 +229,9 @@ func _die_for_good() -> void:
 	Blackbox.note("stalker_died", {"who": npc_name, "by": "their wounds"})
 	Game.log_event("%s died of their wounds: nobody got them up in time. The outpost lost a friend." % npc_name)
 	Game.notify.emit(tr("%s is dead") % tr(npc_name))
+	var jobs = get_tree().current_scene.features.get("Jobs")
+	if jobs:
+		jobs.reassign()
 
 ## The fallen: groan now and then, and die if the day went by without help.
 func _lie(delta: float) -> void:

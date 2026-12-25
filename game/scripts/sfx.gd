@@ -93,6 +93,9 @@ func _ready() -> void:
 
 func apply_volumes() -> void:
 	_bus("Music", linear_to_db(maxf(Settings.music, 0.0001)) - 9.0)
+	for b in ["Voice", "Radio"]:
+		if AudioServer.get_bus_index(b) >= 0:
+			_bus(b, linear_to_db(maxf(Settings.speech, 0.0001)))
 
 func _bus(n: String, db: float) -> void:
 	AudioServer.set_bus_volume_db(AudioServer.get_bus_index(n), db)

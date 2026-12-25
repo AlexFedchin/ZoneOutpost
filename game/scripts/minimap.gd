@@ -161,7 +161,7 @@ func _draw() -> void:
 				var big := 1.4 if m.kind == "brute" else 1.0
 				q = q.limit_length(R - 4.0)
 				draw_circle(q, 5.0 * big, Color(0, 0, 0, 0.6), true, -1.0, true)
-				draw_circle(q, 3.6 * big, Radar.RED, true, -1.0, true)
+				draw_circle(q, 3.6 * big, PropUi.AMBER.lerp(Radar.RED, m.alert) if m.guarding() else Radar.RED, true, -1.0, true)
 	# you
 	draw_colored_polygon(PackedVector2Array([Vector2(0, -10.5), Vector2(8, 8.5), Vector2(0, 4.5), Vector2(-8, 8.5)]), Color(0, 0, 0, 0.7))
 	draw_colored_polygon(PackedVector2Array([Vector2(0, -8), Vector2(5.5, 6), Vector2(0, 3), Vector2(-5.5, 6)]), Color(0.96, 0.95, 0.88))

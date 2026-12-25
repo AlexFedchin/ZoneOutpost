@@ -12,6 +12,7 @@ var main: Node
 var taken: Array = []           # caches emptied and artifacts picked up: never again
 var read: Array = []            # papers read
 var cleared := {}               # place -> the day its keepers were all killed
+var left := {}                  # cache -> what you had no room for
 var _keepers := {}              # place -> [monsters]
 var _t := 0.0
 var _paper: CanvasLayer
@@ -25,6 +26,7 @@ class Cache extends "res://scripts/crate.gd":
 	var sites: Node
 	func interact(p) -> void:
 		super.interact(p)
+		sites.left[key] = contents
 		if contents.is_empty() and not sites.taken.has(key):
 			sites.taken.append(key)
 
@@ -150,6 +152,7 @@ func take(art) -> void:
 		Game.notify.emit("Too heavy. Leave something.")
 		return
 	Items.give("art:" + art.id)
+	Game.tally("arts")
 	Sfx.at("get_item", art.global_position, -2.0, 6.0)
 	Sfx.quiet_notify(tr("Found: %s") % tr(t))
 	Game.log_event("Newbie took a %s from %s." % [t, art.get_meta("where", "the outlands")])
@@ -299,16 +302,19 @@ func is_reading() -> bool:
 
 # ------------------------------------------------------------ saving
 func save_state() -> Dictionary:
-	return {"taken": taken, "read": read, "cleared": cleared, "seen": seen}
+	return {"taken": taken, "read": read, "cleared": cleared, "seen": seen, "left": left}
 
 func load_state(d: Dictionary) -> void:
 	taken = d.get("taken", [])
 	read = d.get("read", [])
 	cleared = d.get("cleared", {})
 	seen = d.get("seen", [])
+	left = d.get("left", {})
 	for n in get_children():           # what was taken in the save is not lying about any more
 		if (n is Cache and taken.has(n.key)):
 			n.queue_free()
+		elif n is Cache and left.has(n.key):
+			n.contents = left[n.key]
 	var am = main.features.get("Anomalies")
 	if am:
 		for a in am.get_children():

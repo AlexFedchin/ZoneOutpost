@@ -171,11 +171,15 @@ func _radio() -> void:
 
 # ------------------------------------------------------------------ Belov: the first word and the last question
 func topics(npc) -> Array:
-	if npc.voice_id == "belov" and chapter() == 0 and not flag("met_belov"):
+	if npc.voice_id == _who("belov") and chapter() == 0 and not flag("met_belov"):
 		return [{"id": "arrival", "ask": str(_d.get("arrival_ask", "")), "action": "f:Story:arrival"}]
-	if npc.voice_id == "belov" and flag("go_ready") and chapter() < 4:
+	if npc.voice_id == _who("belov") and flag("go_ready") and chapter() < 5:      # (4: on the way there; come back from the menu and you can set out again)
 		return [{"id": "go_plant", "ask": "I'm ready to go to the plant.", "action": "f:Story:go"}]
 	return []
+
+## Who has this stalker's part in the story now: themselves, or whoever took over when they died.
+func _who(vid: String) -> String:
+	return _jobs.stand_in(vid) if _jobs else vid
 
 func on_option(_npc, t: Dictionary) -> String:
 	if str(t.get("id", "")) == "arrival":
@@ -226,17 +230,17 @@ func _missions() -> Array:
 	if ch == 0 and not flag("radio_offered"):
 		var met := flag("met_belov")
 		out.append(_m("arrival", t.get("arrival", ""), [[t.get("report", ""), met], [t.get("first_night", ""), false]],
-			_at("belov") if not met else Game.camp, "" if met else "belov"))
-	if flag("go_ready") and ch < 4:
-		out.append(_m("go", t.get("go", ""), [[t.get("go_step", ""), false]], _at("belov"), "belov"))
+			_at(_who("belov")) if not met else Game.camp, "" if met else _who("belov")))
+	if flag("go_ready") and ch < 5:
+		out.append(_m("go", t.get("go", ""), [[t.get("go_step", ""), false]], _at(_who("belov")), _who("belov")))
 	if flag("siege_tonight"):
 		out.append(_m("siege", t.get("siege", ""), [[t.get("siege_ready", ""), flag("siege_seen")], [t.get("siege_hold", ""), false]], Game.camp, ""))
 	if flag("radio_fixed") and not flag("radio_played"):
 		out.append(_m("signal", t.get("signal", ""), [[t.get("listen", ""), false]], _radio_pos(), ""))
 	if Game.story.has("lab_wait"):
-		out.append(_m("lab_wait", str(_d["jobs"]["lab"]["title"]), [[t.get("lab_wait", ""), false]], _at("vera"), ""))
+		out.append(_m("lab_wait", str(_d["jobs"]["lab"]["title"]), [[t.get("lab_wait", ""), false]], _at(_who("vera")), ""))
 	if flag("dampener_building") and not flag("collect_offered"):
-		out.append(_m("building", str(_d["jobs"]["dampener"]["title"]), [[t.get("building", ""), false]], _at("grisha"), ""))
+		out.append(_m("building", str(_d["jobs"]["dampener"]["title"]), [[t.get("building", ""), false]], _at(_who("grisha")), ""))
 	for j in _jobs.offers:                       # offered: go and talk to them
 		if j.get("story", false):
 			var g := str(j["giver"])
@@ -283,6 +287,13 @@ func save_state() -> Dictionary:
 	return {}          # everything is in Game.story
 
 func load_state(_d2: Dictionary) -> void:
+	# saved while the radio was still talking: what comes after the message was never offered
+	if _jobs and flag("radio_played") and chapter() == 1:
+		var has := func(id: String) -> bool: return (_jobs.offers + _jobs.active).any(func(j): return str(j["id"]) == id)
+		if not has.call("s_heli"):
+			_offer("heli")
+			if not has.call("s_bolts"):
+				_offer("bolts")
 	_refresh()
 
 # ------------------------------------------------------------------ test

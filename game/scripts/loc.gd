@@ -74,5 +74,56 @@ func line(s: String) -> String:
 		return s
 	return String(TranslationServer.translate(s))
 
+## An entry of the event log in the current language. The log is kept in English (the stalkers' language
+## model reads it), so an entry is matched against the patterns in data/i18n/<lang>_events.json and what
+## was filled in is translated by itself.
+var _patterns: Array = []           # [RegEx, translation], longest pattern first
+var _patterns_for := ""
+
+func event(s: String) -> String:
+	if lang == "en" or s.is_empty():
+		return s
+	if _patterns_for != lang:
+		_patterns_for = lang
+		_patterns.clear()
+		var path := "res://data/i18n/%s_events.json" % lang
+		var d = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else {}
+		var keys: Array = (d as Dictionary).keys() if d is Dictionary else []
+		keys.sort_custom(func(a, b): return a.length() > b.length())
+		for k in keys:
+			var x := ""
+			for bit in (k as String).split("%s"):
+				x += ("" if x.is_empty() else "(.+?)") + _escape(bit)
+			_patterns.append([RegEx.create_from_string("^" + x + "$"), d[k]])
+	for p in _patterns:
+		var m: RegExMatch = p[0].search(s)
+		if m:
+			var out: String = p[1]
+			for i in range(1, m.get_group_count() + 1):
+				out = out.replace("{%d}" % i, _part(m.get_string(i)))
+			return out
+	return line(s)
+
+## Something filled into an entry: a name, "3 x vodka", or a list of them.
+func _part(s: String) -> String:
+	var whole := line(s)
+	if whole != s:
+		return whole
+	if ", " in s:
+		return ", ".join(Array(s.split(", ")).map(_part))
+	for verb in ["sold ", "bought "]:
+		if s.begins_with(verb):
+			return line(verb.strip_edges()) + " " + _part(s.substr(verb.length()))
+	var x := s.find(" x ")
+	if x > 0 and s.left(x).is_valid_int():
+		return s.left(x) + " × " + _part(s.substr(x + 3))
+	return s
+
+static func _escape(t: String) -> String:
+	var out := ""
+	for c in t:
+		out += ("\\" + c) if c in "\\^$.|?*+()[]{}" else c
+	return out
+
 func strip(t: String) -> String:
 	return _tags.sub(t, " ", true).strip_edges()

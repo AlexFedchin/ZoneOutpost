@@ -14,7 +14,7 @@ const THINGS := {
 	"medkit": ["stmedkit", CLEAN, Vector3(25, 25, 0)], "cannedfood": ["conserve", CLEAN, Vector3(15, 20, 0)], "vodka": ["vodka", CLEAN, Vector3(5, 20, 10)], "oldradio": ["radio", CLEAN, Vector3(12, 60, 0)],
 	"gasmaskfilter": ["gp5", {"pick": "filter_filter", "moss": 0.0, "dirt": 0.35}, Vector3(5, 20, 0)], "huskhand": ["p_hand", {"moss": 0.0, "dirt": 0.7, "sat": 0.6, "bright": 0.75}, Vector3(0, 30, -40)], "dogclaw": ["p_claw", {"moss": 0.0, "dirt": 0.2, "bright": 1.5}, Vector3(0, 20, 0)],
 	"bruteheart": ["p_heart", {"moss": 0.0, "dirt": 0.5, "sat": 0.8, "bright": 0.7}, Vector3(0, 10, 8)], "mutanteye": ["p_eye", {"plain": true}, Vector3(10, -28, 0)],
-	"mutantgland": ["p_heart", {"moss": 0.0, "dirt": 1.0, "sat": 0.35, "bright": 0.55}, Vector3(160, 60, 30)], "u_fence": ["sandbags", CLEAN, Vector3(18, 25, 0)],
+	"mutantgland": ["p_heart", {"moss": 0.0, "dirt": 1.0, "sat": 0.35, "bright": 0.55}, Vector3(160, 60, 30)], "u_fence": ["sandbags", CLEAN, Vector3(18, 25, 0)], "u_belt": ["lab_jar", OLD, Vector3(25, -30, 0)],
 	"art_thorns": ["art_thorns", {"plain_art": true}, Vector3(15, 30, 0)], "art_cyan": ["art_cyan", {"plain_art": true}, Vector3(15, 30, 0)],
 	"art_brain": ["art_brain", {"plain_art": true}, Vector3(15, 30, 0)], "art_crystal": ["art_crystal", {"plain_art": true}, Vector3(15, 30, 0)],
 	"anti-rad": ["syringe", CLEAN, Vector3(0, 0, 35)],

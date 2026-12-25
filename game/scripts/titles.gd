@@ -89,6 +89,9 @@ func _fate(vid: String, ending: String) -> String:
 		if is_instance_valid(x) and x.voice_id == vid:
 			n = x
 	var key := "dead"
+	var then: String = Game.story.get("fates", {}).get(vid, "")      # they stayed at the outpost: how you left them
+	if n == null and then != "":
+		key = "alive_" + ending if then == "alive" else then
 	if n != null and n.alive:
 		key = "down" if "downed" in n and n.downed else "alive_" + ending
 	return tr(str(_d.get("fates", {}).get(vid, {}).get(key, "")))

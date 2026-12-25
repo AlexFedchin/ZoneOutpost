@@ -249,15 +249,15 @@ func fill_me(box: Control) -> void:
 	var cols := _columns(box, 2)
 	var left: Control = cols[0]
 	var right: Control = cols[1]
-	for r in [_gun_row(0), _gun_row(1), _gun_row(2), ["H  " + Items.title(Game.heal_pick).to_upper(), str(Items.count(Game.heal_pick))],
-			["X  " + Items.title(Game.rad_pick).to_upper(), str(Items.count(Game.rad_pick))]]:
+	for r in [_gun_row(0), _gun_row(1), _gun_row(2), [Game.key_name("medkit") + "  " + Items.title(Game.heal_pick).to_upper(), str(Items.count(Game.heal_pick))],
+			[Game.key_name("antirad") + "  " + Items.title(Game.rad_pick).to_upper(), str(Items.count(Game.rad_pick))]]:
 		_row(left, r[0], r[1])
 	_sep(left)
 	_row(left, tr("SUIT"), Items.title("suit:" + Game.suit) if Game.suit != "" else tr("none"))
 	_row(left, tr("PROTECTION / RADIATION"), "%d %% / %d %%" % [roundi(Items.guard() * 100.0), roundi(Items.rad_guard() * 100.0)])
-	var ups := {"mag": tr("Long magazine"), "fence": tr("Bunker door")}
+	var ups := {"mag": tr("Long magazine"), "fence": tr("Bunker door"), "belt": tr("Artifact container")}
 	for k in ups:
-		_row(left, ups[k], "%d / 3" % int(Game.upg[k]))
+		_row(left, ups[k], "%d / %d" % [int(Game.upg[k]), Items.UP_MAX[k]])
 	for r in [[tr("MONEY"), Credit.text(Game.money)], [tr("BUNKER DOOR"), "%d %%" % int(100.0 * Game.base_hp / Game.base_hp_max())], [tr("KILLS"), str(Game.total_kills)]]:
 		_row(right, r[0], r[1])
 	_sep(right)
@@ -267,6 +267,37 @@ func fill_me(box: Control) -> void:
 		scroll.add_child(PropUi.label(tr("Nothing but dust."), "mono", 28, PropUi.GLOW))
 	for k in Game.loot:
 		_row(scroll, "%d x %s" % [Game.loot[k], Items.title(k)], Credit.text(int(Items.price(k, true) * int(Game.loot[k]))))
+
+## Your rank, how far the next one is, and all you have done.
+func fill_record(box: Control) -> void:
+	var cols := _columns(box, 2)
+	var left: Control = cols[0]
+	var s := func(k: String) -> int: return int(Game.stats.get(k, 0.0))
+	left.add_child(PropUi.label(tr("RANK"), "mono", 24, Color(PropUi.GLOW, 0.65)))
+	left.add_child(PropUi.label(Rank.title().to_upper(), "stencil", 46, PropUi.BRIGHT))
+	var bar := ProgressBar.new()
+	bar.custom_minimum_size.y = 18
+	bar.show_percentage = false
+	bar.max_value = 1.0
+	bar.value = Rank.share()
+	bar.add_theme_stylebox_override("background", Bag.box(Color(PropUi.GLOW, 0.12), Color(PropUi.GLOW, 0.5), 1, 0))
+	bar.add_theme_stylebox_override("fill", Bag.box(PropUi.GLOW, PropUi.GLOW, 0, 0))
+	left.add_child(bar)
+	var r := Rank.now()
+	left.add_child(PropUi.label((tr("Next: %s, %d of %d points") % [Rank.title(r + 1), Rank.points(), int(Rank.ALL[r + 1][1])]) if r < Rank.ALL.size() - 1 else tr("Nobody in the Zone stands higher."), "mono", 22, PropUi.GLOW, 560))
+	_row(left, tr("Kuzmich's prices"), "-%d %%" % roundi(Rank.discount() * 100.0))
+	_sep(left)
+	for e in [["Nights survived", "nights"], ["Emissions survived", "emissions"], ["Jobs done", "jobs"], ["Artifacts found", "arts"], ["Money earned", "earned"], ["Times knocked out", "deaths"]]:
+		_row(left, tr(e[0]), str(s.call(e[1])))
+	var right: Control = cols[1]
+	_row(right, tr("KILLS"), str(s.call("kills")))
+	for e in [["Dogs", "dog"], ["Husks", "husk"], ["Snorks", "snork"], ["Tushkanos", "tushkano"], ["Brutes", "brute"], ["Bloodsuckers", "bloodsucker"]]:
+		_row(right, "   " + tr(e[0]), str(s.call("kill_" + e[1])))
+	_sep(right)
+	var shots: int = s.call("shots")
+	_row(right, tr("Accuracy"), "%d %%" % roundi(100.0 * minf(1.0, s.call("hits") / float(maxi(1, shots)))))
+	for e in [["Head shots", "heads"], ["Unseen knife strikes", "sneaked"]]:
+		_row(right, tr(e[0]), str(s.call(e[1])))
 
 ## Side by side columns filling the box: the list of their VBoxes.
 func _columns(box: Control, n: int, gap := 40.0) -> Array:
@@ -418,12 +449,12 @@ func fill_log(box: Control) -> void:
 		var i := t.find(": ")
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 16)
-		var when := PropUi.label(t.substr(0, i).to_upper(), "mono", 22, Color(PropUi.BRIGHT, 0.85))
+		var when := PropUi.label(Loc.event(t.substr(0, i)).to_upper(), "mono", 22, Color(PropUi.BRIGHT, 0.85))
 		when.custom_minimum_size = Vector2(200, 34)
 		when.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		when.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		h.add_child(when)
-		h.add_child(PropUi.label(tr(t.substr(i + 2)), "mono", 25, PropUi.GLOW, box.size.x - 240))
+		h.add_child(PropUi.label(Loc.event(t.substr(i + 2)), "mono", 25, PropUi.GLOW, box.size.x - 240))
 		list.add_child(h)
 
 ## The map big on the left; its keys and the legend in a column on the right.

@@ -40,7 +40,7 @@ var trader_money := 0
 var bodies: Array = []             # dead mutants nobody has cut up yet
 var medkits := 1
 var loot := {}                     # item name -> count
-var upg := {"mag": 0, "fence": 0}
+var upg := {"mag": 0, "fence": 0, "belt": 0}
 var suit := "jacket"               # what you wear (Items.SUITS), "" nothing; the others are in the loot as "suit:<id>"
 var suits_had: Array = ["jacket"]  # every suit you ever owned: Kuzmich moves on to the next one
 
@@ -52,6 +52,8 @@ var night_kind := ""               # tonight: "", "pack", "horde", "fog", "siege
 var mist_override := -1.0          # forces the mist (a fog night), -1: weather decides
 var places := {}                   # name -> {"pos": Vector3, "label": String, "r": float, ["rad": per second]}
 var story := {"chapter": 0}       # the story's flags (story.gd)
+var belt: Array = []                # artifacts you wear (Items.ARTS ids); they lie in the loot as well
+var stats := {}                     # your record: what -> how much (see Rank)
 var artifacts_found := 0
 var jobs_done := 0
 var kills_tonight := 0
@@ -102,7 +104,7 @@ func reset() -> void:
 	bodies.clear()
 	medkits = 1
 	loot = {}
-	upg = {"mag": 0, "fence": 0}
+	upg = {"mag": 0, "fence": 0, "belt": 0}
 	suit = "jacket"
 	suits_had = ["jacket"]
 	base_hp = 1000.0
@@ -113,6 +115,8 @@ func reset() -> void:
 	mist_override = -1.0
 	places = {}
 	story = {"chapter": 0}
+	belt = []
+	stats = {}
 	artifacts_found = 0
 	jobs_done = 0
 	kills_tonight = 0
@@ -170,7 +174,7 @@ static func fit_slots(a: Array) -> Array:
 func save_state() -> Dictionary:
 	var d := {}
 	for k in ["minutes", "day", "money", "guns", "slots", "heal_pick", "rad_pick", "rounds", "stock", "trader_money", "medkits", "loot", "upg", "suit", "suits_had", "base_hp", "kills_tonight", "npc_kills_tonight", "total_kills", "events", "emission_at",
-			"rad", "stash", "defences", "night_kind", "artifacts_found", "jobs_done", "story"]:
+			"rad", "stash", "defences", "night_kind", "artifacts_found", "jobs_done", "story", "belt", "stats"]:
 		d[k] = get(k)
 	return d
 
@@ -211,8 +215,18 @@ func load_state(d: Dictionary) -> void:
 		suits_had.append("ozk")
 	upg.erase("armor")
 	upg.erase("suit")
-	for u in ["mag", "fence"]:
+	for u in ["mag", "fence", "belt"]:
 		upg[u] = int(upg.get(u, 0))
+	belt = []
+	for a in d.get("belt", []):
+		if Items.ARTS.has(str(a)):
+			belt.append(str(a))
+	Items.fit_belt()
+	stats = {}
+	for k in d.get("stats", {}):
+		stats[k] = float(d["stats"][k])
+	if d.get("stats", {}).is_empty():       # a save from before there was a record: what is known of it
+		stats = {"nights": float(maxi(0, day - 1)), "kills": float(total_kills), "arts": float(artifacts_found), "jobs": float(jobs_done)}
 	events.clear()
 	for e in d.get("events", []):
 		events.append(str(e))
@@ -280,8 +294,20 @@ func alive_npc_names() -> String:
 			names.append(n.npc_name)
 	return ", ".join(names)
 
+## Add to your record.
+func tally(what: String, n := 1.0) -> void:
+	if player and (player.get("cinema") or test_mode):
+		return
+	var was := Rank.now()
+	stats[what] = float(stats.get(what, 0.0)) + n
+	var r := Rank.now()
+	if r > was:
+		Sfx.ui("sting_night", -14.0)
+		notify.emit(tr("New rank: %s. Kuzmich sells to you %d %% cheaper") % [Rank.title(r), roundi(Rank.discount() * 100.0)])
+
 func add_money(v: int, why: String) -> void:
 	money += v
+	tally("earned", v)
 	notify.emit("+%s  %s" % [Credit.text(v), tr(why)])
 
 # ---------------------------------------------------------------- assets
@@ -380,13 +406,36 @@ func local_aabb(n: Node3D) -> AABB:
 	return out
 
 # ---------------------------------------------------------------- input
+## The keys you can change (menu.gd, Controls): action -> the key it starts with.
+const KEYS := {
+	"fwd": KEY_W, "back": KEY_S, "left": KEY_A, "right": KEY_D,
+	"sprint": KEY_SHIFT, "crouch": KEY_CTRL, "jump": KEY_SPACE, "interact": KEY_E,
+	"reload": KEY_R, "flashlight": KEY_F, "medkit": KEY_H, "antirad": KEY_X, "bolt": KEY_G, "weapon_other": KEY_Q,
+	"bag": KEY_I, "pda": KEY_TAB, "map": KEY_M, "fast": KEY_T, "tts": KEY_V,
+}
+
+## The key an action is on now, as it is written on it.
+func key_name(action: String) -> String:
+	for e in InputMap.action_get_events(action):
+		if e is InputEventKey:
+			return OS.get_keycode_string(e.physical_keycode)
+	return "?"
+
+## A prompt with "[E]" in it, with the key you really press.
+func keyed(t: String) -> String:
+	return t.replace("[E]", "[%s]" % key_name("interact").to_upper())
+
+## Put an action on another key. The first key event of the action is replaced, a mouse wheel stays.
+func bind(action: String, code: int) -> void:
+	for e in InputMap.action_get_events(action):
+		if e is InputEventKey:
+			InputMap.action_erase_event(action, e)
+	var ev := InputEventKey.new()
+	ev.physical_keycode = code as Key
+	InputMap.action_add_event(action, ev)
+
 func _setup_input() -> void:
-	var keys := {
-		"fwd": KEY_W, "back": KEY_S, "left": KEY_A, "right": KEY_D,
-		"jump": KEY_SPACE, "sprint": KEY_SHIFT, "interact": KEY_E,
-		"reload": KEY_R, "flashlight": KEY_F, "medkit": KEY_H,
-		"fast": KEY_T, "tts": KEY_V, "help": KEY_F1, "pda": KEY_TAB, "bag": KEY_I, "weapon1": KEY_1, "weapon2": KEY_2, "weapon3": KEY_3, "weapon4": KEY_4, "weapon_other": KEY_Q,
-	}
+	var keys := KEYS.merged({"help": KEY_F1, "weapon1": KEY_1, "weapon2": KEY_2, "weapon3": KEY_3, "weapon4": KEY_4})
 	for a in keys:
 		if not InputMap.has_action(a):
 			InputMap.add_action(a)

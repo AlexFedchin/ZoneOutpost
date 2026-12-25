@@ -50,12 +50,22 @@ func is_open() -> bool:
 	return page != ""
 
 func has_save() -> bool:
-	return FileAccess.file_exists(SAVE)
+	return FileAccess.file_exists(SAVE) or FileAccess.file_exists(SAVE + ".bak")
+
+func forget_save() -> void:
+	for end in ["", ".new", ".bak"]:
+		if FileAccess.file_exists(SAVE + end):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE + end))
 
 func progress(part: float, text: String) -> void:
 	_load.progress(part, text)
 
+var _grab := ""           # the action that waits for its new key
+var _part := "game"       # which third of the settings is open
+
 func show_page(p: String) -> void:
+	if p != "controls":
+		_grab = ""
 	if camp and page != "" and p != page and p != "loading":
 		Sfx.ui("pda_key", -14.0)
 	page = p
@@ -121,6 +131,18 @@ func _unhandled_input(e: InputEvent) -> void:
 
 func _input(e: InputEvent) -> void:
 	if Blackbox.open or not is_open() or page == "loading":
+		return
+	if _grab != "" and e is InputEventKey:         # waiting for a key to put an action on
+		get_viewport().set_input_as_handled()
+		if e.pressed and not e.echo:
+			var code: int = e.physical_keycode
+			if code in [KEY_F1, KEY_F8, KEY_1, KEY_2, KEY_3, KEY_4]:
+				Sfx.ui("pda_deny", -12.0)
+				return
+			if code != KEY_ESCAPE:
+				Settings.rebind(_grab, code)
+			_grab = ""
+			show_page.call_deferred("controls")
 		return
 	var used := false
 	if camp:
@@ -196,7 +218,7 @@ func _gap(box: Control, h: float) -> void:
 	box.add_child(c)
 
 # ------------------------------------------------------------ the PDA
-const TABS := [["me", "ITEMS"], ["missions", "MISSIONS"], ["map", "MAP"], ["log", "LOG"], ["system", "SYSTEM"]]
+const TABS := [["me", "ITEMS"], ["missions", "MISSIONS"], ["map", "MAP"], ["log", "LOG"], ["record", "RECORD"], ["system", "SYSTEM"]]
 const BOTTOM := 650.0      # the PDA's pages end here: the model's strips and frame are below
 
 func _screen(root: Control, p: String) -> void:
@@ -234,6 +256,7 @@ func _screen(root: Control, p: String) -> void:
 			show_page.call_deferred("missions"))
 		"map": hands.fill_map(box)
 		"log": hands.fill_log(box)
+		"record": hands.fill_record(box)
 		"system":
 			_key(box, "Back to the game", func() -> void: resumed.emit())
 			_key(box, "Settings", _sub.bind("settings", "system"))
@@ -260,34 +283,59 @@ func _key(box: Control, t: String, what: Callable) -> Button:
 	return b
 
 # ------------------------------------------------------------ shared pages
-## On the clipboard one column; on the PDA the choices on the left, the effects and sliders on the right.
+## Three parts, the choices on the left, the switches and sliders on the right.
 func _settings(box: Control, paper: bool) -> void:
-	var right := box
-	if not paper:
-		var cols := _cols(box, 2)
-		box = cols[0]
-		right = cols[1]
-	_choice(box, paper, "Language", Loc.NAMES.values(), Loc.NAMES.keys().find(Loc.lang), func(i: int) -> void: Settings.lang = Loc.NAMES.keys()[i])
-	_choice(box, paper, "Graphics", Settings.PRESETS, Settings.graphics, func(i: int) -> void: Settings.graphics = i)
-	_choice(box, paper, "Screen", ["Window", "Full screen"], 1 if Settings.fullscreen else 0, func(i: int) -> void: Settings.fullscreen = i == 1)
-	_choice(box, paper, "Improvised lines", ["Text only", "Voiced"], 1 if Settings.voices else 0, func(i: int) -> void: Settings.voices = i == 1)
-	_choice(box, paper, "Opening film", ["Off", "On"], 1 if Settings.intro else 0, func(i: int) -> void: Settings.intro = i == 1)
-	var effects := HFlowContainer.new()     # wraps when the words are long (Russian)
-	right.add_child(effects)
-	for key in ["vignette", "distortion", "motion", "head_bob", "fps"]:
-		var toggle := CheckButton.new()
-		toggle.text = tr({"head_bob": "Head bob", "fps": "FPS counter"}.get(key, key.capitalize()))
-		toggle.add_theme_font_override("font", PropUi.font("stencil" if paper else "sign"))
-		toggle.add_theme_font_size_override("font_size", 19)
-		toggle.button_pressed = Settings.get(key)
-		toggle.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		toggle.toggled.connect(func(on: bool) -> void:
-			Settings.set(key, on)
-			Settings.apply_and_save())
-		effects.add_child(toggle)
-	_slider(right, paper, "Volume", Settings.volume, 0.0, 1.0, func(v: float) -> void: Settings.volume = v)
-	_slider(right, paper, "Music", Settings.music, 0.0, 1.0, func(v: float) -> void: Settings.music = v)
-	_slider(right, paper, "Mouse speed", Settings.mouse, 0.3, 2.5, func(v: float) -> void: Settings.mouse = v)
+	var parts := HBoxContainer.new()
+	parts.add_theme_constant_override("separation", 14)
+	box.add_child(parts)
+	for e in [["game", "Game"], ["picture", "Picture"], ["sound", "Sound"]]:
+		var b := Button.new()
+		b.text = ("[%s]" if e[0] == _part else " %s ") % tr(e[1])
+		b.add_theme_font_size_override("font_size", 28)
+		if e[0] == _part:
+			b.add_theme_color_override("font_color", PropUi.BRIGHT)
+		b.pressed.connect(func() -> void:
+			_part = e[0]
+			show_page.call_deferred(page))
+		parts.add_child(b)
+	var cols := _cols(box, 2)
+	var left: Control = cols[0]
+	var right: Control = cols[1]
+	match _part:
+		"game":
+			_choice(left, paper, "Language", Loc.NAMES.values(), Loc.NAMES.keys().find(Loc.lang), func(i: int) -> void: Settings.lang = Loc.NAMES.keys()[i])
+			_choice(left, paper, "Difficulty", Settings.LEVELS, Settings.difficulty, func(i: int) -> void: Settings.difficulty = i)
+			_choice(left, paper, "Crouching", ["Hold the key", "Press once"], 1 if Settings.crouch_toggle else 0, func(i: int) -> void: Settings.crouch_toggle = i == 1)
+			_choice(left, paper, "Opening film", ["Off", "On"], 1 if Settings.intro else 0, func(i: int) -> void: Settings.intro = i == 1)
+			_slider(right, paper, "Mouse speed", Settings.mouse, 0.3, 2.5, func(v: float) -> void: Settings.mouse = v, "%.1f")
+			_slider(right, paper, "Field of view", Settings.fov, 60.0, 100.0, func(v: float) -> void: Settings.fov = roundf(v), "%.0f°")
+			_switches(right, ["invert", "head_bob"])
+		"picture":
+			_choice(left, paper, "Graphics", Settings.PRESETS, Settings.graphics, func(i: int) -> void: Settings.graphics = i)
+			_choice(left, paper, "Screen", ["Window", "Full screen"], 1 if Settings.fullscreen else 0, func(i: int) -> void: Settings.fullscreen = i == 1)
+			_choice(left, paper, "Frame limit", Settings.CAPS, Settings.cap, func(i: int) -> void: Settings.cap = i)
+			_switches(right, ["vignette", "distortion", "motion", "fps"])
+		"sound":
+			for e in [["Volume", "volume"], ["Music", "music"], ["Speech", "speech"]]:
+				_slider(left, paper, e[0], Settings.get(e[1]), 0.0, 1.0, func(v: float) -> void: Settings.set(e[1], v), "%d %%", 100.0)
+			_choice(right, paper, "Subtitles", ["Small", "Normal", "Large"], Settings.subs, func(i: int) -> void: Settings.subs = i)
+			_choice(right, paper, "Improvised lines", ["Text only", "Voiced"], 1 if Settings.voices else 0, func(i: int) -> void: Settings.voices = i == 1)
+
+const SWITCH := {"vignette": "Vignette", "distortion": "Distortion", "motion": "Motion", "head_bob": "Head bob", "fps": "FPS counter", "invert": "Invert the mouse"}
+func _switches(box: Control, names: Array) -> void:
+	for key in names:
+		var b := Button.new()
+		var on: bool = Settings.get(key)
+		b.text = ("[x] " if on else "[ ] ") + tr(SWITCH[key])
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_font_size_override("font_size", 27)
+		if on:
+			b.add_theme_color_override("font_color", PropUi.BRIGHT)
+		b.pressed.connect(func() -> void:
+			Settings.set(key, not on)
+			Settings.apply_and_save()
+			show_page.call_deferred(page))
+		box.add_child(b)
 
 func _name(box: Control, paper: bool, t: String) -> void:
 	box.add_child(PropUi.label(tr(t), "type" if paper else "mono", 27 if paper else 26, Color(PropUi.INK, 0.7) if paper else Color(PropUi.GLOW, 0.7)))
@@ -313,37 +361,73 @@ func _choice(box: Control, paper: bool, name: String, options: Array, now: int, 
 			show_page.call_deferred(page))
 		h.add_child(b)
 
-func _slider(box: Control, paper: bool, name: String, now: float, lo: float, hi: float, set_it: Callable) -> void:
+func _slider(box: Control, paper: bool, name: String, now: float, lo: float, hi: float, set_it: Callable, shown := "", times := 1.0) -> void:
 	_name(box, paper, name)
+	var head: Label = box.get_child(box.get_child_count() - 1)
+	var say := func(v: float) -> void:
+		if shown != "":
+			head.text = tr(name) + "   " + shown % (v * times)
+	say.call(now)
 	var s := Ruler.new()
 	s.paper = paper
 	s.value = inverse_lerp(lo, hi, now)
 	s.custom_minimum_size = Vector2(560 if paper else 0.0, 52)     # on the PDA as wide as the column
 	s.changed.connect(func(v: float) -> void:
 		set_it.call(lerpf(lo, hi, v))
-		Settings.apply_and_save())
+		say.call(lerpf(lo, hi, v))
+		Settings.touch())
 	box.add_child(s)
 
-## On the clipboard one column; on the PDA two.
-func _controls(box: Control, paper: bool) -> void:
-	var cols := [box] if paper else _cols(box, 2)
-	if not paper:
-		for c in cols:
-			c.add_theme_constant_override("separation", 2)      # 20 rows above the PDA's bottom edge
-	var rows :=  [["W A S D", "Move"], ["Shift", "Sprint"], ["Space", "Jump"], ["Left mouse", "Shoot"], ["Right mouse", "Aim (hold)"], ["R", "Reload"], ["1, 2, 3, 4", "Main gun, second gun, pistol, knife"], ["Q, wheel", "The next gun"],
-			["E", "Talk, search, trade, cut up"], ["F", "Flashlight"], ["H", "Heal: medkit or food (pick in the backpack)"], ["I", "Backpack: choose your guns"], ["Tab", "PDA: map, log"], ["M", "Map"], ["G", "Throw a bolt"], ["X", "Anti-rad or vodka (pick in the backpack)"],["T (hold)", "Pass the time"], ["V", "Voices on or off"], ["F8", "Report a problem"], ["Esc", "Pause"]]
-	for i in rows.size():
-		var r: Array = rows[i]
-		var col: Control = cols[i * cols.size() / rows.size()]
+## Every key: click one of yours and press another.
+const CONTROLS := [["fwd", "Forward"], ["back", "Back"], ["left", "Left"], ["right", "Right"], ["sprint", "Sprint"], ["crouch", "Crouch, sneak"], ["jump", "Jump, climb"],
+	["interact", "Talk, search, trade, cut up"], ["", "Left mouse", "Shoot"], ["", "Right mouse", "Aim (hold)"], ["reload", "Reload"], ["", "1, 2, 3, 4", "Guns and the knife"],
+	["weapon_other", "The next gun (or the wheel)"], ["medkit", "Heal: medkit or food"], ["antirad", "Anti-rad or vodka"], ["bolt", "Throw a bolt"], ["flashlight", "Flashlight"], ["bag", "Backpack"],
+	["pda", "PDA"], ["map", "Map"], ["fast", "Pass the time (hold)"], ["tts", "Voices on or off"], ["", "F8", "Report a problem"], ["", "Esc", "Pause"]]
+
+func _controls(box: Control, _paper: bool) -> void:
+	var cols := _cols(box, 2)
+	for c in cols:
+		c.add_theme_constant_override("separation", 1)
+	for i in CONTROLS.size():
+		var r: Array = CONTROLS[i]
 		var h := HBoxContainer.new()
-		var k := PropUi.label(tr(r[0]), "type" if paper else "mono", 25, PropUi.RED if paper else PropUi.BRIGHT)
-		k.custom_minimum_size = Vector2(190, 41) if paper else Vector2(170, 32)
-		k.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		if not paper:
-			k.size_flags_vertical = Control.SIZE_SHRINK_BEGIN     # beside a wrapped line, at its top
-		h.add_child(k)
-		h.add_child(PropUi.label(tr(r[1]), "hand" if paper else "mono", 34 if paper else 25, PropUi.INK if paper else PropUi.GLOW, 0.0 if paper else col.custom_minimum_size.x - 180))
-		col.add_child(h)
+		h.add_theme_constant_override("separation", 14)
+		if r[0] == "":
+			var k := PropUi.label(tr(r[1]), "mono", 23, Color(PropUi.BRIGHT, 0.6))
+			k.custom_minimum_size = Vector2(176, 32)
+			k.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			h.add_child(k)
+		else:
+			var b := Button.new()
+			b.text = "[%s]" % ("..." if _grab == r[0] else Game.key_name(r[0]))
+			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			b.custom_minimum_size = Vector2(176, 32)
+			b.add_theme_font_size_override("font_size", 23)
+			for st in ["normal", "hover", "pressed", "focus"]:
+				b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+			b.add_theme_color_override("font_color", PropUi.RED.lightened(0.4) if _grab == r[0] else PropUi.BRIGHT)
+			b.pressed.connect(func() -> void:
+				_grab = r[0]
+				show_page.call_deferred("controls"))
+			h.add_child(b)
+		var what := PropUi.label(tr(r[r.size() - 1]), "mono", 23, PropUi.GLOW)
+		what.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		h.add_child(what)
+		(cols[0] if i < 12 else cols[1]).add_child(h)
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", 30)
+	box.add_child(foot)
+	foot.add_child(PropUi.label(tr("Press the new key, or Esc to leave it") if _grab != "" else tr("Click a key to change it"), "mono", 22, Color(PropUi.GLOW, 0.65)))
+	if not Settings.keys.is_empty():
+		var again := Button.new()
+		again.text = "> " + tr("All keys as they were")
+		again.add_theme_font_size_override("font_size", 22)
+		again.pressed.connect(func() -> void:
+			Settings.keys = {}
+			Settings.apply_keys()
+			Settings.apply_and_save()
+			show_page.call_deferred("controls"))
+		foot.add_child(again)
 
 ## A pencil ring round the chosen word.
 class Ring extends Control:

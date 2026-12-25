@@ -9,6 +9,9 @@ const TIPS := [
 	["Kuzmich buys anything.", "Copper, radios, medals. If you find a crystal that glows, show nobody else."],
 	["Look in the stairwells.", "People left in a hurry. Their boxes are still there."],
 	["Do not wander off.", "Belov counts heads every evening. He has a rifle and a long memory."],
+	["Stay low.", "Crouched and in the dark, you get close to anything. The knife does the rest."],
+	["A shot carries.", "Every rifle wakes the whole lair. A silent one doesn't."],
+	["Artifacts want to be worn.", "Hang one on your belt and it does more than shine. It also ticks."],
 	["Short bursts.", "Aim for the head. Belov will mention every round you waste."],
 ]
 const PHOTOS := ["res://assets/ui/photo1.jpg", "res://assets/ui/photo2.jpg", "res://assets/ui/photo3.jpg",

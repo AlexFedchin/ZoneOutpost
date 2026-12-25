@@ -62,7 +62,7 @@ func night() -> int:
 ## How strong the whole night is: more every night.
 func budget() -> float:
 	var n := mini(2 + night(), 6)
-	return (n * (4 + night() * 2) + n * (n + 1) / 2.0) * MULT.get(Game.night_kind, 1.0)
+	return (n * (4 + night() * 2) + n * (n + 1) / 2.0) * MULT.get(Game.night_kind, 1.0) * Settings.many_k()
 
 ## How much of the night is over, 0 to 1.
 func _gone() -> float:

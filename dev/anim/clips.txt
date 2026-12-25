@@ -94,6 +94,7 @@ human laytoidle
 human hammering loop
 human pickup-table loop
 human crouch-idle loop
+human crouch-walk loco
 human pushup loop
 human chop-wood loop
 human interact loop

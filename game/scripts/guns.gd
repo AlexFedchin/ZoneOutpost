@@ -51,6 +51,13 @@ static func of(id: String) -> Dictionary:
 static func title(id: String) -> String:
 	return TranslationServer.translate(ALL[id]["name"] if ALL.has(id) else ("Knife" if id == "knife" else "Nothing"))
 
+## How far off a shot is heard, metres: a pistol less than a rifle, a silent gun hardly at all.
+static func loud(id: String) -> float:
+	var g := of(id)
+	if g.get("quiet", false):
+		return 9.0
+	return clampf(34.0 + float(g.get("dmg", 30.0)) * int(g.get("pellets", 1)) * 0.22, 36.0, 75.0)
+
 ## How much fits into it, with the long magazine.
 static func mag(id: String) -> int:
 	var g: Dictionary = ALL[id]

@@ -23,8 +23,9 @@ const PARTS := {
 # how likely a dead one is to have a part worth cutting; the rest rot away by themselves
 const CUT_CHANCE := {"dog": 0.3, "tushkano": 0.3, "husk": 0.3, "snork": 0.3, "brute": 1.0, "bloodsucker": 1.0}
 const DROPS := {"dog": "dog claw", "tushkano": "tushkano carcass", "husk": "husk hand", "snork": "snork foot", "brute": "brute heart", "bloodsucker": "bloodsucker tentacle"}
-const UPS := {"mag": ["Long magazine", 250, "Ten more rounds in any Kalashnikov."], "fence": ["Steel for the bunker door", 400, "Kuzmich's men weld plates onto the bunker door: it holds out much longer."]}
-const UP_MAX := {"mag": 3, "fence": 3}
+const UPS := {"mag": ["Long magazine", 250, "Ten more rounds in any Kalashnikov."], "fence": ["Steel for the bunker door", 400, "Kuzmich's men weld plates onto the bunker door: it holds out much longer."],
+	"belt": ["Artifact container", 900, "A lead-lined box for your belt: room to wear one more artifact."]}
+const UP_MAX := {"mag": 3, "fence": 3, "belt": 2}
 # what you wear: title, price, how much less a blow hurts (0…1), how much less radiation, kg, the body (Person.MODELS),
 # the day Kuzmich first has it, what it is
 const SUITS := {
@@ -51,6 +52,13 @@ const ARTS := {
 	"cyan": ["Cold moon", 1400, "A stone with veins of cold light. Frost forms on it in summer.", 0.02, 0.9],
 	"brain": ["Grey matter", 1100, "Soft, warm, and it pulses when nobody is looking.", 0.06, 0.7],
 	"crystal": ["Ember glass", 700, "Glass that glows like a coal. It hums against your ear.", 0.03, 0.4],
+}
+# what an artifact does while you wear it on your belt
+const WORN := {
+	"thorns": "Worn: your wounds close by themselves, slowly.",
+	"cyan": "Worn: anomalies hurt you 25 % less.",
+	"brain": "Worn: mutants notice you from 20 % less far away.",
+	"crystal": "Worn: you carry 8 kg more before it slows you down.",
 }
 # defences Kuzmich's men build: title, price, what it does
 const DEFS := {
@@ -129,7 +137,7 @@ static func about(id: String) -> String:
 			return TranslationServer.translate("For: %s.") % ", ".join(l)
 		"up": return TranslationServer.translate(UPS[rest(id)][2])
 		"suit": return TranslationServer.translate(SUITS[rest(id)][7])
-		"art": return TranslationServer.translate(ARTS[rest(id)][2])
+		"art": return TranslationServer.translate(ARTS[rest(id)][2]) + " " + TranslationServer.translate(WORN[rest(id)])
 		"def": return TranslationServer.translate(DEFS[rest(id)][2])
 		"quest": return TranslationServer.translate(QUEST[rest(id)][1])
 		"medkit": return TranslationServer.translate("Flushes out the radiation. Press X.") if id == "anti-rad" else TranslationServer.translate("Puts back 55 health. Press H.")
@@ -145,6 +153,10 @@ static func lot(id: String) -> int:
 
 ## What one is worth, in credits (K). `mine`: what Kuzmich gives for it.
 static func price(id: String, mine: bool) -> float:
+	# the better your name, the less he asks (parts he sells on for what he gave: no margin to cut)
+	return _price(id, mine) * (1.0 if mine or kind(id) in ["part", "quest"] else 1.0 - Rank.discount())
+
+static func _price(id: String, mine: bool) -> float:
 	match kind(id):
 		"gun": return float(Guns.of(rest(id))["price"]) * (0.45 if mine else 1.0)
 		"ammo": return float(AMMO[rest(id)][1]) / lot(id) * (0.5 if mine else 1.0)
@@ -215,6 +227,8 @@ static func give(id: String, n := 1) -> void:
 				Game.loot.erase(id)
 	if kind(id) == "art" and n > 0:
 		Game.artifacts_found += n
+	if kind(id) == "art" and n < 0:
+		fit_belt()
 	if kind(id) == "suit" and n > 0 and k not in Game.suits_had:
 		Game.suits_had.append(k)
 	Game.gained.emit(id, n)
@@ -302,6 +316,37 @@ static func carried() -> float:
 	for id in all:
 		kg += weight(id) * int(all[id])
 	return kg
+
+# ------------------------------------------------------------------ the belt
+## Places for artifacts on your belt: one, and one more for each container bought.
+static func belt_size() -> int:
+	return 1 + int(Game.upg.get("belt", 0))
+
+## How many of an artifact you wear.
+static func worn(k: String) -> int:
+	return Game.belt.count(k)
+
+## Kilograms more that you carry with ease.
+static func belt_kg() -> float:
+	return 8.0 * worn("crystal")
+
+## Put one on, or (when all you have of it are on already) take it off. False: no place left.
+static func wear_art(k: String) -> bool:
+	if worn(k) > 0 and worn(k) >= int(Game.loot.get("art:" + k, 0)):
+		Game.belt.erase(k)
+		return true
+	if Game.belt.size() >= belt_size() or int(Game.loot.get("art:" + k, 0)) <= worn(k):
+		return false
+	Game.belt.append(k)
+	return true
+
+## Only what you still have can hang on your belt.
+static func fit_belt() -> void:
+	for k in ARTS:
+		while worn(k) > int(Game.loot.get("art:" + k, 0)):
+			Game.belt.erase(k)
+	while Game.belt.size() > belt_size():
+		Game.belt.pop_back()
 
 ## Radiation the carried artifacts give off, dose per game minute.
 static func art_rad() -> float:
