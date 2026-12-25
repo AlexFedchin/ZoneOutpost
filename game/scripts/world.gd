@@ -1472,6 +1472,10 @@ func _outpost() -> void:
 		sl.spot_range = 60.0
 		sl.spot_angle = 40.0
 		sl.shadow_enabled = true
+		sl.distance_fade_enabled = true              # out in the forest its 500 shadows aren't worth drawing
+		sl.distance_fade_shadow = 80.0
+		sl.distance_fade_begin = 400.0
+		sl.distance_fade_length = 20.0
 		lamp.add_child(sl)
 		sl.position = Vector3(0, 0.51, -0.3)         # just in front of the lens
 		floodlights.append(sl)

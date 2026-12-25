@@ -409,6 +409,19 @@ func _slow() -> float:
 	var f = get_parent().features.get("Defences") if "features" in get_parent() else null
 	return f.slow_at(global_position) if f else 1.0
 
+## Stuck for good: on along its way, past whatever holds it.
+func _skip_ahead(next: Vector3) -> void:
+	_stuck_n = 0
+	var way := agent.get_current_navigation_path()
+	var k := agent.get_current_navigation_path_index()
+	while k < way.size() - 1 and way[k].distance_to(global_position) < 3.0:
+		k += 1
+	global_position = (way[k] if k < way.size() else next) + Vector3(0, 0.3, 0)
+
+var _slog := 0.0                        # how long it has been walking since it was at _slog_at
+var _slog_at := Vector3.INF
+static var _routed := -1               # the tick a mutant last worked out a route in
+
 func _physics_process(delta: float) -> void:
 	if dead:
 		return
@@ -467,7 +480,9 @@ func _physics_process(delta: float) -> void:
 					guard(_home, _guard_r)
 	_repath -= delta
 	var off := goal.distance_to(_goal)
-	if _goal == Vector3.INF or _repath <= 0.0 and off > 0.7:
+	# a route costs ~2 ms: far off a step or two aside changes nothing, and only one mutant works its own out in a tick
+	if _goal == Vector3.INF or _repath <= 0.0 and off > maxf(0.7, goal.distance_to(global_position) * 0.12) and _routed != Engine.get_physics_frames():
+		_routed = Engine.get_physics_frames()
 		_goal = goal
 		agent.target_position = goal
 		_repath = clampf(goal.distance_to(global_position) * 0.04, 0.35, 2.0) * randf_range(0.85, 1.15)
@@ -541,13 +556,19 @@ func _physics_process(delta: float) -> void:
 				_detour = 0.9
 				_detour_dir = v.rotated(Vector3.UP, 1.3 if randf() < 0.5 else -1.3)
 				_stuck_n += 1
-				if _stuck_n > 4:             # hopeless: put it on the path ahead
-					_stuck_n = 0
-					global_position = next + Vector3(0, 0.3, 0)
+				if _stuck_n > 4:             # hopeless: put it on the path ahead, past whatever holds it
+					_skip_ahead(next)
 			else:
 				_stuck_n = 0
 			_stuck_t = 0.0
 			_stuck_at = global_position
+		# sidestepping back and forth before the same thing for seconds is stuck too
+		_slog += delta
+		if _slog > 7.0:
+			if global_position.distance_to(_slog_at) < 2.5 and dist_goal > 5.0:
+				_skip_ahead(next)
+			_slog = 0.0
+			_slog_at = global_position
 		if _detour > 0.0:
 			_detour -= delta
 			velocity.x = _detour_dir.x

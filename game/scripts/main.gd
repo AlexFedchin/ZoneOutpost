@@ -1984,6 +1984,10 @@ func _run_perftest() -> void:
 	await measure.call("- moon shadows")
 	env.volumetric_fog_enabled = false
 	await measure.call("- volumetric fog")
+	get_tree().paused = true
+	await measure.call("- everything's scripts")
+	get_viewport().disable_3d = true
+	await measure.call("- the 3D picture")
 	print("[perf] done")
 	get_tree().quit()
 
