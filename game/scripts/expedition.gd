@@ -35,7 +35,6 @@ var _mobs: Array = []
 var _story_d := {}
 var _water: Material
 var _mist_mat: ShaderMaterial
-var _cat_proto: MeshInstance3D
 var _grass_clears := [1.0, 4.0, 12.0]
 
 # the Heart
@@ -290,72 +289,15 @@ func _pool_mist(c: Vector2, r: float, y: float) -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
 
-## The cattail model without its row of straight blades: just the three plants, as one mesh standing on its own foot.
-func _cattail() -> MeshInstance3D:
-	if _cat_proto != null:
-		return _cat_proto
-	var root: Node = (load("res://assets/m/cattail.glb") as PackedScene).instantiate()
-	var mis := root.find_children("*", "MeshInstance3D", true, false)
-	if mis.is_empty():
-		root.free()
-		return null
-	var src := mis[0] as MeshInstance3D
-	var xf := src.transform
-	var arr := src.mesh.surface_get_arrays(0)
-	var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-	var keep := PackedInt32Array()
-	var lo := Vector3(1e9, 1e9, 1e9)
-	var hi := Vector3(-1e9, -1e9, -1e9)
-	for t in idx.size() / 3:
-		var ok := true
-		for k in 3:
-			if (xf * vs[idx[t * 3 + k]]).x < -120.0:          # the row of blades stands out to one side
-				ok = false
-		if ok:
-			for k in 3:
-				keep.append(idx[t * 3 + k])
-				var w := xf * vs[idx[t * 3 + k]]
-				lo = lo.min(w)
-				hi = hi.max(w)
-	var tall := maxf(hi.y - lo.y, hi.z - lo.z)
-	var sc := 1.7 / maxf(0.001, hi.y - lo.y)
-	var nv := PackedVector3Array()
-	var ctr := Vector3((lo.x + hi.x) * 0.5, lo.y, (lo.z + hi.z) * 0.5)
-	for v in vs:
-		nv.append(((xf * v) - ctr) * sc)
-	arr[Mesh.ARRAY_VERTEX] = nv
-	arr[Mesh.ARRAY_INDEX] = keep
-	arr[Mesh.ARRAY_NORMAL] = null
-	arr[Mesh.ARRAY_TANGENT] = null
-	var am := ArrayMesh.new()
-	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	var sm := src.mesh.surface_get_material(0)
-	if sm is BaseMaterial3D:
-		var bm := sm.duplicate() as BaseMaterial3D
-		bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-		bm.alpha_scissor_threshold = 0.5
-		bm.cull_mode = BaseMaterial3D.CULL_DISABLED
-		bm.shading_mode = BaseMaterial3D.SHADING_MODE_PER_PIXEL
-		bm.albedo_color = Color(0.8, 0.82, 0.7)
-		am.surface_set_material(0, bm)
-	root.free()
-	print("[expedition] cattail: %d triangles kept, box %s (tall %.1f)" % [keep.size() / 3, (hi - lo), tall])
-	_cat_proto = MeshInstance3D.new()
-	_cat_proto.mesh = am
-	return _cat_proto
+## The cattails, as in the outpost's world (kit.gd leaves out the pack's row of straight blades). This used to
+## build its own mesh without normals, which damaged memory in the release engine: the exported game crashed
+## on leaving the trip.
+func _cattail() -> Dictionary:
+	return Kit.item("cattail", {"size": 1.7, "range": 70.0, "tint": Color(0.85, 0.9, 0.75), "sway": true, "gi": false, "shadow": true, "moss": 0.0, "dirt": 0.25, "sat": 0.75})     # (a shadow: _clear_pool_grass leaves it standing in the water)
 
-func _cattail_at(proto: MeshInstance3D, pos: Vector3, s: float) -> void:
-	if proto == null:
-		return
-	var mi := MeshInstance3D.new()
-	mi.mesh = proto.mesh
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.visibility_range_end = 70.0
-	mi.position = pos
-	mi.rotation.y = rng.randf() * TAU
-	mi.scale = Vector3.ONE * s
-	add_child(mi)
+func _cattail_at(it: Dictionary, pos: Vector3, s: float) -> void:
+	if it["ok"]:
+		Kit.place(it, pos, rad_to_deg(rng.randf() * TAU), s)
 
 ## Nothing grows in the water: shrink the small plants (grass, ferns) standing in the pools. After the world's grass is planted.
 func _clear_pool_grass() -> void:
@@ -1077,7 +1019,7 @@ func _tower_inside(c: Vector3) -> void:
 			_grow(scrub[k % scrub.size()], qv, ir.randf_range(0.6, 1.1))
 	var cat := _cattail()
 	for pl in _pools:
-		if Vector2(pl[0].x - c.x, pl[0].y - c.z).length() < TOWER_R and cat != null:
+		if Vector2(pl[0].x - c.x, pl[0].y - c.z).length() < TOWER_R:
 			for k in 8:
 				var q: Vector2 = pl[0] + Vector2.from_angle(ir.randf() * TAU) * pl[1] * ir.randf_range(0.7, 1.2)
 				_cattail_at(cat, Vector3(q.x, ground.at(q.x, q.y) - 0.04, q.y), ir.randf_range(0.8, 1.3))

@@ -33,6 +33,7 @@ $llm = "$stage\llm"
 New-Item -ItemType Directory -Force "$llm\models" | Out-Null
 foreach ($f in "llama-server.exe", "llama-server-impl.dll", "llama-common.dll", "llama.dll", "mtmd.dll", "libomp.dll", "LICENSE-LLVM-OpenMP") {
     Copy-Item "$root\llm\$f" $llm -Force
+    if (-not (Test-Path "$llm\$f")) { throw "$f could not be copied to $llm (an antivirus?): the stalkers' AI would be missing" }
 }
 Copy-Item "$root\llm\ggml*.dll" $llm -Force
 $model = "$root\llm\models\qwen3-4b-instruct-q4km.gguf"
